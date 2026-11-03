@@ -1,0 +1,99 @@
+import { createParser } from "eventsource-parser";
+
+import { chunkPcm, decodeToMono, encodeWav } from "./audio";
+import type { Segment } from "./clips";
+
+export class TranscribeError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function readError(res: Response) {
+  try {
+    const body = await res.json();
+    return body?.error?.message ?? body?.message ?? `Erro ${res.status}`;
+  } catch {
+    return `Erro ${res.status}`;
+  }
+}
+
+async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Promise<string> {
+  const form = new FormData();
+  form.append("file", blob, name);
+  const res = await fetch("/api/transcribe", { method: "POST", body: form, signal });
+  if (!res.ok || !res.body) {
+    let msg = await readError(res);
+    if (res.status === 402) msg = "Créditos de IA esgotados. Adicione créditos para continuar.";
+    if (res.status === 429) msg = "Muitas solicitações agora. Aguarde um pouco e tente de novo.";
+    throw new TranscribeError(msg, res.status);
+  }
+  if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
+    const body = await res.json();
+    return String(body?.text ?? "");
+  }
+
+  let text = "";
+  let final: string | null = null;
+  let streamError: string | null = null;
+  const parser = createParser({
+    onEvent(ev) {
+      if (!ev.data || ev.data === "[DONE]") return;
+      try {
+        const payload = JSON.parse(ev.data);
+        if (payload.type === "transcript.text.delta") text += payload.delta ?? "";
+        else if (payload.type === "transcript.text.done") final = payload.text ?? text;
+        else if (payload.type === "error" || payload.error) streamError = payload.error?.message ?? "Erro na transcrição";
+      } catch {
+        /* ignore keepalive */
+      }
+    },
+  });
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parser.feed(value);
+  }
+  if (streamError) throw new TranscribeError(streamError, 500);
+  return (final ?? text).trim();
+}
+
+export type TranscribeProgress = { phase: "decoding" | "transcribing"; done: number; total: number };
+
+/** Extract the soundtrack, split it into short windows and transcribe each (timestamps = window bounds). */
+export async function transcribeVideo(
+  file: File,
+  onProgress: (p: TranscribeProgress) => void,
+  signal: AbortSignal,
+): Promise<Segment[]> {
+  onProgress({ phase: "decoding", done: 0, total: 1 });
+  const pcm = await decodeToMono(file);
+  const chunks = chunkPcm(pcm);
+  const voiced = chunks.filter((c) => !c.silent);
+  if (!voiced.length) throw new TranscribeError("Não encontrei fala neste vídeo.", 400);
+
+  const results: (Segment | null)[] = new Array(voiced.length).fill(null);
+  let done = 0;
+  let next = 0;
+  onProgress({ phase: "transcribing", done, total: voiced.length });
+
+  const worker = async () => {
+    while (next < voiced.length) {
+      const i = next++;
+      const c = voiced[i];
+      if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+      const text = await transcribeBlob(encodeWav(c.samples), `chunk-${c.index}.wav`, signal);
+      results[i] = text ? { start: c.start, end: c.end, text } : null;
+      done++;
+      onProgress({ phase: "transcribing", done, total: voiced.length });
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  const segments = results.filter((s): s is Segment => !!s);
+  if (!segments.length) throw new TranscribeError("Não encontrei fala neste vídeo.", 400);
+  return segments;
+}
