@@ -6,17 +6,17 @@ const base = { title: "t", hook: "h", reason: "r", hashtags: ["viral"], score: 5
 
 describe("normalizeClips", () => {
   it("caps clips longer than the maximum length", () => {
-    const [c] = normalizeClips([{ ...base, start: 0, end: 300 }], 600);
+    const c = normalizeClips([{ ...base, start: 0, end: 300 }], 600)[0]!;
     expect(c.end - c.start).toBe(MAX_CLIP_SECONDS);
   });
 
   it("extends clips shorter than the minimum length", () => {
-    const [c] = normalizeClips([{ ...base, start: 100, end: 102 }], 600);
+    const c = normalizeClips([{ ...base, start: 100, end: 102 }], 600)[0]!;
     expect(c.end - c.start).toBe(MIN_CLIP_SECONDS);
   });
 
   it("keeps clips inside the video", () => {
-    const [c] = normalizeClips([{ ...base, start: 590, end: 700 }], 600);
+    const c = normalizeClips([{ ...base, start: 590, end: 700 }], 600)[0]!;
     expect(c.end).toBe(600);
   });
 

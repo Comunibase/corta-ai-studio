@@ -197,7 +197,7 @@ export function ClipStudio({
               min={0}
               max={100}
               step={1}
-              onValueChange={([v]) => setCropX(v)}
+              onValueChange={([v]) => setCropX(v ?? 50)}
               aria-label="Enquadramento horizontal"
             />
           </div>

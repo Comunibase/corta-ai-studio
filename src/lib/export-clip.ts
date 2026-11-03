@@ -116,7 +116,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       void audioCtx.close();
       stream.getTracks().forEach((t) => t.stop());
       if (opts.signal?.aborted) return reject(new DOMException("Aborted", "AbortError"));
-      resolve({ blob: new Blob(parts, { type: mime.split(";")[0] }), ext: mime.includes("mp4") ? "mp4" : "webm" });
+      resolve({ blob: new Blob(parts, { type: mime.split(";")[0] ?? mime }), ext: mime.includes("mp4") ? "mp4" : "webm" });
     };
     opts.signal?.addEventListener("abort", finish);
 

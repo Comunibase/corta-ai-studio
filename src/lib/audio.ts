@@ -20,7 +20,7 @@ export async function decodeToMono(file: File): Promise<Float32Array> {
   const mono = new Float32Array(len);
   for (let c = 0; c < audio.numberOfChannels; c++) {
     const data = audio.getChannelData(c);
-    for (let i = 0; i < len; i++) mono[i] += data[i] / audio.numberOfChannels;
+    for (let i = 0; i < len; i++) mono[i]! += data[i]! / audio.numberOfChannels;
   }
   if (audio.sampleRate === SAMPLE_RATE) return mono;
   // Fallback resample (linear) if the browser decoded at another rate.
@@ -31,7 +31,7 @@ export async function decodeToMono(file: File): Promise<Float32Array> {
     const x = i * ratio;
     const i0 = Math.floor(x);
     const i1 = Math.min(i0 + 1, len - 1);
-    out[i] = mono[i0] + (mono[i1] - mono[i0]) * (x - i0);
+    out[i] = mono[i0]! + (mono[i1]! - mono[i0]!) * (x - i0);
   }
   return out;
 }
@@ -45,7 +45,7 @@ export function chunkPcm(pcm: Float32Array, seconds = CHUNK_SECONDS): AudioChunk
     const samples = pcm.subarray(i, Math.min(i + size, pcm.length));
     if (samples.length < SAMPLE_RATE * 0.5) continue;
     let sum = 0;
-    for (let j = 0; j < samples.length; j += 4) sum += samples[j] * samples[j];
+    for (let j = 0; j < samples.length; j += 4) sum += samples[j]! * samples[j]!;
     const rms = Math.sqrt(sum / (samples.length / 4));
     chunks.push({
       index: idx,
@@ -79,7 +79,7 @@ export function encodeWav(samples: Float32Array, sampleRate = SAMPLE_RATE): Blob
   view.setUint32(40, samples.length * 2, true);
   let o = 44;
   for (let i = 0; i < samples.length; i++, o += 2) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
+    const s = Math.max(-1, Math.min(1, samples[i]!));
     view.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true);
   }
   return new Blob([buffer], { type: "audio/wav" });

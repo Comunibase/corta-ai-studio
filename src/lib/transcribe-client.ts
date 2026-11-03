@@ -84,7 +84,7 @@ export async function transcribeVideo(
   const worker = async () => {
     while (next < voiced.length) {
       const i = next++;
-      const c = voiced[i];
+      const c = voiced[i]!;
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       const text = await transcribeBlob(encodeWav(c.samples), `chunk-${c.index}.wav`, signal);
       results[i] = text ? { start: c.start, end: c.end, text } : null;
