@@ -1,0 +1,95 @@
+// Browser-safe shared types and pure helpers for clips and transcripts.
+
+export type Segment = { start: number; end: number; text: string };
+
+export type Clip = {
+  id: string;
+  title: string;
+  hook: string;
+  start: number;
+  end: number;
+  score: number;
+  reason: string;
+  hashtags: string[];
+};
+
+export const MIN_CLIP_SECONDS = 10;
+export const MAX_CLIP_SECONDS = 90;
+export const MAX_CLIPS = 8;
+
+export function formatTime(seconds: number) {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = String(m).padStart(h ? 2 : 1, "0");
+  const ss = String(sec).padStart(2, "0");
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+type RawClip = Omit<Clip, "id">;
+
+/**
+ * Clamp AI-suggested clips into the video bounds and allowed length,
+ * drop invalid/duplicate ones, sort by score and cap the count.
+ */
+export function normalizeClips(raw: RawClip[], duration: number): Clip[] {
+  const out: Clip[] = [];
+  for (const c of [...raw].sort((a, b) => b.score - a.score)) {
+    if (!Number.isFinite(c.start) || !Number.isFinite(c.end)) continue;
+    let start = Math.max(0, Math.min(c.start, duration));
+    let end = Math.max(0, Math.min(c.end, duration));
+    if (end < start) [start, end] = [end, start];
+    if (end - start > MAX_CLIP_SECONDS) end = start + MAX_CLIP_SECONDS;
+    if (end - start < MIN_CLIP_SECONDS) {
+      end = Math.min(duration, start + MIN_CLIP_SECONDS);
+      if (end - start < MIN_CLIP_SECONDS) start = Math.max(0, end - MIN_CLIP_SECONDS);
+    }
+    if (end - start < Math.min(MIN_CLIP_SECONDS, duration) - 0.01) continue;
+    const overlapsHeavily = out.some((o) => {
+      const overlap = Math.min(o.end, end) - Math.max(o.start, start);
+      return overlap > 0.6 * Math.min(o.end - o.start, end - start);
+    });
+    if (overlapsHeavily) continue;
+    out.push({
+      ...c,
+      id: `${Math.round(start * 10)}-${Math.round(end * 10)}`,
+      start: Math.round(start * 10) / 10,
+      end: Math.round(end * 10) / 10,
+      score: Math.max(0, Math.min(100, Math.round(c.score))),
+      hashtags: c.hashtags.slice(0, 5).map((h) => (h.startsWith("#") ? h : `#${h}`).replace(/\s+/g, "")),
+    });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, MAX_CLIPS);
+}
+
+export type TimedWord = { word: string; start: number; end: number };
+
+/** Approximate per-word timing by spreading each segment's words across its time window by length. */
+export function timeWords(segments: Segment[]): TimedWord[] {
+  const words: TimedWord[] = [];
+  for (const seg of segments) {
+    const parts = seg.text.split(/\s+/).filter(Boolean);
+    if (!parts.length) continue;
+    const total = parts.reduce((n, w) => n + w.length + 1, 0);
+    let t = seg.start;
+    const span = seg.end - seg.start;
+    for (const w of parts) {
+      const d = (span * (w.length + 1)) / total;
+      words.push({ word: w, start: t, end: t + d });
+      t += d;
+    }
+  }
+  return words;
+}
+
+/** Caption line (a few words) to show at time t. */
+export function captionAt(words: TimedWord[], t: number, perLine = 3): string {
+  const i = words.findIndex((w) => t >= w.start && t < w.end);
+  if (i < 0) return "";
+  const groupStart = i - (i % perLine);
+  return words
+    .slice(groupStart, groupStart + perLine)
+    .map((w) => w.word)
+    .join(" ");
+}

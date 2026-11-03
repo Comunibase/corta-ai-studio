@@ -1,0 +1,90 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips } from "./clips";
+
+const inputSchema = z.object({
+  duration: z.number().positive().max(60 * 60),
+  goal: z.string().max(300).optional(),
+  segments: z
+    .array(z.object({ start: z.number(), end: z.number(), text: z.string().max(4000) }))
+    .min(1)
+    .max(400),
+});
+
+export const findClips = createServerFn({ method: "POST" })
+  .validator((input: unknown) => inputSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { streamText, Output, NoObjectGeneratedError } = await import("ai");
+    const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
+
+    const apiKey = process.env["LOVABLE_API_KEY"];
+    if (!apiKey) return { ok: false as const, message: "IA não configurada." };
+
+    const transcript = data.segments
+      .map((s) => `[${s.start.toFixed(1)}s–${s.end.toFixed(1)}s] ${s.text}`)
+      .join("\n");
+
+    const schema = z.object({
+      clips: z.array(
+        z.object({
+          title: z.string(),
+          hook: z.string(),
+          start: z.number(),
+          end: z.number(),
+          score: z.number(),
+          reason: z.string(),
+          hashtags: z.array(z.string()),
+        }),
+      ),
+    });
+
+    const instructions = `Você é um editor de vídeos curtos virais (TikTok, Reels, Shorts).
+Recebe a transcrição de um vídeo com marcações de tempo aproximadas, em segundos.
+Escolha de 3 a 8 trechos autônomos que funcionam sozinhos como vídeos curtos: começam com um gancho forte, têm uma ideia completa e terminam em um ponto natural.
+Regras:
+- Cada trecho entre ${MIN_CLIP_SECONDS} e ${MAX_CLIP_SECONDS} segundos (ideal 20–60s).
+- start e end em segundos, dentro de 0 e ${data.duration.toFixed(1)}, alinhados às marcações da transcrição.
+- Evite sobreposição entre trechos.
+- title: título curto e chamativo (máx. 60 caracteres), no idioma do vídeo.
+- hook: a primeira frase/ideia que prende a atenção (máx. 120 caracteres).
+- score: potencial viral de 0 a 100.
+- reason: uma frase explicando por que funciona.
+- hashtags: 3 a 5 hashtags relevantes.
+Responda no idioma falado no vídeo.`;
+
+    const prompt = `Duração total: ${formatTime(data.duration)} (${data.duration.toFixed(1)}s).
+${data.goal ? `Objetivo do criador: ${data.goal}\n` : ""}
+Transcrição:
+${transcript}`;
+
+    try {
+      const provider = createResponsesProvider(apiKey);
+      const result = streamText({
+        model: provider.responses(CHAT_MODEL),
+        instructions,
+        prompt,
+        output: Output.object({ schema }),
+        providerOptions: {
+          openai: {
+            forceReasoning: true,
+            reasoningEffort: "low",
+            reasoningSummary: "auto",
+            store: false,
+            include: ["reasoning.encrypted_content"],
+          },
+        },
+      });
+      const output = await result.output;
+      const clips = normalizeClips(output.clips, data.duration);
+      if (!clips.length) return { ok: false as const, message: "Não encontrei bons trechos neste vídeo." };
+      return { ok: true as const, clips };
+    } catch (error) {
+      if (NoObjectGeneratedError.isInstance(error)) {
+        return { ok: false as const, message: "A IA não retornou cortes válidos. Tente novamente." };
+      }
+      console.error("findClips failed", error);
+      const { message } = describeAiError(error);
+      return { ok: false as const, message };
+    }
+  });

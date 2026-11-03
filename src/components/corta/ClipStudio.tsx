@@ -1,0 +1,232 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Copy, Download, Loader2, Minus, Pause, Play, Plus } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { captionAt, formatTime, type Clip, type TimedWord } from "@/lib/clips";
+
+export function ClipStudio({
+  src,
+  clip,
+  words,
+  duration,
+  onChange,
+}: {
+  src: string;
+  clip: Clip;
+  words: TimedWord[];
+  duration: number;
+  onChange: (clip: Clip) => void;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(clip.start);
+  const [cropX, setCropX] = useState(50);
+  const [captions, setCaptions] = useState(true);
+  const [exporting, setExporting] = useState<number | null>(null);
+  const abort = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    v.pause();
+    v.currentTime = clip.start;
+    setTime(clip.start);
+    setPlaying(false);
+  }, [clip.id, clip.start]);
+
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const onTime = () => {
+    const v = video.current;
+    if (!v) return;
+    setTime(v.currentTime);
+    if (v.currentTime >= clip.end) {
+      v.pause();
+      v.currentTime = clip.start;
+      setPlaying(false);
+    }
+  };
+
+  const toggle = () => {
+    const v = video.current;
+    if (!v) return;
+    if (v.paused) {
+      if (v.currentTime < clip.start || v.currentTime >= clip.end) v.currentTime = clip.start;
+      void v.play();
+      setPlaying(true);
+    } else {
+      v.pause();
+      setPlaying(false);
+    }
+  };
+
+  const nudge = (edge: "start" | "end", delta: number) => {
+    const next = { ...clip };
+    if (edge === "start") next.start = Math.max(0, Math.min(clip.end - 5, +(clip.start + delta).toFixed(1)));
+    else next.end = Math.min(duration, Math.max(clip.start + 5, +(clip.end + delta).toFixed(1)));
+    onChange(next);
+  };
+
+  const caption = useMemo(() => (captions ? captionAt(words, time) : ""), [captions, words, time]);
+  const progress = Math.min(1, Math.max(0, (time - clip.start) / (clip.end - clip.start)));
+
+  const runExport = async () => {
+    const controller = new AbortController();
+    abort.current = controller;
+    setExporting(0);
+    video.current?.pause();
+    setPlaying(false);
+    try {
+      const { exportClip } = await import("@/lib/export-clip");
+      const { blob, ext } = await exportClip({
+        src,
+        start: clip.start,
+        end: clip.end,
+        cropX,
+        words,
+        captions,
+        signal: controller.signal,
+        onProgress: (p) => setExporting(p),
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `corta-${clip.title.toLowerCase().replace(/[^a-z0-9]+/gi, "-").slice(0, 40)}.${ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      toast.success("Corte exportado!");
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") toast.error((e as Error).message || "Falha ao exportar");
+    } finally {
+      setExporting(null);
+      abort.current = null;
+    }
+  };
+
+  const copyCaption = async () => {
+    await navigator.clipboard.writeText(`${clip.title}\n\n${clip.hashtags.join(" ")}`);
+    toast.success("Legenda copiada");
+  };
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
+      <div className="mx-auto w-full max-w-[320px]">
+        <div className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card">
+          <video
+            ref={video}
+            src={src}
+            playsInline
+            preload="metadata"
+            onTimeUpdate={onTime}
+            onClick={toggle}
+            className="h-full w-full object-cover"
+            style={{ objectPosition: `${cropX}% 50%` }}
+          />
+          {caption && (
+            <div className="pointer-events-none absolute inset-x-4 top-[66%] text-center">
+              <span className="caption-text text-2xl leading-tight">{caption}</span>
+            </div>
+          )}
+          {!playing && (
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label="Reproduzir"
+              className="absolute inset-0 flex items-center justify-center"
+            >
+              <span className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-glow">
+                <Play className="ml-1 size-7" />
+              </span>
+            </button>
+          )}
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-background/40">
+            <div className="h-full bg-primary" style={{ width: `${progress * 100}%` }} />
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-between font-mono text-xs text-muted-foreground">
+          <button type="button" onClick={toggle} className="flex items-center gap-1 text-foreground">
+            {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+            {playing ? "Pausar" : "Assistir"}
+          </button>
+          <span>
+            {formatTime(Math.max(0, time - clip.start))} / {formatTime(clip.end - clip.start)}
+          </span>
+        </div>
+      </div>
+
+      <div className="space-y-5">
+        <div>
+          <h2 className="text-2xl font-bold leading-tight sm:text-3xl">{clip.title}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{clip.reason}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {clip.hashtags.map((h) => (
+              <span key={h} className="rounded-full bg-secondary px-3 py-1 font-mono text-xs">
+                {h}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-4 rounded-2xl border border-border bg-surface p-4">
+          <div className="grid grid-cols-2 gap-3">
+            {(["start", "end"] as const).map((edge) => (
+              <div key={edge}>
+                <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                  {edge === "start" ? "Início" : "Fim"}
+                </p>
+                <div className="mt-1 flex items-center gap-1">
+                  <Button variant="pill" size="icon" aria-label="Menos 1 segundo" onClick={() => nudge(edge, -1)}>
+                    <Minus />
+                  </Button>
+                  <span className="flex-1 text-center font-mono text-sm">{formatTime(clip[edge])}</span>
+                  <Button variant="pill" size="icon" aria-label="Mais 1 segundo" onClick={() => nudge(edge, 1)}>
+                    <Plus />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Enquadramento</p>
+            <Slider
+              className="mt-3"
+              value={[cropX]}
+              min={0}
+              max={100}
+              step={1}
+              onValueChange={([v]) => setCropX(v ?? 50)}
+              aria-label="Enquadramento horizontal"
+            />
+          </div>
+          <label className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium">Legendas automáticas</span>
+            <Switch checked={captions} onCheckedChange={setCaptions} />
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          {exporting === null ? (
+            <Button variant="signal" size="xl" className="flex-1" onClick={runExport}>
+              <Download /> Exportar vertical
+            </Button>
+          ) : (
+            <Button variant="pill" size="xl" className="flex-1" onClick={() => abort.current?.abort()}>
+              <Loader2 className="animate-spin" /> Exportando {Math.round(exporting * 100)}% · cancelar
+            </Button>
+          )}
+          <Button variant="pill" size="xl" onClick={copyCaption}>
+            <Copy /> Copiar legenda
+          </Button>
+        </div>
+        {exporting !== null && (
+          <p className="text-xs text-muted-foreground">
+            A exportação acontece em tempo real — mantenha esta aba visível até terminar.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
