@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+
+import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, captionAt, normalizeClips, timeWords } from "@/lib/clips";
+
+const base = { title: "t", hook: "h", reason: "r", hashtags: ["viral"], score: 50 };
+
+describe("normalizeClips", () => {
+  it("caps clips longer than the maximum length", () => {
+    const [c] = normalizeClips([{ ...base, start: 0, end: 300 }], 600);
+    expect(c.end - c.start).toBe(MAX_CLIP_SECONDS);
+  });
+
+  it("extends clips shorter than the minimum length", () => {
+    const [c] = normalizeClips([{ ...base, start: 100, end: 102 }], 600);
+    expect(c.end - c.start).toBe(MIN_CLIP_SECONDS);
+  });
+
+  it("keeps clips inside the video", () => {
+    const [c] = normalizeClips([{ ...base, start: 590, end: 700 }], 600);
+    expect(c.end).toBe(600);
+  });
+
+  it("drops a heavily overlapping clip and sorts by score", () => {
+    const out = normalizeClips(
+      [
+        { ...base, start: 0, end: 30, score: 40 },
+        { ...base, start: 5, end: 32, score: 90 },
+        { ...base, start: 100, end: 130, score: 70 },
+      ],
+      600,
+    );
+    expect(out.map((c) => c.score)).toEqual([70, 40]);
+  });
+});
+
+describe("captions", () => {
+  it("shows the word group spoken at a time", () => {
+    const words = timeWords([{ start: 0, end: 6, text: "um dois três quatro cinco seis" }]);
+    expect(captionAt(words, 0.1)).toBe("um dois três");
+    expect(captionAt(words, 5.9)).toBe("quatro cinco seis");
+  });
+});
