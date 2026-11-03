@@ -20,7 +20,7 @@ describe("normalizeClips", () => {
     expect(c.end).toBe(600);
   });
 
-  it("drops a heavily overlapping clip and sorts by score", () => {
+  it("keeps the higher-scoring clip when two overlap heavily", () => {
     const out = normalizeClips(
       [
         { ...base, start: 0, end: 30, score: 40 },
@@ -29,7 +29,7 @@ describe("normalizeClips", () => {
       ],
       600,
     );
-    expect(out.map((c) => c.score)).toEqual([70, 40]);
+    expect(out.map((c) => c.score)).toEqual([90, 70]);
   });
 });
 
