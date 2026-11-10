@@ -117,3 +117,11 @@ export function captionAt(words: TimedWord[], t: number, perLine = 3): string {
     .map((w) => w.word)
     .join(" ");
 }
+
+
+export type TranscribedChunk = {
+  index: number;
+  start: number;
+  end: number;
+  segment: Segment | null;
+};
