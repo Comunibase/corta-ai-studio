@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { findClipsInputSchema, findClipsOutputSchema } from "./clips.functions";
+import {
+  findClipsInputSchema,
+  findClipsOutputSchema,
+  MAX_CLIP_OUTPUT_TOKENS,
+  MAX_CLIP_AI_RETRIES,
+} from "./clips.functions";
 
 function makeRequest(overrides: Record<string, unknown> = {}) {
   return {
@@ -63,5 +68,13 @@ describe("find clips request limits", () => {
 
   it("caps the optional creator goal", () => {
     expect(findClipsInputSchema.safeParse(makeRequest({ goal: "x".repeat(301) })).success).toBe(false);
+  });
+});
+
+
+describe("AI usage guardrails", () => {
+  it("caps generated output and disables automatic retries to avoid duplicate charges", () => {
+    expect(MAX_CLIP_OUTPUT_TOKENS).toBe(2_500);
+    expect(MAX_CLIP_AI_RETRIES).toBe(0);
   });
 });
