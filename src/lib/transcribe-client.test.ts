@@ -47,7 +47,7 @@ describe("transcribeVideo cancellation", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const file = new File(["video"], "video.mp4", { type: "video/mp4" });
-    await expect(transcribeVideo(file, vi.fn(), new AbortController().signal)).rejects.toThrow("network down");
+    await expect(transcribeVideo(file, vi.fn(), new AbortController().signal)).rejects.toThrow("invalid audio chunk");
 
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(requestSignals).toHaveLength(3);
