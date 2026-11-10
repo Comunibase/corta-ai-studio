@@ -33,6 +33,31 @@ describe("parseYouTubeUrl", () => {
       videoId: "dQw4w9WgXcQ",
       canonicalUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
       embedUrl: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+      startSeconds: 0,
     });
+  });
+});
+
+
+describe("YouTube timestamps", () => {
+  it.each([
+    ["https://youtu.be/dQw4w9WgXcQ?t=90", 90],
+    ["https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s", 90],
+    ["https://www.youtube.com/shorts/dQw4w9WgXcQ?start=2", 2],
+    ["https://youtu.be/dQw4w9WgXcQ?t=1h2m3s", 3723],
+  ])("preserves a shared start time for %s", (url, seconds) => {
+    const parsed = parseYouTubeUrl(url);
+    expect(parsed?.startSeconds).toBe(seconds);
+    expect(parsed?.embedUrl).toContain(`start=${seconds}`);
+    expect(parsed?.canonicalUrl).toContain(`t=${seconds}`);
+  });
+
+  it("ignores malformed timestamps and caps unreasonable values", () => {
+    expect(parseYouTubeUrl("https://youtu.be/dQw4w9WgXcQ?t=abc")?.startSeconds).toBe(0);
+    expect(parseYouTubeUrl("https://youtu.be/dQw4w9WgXcQ?t=999999")?.startSeconds).toBe(86400);
+  });
+
+  it("rejects short links with extra path segments", () => {
+    expect(parseYouTubeUrl("https://youtu.be/dQw4w9WgXcQ/extra")).toBeNull();
   });
 });
