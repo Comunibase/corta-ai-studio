@@ -26,6 +26,15 @@ function pickMime() {
   return options.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
 }
 
+export function validateExportRange(start: number, end: number, cropX: number): void {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
+    throw new Error("O intervalo do corte é inválido.");
+  }
+  if (!Number.isFinite(cropX) || cropX < 0 || cropX > 100) {
+    throw new Error("O enquadramento do vídeo é inválido.");
+  }
+}
+
 function throwIfAborted(signal?: AbortSignal) {
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
 }
@@ -86,9 +95,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
 
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
   throwIfAborted(opts.signal);
-  if (!Number.isFinite(opts.start) || !Number.isFinite(opts.end) || opts.start < 0 || opts.end <= opts.start) {
-    throw new Error("O intervalo do corte é inválido.");
-  }
+  validateExportRange(opts.start, opts.end, opts.cropX);
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
@@ -151,7 +158,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     const scale = Math.max(W / vw, H / vh);
     const dw = vw * scale;
     const dh = vh * scale;
-    const cropX = Math.max(0, Math.min(100, opts.cropX));
+    const cropX = opts.cropX;
     const dx = -(dw - W) * (cropX / 100);
     const dy = -(dh - H) / 2;
     const draw = () => {
