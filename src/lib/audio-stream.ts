@@ -93,8 +93,11 @@ export class AudioChunkAssembler {
       cursor += count;
       this.nextTimestamp = this.start! + this.frames / SAMPLE_RATE;
       if (this.frames === this.windowSize) {
+        const continuation = this.start! + this.frames / SAMPLE_RATE;
         const chunk = this.emit();
         if (chunk) output.push(chunk);
+        this.start = continuation;
+        this.nextTimestamp = continuation;
       }
     }
     return output;
