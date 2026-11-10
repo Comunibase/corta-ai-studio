@@ -1,0 +1,106 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  analyzeYouTubeWithGeminiPilot,
+  buildGeminiYouTubeInteractionBody,
+  GEMINI_YOUTUBE_MODEL,
+} from "./gemini-youtube.server";
+
+const consent = { acceptedFreeTierDataUse: true as const, videoVisibility: "public" as const };
+const validResult = {
+  clips: [{
+    title: "Momento marcante",
+    hook: "Olha o que acontece!",
+    start: 0,
+    end: 10,
+    score: 90,
+    reason: "A fala e a imagem coincidem.",
+    hashtags: ["#video", "#corte", "#shorts"],
+    audioEvidence: [{ start: 1, end: 2, description: "Uma frase audível." }],
+    visualEvidence: [{ time: 2, description: "Uma ação visível." }],
+  }],
+};
+
+describe("Gemini YouTube pilot request", () => {
+  it("builds a stateless Interactions request from a validated public YouTube URL", () => {
+    const body = buildGeminiYouTubeInteractionBody({
+      url: "https://youtu.be/abcdefghijk?t=90",
+      duration: 120,
+      consent,
+      goal: "Encontrar o momento engraçado",
+    });
+
+    expect(body.model).toBe(GEMINI_YOUTUBE_MODEL);
+    expect(body.store).toBe(false);
+    expect(body.input[1]).toEqual({
+      type: "video",
+      uri: "https://www.youtube.com/watch?v=abcdefghijk&t=90",
+    });
+    expect(body.input[0].text).toContain("Encontrar o momento engraçado");
+  });
+
+  it("rejects invalid URLs, duration and missing consent before a provider call", () => {
+    expect(() => buildGeminiYouTubeInteractionBody({
+      url: "https://example.com/video",
+      duration: 120,
+      consent,
+    })).toThrow(/link válido/);
+    expect(() => buildGeminiYouTubeInteractionBody({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 1801,
+      consent,
+    })).toThrow(/30 minutos/);
+    expect(() => buildGeminiYouTubeInteractionBody({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 120,
+      consent: { acceptedFreeTierDataUse: false, videoVisibility: "public" } as never,
+    })).toThrow(/confirmar o uso/);
+  });
+
+  it("sends the stateless request and validates the structured result", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({
+        steps: [{
+          type: "model_output",
+          content: [{ type: "text", text: JSON.stringify(validResult) }],
+        }],
+      }), { status: 200 }),
+    );
+    const result = await analyzeYouTubeWithGeminiPilot({
+      url: "https://www.youtube.com/watch?v=abcdefghijk",
+      duration: 10,
+      consent,
+    }, "test-api-key", fetcher);
+
+    expect(result).toEqual(validResult);
+    expect(fetcher).toHaveBeenCalledOnce();
+    const [url, init] = fetcher.mock.calls[0]!;
+    expect(String(url)).toBe("https://generativelanguage.googleapis.com/v1beta/interactions");
+    expect(new Headers(init?.headers).get("x-goog-api-key")).toBe("test-api-key");
+    expect(JSON.parse(String(init?.body)).store).toBe(false);
+  });
+
+  it("does not expose the upstream response body on provider errors", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response("sensitive provider details", { status: 403 }),
+    );
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 10,
+      consent,
+    }, "test-api-key", fetcher)).rejects.toThrow("Gemini retornou HTTP 403.");
+  });
+
+  it("rejects malformed model output", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({
+        steps: [{ type: "model_output", content: [{ type: "text", text: "not-json" }] }],
+      }), { status: 200 }),
+    );
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 10,
+      consent,
+    }, "test-api-key", fetcher)).rejects.toThrow(/JSON inválido/);
+  });
+});
