@@ -424,13 +424,18 @@ function Index() {
       if (controller.signal.aborted) return;
       if (jobSaved) {
         currentJob = { ...jobBase, stage: "finding", segments: segs, updatedAt: Date.now() };
-        await saveLocalJob(currentJob);
+        try {
+          await saveLocalJob(currentJob);
+        } catch (error) {
+          toast.warning((error as Error).message || "Não foi possível atualizar o ponto de retomada; a análise continuará.");
+        }
       }
       setSegments(segs);
       setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
       const res = await runFindClips({ data: { duration: dur, segments: segs, goal: jobBase.goal || undefined } });
       if (controller.signal.aborted) return;
       if (!res.ok) throw new Error(res.message);
+      if (!res.clips.length) throw new Error("Não foram encontrados cortes nesta tentativa. Você pode retomar a seleção sem reenviar o vídeo.");
       setClips(res.clips);
       const nextActiveId = res.clips[0]?.id ?? null;
       setActiveId(nextActiveId);
