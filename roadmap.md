@@ -34,6 +34,9 @@
    - [ ] Implementar autenticação e autorização reais antes de liberar o uso para usuários.
    - [ ] Aplicar autorização por usuário nos endpoints de transcrição e seleção de cortes; a proteção de origem não substitui login.
    - [ ] Executar testes e build para validar as alterações (ainda não executados neste ambiente).
+   - [x] Adicionar pontos de verificação de cancelamento antes/depois da decodificação e durante a leitura do stream de transcrição.
+   - [x] Validar duração dos blocos PCM e frequência WAV para evitar parâmetros inválidos.
+   - [x] Criar testes unitários para divisão de PCM, detecção de silêncio, cauda curta e cabeçalho WAV (escritos; aguardam execução).
 2. **Fundação de conta e projetos**
    - Avaliar Supabase Auth + Postgres para contas, metadados, projetos e status dos jobs.
    - Criar/usar um projeto Supabase exclusivo do Corta AI Studio; o projeto existente do outro aplicativo deve permanecer intocado. Só conectar depois que o usuário criar o projeto exclusivo e autorizar a configuração.
@@ -59,6 +62,8 @@
 - [x] Primeira camada de validação de origem e formato no endpoint de transcrição.
 - [x] Reforçar o parser de URLs do YouTube contra credenciais embutidas e portas não padrão; ampliar os casos de teste.
 - [x] Rejeitar arquivos cuja duração de vídeo não seja um número finito e positivo antes de iniciar a decodificação.
+- [x] Adicionar verificações de cancelamento ao pipeline de transcrição para não iniciar novas etapas após o usuário cancelar; a decodificação nativa do navegador ainda não pode ser interrompida no meio.
+- [x] Adicionar validações defensivas e testes unitários escritos para os helpers de PCM/WAV.
 
 ## Situação técnica conhecida
 - O fluxo atual transcreve o áudio do vídeo enviado e escolhe cortes a partir da transcrição; ainda não faz análise visual do conteúdo.
@@ -70,6 +75,8 @@
 - Upload atual: até 600 MB e até 30 minutos; validar compatibilidade e memória em celulares.
 - A interface de login e biblioteca exibida nesta branch é uma prévia visual; não representa autenticação nem armazenamento conectados.
 - A decodificação atual ainda carrega o áudio completo em memória no navegador; vídeos longos podem consumir muita RAM, especialmente em celulares. O fluxo precisa ser redesenhado para processamento em blocos/worker antes de ser considerado robusto para arquivos grandes.
+- O cancelamento agora é verificado antes e depois da decodificação e entre leituras do stream; `decodeAudioData` não oferece cancelamento intermediário, então o navegador pode continuar decodificando até a operação nativa terminar.
+- Foram adicionados testes de unidade para PCM/WAV, mas ainda não foram executados. Não declarar build, lint ou testes aprovados até rodarem em CI ou ambiente local.
 
 ## Fora de escopo até autorização
 - Não mesclar o PR na `main`.
