@@ -19,7 +19,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL E REABERTURA VISUAL YOUTUBE IMPLEMENTADOS** | Reabre cortes salvos do YouTube no player oficial; análise automática por URL, exportação sem arquivo local, nuvem, sincronização, backup e homologação real permanecem pendentes |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
-| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING BÁSICO** | Limites de entrada e defesa CSRF básica preparados; faltam autenticação, rate limiting robusto, quotas por usuário, retenção/exclusão e revisão antes da publicação |
+| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING E LIMITES DE CUSTO BÁSICOS** | Limites de entrada, cancelamento, defesa CSRF, máximo de 8 cortes, 2.500 tokens de saída e zero retries automáticos; faltam autenticação, rate limiting robusto, quotas por usuário e retenção/exclusão |
 | 11 | Testes completos e homologação | **EM ANDAMENTO — CI APROVADO; MANUAL PENDENTE** | CI automatizado aprovado; roteiro QA criado; faltam execução manual em desktop/Android, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
@@ -769,3 +769,10 @@ Referências consultadas:
 - [ ] Ligar a análise automática do YouTube à tela somente após rota autenticada da etapa 9 e credencial Gemini autorizada.
 - [ ] Validar manualmente player e reabertura em Chrome desktop/Android.
 - CI do commit `daf393f114f4f05e0bbf4622cab02b9a494ffe42` aprovado: 25 arquivos de teste, 195 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42918504468.
+
+## Etapa 10 — limite de tokens e retries da seleção de cortes (10/11/2026)
+- [x] A chamada de seleção de cortes agora limita a geração a 2.500 tokens de saída, suficiente para o schema de até 8 cortes dentro dos campos definidos.
+- [x] Desabilitados retries automáticos (`maxRetries: 0`) para evitar chamadas/cobranças duplicadas sem ação explícita do usuário; uma falha pode ser tentada novamente manualmente.
+- [x] Constantes e testes verificam os limites de uso configurados.
+- [ ] Ainda faltam autenticação, rate limiting distribuído, quotas por usuário, proteção contra abuso e política de retenção/exclusão antes de uso público.
+- CI do commit `0a8f1012ce308899a1a28ed9a2cbeaa4d539927c` aprovado: 25 arquivos de teste, 196 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42918815229.
