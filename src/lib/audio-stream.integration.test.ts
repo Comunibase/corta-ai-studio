@@ -89,10 +89,17 @@ describe("decodeToMonoChunks", () => {
 
   it("disposes the media input when the caller cancels decoding", async () => {
     let finishDecode: ((value: boolean) => void) | undefined;
+    let markStarted: (() => void) | undefined;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
     media.getPrimaryAudioTrack.mockResolvedValue({
-      canDecode: () => new Promise<boolean>((resolve) => {
-        finishDecode = resolve;
-      }),
+      canDecode: () => {
+        markStarted?.();
+        return new Promise<boolean>((resolve) => {
+          finishDecode = resolve;
+        });
+      },
     });
 
     const controller = new AbortController();
@@ -101,6 +108,7 @@ describe("decodeToMonoChunks", () => {
       controller.signal,
     );
     const pending = iterator.next();
+    await started;
     controller.abort();
     finishDecode?.(true);
 
