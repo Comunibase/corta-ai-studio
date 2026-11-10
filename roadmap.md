@@ -462,6 +462,7 @@ Referências oficiais:
 - [x] CI da revisão atual `c30fc05b0de0527467ec14b0034736ab6f30241c` aprovado na execução GitHub Actions `42878080190`: instalação congelada, ESLint, testes unitários e build de produção.
 - [ ] Testar em navegador real o fechamento forçado da aba, reabertura do app, retomada, exclusão e comportamento em quota cheia.
 - [x] Persistir o resultado de cada bloco de áudio concluído, inclusive blocos silenciosos, com índice e intervalo de tempo; ao retomar, decodificar novamente o arquivo local, validar o alinhamento temporal e reenviar à IA somente os blocos pendentes.
+- [x] CI do commit `0e0177da63b43009fa0167a59ced484ba5f96890` aprovado: 20 arquivos de teste, 137 testes, ESLint sem erros e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42887140311.
 - [ ] Otimizar futuramente a retomada do próprio decodificador para iniciar diretamente no timestamp do próximo bloco, caso a biblioteca de mídia permita busca precisa e consistente.
 - [ ] Persistência de jobs em nuvem e processamento em background dependem de autenticação e armazenamento autorizados; não implementados.
 
