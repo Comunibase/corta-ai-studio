@@ -1,4 +1,4 @@
-import type { Clip, Segment } from "./clips";
+import type { Clip, Segment, TranscribedChunk } from "./clips";
 
 const DB_NAME = "corta-ai-studio-jobs";
 const DB_VERSION = 1;
@@ -16,6 +16,7 @@ export type LocalJob = {
   segments?: Segment[];
   clips?: Clip[];
   activeId?: string | null;
+  completedChunks?: TranscribedChunk[];
   error?: string;
   createdAt: number;
   updatedAt: number;
@@ -40,6 +41,19 @@ export function validateLocalJob(job: LocalJob): void {
     for (const segment of job.segments) {
       if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || segment.end > job.duration + 1 || typeof segment.text !== "string" || segment.text.length > 5000) {
         throw new TypeError("Trecho de transcrição inválido.");
+      }
+    }
+  }
+  if (job.completedChunks) {
+    if (job.completedChunks.length > 120) throw new RangeError("Quantidade de blocos concluídos inválida.");
+    const seenIndexes = new Set<number>();
+    for (const chunk of job.completedChunks) {
+      if (!Number.isInteger(chunk.index) || chunk.index < 0 || chunk.index >= 120 || seenIndexes.has(chunk.index) || !Number.isFinite(chunk.start) || !Number.isFinite(chunk.end) || chunk.start < 0 || chunk.end <= chunk.start || chunk.end > job.duration + 1) {
+        throw new TypeError("Bloco de transcrição concluído inválido.");
+      }
+      seenIndexes.add(chunk.index);
+      if (chunk.segment && (chunk.segment.start < chunk.start || chunk.segment.end > chunk.end + 0.05 || chunk.segment.end <= chunk.segment.start || typeof chunk.segment.text !== "string")) {
+        throw new TypeError("Resultado do bloco de transcrição inválido.");
       }
     }
   }
