@@ -81,7 +81,7 @@ describe("local resumable jobs", () => {
       clips: [clip],
       activeId: "clip-1",
     });
-    expect(() => validateLocalJob({ ...ready, clips: [] })).toThrow("O trabalho pronto precisa preservar transcrição e cortes.");
+    expect(() => validateLocalJob({ ...ready, clips: [], activeId: null })).toThrow("O trabalho pronto precisa preservar transcrição e cortes.");
     expect(() => validateLocalJob({ ...ready, error: "x".repeat(1001) })).toThrow("Mensagem de erro do trabalho inválida.");
     expect(() => validateLocalJob({ ...ready, clips: [{ ...clip, hashtags: ["#corte"] }] })).toThrow("Resultado de corte inválido.");
   });
