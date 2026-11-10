@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Scissors, Sparkles } from "lucide-react";
+import {
+  ArrowLeft, ArrowRight, Clock3, Film, FolderOpen, LayoutDashboard, LockKeyhole,
+  LogIn, Plus, Scissors, Settings2, Sparkles, UploadCloud, WandSparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { ClipCard } from "@/components/corta/ClipCard";
@@ -16,18 +19,11 @@ import { timeWords, type Clip, type Segment } from "@/lib/clips";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "CortaAI — cortes virais do seu vídeo com IA" },
-      {
-        name: "description",
-        content: "Envie um vídeo longo e a IA encontra os melhores momentos e exporta cortes verticais com legendas.",
-      },
-      { property: "og:title", content: "CortaAI — cortes virais do seu vídeo com IA" },
-      {
-        property: "og:description",
-        content: "Transforme podcasts, aulas e lives em cortes verticais para Reels, TikTok e Shorts.",
-      },
+      { title: "Corta AI Studio — seu estúdio de cortes com IA" },
+      { name: "description", content: "Transforme vídeos longos em cortes prontos para publicar." },
+      { property: "og:title", content: "Corta AI Studio" },
+      { property: "og:description", content: "Encontre os melhores momentos dos seus vídeos com inteligência artificial." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
@@ -60,6 +56,7 @@ function Index() {
   const [segments, setSegments] = useState<Segment[]>([]);
   const [clips, setClips] = useState<Clip[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [showLoginPreview, setShowLoginPreview] = useState(false);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -131,101 +128,121 @@ function Index() {
     }
   };
 
-  return (
-    <div className="bg-grain min-h-screen">
-      <header className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-5">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <Scissors className="size-5 -rotate-45" />
-        </div>
-        <span className="font-display text-xl font-extrabold tracking-tight">
-          Corta<span className="text-primary">AI</span>
-        </span>
-        {phase.kind !== "idle" && (
-          <Button variant="pill" size="sm" className="ml-auto" onClick={reset}>
-            <ArrowLeft /> Novo vídeo
-          </Button>
-        )}
-      </header>
-
-      <main className="mx-auto max-w-6xl px-5 pb-20">
-        {phase.kind === "idle" && (
-          <section className="mx-auto max-w-2xl pt-6 sm:pt-14">
-            <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-cut">
-              <span className="size-1.5 rounded-full bg-cut" /> Sala de corte com IA
-            </p>
-            <h1 className="mt-4 text-5xl font-extrabold leading-[0.95] sm:text-7xl">
-              Do vídeo longo ao <span className="text-signal">corte viral</span>.
-            </h1>
-            <p className="mt-5 max-w-lg text-base text-muted-foreground sm:text-lg">
-              A IA assiste por você, encontra os momentos com mais gancho e entrega cortes verticais com legenda,
-              prontos para Reels, TikTok e Shorts.
-            </p>
-            <div className="mt-8">
-              <label className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground" htmlFor="goal">
-                Foco (opcional)
-              </label>
-              <Input
-                id="goal"
-                value={goal}
-                maxLength={300}
-                onChange={(e) => setGoal(e.target.value)}
-                placeholder="Ex.: momentos engraçados, dicas práticas, frases polêmicas"
-                className="mt-2 h-12 rounded-xl bg-surface"
-              />
-            </div>
-            <div className="mt-5">
-              <UploadDrop onFile={handleFile} />
-            </div>
-          </section>
-        )}
-
-        {phase.kind === "processing" && (
-          <section className="mx-auto max-w-xl pt-8">
-            <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p>
-            <h1 className="mt-2 text-4xl font-extrabold">Cortando…</h1>
-            <div className="mt-6">
-              <ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} />
-            </div>
-          </section>
-        )}
-
-        {phase.kind === "results" && src && active && (
-          <section className="pt-4">
-            <div className="flex flex-wrap items-end gap-2">
-              <h1 className="text-3xl font-extrabold sm:text-4xl">
-                <Sparkles className="mr-2 inline size-7 text-primary" />
-                {clips.length} cortes encontrados
-              </h1>
-              <p className="w-full font-mono text-xs text-muted-foreground">{fileName}</p>
-            </div>
-            <div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]">
-              <div className="order-2 space-y-3 lg:order-1">
-                {clips.map((c, i) => (
-                  <ClipCard
-                    key={c.id}
-                    clip={c}
-                    index={i}
-                    active={c.id === active.id}
-                    onSelect={() => {
-                      setActiveId(c.id);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                  />
-                ))}
-              </div>
-              <div className="order-1 lg:order-2">
-                <ClipStudio
-                  src={src}
-                  clip={active}
-                  words={words}
-                  duration={duration}
-                  onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))}
-                />
-              </div>
-            </div>
-          </section>
-        )}
+  if (showLoginPreview) {
+    return (
+      <main className="login-preview relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12">
+        <div className="login-orb login-orb-one" />
+        <div className="login-orb login-orb-two" />
+        <button className="absolute left-6 top-6 inline-flex items-center gap-2 text-sm text-muted-foreground transition hover:text-foreground" onClick={() => setShowLoginPreview(false)}>
+          <ArrowLeft className="size-4" /> Voltar ao estúdio
+        </button>
+        <section className="login-card relative z-10 w-full max-w-md rounded-[28px] border p-8 shadow-2xl sm:p-10">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
+            <Scissors className="size-7 -rotate-45" />
+          </div>
+          <p className="mt-6 text-center text-xs font-bold uppercase tracking-[0.22em] text-primary">Corta AI Studio</p>
+          <h1 className="mt-3 text-center text-3xl font-extrabold tracking-tight">Bem-vindo de volta</h1>
+          <p className="mt-2 text-center text-sm text-muted-foreground">Entre para acessar seus projetos e continuar de onde parou.</p>
+          <div className="mt-8 space-y-4">
+            <label className="block text-sm font-medium">E-mail<Input className="mt-2 h-12 rounded-xl" type="email" placeholder="voce@email.com" /></label>
+            <label className="block text-sm font-medium">Senha<Input className="mt-2 h-12 rounded-xl" type="password" placeholder="Sua senha" /></label>
+            <Button className="h-12 w-full rounded-xl text-sm font-bold" onClick={() => toast.info("Esta é uma demonstração visual. O login será conectado na próxima etapa.")}>Entrar <ArrowRight className="ml-2 size-4" /></Button>
+          </div>
+          <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" /> Seus projetos serão privados e protegidos.</div>
+          <p className="mt-8 rounded-xl border border-dashed p-3 text-center text-xs text-muted-foreground">Prévia de interface · autenticação ainda não conectada</p>
+        </section>
       </main>
+    );
+  }
+
+  return (
+    <div className="studio-shell min-h-screen">
+      <aside className="studio-sidebar hidden lg:flex">
+        <div className="flex items-center gap-3 px-6 py-7">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><Scissors className="size-5 -rotate-45" /></div>
+          <div><div className="font-display text-lg font-extrabold tracking-tight">Corta AI</div><div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Studio</div></div>
+        </div>
+        <div className="px-4 pt-5">
+          <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Workspace</p>
+          <button className="sidebar-link active"><LayoutDashboard className="size-4" /> Visão geral</button>
+          <button className="sidebar-link" onClick={() => toast.info("A biblioteca na nuvem será conectada na próxima etapa.")}><FolderOpen className="size-4" /> Meus projetos</button>
+          <button className="sidebar-link" onClick={() => toast.info("Configurações estarão disponíveis em uma próxima etapa.")}><Settings2 className="size-4" /> Configurações</button>
+        </div>
+        <div className="mt-auto p-4">
+          <div className="sidebar-help rounded-2xl p-4">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-primary/15 text-primary"><WandSparkles className="size-4" /></div>
+            <p className="mt-3 text-sm font-bold">Seu próximo vídeo pode render muito.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Encontre momentos que merecem virar conteúdo.</p>
+          </div>
+          <button className="sidebar-link mt-3 w-full" onClick={() => setShowLoginPreview(true)}><LogIn className="size-4" /> Prévia de login</button>
+          <div className="mt-4 border-t pt-4 text-[11px] text-muted-foreground">Corta AI Studio <span className="float-right">Prévia</span></div>
+        </div>
+      </aside>
+
+      <div className="min-w-0 lg:pl-[264px]">
+        <header className="studio-topbar flex h-[76px] items-center justify-between px-5 sm:px-8">
+          <div className="flex items-center gap-3 lg:hidden">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Scissors className="size-5 -rotate-45" /></div>
+            <span className="font-display text-lg font-extrabold">Corta<span className="text-primary">AI</span></span>
+          </div>
+          <div className="hidden text-sm text-muted-foreground lg:block">Workspace <span className="mx-2 opacity-40">/</span> <span className="font-semibold text-foreground">Visão geral</span></div>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden rounded-full border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground sm:inline-flex">PRÉVIA DE DESIGN</span>
+            <button className="flex size-9 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-foreground" aria-label="Abrir prévia de login" onClick={() => setShowLoginPreview(true)}><LogIn className="size-4" /></button>
+            {phase.kind !== "idle" && <Button variant="outline" size="sm" className="rounded-xl" onClick={reset}><ArrowLeft className="mr-1 size-4" /> Novo vídeo</Button>}
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-[1440px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">
+          {phase.kind === "idle" && (
+            <>
+              <section className="studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
+                <div className="hero-glow" />
+                <div className="relative z-10 max-w-2xl">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-primary"><Sparkles className="size-3.5" /> Seu estúdio inteligente</div>
+                  <h1 className="mt-5 max-w-xl text-4xl font-extrabold leading-[1.04] tracking-tight sm:text-5xl">Transforme vídeos longos em <span className="hero-gradient-text">cortes incríveis.</span></h1>
+                  <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">A inteligência artificial encontra os melhores momentos do seu conteúdo para você publicar mais, com menos trabalho.</p>
+                  <div className="mt-7 flex flex-wrap gap-3 text-xs font-medium text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Film className="size-4 text-primary" /> Análise de vídeo</span><span className="inline-flex items-center gap-1.5"><Sparkles className="size-4 text-primary" /> Seleção inteligente</span><span className="inline-flex items-center gap-1.5"><Clock3 className="size-4 text-primary" /> Mais agilidade</span></div>
+                </div>
+                <div className="hero-decoration" aria-hidden="true"><div className="hero-play"><Scissors className="size-12" /></div><div className="hero-ring hero-ring-a" /><div className="hero-ring hero-ring-b" /></div>
+              </section>
+
+              <section className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+                <div className="studio-panel rounded-2xl p-5 sm:p-7">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Comece agora</p><h2 className="mt-2 text-2xl font-extrabold">Novo projeto</h2><p className="mt-1 text-sm text-muted-foreground">Envie seu vídeo e deixe a IA encontrar os melhores cortes.</p></div>
+                    <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><UploadCloud className="size-5" /></div>
+                  </div>
+                  <div className="mt-6"><label className="text-xs font-semibold text-muted-foreground" htmlFor="goal">O que devemos procurar? <span className="font-normal">(opcional)</span></label><Input id="goal" value={goal} maxLength={300} onChange={(e) => setGoal(e.target.value)} placeholder="Ex.: momentos engraçados, dicas práticas, frases marcantes" className="mt-2 h-11 rounded-xl bg-background/70" /></div>
+                  <div className="mt-4"><UploadDrop onFile={handleFile} /></div>
+                </div>
+                <div className="studio-panel flex flex-col rounded-2xl p-5 sm:p-7">
+                  <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary"><WandSparkles className="size-5" /></div><div><h2 className="font-bold">Como funciona</h2><p className="text-xs text-muted-foreground">Do upload à publicação</p></div></div>
+                  <div className="mt-6 space-y-5">
+                    <div className="flex gap-3"><span className="step-number">01</span><div><p className="text-sm font-bold">Envie seu vídeo</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Escolha um arquivo para começar a análise.</p></div></div>
+                    <div className="flex gap-3"><span className="step-number">02</span><div><p className="text-sm font-bold">A IA encontra os destaques</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Identifica trechos com potencial para virar cortes.</p></div></div>
+                    <div className="flex gap-3"><span className="step-number">03</span><div><p className="text-sm font-bold">Edite e exporte</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Ajuste legendas e formato antes de publicar.</p></div></div>
+                  </div>
+                  <div className="mt-auto pt-7"><div className="rounded-xl border border-primary/15 bg-primary/5 p-3 text-xs leading-relaxed text-muted-foreground"><Sparkles className="mr-1 inline size-3.5 text-primary" /> A análise atual trabalha com o áudio do vídeo. A análise visual completa está prevista para uma próxima etapa.</div></div>
+                </div>
+              </section>
+
+              <section className="mt-9">
+                <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Biblioteca</p><h2 className="mt-1 text-2xl font-extrabold">Projetos recentes</h2><p className="mt-1 text-sm text-muted-foreground">Seus trabalhos ficarão organizados aqui.</p></div><span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">Nuvem · próxima etapa</span></div>
+                <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center">
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div>
+                  <h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Depois que o salvamento na nuvem for conectado, você poderá reabrir seus vídeos e continuar seus projetos.</p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Área privada planejada</span>
+                </div>
+              </section>
+            </>
+          )}
+
+          {phase.kind === "processing" && <section className="mx-auto max-w-xl pt-8"><p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p><h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1><p className="mt-2 text-sm text-muted-foreground">Estamos trabalhando para encontrar os momentos que merecem destaque.</p><div className="mt-6"><ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} /></div></section>}
+
+          {phase.kind === "results" && src && active && <section className="pt-4"><div className="flex flex-wrap items-end gap-2"><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]"><div className="order-2 space-y-3 lg:order-1">{clips.map((c, i) => <ClipCard key={c.id} clip={c} index={i} active={c.id === active.id} onSelect={() => { setActiveId(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}</div><div className="order-1 lg:order-2"><ClipStudio src={src} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} /></div></div></section>}
+        </main>
+      </div>
     </div>
   );
 }
