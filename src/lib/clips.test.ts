@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips } from "./clips";
+import { adjustClipEdge, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -72,5 +72,26 @@ describe("normalizeClips", () => {
 
   it("returns no clips when the source is shorter than the minimum clip duration", () => {
     expect(normalizeClips([clip({ start: 0, end: 5 })], 5)).toEqual([]);
+  });
+});
+
+
+describe("adjustClipEdge", () => {
+  const base = normalizeClips([clip({ start: 10, end: 40 })], 120)[0]!;
+
+  it("never trims a clip below the 10-second minimum", () => {
+    expect(adjustClipEdge(base, "end", -100, 120).end).toBe(20);
+    expect(adjustClipEdge(base, "start", 100, 120).start).toBe(30);
+  });
+
+  it("keeps the clip inside the source and below the 90-second maximum", () => {
+    const long = normalizeClips([clip({ start: 10, end: 90 })], 120)[0]!;
+    expect(adjustClipEdge(long, "start", -100, 120).start).toBe(0);
+    expect(adjustClipEdge(long, "end", 100, 120).end).toBe(100);
+  });
+
+  it("ignores non-finite adjustments and invalid source durations", () => {
+    expect(adjustClipEdge(base, "start", Number.NaN, 120)).toEqual(base);
+    expect(adjustClipEdge(base, "end", 1, 5)).toEqual(base);
   });
 });
