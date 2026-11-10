@@ -29,6 +29,28 @@ describe("readLimitedBody", () => {
     await expect(readLimitedBody(streamOf("abc", "def"), 5)).rejects.toThrow(RangeError);
   });
 
+  it("cancels a pending body read when the request is aborted", async () => {
+    const controller = new AbortController();
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const pending = readLimitedBody(stream, 1024, controller.signal);
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(cancelled).toBe(true);
+  });
+
+  it("rejects a request that was already aborted before body reading", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(readLimitedBody(streamOf("abc"), 10, controller.signal))
+      .rejects.toMatchObject({ name: "AbortError" });
+  });
+
   it("accepts an empty request body", async () => {
     const body = await readLimitedBody(null, 0);
     expect(body.size).toBe(0);
