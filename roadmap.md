@@ -605,3 +605,11 @@ Referências consultadas:
 - [x] Ampliar testes automatizados para os estados permitidos e rejeitados.
 - [x] CI do commit `d56019522d96a512f9a919761eac06f7a88d1e6e` aprovado: 22 arquivos de teste, 153 testes aprovados, ESLint com 0 erros (6 avisos preexistentes) e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42896200467.
 - [ ] A proteção continua sendo defesa CSRF básica e não substitui autenticação, autorização nem rate limiting.
+
+
+## Etapa 8 — validação reforçada dos checkpoints locais (10/11/2026)
+- [x] Validar tipo e tamanho máximo do arquivo original (vídeo, até 600 MiB) antes de persistir um job.
+- [x] Validar identificadores, nome do arquivo, corte ativo e mensagens de erro antes de salvar checkpoints.
+- [x] Alinhar a validação de transcrição/cortes dos checkpoints aos limites da biblioteca de projetos, incluindo limites agregados de texto e hashtags.
+- [x] Impedir snapshots em estado de revisão/pronto sem transcrição e pelo menos um corte válido.
+- [ ] Confirmar CI desta revisão; a validação local não substitui os testes reais de interrupção e retomada em navegador.
