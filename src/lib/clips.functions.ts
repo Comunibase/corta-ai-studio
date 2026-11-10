@@ -4,6 +4,8 @@ import { z } from "zod";
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips } from "./clips";
 
 const MAX_TRANSCRIPT_CHARS = 120_000;
+export const MAX_CLIP_OUTPUT_TOKENS = 2_500;
+export const MAX_CLIP_AI_RETRIES = 0;
 
 export const findClipsInputSchema = z.object({
   duration: z.number().finite().positive().max(30 * 60),
@@ -95,6 +97,8 @@ ${transcript}`;
         instructions,
         prompt,
         output: Output.object({ schema: findClipsOutputSchema }),
+        maxOutputTokens: MAX_CLIP_OUTPUT_TOKENS,
+        maxRetries: MAX_CLIP_AI_RETRIES,
         providerOptions: {
           openai: {
             forceReasoning: true,
