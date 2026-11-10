@@ -353,7 +353,7 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Mantido fallback para o decodificador anterior quando demux/codec não é suportado antes de qualquer bloco ser emitido; vídeo sem faixa de áudio recebe erro explícito.
 - [x] Testes unitários do assembler: janelas contínuas, timestamps negativos, lacunas, sobreposição e caudas curtas.
 - [x] Testes de integração com Mediabunny simulado: timestamp de amostra, fechamento da amostra, ausência de faixa de áudio e cancelamento/disposal do input.
-- [x] Lint, testes unitários e build de produção passaram na revisão `b99e856c8fd4e3e6891245e2bd8f9be4cebab822` durante a execução `42755663172`; a validação completa da revisão final será confirmada pelo CI após a atualização deste roadmap.
+- [x] CI da revisão final `131224382aef22db89186e478367352e01d80239` aprovado na execução `42756245560`: instalação congelada, lint, testes unitários e build de produção concluídos com sucesso.
 - [ ] A validação com arquivos reais MP4/AAC, MOV/AAC e WebM/Opus em Chrome desktop e Android, incluindo codecs sem suporte, continua na etapa 11.
 - [ ] Medição prática de pico de memória e latência em desktop e Android continua na etapa 11.
 
