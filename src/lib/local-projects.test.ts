@@ -97,6 +97,23 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject(youtubeProject)).not.toThrow();
   });
 
+  it("accepts analyzed YouTube projects with bounded duration, transcript and cuts", () => {
+    const analyzedYouTube = {
+      id: "youtube-analyzed",
+      name: "Vídeo analisado",
+      fileName: "YouTube · abc123DEF_-",
+      sourceType: "youtube" as const,
+      sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-",
+      duration: 120,
+      goal: "Encontrar momentos fortes",
+      segments: [{ start: 1, end: 8, text: "Uma fala do vídeo" }],
+      clips: [validClip],
+      activeId: "clip-1",
+      updatedAt: Date.now(),
+    };
+    expect(() => validateLocalProject(analyzedYouTube)).not.toThrow();
+  });
+
   it("rejects missing local files, unsafe YouTube links and invalid clip bounds", () => {
     const now = Date.now();
     const base = {
@@ -108,6 +125,20 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({
       ...base, sourceType: "youtube", sourceUrl: "https://attacker.example/video",
     })).toThrow("Link do YouTube inválido");
+    expect(() => validateLocalProject({
+      ...base, sourceUrl: "",
+    })).toThrow("URL de origem inválida.");
+    expect(() => validateLocalProject({
+      ...base, sourceType: "file", sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-",
+    })).toThrow("Um projeto de arquivo local não pode ter URL do YouTube.");
+    expect(() => validateLocalProject({
+      ...base,
+      sourceType: "youtube",
+      sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-",
+      file: undefined,
+      duration: 0,
+      clips: [validClip],
+    })).toThrow("Link do YouTube inválido para salvar como projeto.");
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, end: 200 }] })).toThrow("Resultado de corte inválido");
     expect(() => validateLocalProject({ ...base, segments: undefined as never })).toThrow("Quantidade de trechos inválida");
     expect(() => validateLocalProject({ ...base, sourceUrl: 42 as never })).toThrow("URL de origem inválida");
