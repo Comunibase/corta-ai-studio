@@ -409,6 +409,8 @@ Referências técnicas:
 - [x] Confirmar suporte do R2 a upload multipart e retomável, adequado a arquivos grandes; upload único é indicado para arquivos menores (aprox. abaixo de 100 MB), enquanto multipart suporta até 5 TiB e 10.000 partes.
 - [x] Confirmar que URLs pré-assinadas permitem upload/download direto do navegador sem expor credenciais, mas funcionam como bearer tokens: devem ter validade curta, escopo de objeto/operação e CORS restrito.
 - [x] Recomendação técnica: usar R2 privado para arquivos de vídeo; manter metadados, autenticação e políticas por usuário em um projeto Supabase exclusivo, se autorizado. Não armazenar vídeos no banco de dados.
+- [x] Registrar dimensão da franquia: 10 GB-month comportam aproximadamente 16 arquivos de 600 MB armazenados continuamente (ou menos se houver metadados/derivados); não é armazenamento ilimitado. A tarifa Standard após a franquia é US$ 0,015/GB-mês.
+- [x] Registrar que projetos Supabase Free podem ser pausados após uma semana de inatividade; isso precisa entrar na decisão antes de prometer serviço contínuo para produção.
 - [ ] Validar custos reais com o tamanho médio, retenção e frequência de downloads dos vídeos; franquia gratuita é mensal e não ilimitada.
 - [ ] Definir estratégia de expiração/exclusão automática, política de retenção, limites por usuário e multipart resumível.
 - [ ] Criar bucket, tokens, Worker/endpoint de assinatura e regras CORS somente após autorização explícita do usuário. Nenhum recurso externo foi criado nesta avaliação.
