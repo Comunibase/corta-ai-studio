@@ -94,6 +94,11 @@ function Index() {
       toast.error((e as Error).message);
       return;
     }
+    if (!Number.isFinite(dur) || dur <= 0) {
+      URL.revokeObjectURL(url);
+      toast.error("Não consegui identificar a duração deste vídeo. Tente outro arquivo MP4 ou WebM.");
+      return;
+    }
     if (dur > MAX_SECONDS) {
       URL.revokeObjectURL(url);
       toast.error("Vídeos de até 30 minutos, por enquanto.");
