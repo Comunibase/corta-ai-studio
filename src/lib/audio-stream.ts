@@ -135,6 +135,7 @@ export async function* decodeToMonoChunks(file: File, signal?: AbortSignal): Asy
   throwIfAborted(signal);
   let input: Input | null = null;
   let yielded = false;
+  let fallbackAttempted = false;
   let disposed = false;
   const dispose = () => {
     if (disposed) return;
@@ -154,6 +155,7 @@ export async function* decodeToMonoChunks(file: File, signal?: AbortSignal): Asy
       throwIfAborted(signal);
       if (!canDecode) {
         // Compatibility fallback for browsers/codecs not supported by WebCodecs.
+        fallbackAttempted = true;
         const pcm = await import("./audio").then(({ decodeToMono }) => decodeToMono(file, signal));
         for (const chunk of chunkPcm(pcm)) {
           throwIfAborted(signal);
@@ -194,7 +196,8 @@ export async function* decodeToMonoChunks(file: File, signal?: AbortSignal): Asy
       throw error;
     }
     // If demuxing/decoding fails before any output, retain the previous browser decoder.
-    if (!yielded) {
+    if (!yielded && !fallbackAttempted) {
+      fallbackAttempted = true;
       const pcm = await import("./audio").then(({ decodeToMono }) => decodeToMono(file, signal));
       for (const chunk of chunkPcm(pcm)) {
         throwIfAborted(signal);
