@@ -33,7 +33,7 @@
    - [x] Validar origem e tipo de conteúdo no endpoint de transcrição como proteção básica contra submissões cross-origin no navegador.
    - [ ] Implementar autenticação e autorização reais antes de liberar o uso para usuários.
    - [ ] Aplicar autorização por usuário nos endpoints de transcrição e seleção de cortes; a proteção de origem não substitui login.
-   - [ ] Executar testes e build para validar as alterações.
+   - [ ] Executar testes e build para validar as alterações (ainda não executados neste ambiente).
 2. **Fundação de conta e projetos**
    - Avaliar Supabase Auth + Postgres para contas, metadados, projetos e status dos jobs.
    - Criar/usar um projeto Supabase exclusivo do Corta AI Studio; o projeto existente do outro aplicativo deve permanecer intocado. Só conectar depois que o usuário criar o projeto exclusivo e autorizar a configuração.
@@ -57,6 +57,8 @@
 - [x] Testes unitários escritos para o parser de URLs do YouTube (ainda precisam ser executados).
 - [x] Primeira camada de validação defensiva nos dados enviados para seleção de cortes.
 - [x] Primeira camada de validação de origem e formato no endpoint de transcrição.
+- [x] Reforçar o parser de URLs do YouTube contra credenciais embutidas e portas não padrão; ampliar os casos de teste.
+- [x] Rejeitar arquivos cuja duração de vídeo não seja um número finito e positivo antes de iniciar a decodificação.
 
 ## Situação técnica conhecida
 - O fluxo atual transcreve o áudio do vídeo enviado e escolhe cortes a partir da transcrição; ainda não faz análise visual do conteúdo.
@@ -67,6 +69,7 @@
 - O exportador atual usa Canvas + MediaRecorder no navegador.
 - Upload atual: até 600 MB e até 30 minutos; validar compatibilidade e memória em celulares.
 - A interface de login e biblioteca exibida nesta branch é uma prévia visual; não representa autenticação nem armazenamento conectados.
+- A decodificação atual ainda carrega o áudio completo em memória no navegador; vídeos longos podem consumir muita RAM, especialmente em celulares. O fluxo precisa ser redesenhado para processamento em blocos/worker antes de ser considerado robusto para arquivos grandes.
 
 ## Fora de escopo até autorização
 - Não mesclar o PR na `main`.
