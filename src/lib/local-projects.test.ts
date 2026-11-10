@@ -43,6 +43,7 @@ describe("local project storage availability", () => {
         id: "project-1",
         name: "Projeto",
         fileName: "video.mp4",
+        file: new Blob(["video"], { type: "video/mp4" }),
         duration: 30,
         goal: "",
         segments: [],
