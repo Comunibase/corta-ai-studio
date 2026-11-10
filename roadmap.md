@@ -291,3 +291,6 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Adicionar teste que simula uma falha de rede em um bloco e confirma o cancelamento dos outros pedidos.
 - [ ] Aguardar CI do commit mais recente e confirmar lint, testes e build.
 - [ ] Testar exportação real em Chrome desktop e Android; os testes unitários não validam codecs, captura de áudio nem comportamento do MediaRecorder.
+
+- [x] Corrigir o teste de cancelamento: a falha simulada passou a ser HTTP 400 (erro permanente), evitando que o retry legítimo de falhas de rede deixasse o teste pendurado; os outros dois pedidos continuam simulados como requisições em andamento e devem ser abortados.
+- [ ] Confirmar novamente CI (lint, testes e build) após a correção do cenário de teste.
