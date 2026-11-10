@@ -73,6 +73,17 @@ describe("captureAudioEvidence", () => {
     expect(progress).toHaveBeenCalledTimes(2);
   });
 
+  it("avoids redundant overlapping windows for short videos", async () => {
+    const evidence = await captureAudioEvidence(
+      new File(["video"], "short.mp4", { type: "video/mp4" }),
+      9,
+      { sampleSeconds: 8 },
+    );
+    expect(evidence).toHaveLength(1);
+    expect(evidence[0]?.start).toBe(0.5);
+    expect(evidence[0]?.end).toBe(8.5);
+  });
+
   it("rejects invalid sample timestamps and releases the sample", async () => {
     const sample = makeSample(Number.NaN);
     media.samples.mockImplementation(async function* () {
