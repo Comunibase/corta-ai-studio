@@ -7,6 +7,8 @@ import {
   buildPrivateVideoObjectKey,
   planMultipartPartRanges,
   validateCloudVideoRecord,
+  transitionCloudVideoRecord,
+  SINGLE_PUT_LIMIT_BYTES,
   type CloudVideoRecord,
 } from "./cloud-video-storage";
 
@@ -110,6 +112,46 @@ describe("cloud video lifecycle and quota contracts", () => {
       deletedAt: 2_000,
       updatedAt: 2_000,
     })).not.toThrow();
+  });
+
+  it("transitions a single PUT atomically from initiated to completed", () => {
+    const completed = transitionCloudVideoRecord(base, "completed", 1_500);
+    expect(completed.state).toBe("completed");
+    expect(completed.completedAt).toBe(1_500);
+    expect(completed.updatedAt).toBe(1_500);
+    expect(() => transitionCloudVideoRecord(completed, "aborted", 2_000)).toThrow(/estado final/);
+  });
+
+  it("requires multipart uploads to pass through uploading before completion", () => {
+    const multipart: CloudVideoRecord = {
+      ...base,
+      size: SINGLE_PUT_LIMIT_BYTES,
+    };
+    expect(() => transitionCloudVideoRecord(multipart, "completed", 1_200)).toThrow(/pronto para ser concluído/);
+    const uploading = transitionCloudVideoRecord(multipart, "uploading", 1_100);
+    expect(uploading.state).toBe("uploading");
+    const completed = transitionCloudVideoRecord(uploading, "completed", 1_500);
+    expect(completed.state).toBe("completed");
+    expect(completed.completedAt).toBe(1_500);
+  });
+
+  it("marks cleanup only after an active upload is aborted or expired", () => {
+    const aborted = transitionCloudVideoRecord(base, "aborted", 1_500);
+    expect(aborted.deletedAt).toBe(1_500);
+    const expiring = { ...base, expiresAt: 1_500 };
+    expect(() => transitionCloudVideoRecord(expiring, "expired", 1_400)).toThrow(/expiração/);
+    const expired = transitionCloudVideoRecord(expiring, "expired", 1_500);
+    expect(expired.deletedAt).toBe(1_500);
+  });
+
+  it("rejects lifecycle rollback, invalid state values and backwards timestamps", () => {
+    const uploading = transitionCloudVideoRecord({
+      ...base,
+      size: SINGLE_PUT_LIMIT_BYTES,
+    }, "uploading", 1_100);
+    expect(() => transitionCloudVideoRecord(uploading, "initiated", 1_200)).toThrow(/retornar/);
+    expect(() => transitionCloudVideoRecord(uploading, "completed", 1_000)).toThrow(/retroceder/);
+    expect(() => validateCloudVideoRecord({ ...base, state: "unknown" as never })).toThrow(/Estado do upload/);
   });
 
   it("requires a deletion timestamp for an aborted upload", () => {
