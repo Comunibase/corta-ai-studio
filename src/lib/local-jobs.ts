@@ -12,8 +12,10 @@ export type LocalJob = {
   duration: number;
   goal: string;
   stage: LocalJobStage;
-  status: "processing" | "interrupted" | "failed";
+  status: "processing" | "interrupted" | "failed" | "ready";
   segments?: Segment[];
+  clips?: Clip[];
+  activeId?: string | null;
   error?: string;
   createdAt: number;
   updatedAt: number;
