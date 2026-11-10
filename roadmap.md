@@ -621,3 +621,10 @@ Referências consultadas:
 - [x] Aplicar o limite agregado de 120.000 caracteres também aos resultados de blocos já transcritos, não apenas à transcrição consolidada.
 - [x] Adicionar testes para checkpoint adulterado com texto agregado excessivo e identificador ativo vazio.
 - [ ] Confirmar CI desta revisão.
+
+
+## Etapa 7 — limites agregados e integridade dos cortes (10/11/2026)
+- [x] Aplicar o limite agregado de 120.000 caracteres à transcrição consolidada do projeto local, além do limite individual por trecho.
+- [x] Rejeitar IDs duplicados entre cortes do mesmo projeto para evitar seleção ambígua e sobrescrita lógica na interface.
+- [x] Adicionar testes automatizados para excesso de texto agregado e IDs duplicados.
+- [ ] Confirmar CI desta revisão; homologação em navegador continua pendente.
