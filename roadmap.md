@@ -111,6 +111,8 @@
 
 - [x] Adicionar workflow de CI na branch de desenvolvimento para executar instalação congelada com Bun, lint, testes unitários e build em pushes e pull requests.
 - [x] Restringir permissões do workflow a leitura do conteúdo do repositório; não publica nem faz deploy.
+- [x] Separar os grupos de concorrência de push e pull request para evitar que duas execuções do mesmo commit se cancelem mutuamente.
+- [ ] Confirmar uma execução completa do CI após o ajuste de concorrência.
 - [ ] Aguardar a primeira execução do workflow e corrigir eventuais falhas encontradas antes de considerar lint, testes ou build aprovados.
 - [ ] Investigar uma estratégia de extração de áudio em blocos que reduza o pico de memória sem introduzir perda de sincronização ou incompatibilidade entre navegadores.
 - [ ] Avaliar processamento em Worker e limites reais de memória em dispositivos móveis; não chamar o fluxo atual de streaming, pois ainda decodifica o áudio integralmente.
