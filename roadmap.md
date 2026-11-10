@@ -671,3 +671,9 @@ Referências consultadas:
 - Estes casos ainda precisam ser executados em navegador; a inclusão no checklist não significa homologação concluída.
 
 - CI do HEAD `825d0ab8b817c4e6ddcc386ee20f2ed2f0f2918a` aprovado após os reforços da Etapa 10 e checklist: 23 arquivos de teste, 162 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado: https://github.com/Comunibase/corta-ai-studio/actions/runs/42912332018.
+
+
+## Etapa 10 — metadados do upload definidos pelo servidor (10/11/2026)
+- [x] O endpoint de transcrição substitui o nome original enviado pelo navegador por `chunk.wav` ao encaminhar o arquivo ao provedor.
+- [x] O provedor recebe apenas o conteúdo WAV validado e um nome fixo, reduzindo a propagação de metadados controlados pelo cliente.
+- [ ] Confirmar CI desta revisão; autenticação, quotas, rate limiting e política de retenção permanecem pendentes.
