@@ -798,3 +798,5 @@ Referências consultadas:
 - [x] O timestamp original continua preservado no projeto e no player oficial; ele não limita a janela de análise da IA.
 - [x] Teste de regressão confirma que um link com `t=90` gera entrada Gemini sem deslocamento inicial.
 - [ ] Validar o comportamento com vídeo público autorizado após autenticação e credencial serem configuradas.
+
+- CI do HEAD `dc990580e3ef3d06017903ad4879f2edef213d6a` aprovado após os testes de modelo fixado e análise da fonte YouTube completa: 25 arquivos de teste, 197 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42925870598.
