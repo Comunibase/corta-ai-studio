@@ -249,6 +249,8 @@ function Index() {
   useEffect(() => () => (src ? URL.revokeObjectURL(src) : undefined), [src]);
 
   const words = useMemo(() => timeWords(segments), [segments]);
+  const visualFramePreviews = useMemo(() => visualFrames.map((frame) => ({ ...frame, url: URL.createObjectURL(frame.blob) })), [visualFrames]);
+  useEffect(() => () => visualFramePreviews.forEach((frame) => URL.revokeObjectURL(frame.url)), [visualFramePreviews]);
   const active = clips.find((c) => c.id === activeId) ?? clips[0];
 
   const reset = () => {
@@ -487,9 +489,18 @@ function Index() {
                 )}
               </div>
               {visualFrames.length > 0 && (
-                <p className="mt-3 rounded-xl bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
-                  {visualFrames.length} quadros capturados localmente · horários: {visualFrames.slice(0, 8).map((frame) => `${Math.floor(frame.time / 60)}:${String(Math.floor(frame.time % 60)).padStart(2, "0")}`).join(", ")}{visualFrames.length > 8 ? "…" : ""}
-                </p>
+                <div className="mt-4">
+                  <p className="mb-2 text-xs text-muted-foreground">{visualFrames.length} quadros capturados localmente · prévia das imagens:</p>
+                  <div className="flex gap-2 overflow-x-auto pb-2">
+                    {visualFramePreviews.filter((_, index) => index % Math.max(1, Math.ceil(visualFramePreviews.length / 12)) === 0).map((frame) => (
+                      <figure key={frame.index} className="w-24 shrink-0">
+                        <img src={frame.url} alt={`Quadro capturado em ${frame.time.toFixed(1)} segundos`} className="aspect-video w-full rounded-lg border border-border bg-muted object-cover" />
+                        <figcaption className="mt-1 text-center font-mono text-[10px] text-muted-foreground">{Math.floor(frame.time / 60)}:{String(Math.floor(frame.time % 60)).padStart(2, "0")}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Imagens temporárias na memória desta aba. Ainda não foram enviadas para análise.</p>
+                </div>
               )}
             </div>
             <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div><div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]"><div className="order-2 space-y-3 lg:order-1">{clips.map((c, i) => <ClipCard key={c.id} clip={c} index={i} active={c.id === active.id} onSelect={() => { setActiveId(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}</div><div className="order-1 lg:order-2"><ClipStudio src={src} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} /></div></div></section>}
