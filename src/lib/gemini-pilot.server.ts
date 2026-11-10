@@ -1,0 +1,150 @@
+import { z } from "zod";
+
+import { createMultimodalResultSchema, type MultimodalResult } from "./multimodal-contract";
+import type { MultimodalAnalysisInput } from "./multimodal-input";
+
+export const GEMINI_PILOT_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_MAX_FRAMES = 12;
+export const GEMINI_MAX_INLINE_BYTES = 6 * 1024 * 1024;
+
+export type GeminiPilotConsent = {
+  acceptedFreeTierDataUse: true;
+  videoVisibility: "public" | "test";
+};
+
+export type GeminiPilotRequest = {
+  input: MultimodalAnalysisInput;
+  consent: GeminiPilotConsent;
+};
+
+const consentSchema = z.object({
+  acceptedFreeTierDataUse: z.literal(true),
+  videoVisibility: z.enum(["public", "test"]),
+});
+
+function evenlySelectFrames<T extends { time: number }>(frames: T[], maxFrames: number): T[] {
+  if (frames.length <= maxFrames) return frames;
+  return Array.from({ length: maxFrames }, (_, index) => {
+    const sourceIndex = Math.round((index * (frames.length - 1)) / (maxFrames - 1));
+    return frames[sourceIndex]!;
+  });
+}
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Create a Gemini request for the free-tier pilot.
+ * The caller must obtain explicit per-run consent and must never pass private
+ * or confidential media. Only selected JPEG frames and transcript text are sent;
+ * the original local video file is not uploaded by this adapter.
+ */
+export async function buildGeminiPilotBody(request: GeminiPilotRequest) {
+  consentSchema.parse(request.consent);
+  const { input } = request;
+  if (!Number.isFinite(input.duration) || input.duration <= 0 || input.duration > 60 * 60) {
+    throw new RangeError("Duração inválida para análise Gemini.");
+  }
+  if (input.frames.length === 0 || input.frames.length > 180) {
+    throw new RangeError("A análise Gemini precisa de 1 a 180 quadros capturados.");
+  }
+
+  const transcriptText = input.transcript
+    .map((segment) => `[${segment.start.toFixed(1)}s–${segment.end.toFixed(1)}s] ${segment.text}`)
+    .join("\n");
+  if (transcriptText.length > 48_000) {
+    throw new RangeError("Transcrição muito extensa para o piloto Gemini.");
+  }
+
+  const selectedFrames = evenlySelectFrames(input.frames, GEMINI_MAX_FRAMES);
+  const parts: Array<Record<string, unknown>> = [{
+    text: `Você analisa vídeos curtos para sugerir cortes verticais.
+A conta usada é o nível gratuito do Gemini. O usuário confirmou que este vídeo é público ou de teste e aceitou que os dados desse nível podem ser usados pelo Google para melhorar seus produtos.
+Duração do vídeo: ${input.duration.toFixed(1)} segundos.
+
+Use a transcrição como evidência de fala. Não invente características de voz, música ou efeitos sonoros: o áudio bruto não está sendo enviado nesta etapa.
+Analise os quadros JPEG enviados, cujos horários estão identificados antes de cada imagem. Escolha de 1 a 8 cortes de 10 a 90 segundos, dentro da duração total. Priorize momentos compreensíveis, visualmente interessantes e com boa combinação entre fala e imagem.
+Retorne SOMENTE JSON válido no formato:
+{
+  "clips": [{
+    "title": "máximo 60 caracteres",
+    "hook": "máximo 120 caracteres",
+    "start": 0,
+    "end": 20,
+    "score": 0,
+    "reason": "por que o corte funciona",
+    "hashtags": ["#exemplo", "#video", "#corte"],
+    "audioEvidence": [{"start": 1, "end": 4, "description": "evidência baseada na fala transcrita"}],
+    "visualEvidence": [{"time": 2, "description": "o que aparece no quadro nesse instante"}]
+  }]
+}
+Os horários das evidências devem estar dentro do corte correspondente. Não crie evidências visuais em horários sem quadro próximo. Não invente falas: use somente a transcrição.
+TRANSCRIÇÃO:
+${transcriptText || "(sem transcrição disponível)"}
+
+QUADROS VISUAIS: ${selectedFrames.length}. Cada imagem é precedida por seu timestamp.`,
+  }];
+
+  let totalInlineBytes = 0;
+  for (const frame of selectedFrames) {
+    if (frame.mimeType !== "image/jpeg") {
+      throw new TypeError("O piloto Gemini aceita somente quadros JPEG.");
+    }
+    totalInlineBytes += frame.blob.size;
+    if (totalInlineBytes > GEMINI_MAX_INLINE_BYTES) {
+      throw new RangeError("Os quadros selecionados excedem o limite de envio do piloto.");
+    }
+    parts.push({ text: `Quadro em ${frame.time.toFixed(1)} segundos:` });
+    parts.push({ inlineData: { mimeType: "image/jpeg", data: await blobToBase64(frame.blob) } });
+  }
+
+  return {
+    contents: [{ role: "user", parts }],
+    generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+  };
+}
+
+/** Server-only Gemini call. Do not expose this through an unauthenticated route. */
+export async function analyzeWithGeminiPilot(
+  request: GeminiPilotRequest,
+  apiKey: string,
+  fetcher: typeof fetch = fetch,
+): Promise<MultimodalResult> {
+  if (!apiKey.trim()) throw new Error("GEMINI_API_KEY não configurada.");
+  const body = await buildGeminiPilotBody(request);
+  const url = new URL(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_PILOT_MODEL}:generateContent`,
+  );
+  url.searchParams.set("key", apiKey);
+
+  const response = await fetcher(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    // Do not return upstream response bodies: they may contain sensitive request details.
+    throw new Error(`Gemini retornou HTTP ${response.status}.`);
+  }
+
+  const payload = await response.json() as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
+  if (!text) throw new Error("Gemini não retornou conteúdo analisável.");
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error("Gemini retornou JSON inválido.");
+  }
+  return createMultimodalResultSchema(request.input.duration).parse(parsed);
+}
