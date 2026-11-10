@@ -589,6 +589,7 @@ Referências consultadas:
 - [x] Manter pipeline CI com ESLint, testes unitários e build de produção.
 - [x] Adicionar testes para retomada por bloco, recuperação de resultados prontos, validação de snapshots da biblioteca, origem/Fetch Metadata e limites do endpoint de cortes.
 - [x] Criar roteiro executável em `QA_CHECKLIST.md` para desktop/Android: biblioteca, retomada, falhas de quota, editor/exportação, segurança e desempenho.
+- [x] CI do commit `87a442df10b76bb182f1ff0429b4f7bb3367627e` aprovado: 22 arquivos de teste, 151 testes, ESLint sem erros e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42888984469.
 - [ ] Executar o roteiro em Chrome desktop e Chrome Android com arquivos reais autorizados.
 - [ ] Testar interrupção forçada da aba e conferir via Network que blocos de áudio concluídos não são reenviados.
 - [ ] Testar vídeo próximo ao limite de 30 minutos em aparelho móvel e medir memória/latência.
