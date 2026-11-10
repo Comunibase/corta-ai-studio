@@ -679,3 +679,10 @@ Referências consultadas:
 - [ ] Confirmar CI desta revisão; autenticação, quotas, rate limiting e política de retenção permanecem pendentes.
 
 - CI do HEAD `ca1864e209679505a6537ef3026abd32b566506d` aprovado: 23 arquivos de teste, 162 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado: https://github.com/Comunibase/corta-ai-studio/actions/runs/42912824851.
+
+
+## Atualização — limite da resposta de seleção de cortes (10/11/2026)
+- O schema server-side da resposta estruturada da IA agora limita explicitamente a lista a no máximo 8 cortes, mesmo se o provedor ignorar a instrução textual.
+- O schema foi exportado para teste unitário direto; teste verifica que 8 itens são aceitos e 9 são rejeitados.
+- Isso complementa a normalização posterior e reduz a superfície para respostas inesperadamente grandes.
+- CI desta alteração está em execução; o resultado será registrado após a conclusão.
