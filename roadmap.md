@@ -677,3 +677,5 @@ Referências consultadas:
 - [x] O endpoint de transcrição substitui o nome original enviado pelo navegador por `chunk.wav` ao encaminhar o arquivo ao provedor.
 - [x] O provedor recebe apenas o conteúdo WAV validado e um nome fixo, reduzindo a propagação de metadados controlados pelo cliente.
 - [ ] Confirmar CI desta revisão; autenticação, quotas, rate limiting e política de retenção permanecem pendentes.
+
+- CI do HEAD `ca1864e209679505a6537ef3026abd32b566506d` aprovado: 23 arquivos de teste, 162 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado: https://github.com/Comunibase/corta-ai-studio/actions/runs/42912824851.
