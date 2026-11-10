@@ -54,7 +54,7 @@ describe("Gemini YouTube pilot request", () => {
       url: "https://youtu.be/abcdefghijk",
       duration: 120,
       consent: { acceptedFreeTierDataUse: false, videoVisibility: "public" } as never,
-    })).toThrow(/confirmar o uso/);
+    })).toThrow(/vídeo é público/);
     expect(() => buildGeminiYouTubeInteractionBody({
       url: "https://youtu.be/abcdefghijk",
       duration: 120,
