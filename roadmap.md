@@ -603,4 +603,5 @@ Referências consultadas:
 - [x] Quando Origin está ausente, aceitar somente `Sec-Fetch-Site: same-origin` ou `none`; rejeitar `same-site` (que pode incluir subdomínios diferentes), `cross-site` e valores desconhecidos.
 - [x] Preservar compatibilidade com clientes antigos/fora do navegador que não enviam nenhum dos dois cabeçalhos, documentando que isso não constitui autenticação.
 - [x] Ampliar testes automatizados para os estados permitidos e rejeitados.
-- [ ] Confirmar CI desta revisão; a proteção continua sendo defesa CSRF básica e não substitui autenticação, autorização nem rate limiting.
+- [x] CI do commit `d56019522d96a512f9a919761eac06f7a88d1e6e` aprovado: 22 arquivos de teste, 153 testes aprovados, ESLint com 0 erros (6 avisos preexistentes) e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42896200467.
+- [ ] A proteção continua sendo defesa CSRF básica e não substitui autenticação, autorização nem rate limiting.
