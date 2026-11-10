@@ -410,6 +410,9 @@ Referências técnicas:
 - [x] Reavaliar a documentação oficial de preços do Gemini em 10/11/2026: há modelos com entrada de vídeo no nível gratuito, mas o conteúdo do nível gratuito pode ser usado para melhorar produtos; no nível pago, a tabela informa que não é usado para essa finalidade. Não enviar vídeos privados/confidenciais ao nível gratuito sem consentimento e avaliação.
 - [x] Registrar que a entrada direta por URL do YouTube é recurso de vídeo documentado, mas sujeito a limites e disponibilidade; somente vídeos públicos podem ser analisados por esse caminho. Manter o player oficial e não baixar, extrair ou armazenar o vídeo do YouTube.
 - [x] Registrar risco operacional: o modo agêntico de compreensão de vídeo é experimental e existem relatos recentes de falhas; não depender dele como único caminho. Avaliar modo estático e fallback em protótipo.
+- [x] Comparar modelos atuais: Gemini 3.5 Flash-Lite aceita texto/imagem/vídeo/áudio; nível gratuito sem cobrança de tokens, mas os dados podem ser usados para melhoria dos produtos; nível pago Standard listado a US$ 0,30 por 1 milhão de tokens de entrada e US$ 2,50 por 1 milhão de saída, sem uso para melhoria dos produtos.
+- [x] Comparar Gemini 3.8 Flash: modelo multimodal mais forte, com modo agêntico; preço promocional informado de US$ 0,75/M tokens de entrada e US$ 3,75/M de saída até 31/12/2026, com preço padrão superior a partir de 2027.
+- [x] Recomendação técnica preliminar: Gemini 3.5 Flash-Lite para primeiro piloto controlado pelo custo e suporte multimodal; não habilitar o nível gratuito para mídia privada/confidencial. Para esses conteúdos, avaliar o nível pago após autorização expressa.
 - [x] Criar plano puro de amostragem visual em `src/lib/visual-sampling.ts`: no máximo 180 quadros por vídeo, amostragem de até 1 FPS em vídeos curtos e espaçamento maior em vídeos longos; duração máxima compatível com o produto (30 minutos).
 - [x] Adicionar testes unitários para orçamento máximo, intervalos, vídeo curto, duração inválida e limites de configuração.
 - [x] Definir contrato independente de provedor em `src/lib/multimodal-contract.ts`, exigindo evidências separadas de áudio e imagem com timestamps dentro do corte e da duração original.
@@ -424,7 +427,7 @@ Referências técnicas:
 - [ ] Integrar evidências visuais com a transcrição para análise multimodal real, após aprovação do provedor e do tratamento de dados.
 - [ ] Definir contrato de saída multimodal com evidências de áudio/visuais e timestamps verificáveis; validar os intervalos contra a duração original antes de gerar cortes.
 - [ ] Comparar protótipo com vídeo de teste público e autorizado: precisão de momentos, sincronização, latência, uso de tokens, limites e comportamento em falhas.
-- [ ] Escolher provedor e ativar integração somente após decisão de privacidade/custos e autorização para configurar credencial. Não criar/alterar segredos ou serviços externos nesta etapa.
+- [ ] Confirmar a escolha do Gemini 3.5 Flash-Lite e a política de privacidade do piloto; ativar integração somente após autorização para configurar credencial. Não criar/alterar segredos ou serviços externos nesta etapa.
 - [ ] Testar a análise por URL pública do YouTube e fallback para upload local; links privados, não listados ou restritos devem receber orientação para upload autorizado.
 
 Referências consultadas:
@@ -434,6 +437,6 @@ Referências consultadas:
 - https://ai.google.dev/gemini-api/docs/models
 
 ### Limites atuais desta entrega
-- O plano de amostragem é apenas uma agenda de timestamps; ainda não captura imagens nem chama IA.
+- A captura e o alinhamento de quadros já funcionam localmente no navegador; ainda não chamam IA.
 - A análise multimodal real não está habilitada. A transcrição de áudio e a seleção de cortes baseada em texto continuam sendo o fluxo funcional atual.
 - Não foram enviados vídeos reais, configuradas chaves, criados serviços externos ou feitas alterações no Supabase.
