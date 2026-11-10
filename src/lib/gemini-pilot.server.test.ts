@@ -71,6 +71,23 @@ describe("Gemini free-tier pilot request", () => {
     expect(parts.some((part) => String(part.text ?? "").includes("Ouça também as amostras WAV"))).toBe(true);
   });
 
+  it("rejects a WAV label when the underlying Blob has a different MIME type", async () => {
+    const invalid = {
+      ...makeInput(),
+      audio: [{
+        index: 0,
+        start: 1,
+        end: 2,
+        mimeType: "audio/wav" as const,
+        blob: makeBlob(new Uint8Array(44), "image/jpeg"),
+      }],
+    };
+    await expect(buildGeminiPilotBody({
+      input: invalid,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    })).rejects.toThrow(/Amostra de áudio inválida/);
+  });
+
   it("rejects excessive audio samples and audio bytes", async () => {
     const tooMany = {
       ...makeInput(),
