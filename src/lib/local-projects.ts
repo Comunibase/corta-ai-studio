@@ -144,21 +144,54 @@ export async function saveLocalProject(project: LocalProject): Promise<void> {
   }
 }
 
-export async function listLocalProjects(): Promise<LocalProject[]> {
+export type LocalProjectListResult = {
+  projects: LocalProject[];
+  invalidCount: number;
+};
+
+/**
+ * Separates valid snapshots from malformed legacy/corrupted rows without deleting
+ * or mutating anything in IndexedDB. Invalid rows remain available for recovery.
+ */
+export function inspectLocalProjects(rows: unknown[]): LocalProjectListResult {
+  const projects: LocalProject[] = [];
+  let invalidCount = 0;
+
+  for (const row of rows) {
+    try {
+      validateLocalProject(row as LocalProject);
+      projects.push(row as LocalProject);
+    } catch {
+      invalidCount += 1;
+    }
+  }
+
+  projects.sort((a, b) => b.updatedAt - a.updatedAt);
+  return { projects, invalidCount };
+}
+
+export async function listLocalProjectsWithIssues(): Promise<LocalProjectListResult> {
   const db = await openDatabase();
   try {
     const transaction = db.transaction(STORE_NAME, "readonly");
-    const rows = await requestResult(transaction.objectStore(STORE_NAME).getAll()) as LocalProject[];
-    return rows.sort((a, b) => b.updatedAt - a.updatedAt);
+    const rows = await requestResult(transaction.objectStore(STORE_NAME).getAll()) as unknown[];
+    return inspectLocalProjects(rows);
   } finally {
     db.close();
   }
 }
 
+export async function listLocalProjects(): Promise<LocalProject[]> {
+  const result = await listLocalProjectsWithIssues();
+  return result.projects;
+}
+
 export async function getLocalProject(id: string): Promise<LocalProject | undefined> {
   const db = await openDatabase();
   try {
-    return await requestResult(db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(id)) as LocalProject | undefined;
+    const project = await requestResult(db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(id)) as LocalProject | undefined;
+    if (project) validateLocalProject(project);
+    return project;
   } finally {
     db.close();
   }
@@ -187,9 +220,17 @@ export async function renameLocalProject(id: string, name: string): Promise<void
     const transaction = db.transaction(STORE_NAME, "readwrite");
     const store = transaction.objectStore(STORE_NAME);
     const request = store.get(id);
+    let validationError: Error | null = null;
     request.onsuccess = () => {
       const project = request.result as LocalProject | undefined;
       if (!project) {
+        transaction.abort();
+        return;
+      }
+      try {
+        validateLocalProject(project);
+      } catch (error) {
+        validationError = new Error(`Este projeto contém dados inconsistentes e não foi alterado: ${(error as Error).message}`);
         transaction.abort();
         return;
       }
@@ -197,8 +238,8 @@ export async function renameLocalProject(id: string, name: string): Promise<void
     };
     await new Promise<void>((resolve, reject) => {
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error ?? new Error("Não foi possível renomear o projeto."));
-      transaction.onabort = () => reject(transaction.error ?? new Error("Projeto não encontrado ou renomeação cancelada."));
+      transaction.onerror = () => reject(validationError ?? transaction.error ?? new Error("Não foi possível renomear o projeto."));
+      transaction.onabort = () => reject(validationError ?? transaction.error ?? new Error("Projeto não encontrado ou renomeação cancelada."));
     });
   } finally {
     db.close();
