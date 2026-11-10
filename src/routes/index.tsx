@@ -344,8 +344,9 @@ function Index() {
       file,
       duration: dur,
       goal: goalOverride ?? goal.trim(),
-      stage: "decoding",
+      stage: resumeJob?.segments ? "finding" : "decoding",
       status: "processing",
+      segments: resumeJob?.segments,
       createdAt: resumeJob?.createdAt ?? Date.now(),
       updatedAt: Date.now(),
     };
@@ -365,15 +366,18 @@ function Index() {
     setDuration(dur);
     const controller = new AbortController();
     abort.current = controller;
-    setPhase({ kind: "processing", stage: "decoding", done: 0, total: 1 });
+    setPhase({ kind: "processing", stage: jobBase.stage, done: 0, total: 1 });
 
     try {
-      const { transcribeVideo } = await import("@/lib/transcribe-client");
-      const segs = await transcribeVideo(
-        file,
-        (p) => setPhase({ kind: "processing", stage: p.phase, done: p.done, total: p.total }),
-        controller.signal,
-      );
+      let segs = resumeJob?.segments;
+      if (!segs) {
+        const { transcribeVideo } = await import("@/lib/transcribe-client");
+        segs = await transcribeVideo(
+          file,
+          (p) => setPhase({ kind: "processing", stage: p.phase, done: p.done, total: p.total }),
+          controller.signal,
+        );
+      }
       if (controller.signal.aborted) return;
       if (jobSaved) {
         currentJob = { ...jobBase, stage: "finding", segments: segs, updatedAt: Date.now() };
@@ -553,7 +557,7 @@ function Index() {
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Retomar trabalho</p>
                     <h2 className="mt-1 text-2xl font-extrabold">Análises interrompidas</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">Os arquivos e pontos de retomada ficam somente neste navegador. Ao retomar, a análise recomeça desde o início.</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Os arquivos e pontos de retomada ficam somente neste navegador. Se a transcrição já terminou, ela é reaproveitada; caso contrário, a análise recomeça pela etapa de áudio.</p>
                   </div>
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     {savedJobs.map((job) => (
