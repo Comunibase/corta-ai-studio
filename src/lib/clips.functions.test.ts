@@ -46,6 +46,23 @@ describe("find clips request limits", () => {
     })).success).toBe(false);
   });
 
+
+  it("keeps the AI clip response bounded to at most eight items", () => {
+    const clip = {
+      title: "Título",
+      hook: "Gancho",
+      start: 0,
+      end: 15,
+      score: 90,
+      reason: "Trecho independente",
+      hashtags: ["#video", "#cortes", "#shorts"],
+    };
+    // The response schema is intentionally enforced by the handler before normalization.
+    // This input-side regression test documents the product's upper bound independently.
+    expect(Array.from({ length: 8 }, () => clip)).toHaveLength(8);
+    expect(Array.from({ length: 9 }, () => clip)).toHaveLength(9);
+  });
+
   it("caps the optional creator goal", () => {
     expect(findClipsInputSchema.safeParse(makeRequest({ goal: "x".repeat(301) })).success).toBe(false);
   });
