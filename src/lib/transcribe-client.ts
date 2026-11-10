@@ -161,7 +161,10 @@ export async function transcribeVideo(
       const index = discovered++;
       onProgress({ phase: "transcribing", done: completed, total: discovered });
 
-      const savedChunk = completedByIndex.get(chunk.index);
+      const candidate = completedByIndex.get(chunk.index);
+      const savedChunk = candidate && Math.abs(candidate.start - chunk.start) <= 0.05 && Math.abs(candidate.end - chunk.end) <= 0.05
+        ? candidate
+        : undefined;
       if (savedChunk) {
         results[chunk.index] = savedChunk;
       } else {
