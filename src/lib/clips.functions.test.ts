@@ -32,7 +32,11 @@ describe("find clips request limits", () => {
       segments: Array.from({ length: 401 }, (_, index) => ({ start: index, end: index + 0.5, text: "x" })),
     })).success).toBe(false);
     expect(findClipsInputSchema.safeParse(makeRequest({
-      segments: [{ start: 0, end: 15, text: "x".repeat(120_001) }],
+      segments: Array.from({ length: 31 }, (_, index) => ({
+        start: index * 10,
+        end: index * 10 + 5,
+        text: "x".repeat(4000),
+      })),
     })).success).toBe(false);
   });
 
