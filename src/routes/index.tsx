@@ -681,6 +681,7 @@ function Index() {
                         <div className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold">{job.fileName}</span>
                           <span className="mt-1 block text-xs text-muted-foreground">{job.status === "ready" ? "Resultados prontos para salvar" : job.status === "failed" ? "Falha na análise" : "Análise não concluída"} · {job.stage === "reviewing" ? "revisão dos cortes" : job.stage === "finding" ? "seleção de cortes" : "transcrição/áudio"}</span>
+                          {job.completedChunks?.length ? <span className="mt-1 block text-[11px] text-muted-foreground">{job.completedChunks.length} bloco(s) de áudio já processado(s)</span> : null}
                           {job.error && <span className="mt-1 block truncate text-xs text-destructive">{job.error}</span>}
                         </div>
                         <Button size="sm" className="rounded-lg" onClick={() => void handleResumeJob(job)}>{job.status === "ready" ? "Abrir resultados" : "Retomar"}</Button>
