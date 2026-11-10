@@ -37,13 +37,34 @@ type Phase =
 
 const MAX_SECONDS = 30 * 60;
 
-function getDuration(src: string) {
-  return new Promise<number>((resolve, reject) => {
-    const v = document.createElement("video");
-    v.preload = "metadata";
-    v.onloadedmetadata = () => resolve(v.duration);
-    v.onerror = () => reject(new Error("Não consegui abrir este vídeo."));
-    v.src = src;
+function getDuration(src: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    let settled = false;
+    const timeout = window.setTimeout(() => finish(new Error("A leitura dos dados do vídeo demorou demais.")), 15_000);
+
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      video.removeEventListener("loadedmetadata", onLoaded);
+      video.removeEventListener("error", onError);
+      video.removeAttribute("src");
+      video.load();
+    };
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      const duration = video.duration;
+      cleanup();
+      if (error) reject(error);
+      else resolve(duration);
+    };
+    const onLoaded = () => finish();
+    const onError = () => finish(new Error("Não consegui abrir este vídeo."));
+
+    video.preload = "metadata";
+    video.addEventListener("loadedmetadata", onLoaded, { once: true });
+    video.addEventListener("error", onError, { once: true });
+    video.src = src;
   });
 }
 
