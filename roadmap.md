@@ -106,3 +106,13 @@
 - Clerk planos: https://clerk.com/pricing
 
 **Limite desta avaliação:** comparação documental inicial, não teste prático de integração, preço final ou desempenho. Nenhum serviço externo foi conectado e nenhuma credencial foi solicitada. O projeto Supabase existente de outro aplicativo não será alterado nem reutilizado.
+
+## Continuidade e estabilidade — 10/11/2026
+
+- [x] Adicionar workflow de CI na branch de desenvolvimento para executar instalação congelada com Bun, lint, testes unitários e build em pushes e pull requests.
+- [x] Restringir permissões do workflow a leitura do conteúdo do repositório; não publica nem faz deploy.
+- [ ] Aguardar a primeira execução do workflow e corrigir eventuais falhas encontradas antes de considerar lint, testes ou build aprovados.
+- [ ] Investigar uma estratégia de extração de áudio em blocos que reduza o pico de memória sem introduzir perda de sincronização ou incompatibilidade entre navegadores.
+- [ ] Avaliar processamento em Worker e limites reais de memória em dispositivos móveis; não chamar o fluxo atual de streaming, pois ainda decodifica o áudio integralmente.
+- [ ] Revisar cancelamento, limpeza de recursos de áudio e tratamento de falhas em vídeos longos.
+
