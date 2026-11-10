@@ -704,4 +704,6 @@ Referências consultadas:
 - Adaptador Gemini inclui WAV inline junto dos quadros JPEG; limite combinado de mídia de 6 MiB, no máximo 8 trechos WAV/4 MiB e consentimento por execução mantido.
 - Se não houver áudio fornecido, o prompt proíbe inferir características acústicas. Se houver, orienta a descrever somente o que for audível e não afirmar instrumentos/emoções sem evidência.
 - Nenhuma chave foi configurada e nenhum arquivo foi enviado ao Google. A integração segue bloqueada até autenticação server-side, autorização de credencial e validação real do modelo/privacidade.
-- CI do HEAD `30bf8627f3d5d8ac2bde9f4e0bd1dbcb437694e1` aprovado: 24 arquivos de teste, 171 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42914724608.
+- CI do HEAD `561eed9ae865ab6b72e6a035d9e305f475baef68` aprovado: 24 arquivos de teste, 176 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42915138858.
+
+- Endurecimento adicional: valida o MIME real do Blob (não apenas o rótulo), descarta janelas sem amostras decodificadas e rejeita timestamps inválidos.
