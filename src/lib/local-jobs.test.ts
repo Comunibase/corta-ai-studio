@@ -93,7 +93,7 @@ describe("local resumable jobs", () => {
 
 describe("local job read integrity", () => {
   it("keeps valid checkpoints and counts malformed rows without changing the source data", () => {
-    const valid = makeJob({ id: "valid-job", updatedAt: 20 });
+    const valid = makeJob({ id: "valid-job" });
     const invalid = makeJob({ id: "invalid-job", status: "ready", stage: "transcribing" });
     const rows: unknown[] = [invalid, valid, null, { id: "incomplete" }];
     const original = [...rows];
