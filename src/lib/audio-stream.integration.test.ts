@@ -7,7 +7,9 @@ const media = vi.hoisted(() => ({
 }));
 
 vi.mock("mediabunny", () => ({
-  ALL_FORMATS: [],
+  MP4: {},
+  QTFF: {},
+  WEBM: {},
   BlobSource: class {
     constructor(_file: File) {}
   },
