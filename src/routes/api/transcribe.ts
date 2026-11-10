@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
+import { getValidTranscriptionFile } from "@/lib/transcription-upload.server";
 
 // Keep well under the gateway's 25 MiB request cap.
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
@@ -57,12 +58,9 @@ export const Route = createFileRoute("/api/transcribe")({
           }
           return Response.json({ error: { message: "Envio inválido." } }, { status: 400 });
         }
-        const file = form.get("file");
-        if (!(file instanceof File) || file.size === 0 || file.size > MAX_AUDIO_BYTES) {
-          return Response.json({ error: { message: "Trecho de áudio inválido." } }, { status: 400 });
-        }
-        if (!file.type.startsWith("audio/")) {
-          return Response.json({ error: { message: "Formato de áudio inesperado." } }, { status: 400 });
+        const file = getValidTranscriptionFile(form, MAX_AUDIO_BYTES);
+        if (!file) {
+          return Response.json({ error: { message: "Envie somente um arquivo WAV válido no campo file." } }, { status: 400 });
         }
 
         const upstream = new FormData();
