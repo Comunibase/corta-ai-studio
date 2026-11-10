@@ -27,6 +27,7 @@ export type VideoUploadStrategy =
   | { kind: "multipart"; contentLength: number; partSize: number; partCount: number };
 
 export type CloudVideoMetadata = {
+  /** Must be derived from the authenticated server session, never trusted from request JSON. */
   ownerId: string;
   projectId: string;
   assetId: string;
@@ -123,7 +124,9 @@ export function assertStorageQuota(quota: StorageQuota, incomingBytes: number): 
   if (values.some(value => !Number.isSafeInteger(value) || value < 0)) {
     throw new RangeError("Os valores da cota de armazenamento são inválidos.");
   }
-  if (quota.usedBytes + quota.pendingBytes + incomingBytes > quota.maxBytesPerUser) {
+  const totalBytes = quota.usedBytes + quota.pendingBytes + incomingBytes;
+  if (!Number.isSafeInteger(totalBytes)) throw new RangeError("A soma da cota excede o limite numérico seguro.");
+  if (totalBytes > quota.maxBytesPerUser) {
     throw new RangeError("Limite de armazenamento da conta atingido.");
   }
 }
@@ -144,7 +147,7 @@ export function validateCloudVideoRecord(record: CloudVideoRecord): void {
   if (record.completedAt !== null && (!Number.isFinite(record.completedAt) || record.completedAt < record.createdAt)) {
     throw new RangeError("Conclusão inválida.");
   }
-  if (record.deletedAt !== null && (!Number.isFinite(record.deletedAt) || record.deletedAt < record.createdAt)) {
+  if (record.deletedAt !== null && (!Number.isFinite(record.deletedAt) || record.deletedAt < record.createdAt || record.deletedAt > record.updatedAt)) {
     throw new RangeError("Exclusão inválida.");
   }
   if (record.state === "completed" && record.completedAt === null) {
@@ -153,8 +156,17 @@ export function validateCloudVideoRecord(record: CloudVideoRecord): void {
   if (record.state !== "completed" && record.completedAt !== null) {
     throw new TypeError("Somente uploads concluídos podem registrar completedAt.");
   }
+  if (record.completedAt !== null && record.completedAt > record.updatedAt) {
+    throw new RangeError("A conclusão não pode ser posterior à última atualização.");
+  }
   if ((record.state === "aborted" || record.state === "expired") && record.deletedAt === null) {
     throw new TypeError("Uploads abortados ou expirados precisam registrar a limpeza do objeto.");
+  }
+  if (record.state === "expired" && (record.expiresAt === null || record.updatedAt < record.expiresAt)) {
+    throw new TypeError("Um upload só pode expirar após a data de expiração definida.");
+  }
+  if (record.state === "completed" && record.deletedAt !== null) {
+    throw new TypeError("Um vídeo concluído não pode estar marcado como excluído.");
   }
   if (record.deletedAt !== null && record.state !== "aborted" && record.state !== "expired") {
     throw new TypeError("Um objeto excluído deve estar abortado ou expirado.");
