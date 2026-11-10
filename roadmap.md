@@ -112,8 +112,7 @@
 - [x] Adicionar workflow de CI na branch de desenvolvimento para executar instalação congelada com Bun, lint, testes unitários e build em pushes e pull requests.
 - [x] Restringir permissões do workflow a leitura do conteúdo do repositório; não publica nem faz deploy.
 - [x] Separar os grupos de concorrência de push e pull request para evitar que duas execuções do mesmo commit se cancelem mutuamente.
-- [ ] Confirmar uma execução completa do CI após o ajuste de concorrência.
-- [ ] Aguardar a primeira execução do workflow e corrigir eventuais falhas encontradas antes de considerar lint, testes ou build aprovados.
+- [x] Confirmar execução completa do CI após o ajuste de concorrência: instalação, ESLint, testes unitários e build de produção passaram na execução GitHub Actions 42748950084 (commit 5d384e4f867447a7da9f607b9609119744ff8abd).
 - [ ] Investigar uma estratégia de extração de áudio em blocos que reduza o pico de memória sem introduzir perda de sincronização ou incompatibilidade entre navegadores.
 - [ ] Avaliar processamento em Worker e limites reais de memória em dispositivos móveis; não chamar o fluxo atual de streaming, pois ainda decodifica o áudio integralmente.
 - [ ] Revisar cancelamento, limpeza de recursos de áudio e tratamento de falhas em vídeos longos.
@@ -124,7 +123,15 @@
 - [ ] Medir o pico real de memória e o tempo de processamento em navegadores/dispositivos representativos; a decodificação integral do arquivo continua sendo o principal limite.
 
 - [x] Separar a verificação de regras ESLint da formatação Prettier: a primeira execução mostrou que o lint falhava por 134 ocorrências de estilo preexistentes/formatáveis, não por erros semânticos do ESLint. A formatação completa será tratada separadamente, sem mascarar regras de código.
-- [ ] Confirmar o resultado do ESLint após essa separação e executar testes/build na mesma revisão.
+- [x] Confirmar ESLint, testes e build na mesma revisão: os três passos passaram no GitHub Actions 42748950084. O lint ainda reporta 6 avisos preexistentes de Fast Refresh, sem erros.
 
 - [x] Corrigir incompatibilidade do teste WAV com o Blob do ambiente jsdom: a leitura do conteúdo de teste agora usa FileReader, suportado pelo ambiente de testes.
-- [ ] Reexecutar CI para confirmar a correção; a execução anterior passou pelo lint (com 6 avisos preexistentes de Fast Refresh) e encontrou 1 falha no teste WAV, com 29 testes aprovados.
+- [x] Reexecutar CI após a correção do teste WAV: a execução 42748950084 passou integralmente; a falha anterior de compatibilidade do Blob/jsdom não se repetiu.
+
+
+## Validação CI concluída — 10/11/2026
+
+- [x] Execução GitHub Actions `42748950084`, commit `5d384e4f867447a7da9f607b9609119744ff8abd`: instalação, lint, testes unitários e build de produção concluídos com sucesso.
+- [x] Confirmado que a branch `preview/novo-visual-roxo` está 38 commits à frente e 0 atrás de `main`.
+- [ ] Próxima etapa técnica: avaliar alternativas seguras para processamento de áudio em blocos/worker, sem alegar streaming enquanto a decodificação integral continuar.
+- [ ] Próxima etapa de produto: protótipo de análise multimodal (áudio + imagem) e avaliação comparativa de provedores, sem ativar serviços externos antes de autorização.
