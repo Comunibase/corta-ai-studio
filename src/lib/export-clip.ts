@@ -123,9 +123,11 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       throw new Error("O vídeo não possui duração ou dimensões válidas para este corte.");
     }
 
-    const seeked = waitForMediaEvent(video, "seeked", opts.signal);
-    video.currentTime = opts.start;
-    await seeked;
+    if (Math.abs(video.currentTime - opts.start) > 0.01) {
+      const seeked = waitForMediaEvent(video, "seeked", opts.signal);
+      video.currentTime = opts.start;
+      await seeked;
+    }
     throwIfAborted(opts.signal);
 
     const canvas = document.createElement("canvas");
