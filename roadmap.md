@@ -430,6 +430,7 @@ Referências técnicas:
 - [x] Usuário autorizou o piloto com Gemini 3.5 Flash-Lite no nível gratuito, limitado a vídeos públicos ou de teste, ciente de que os dados podem ser usados pelo Google para melhorar seus produtos.
 - [x] Criar adaptador server-only `src/lib/gemini-pilot.server.ts`, com consentimento obrigatório por execução, seleção de até 12 quadros, limite de 6 MiB de imagens, envio apenas de JPEGs e transcrição (não do arquivo de vídeo original), validação da resposta com o contrato multimodal e erros sem expor o conteúdo da solicitação.
 - [x] Adicionar testes unitários para consentimento, limite de quadros, orçamento de bytes, duração inválida e ausência de quadros.
+- [x] CI da revisão `7c05d303172737db74cdc9f7ac2226fcb757016a` aprovado na execução GitHub Actions `42875471335`: instalação congelada, ESLint, testes unitários e build de produção concluídos com sucesso.
 - [ ] Configurar `GEMINI_API_KEY` em ambiente seguro e validar uma execução real com vídeo público/de teste; não solicitar nem armazenar a chave no chat.
 - [ ] Testar a análise por URL pública do YouTube e fallback para upload local; links privados, não listados ou restritos devem receber orientação para upload autorizado. A primeira versão do adaptador trata apenas quadros capturados de arquivo local.
 
