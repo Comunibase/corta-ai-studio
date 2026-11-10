@@ -17,6 +17,7 @@ import { findClips } from "@/lib/clips.functions";
 import { timeWords, type Clip, type Segment } from "@/lib/clips";
 import { parseYouTubeUrl } from "@/lib/youtube";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
+import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/lib/multimodal-input";
 import { createLocalProjectId, deleteLocalProject, listLocalProjects, saveLocalProject, type LocalProject } from "@/lib/local-projects";
 
 export const Route = createFileRoute("/")({
@@ -84,6 +85,7 @@ function Index() {
   const [showLoginPreview, setShowLoginPreview] = useState(false);
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [visualFrames, setVisualFrames] = useState<CapturedVideoFrame[]>([]);
+  const [multimodalInput, setMultimodalInput] = useState<MultimodalAnalysisInput | null>(null);
   const [visualCaptureProgress, setVisualCaptureProgress] = useState<{ done: number; total: number } | null>(null);
   const visualCaptureAbort = useRef<AbortController | null>(null);
   const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
@@ -111,6 +113,7 @@ function Index() {
     visualCaptureAbort.current = controller;
     setVisualCaptureProgress({ done: 0, total: 60 });
     setVisualFrames([]);
+    setMultimodalInput(null);
     try {
       const frames = await captureVideoFrames(currentFile, duration, {
         maxFrames: 60,
@@ -121,8 +124,10 @@ function Index() {
         onProgress: (done, total) => setVisualCaptureProgress({ done, total }),
       });
       if (controller.signal.aborted) return;
+      const alignedInput = buildMultimodalAnalysisInput(duration, segments, frames);
       setVisualFrames(frames);
-      toast.success(`${frames.length} quadros visuais capturados neste dispositivo.`);
+      setMultimodalInput(alignedInput);
+      toast.success(`${frames.length} quadros capturados e sincronizados com a transcrição.`);
     } catch (error) {
       if ((error as Error).name !== "AbortError") toast.error((error as Error).message || "Não foi possível capturar as imagens.");
     } finally {
@@ -499,7 +504,7 @@ function Index() {
                       </figure>
                     ))}
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">Imagens temporárias na memória desta aba. Ainda não foram enviadas para análise.</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">{multimodalInput?.frames.filter((frame) => frame.nearbySpeech.length > 0).length ?? 0} quadros relacionados a trechos de fala. Imagens temporárias na memória desta aba; ainda não foram enviadas à IA.</p>
                 </div>
               )}
             </div>
