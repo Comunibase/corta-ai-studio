@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+
+import { validateExportRange } from "./export-clip";
+
+describe("export range validation", () => {
+  it("accepts a valid time range and horizontal crop", () => {
+    expect(() => validateExportRange(12, 42, 50)).not.toThrow();
+  });
+
+  it.each([
+    [Number.NaN, 10, 50],
+    [0, Number.POSITIVE_INFINITY, 50],
+    [-1, 10, 50],
+    [10, 10, 50],
+    [12, 8, 50],
+    [12, 42, Number.NaN],
+    [12, 42, -1],
+    [12, 42, 101],
+  ])("rejects invalid export values (%s, %s, %s)", (start, end, cropX) => {
+    expect(() => validateExportRange(start, end, cropX)).toThrow();
+  });
+});
