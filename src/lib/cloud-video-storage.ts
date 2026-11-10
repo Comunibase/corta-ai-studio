@@ -17,7 +17,7 @@ const ALLOWED_VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime
 function hasUnsafeFileNameCharacters(value: string): boolean {
   for (let index = 0; index < value.length; index++) {
     const code = value.charCodeAt(index);
-    if (value[index] === "/" || value[index] === "\\\\" || code < 32 || code === 127) return true;
+    if (value[index] === "/" || code === 92 || code < 32 || code === 127) return true;
   }
   return false;
 }
