@@ -1,5 +1,43 @@
 # CortaAI roadmap
 
+## Painel geral — plano de conclusão
+
+Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
+
+**Progresso global:** 3 de 12 etapas concluídas; 2 em andamento; 7 pendentes ou aguardando autorização/validação.  
+**Última atualização:** 10/11/2026.  
+**Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
+
+| Nº | Etapa | Status | O que define a conclusão |
+|---:|---|---|---|
+| 1 | Fundação do produto e interface | **CONCLUÍDA** | Interface principal, identidade visual, upload local, navegação básica e estrutura do editor |
+| 2 | Pipeline de áudio e transcrição | **EM ANDAMENTO** | Processamento robusto em vídeos longos, menor pico de memória, cancelamento e recuperação de falhas |
+| 3 | Editor de cortes e exportação | **EM ANDAMENTO** | Editor e exportador implementados; falta validação real de codecs, áudio, sincronização e dispositivos |
+| 4 | Entrada e fluxo do YouTube | **EM ANDAMENTO** | Player e validação prontos; falta análise real por URL via provedor autorizado |
+| 5 | Inteligência multimodal (áudio + imagem) | **EM ANDAMENTO** | Comparar provedores e validar qualidade dos momentos/timestamps em protótipo antes de escolher |
+| 6 | Armazenamento em nuvem | **PENDENTE — AUTORIZAÇÃO** | Definir serviço, custos, segurança, upload resiliente, URLs assinadas e exclusão; não criar serviço sem autorização |
+| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO** | Biblioteca local já existe; falta nuvem, sincronização, backup e validação em navegadores reais |
+| 8 | Jobs persistentes e retomada | **PENDENTE** | Salvar progresso/etapas/erros e permitir retomar processamento após fechar ou reabrir |
+| 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
+| 10 | Segurança, privacidade e custos | **PENDENTE** | Políticas de dados, limites por usuário, rate limiting, retenção/exclusão e proteção contra abuso |
+| 11 | Testes completos e homologação | **EM ANDAMENTO** | CI automatizado aprovado; faltam testes manuais em desktop/Android, arquivos longos e fluxos ponta a ponta |
+| 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
+
+### O que já foi validado nesta rodada
+- [x] Corrigido o teste de cancelamento de requisições concorrentes na transcrição.
+- [x] GitHub Actions da revisão `dcfd1495a5c3abcf2a97e4eecd8649fff3d4a36d` concluído com sucesso: lint, testes unitários e build de produção.
+- [x] Confirmado que a branch de trabalho está 92 commits à frente e 0 atrás de `main` antes da atualização deste painel; nenhuma alteração foi feita na `main`.
+
+### Regras para atualização do painel
+- Marcar uma etapa como **CONCLUÍDA** somente quando todos os critérios daquela etapa estiverem cumpridos.
+- Se uma etapa tiver parte pronta e parte faltante, mantê-la **EM ANDAMENTO** e registrar os itens específicos.
+- Marcar como **BLOQUEADA** quando depender de autorização, credencial, serviço externo ou decisão do usuário.
+- CI aprovado não significa que recursos de mídia foram testados em aparelhos reais.
+- Login permanece na etapa 9, conforme decisão do usuário; o aplicativo não deve ser disponibilizado publicamente antes da autenticação e autorização estarem concluídas.
+- Desenvolvimento de código continua no GitHub, somente na branch `preview/novo-visual-roxo`; Lovable é apenas para prévia visual. Não mesclar na `main` nem publicar sem autorização.
+
+---
+
 ## Produto aprovado
 - [x] Interface inicial do estúdio: upload, seleção de cortes por IA, prévia e exportação vertical no navegador
 - [x] Identidade visual roxa, branca, moderna e profissional
