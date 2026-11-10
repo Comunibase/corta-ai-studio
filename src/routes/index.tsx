@@ -89,7 +89,8 @@ function Index() {
   const [multimodalInput, setMultimodalInput] = useState<MultimodalAnalysisInput | null>(null);
   const [visualCaptureProgress, setVisualCaptureProgress] = useState<{ done: number; total: number } | null>(null);
   const visualCaptureAbort = useRef<AbortController | null>(null);
-  const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);\n  const [projectQuery, setProjectQuery] = useState("");
+  const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
+  const [projectQuery, setProjectQuery] = useState("");
   const [savedJobs, setSavedJobs] = useState<LocalJob[]>([]);
   const currentProjectId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
