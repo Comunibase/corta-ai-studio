@@ -122,11 +122,9 @@ export async function analyzeWithGeminiPilot(
   const url = new URL(
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_PILOT_MODEL}:generateContent`,
   );
-  url.searchParams.set("key", apiKey);
-
   const response = await fetcher(url, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify(body),
   });
   if (!response.ok) {
