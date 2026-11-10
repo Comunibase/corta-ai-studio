@@ -19,6 +19,7 @@ import { parseYouTubeUrl } from "@/lib/youtube";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
 import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/lib/multimodal-input";
 import { createLocalProjectId, deleteLocalProject, listLocalProjects, saveLocalProject, type LocalProject } from "@/lib/local-projects";
+import { deleteLocalJob, listLocalJobs, saveLocalJob, type LocalJob } from "@/lib/local-jobs";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -89,10 +90,19 @@ function Index() {
   const [visualCaptureProgress, setVisualCaptureProgress] = useState<{ done: number; total: number } | null>(null);
   const visualCaptureAbort = useRef<AbortController | null>(null);
   const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
+  const [savedJobs, setSavedJobs] = useState<LocalJob[]>([]);
   const currentProjectId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const uploadAttempt = useRef(0);
   const pendingUploadUrl = useRef<string | null>(null);
+
+  const refreshSavedJobs = async () => {
+    try {
+      setSavedJobs(await listLocalJobs());
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível carregar as análises interrompidas.");
+    }
+  };
 
   const refreshSavedProjects = async () => {
     try {
@@ -104,6 +114,7 @@ function Index() {
 
   useEffect(() => {
     void refreshSavedProjects();
+    void refreshSavedJobs();
   }, []);
 
   const handleCaptureVisualFrames = async () => {
@@ -325,6 +336,26 @@ function Index() {
     }
 
     pendingUploadUrl.current = null;
+    const jobId = createLocalProjectId();
+    const jobBase: LocalJob = {
+      id: jobId,
+      fileName: file.name,
+      file,
+      duration: dur,
+      goal: goal.trim(),
+      stage: "decoding",
+      status: "processing",
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    let jobSaved = false;
+    try {
+      await saveLocalJob(jobBase);
+      jobSaved = true;
+      await refreshSavedJobs();
+    } catch (error) {
+      toast.warning((error as Error).message || "Não foi possível criar um ponto de retomada local.");
+    }
     setSrc(url);
     setCurrentFile(file);
     currentProjectId.current = null;
@@ -341,6 +372,10 @@ function Index() {
         (p) => setPhase({ kind: "processing", stage: p.phase, done: p.done, total: p.total }),
         controller.signal,
       );
+      if (controller.signal.aborted) return;
+      if (jobSaved) {
+        await saveLocalJob({ ...jobBase, stage: "finding", segments: segs, updatedAt: Date.now() });
+      }
       setSegments(segs);
       setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
       const res = await runFindClips({ data: { duration: dur, segments: segs, goal: goal.trim() || undefined } });
@@ -349,11 +384,49 @@ function Index() {
       setClips(res.clips);
       setActiveId(res.clips[0]?.id ?? null);
       setPhase({ kind: "results" });
+      if (jobSaved) {
+        await deleteLocalJob(jobId);
+        await refreshSavedJobs();
+      }
     } catch (e) {
+      if (jobSaved) {
+        try {
+          await saveLocalJob({
+            ...jobBase,
+            status: controller.signal.aborted || (e as Error).name === "AbortError" ? "interrupted" : "failed",
+            error: controller.signal.aborted || (e as Error).name === "AbortError" ? undefined : (e as Error).message,
+            updatedAt: Date.now(),
+          });
+          await refreshSavedJobs();
+        } catch {
+          // Preserve the original processing error; local checkpoint failure is non-fatal.
+        }
+      }
       if ((e as Error).name === "AbortError" || controller.signal.aborted) return;
       toast.error((e as Error).message || "Algo deu errado.");
       setPhase({ kind: "idle" });
       setSrc(null);
+    }
+  };
+
+  const handleResumeJob = async (job: LocalJob) => {
+    try {
+      await deleteLocalJob(job.id);
+      await refreshSavedJobs();
+      const restoredFile = new File([job.file], job.fileName, { type: job.file.type || "video/mp4" });
+      await handleFile(restoredFile);
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível retomar esta análise.");
+    }
+  };
+
+  const handleDeleteJob = async (id: string) => {
+    try {
+      await deleteLocalJob(id);
+      await refreshSavedJobs();
+      toast.success("Ponto de retomada removido deste dispositivo.");
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível excluir o ponto de retomada.");
     }
   };
 
@@ -468,6 +541,30 @@ function Index() {
                   <div className="mt-auto pt-7"><div className="rounded-xl border border-primary/15 bg-primary/5 p-3 text-xs leading-relaxed text-muted-foreground"><Sparkles className="mr-1 inline size-3.5 text-primary" /> A análise atual trabalha com o áudio do vídeo. A análise visual completa está prevista para uma próxima etapa.</div></div>
                 </div>
               </section>
+
+              {savedJobs.length > 0 && (
+                <section className="mt-8">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Retomar trabalho</p>
+                    <h2 className="mt-1 text-2xl font-extrabold">Análises interrompidas</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Os arquivos e pontos de retomada ficam somente neste navegador. Ao retomar, a análise recomeça desde o início.</p>
+                  </div>
+                  <div className="mt-4 grid gap-3 md:grid-cols-2">
+                    {savedJobs.map((job) => (
+                      <div key={job.id} className="studio-panel flex items-center gap-3 rounded-xl p-4">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Film className="size-5" /></div>
+                        <div className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold">{job.fileName}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">{job.status === "failed" ? "Falha na análise" : "Análise não concluída"} · {job.stage === "finding" ? "seleção de cortes" : "transcrição/áudio"}</span>
+                          {job.error && <span className="mt-1 block truncate text-xs text-destructive">{job.error}</span>}
+                        </div>
+                        <Button size="sm" className="rounded-lg" onClick={() => void handleResumeJob(job)}>Retomar</Button>
+                        <button aria-label={`Excluir análise de ${job.fileName}`} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteJob(job.id)}><Trash2 className="size-4" /></button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <section className="mt-9">
                 <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Biblioteca</p><h2 className="mt-1 text-2xl font-extrabold">Projetos recentes</h2><p className="mt-1 text-sm text-muted-foreground">Projetos salvos neste navegador.</p></div><span className="rounded-full border px-3 py-1 text-xs text-muted-foreground"><HardDrive className="mr-1 inline size-3" /> Armazenamento local</span></div>
