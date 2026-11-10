@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { analyzeWithGeminiPilot, buildGeminiPilotBody, GEMINI_MAX_FRAMES, GEMINI_MAX_INLINE_BYTES } from "./gemini-pilot.server";
 import type { MultimodalAnalysisInput } from "./multimodal-input";
 
-function makeBlob(bytes: Uint8Array): Blob {
+function makeBlob(bytes: Uint8Array, type = "image/jpeg"): Blob {
   const blob = Object.create(Blob.prototype) as Blob;
   Object.defineProperties(blob, {
     size: { value: bytes.byteLength },
-    type: { value: "image/jpeg" },
+    type: { value: type },
     arrayBuffer: { value: async () => bytes.slice().buffer },
   });
   return blob;
@@ -46,6 +46,55 @@ describe("Gemini free-tier pilot request", () => {
     expect(parts.some((part) => "inlineData" in part)).toBe(true);
     expect(parts.some((part) => String(part.text ?? "").includes("Uma fala de teste."))).toBe(true);
     expect(JSON.stringify(body)).not.toContain("video/mp4");
+  });
+
+  it("includes timestamped WAV audio excerpts when supplied", async () => {
+    const input = {
+      ...makeInput(),
+      audio: [{
+        index: 0,
+        start: 5,
+        end: 9,
+        mimeType: "audio/wav" as const,
+        blob: makeBlob(new Uint8Array([1, 2, 3, 4]), "audio/wav"),
+      }],
+    };
+    const body = await buildGeminiPilotBody({
+      input,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    });
+    const parts = body.contents[0]!.parts;
+    expect(parts.some((part) => {
+      const inline = part.inlineData as { mimeType?: string } | undefined;
+      return inline?.mimeType === "audio/wav";
+    })).toBe(true);
+    expect(parts.some((part) => String(part.text ?? "").includes("Ouça também as amostras WAV"))).toBe(true);
+  });
+
+  it("rejects excessive audio samples and audio bytes", async () => {
+    const tooMany = {
+      ...makeInput(),
+      audio: Array.from({ length: 9 }, (_, index) => ({
+        index, start: index, end: index + 1, mimeType: "audio/wav" as const,
+        blob: makeBlob(new Uint8Array(44), "audio/wav"),
+      })),
+    };
+    await expect(buildGeminiPilotBody({
+      input: tooMany,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    })).rejects.toThrow(/no máximo 8/);
+
+    const oversized = {
+      ...makeInput(),
+      audio: [{
+        index: 0, start: 1, end: 2, mimeType: "audio/wav" as const,
+        blob: makeBlob(new Uint8Array(4 * 1024 * 1024 + 1), "audio/wav"),
+      }],
+    };
+    await expect(buildGeminiPilotBody({
+      input: oversized,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    })).rejects.toThrow(/4 MiB/);
   });
 
   it("limits frame count and total inline bytes", async () => {
