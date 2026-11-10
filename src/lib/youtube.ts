@@ -9,8 +9,8 @@ const VIDEO_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 
 function parseTimestamp(value: string | null): number {
   if (!value) return 0;
-  if (/^\\d+$/.test(value)) return Math.min(86_400, Number(value));
-  const match = value.match(/^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$/i);
+  if (/^\d+$/.test(value)) return Math.min(86_400, Number(value));
+  const match = value.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
   if (!match || !match[0]) return 0;
   const seconds = Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
   return Number.isFinite(seconds) ? Math.min(86_400, seconds) : 0;
