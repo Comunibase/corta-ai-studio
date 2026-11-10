@@ -107,6 +107,8 @@ describe("local project snapshot validation", () => {
       ...base, sourceType: "youtube", sourceUrl: "https://attacker.example/video",
     })).toThrow("Link do YouTube inválido");
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, end: 200 }] })).toThrow("Resultado de corte inválido");
+    expect(() => validateLocalProject({ ...base, segments: undefined as never })).toThrow("Quantidade de trechos inválida");
+    expect(() => validateLocalProject({ ...base, sourceUrl: 42 as never })).toThrow("URL de origem inválida");
   });
 
   it("normalizes whitespace in renamed project names", () => {
