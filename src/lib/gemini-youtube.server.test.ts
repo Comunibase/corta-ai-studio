@@ -55,6 +55,11 @@ describe("Gemini YouTube pilot request", () => {
       duration: 120,
       consent: { acceptedFreeTierDataUse: false, videoVisibility: "public" } as never,
     })).toThrow(/confirmar o uso/);
+    expect(() => buildGeminiYouTubeInteractionBody({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 120,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    })).toThrow(/vídeo é público/);
   });
 
   it("sends the stateless request and validates the structured result", async () => {
