@@ -58,6 +58,19 @@ describe("buildMultimodalAnalysisInput", () => {
     expect(() => buildMultimodalAnalysisInput(0, [], [frame(0, 0)])).toThrow(RangeError);
   });
 
+  it("validates and orders timestamped WAV evidence", () => {
+    const audio = [
+      { index: 1, start: 8, end: 10, mimeType: "audio/wav" as const, blob: new Blob([new Uint8Array(44)], { type: "audio/wav" }) },
+      { index: 0, start: 2, end: 4, mimeType: "audio/wav" as const, blob: new Blob([new Uint8Array(44)], { type: "audio/wav" }) },
+    ];
+    const input = buildMultimodalAnalysisInput(20, [], [frame(0, 2)], 2, audio);
+    expect(input.audio?.map((item) => item.index)).toEqual([0, 1]);
+
+    expect(() => buildMultimodalAnalysisInput(20, [], [frame(0, 2)], 2, [
+      { ...audio[0]!, end: 21 },
+    ])).toThrow(RangeError);
+  });
+
   it("supports a caller-defined transcript context window", () => {
     const input = buildMultimodalAnalysisInput(
       10,
