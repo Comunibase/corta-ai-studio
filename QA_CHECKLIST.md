@@ -48,6 +48,9 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 
 - [ ] Confirmar que requisições com Origin externo são rejeitadas.
 - [ ] Confirmar que `Sec-Fetch-Site: cross-site` é rejeitado.
+- [ ] Confirmar que `Sec-Fetch-Site: same-site` também é rejeitado quando Origin está ausente.
+- [ ] Confirmar que valores desconhecidos de `Sec-Fetch-Site` são rejeitados.
+- [ ] Confirmar que `same-origin` e `none` são aceitos quando Origin está ausente.
 - [ ] Confirmar rejeição de Content-Length inválido e corpos acima do limite.
 - [ ] Confirmar rejeição de transcrições com segmentos fora da duração ou acima dos limites.
 - [ ] Não publicar nem disponibilizar endpoints para público geral enquanto autenticação/autorização e rate limiting robusto não estiverem implementados.
