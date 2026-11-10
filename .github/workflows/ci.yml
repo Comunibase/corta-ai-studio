@@ -52,7 +52,7 @@ jobs:
 
       - name: Start Vite for browser codec smoke test
         run: |
-          bun run dev --host 127.0.0.1 --port 4173 --strictPort > /tmp/corta-vite.log 2>&1 &
+          nohup bun run dev --host 127.0.0.1 --port 4173 --strictPort > /tmp/corta-vite.log 2>&1 < /dev/null &
           for attempt in {1..30}; do
             if curl --silent --fail http://127.0.0.1:4173/scripts/audio-smoke.html > /dev/null; then
               exit 0
