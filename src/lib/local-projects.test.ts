@@ -8,6 +8,8 @@ import {
   getLocalProject,
   listLocalProjects,
   saveLocalProject,
+  validateLocalProject,
+  normalizeLocalProjectName,
 } from "./local-projects";
 
 afterEach(() => {
@@ -56,7 +58,7 @@ describe("local project library helpers", () => {
   const projects = [
     { id: "older", name: "Viagem", fileName: "ferias.mp4", duration: 60, goal: "", segments: [], clips: [], activeId: null, updatedAt: 10 },
     { id: "newer", name: "Entrevista", fileName: "camera.mp4", duration: 90, goal: "", segments: [], clips: [], activeId: null, updatedAt: 20 },
-    { id: "youtube", name: "Canal favorito", fileName: "YouTube · abc123", sourceType: "youtube" as const, sourceUrl: "https://www.youtube.com/watch?v=abc123", duration: 0, goal: "", segments: [], clips: [], activeId: null, updatedAt: 15 },
+    { id: "youtube", name: "Canal favorito", fileName: "YouTube · abc123", sourceType: "youtube" as const, sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-", duration: 0, goal: "", segments: [], clips: [], activeId: null, updatedAt: 15 },
   ];
 
   it("sorts newest first and searches name, filename and source URL", () => {
@@ -70,6 +72,54 @@ describe("local project library helpers", () => {
     const original = [...projects];
     filterLocalProjects(projects, "viagem");
     expect(projects).toEqual(original);
+  });
+});
+
+describe("local project snapshot validation", () => {
+  const validClip = { id: "clip-1", title: "Momento marcante", hook: "Preste atenção", start: 5, end: 25, score: 90, reason: "Trecho completo", hashtags: ["#corte", "#video", "#dica"] };
+
+  it("accepts valid local video and YouTube link projects", () => {
+    const now = Date.now();
+    const localProject = {
+      id: "local-1", name: "Vídeo local", fileName: "video.mp4",
+      file: new Blob(["video"], { type: "video/mp4" }), duration: 60, goal: "",
+      segments: [{ start: 0, end: 30, text: "Fala do vídeo" }], clips: [validClip],
+      activeId: "clip-1", updatedAt: now,
+    };
+    const youtubeProject = {
+      id: "youtube-1", name: "Vídeo do YouTube", fileName: "YouTube · abc123DEF_-",
+      sourceType: "youtube" as const, sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-",
+      duration: 0, goal: "", segments: [], clips: [], activeId: null, updatedAt: now,
+    };
+    expect(() => validateLocalProject(localProject)).not.toThrow();
+    expect(() => validateLocalProject(youtubeProject)).not.toThrow();
+  });
+
+  it("rejects missing local files, unsafe YouTube links and invalid clip bounds", () => {
+    const now = Date.now();
+    const base = {
+      id: "local-1", name: "Vídeo", fileName: "video.mp4",
+      file: new Blob(["video"], { type: "video/mp4" }), duration: 60, goal: "",
+      segments: [], clips: [validClip], activeId: "clip-1", updatedAt: now,
+    };
+    expect(() => validateLocalProject({ ...base, file: undefined })).toThrow("Arquivo de vídeo inválido");
+    expect(() => validateLocalProject({
+      ...base, sourceType: "youtube", sourceUrl: "https://attacker.example/video",
+    })).toThrow("Link do YouTube inválido");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, end: 200 }] })).toThrow("Resultado de corte inválido");
+  });
+
+  it("normalizes whitespace in renamed project names", () => {
+    expect(normalizeLocalProjectName("  Meu   projeto  novo ")).toBe("Meu projeto novo");
+  });
+
+  it("validates snapshots before attempting IndexedDB writes", async () => {
+    vi.stubGlobal("indexedDB", undefined);
+    const now = Date.now();
+    await expect(saveLocalProject({
+      id: "bad", name: "Projeto", fileName: "video.mp4", duration: 60, goal: "",
+      segments: [], clips: [], activeId: null, updatedAt: now,
+    })).rejects.toThrow("Arquivo de vídeo inválido");
   });
 });
 
