@@ -17,6 +17,7 @@ import { findClips } from "@/lib/clips.functions";
 import { timeWords, type Clip, type Segment } from "@/lib/clips";
 import { parseYouTubeUrl } from "@/lib/youtube";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
+import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-evidence";
 import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/lib/multimodal-input";
 import { createLocalProjectId, deleteLocalProject, filterLocalProjects, listLocalProjectsWithIssues, renameLocalProject, saveLocalProject, type LocalProject } from "@/lib/local-projects";
 import { deleteLocalJob, listLocalJobsWithIssues, saveLocalJob, type LocalJob } from "@/lib/local-jobs";
@@ -86,9 +87,12 @@ function Index() {
   const [showLoginPreview, setShowLoginPreview] = useState(false);
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [visualFrames, setVisualFrames] = useState<CapturedVideoFrame[]>([]);
+  const [audioEvidence, setAudioEvidence] = useState<CapturedAudioEvidence[]>([]);
   const [multimodalInput, setMultimodalInput] = useState<MultimodalAnalysisInput | null>(null);
   const [visualCaptureProgress, setVisualCaptureProgress] = useState<{ done: number; total: number } | null>(null);
+  const [audioCaptureProgress, setAudioCaptureProgress] = useState<{ done: number; total: number } | null>(null);
   const visualCaptureAbort = useRef<AbortController | null>(null);
+  const audioCaptureAbort = useRef<AbortController | null>(null);
   const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
   const [invalidSavedProjectCount, setInvalidSavedProjectCount] = useState(0);
   const [projectQuery, setProjectQuery] = useState("");
@@ -143,7 +147,7 @@ function Index() {
         onProgress: (done, total) => setVisualCaptureProgress({ done, total }),
       });
       if (controller.signal.aborted) return;
-      const alignedInput = buildMultimodalAnalysisInput(duration, segments, frames);
+      const alignedInput = buildMultimodalAnalysisInput(duration, segments, frames, 2, audioEvidence);
       setVisualFrames(frames);
       setMultimodalInput(alignedInput);
       toast.success(`${frames.length} quadros capturados e sincronizados com a transcrição.`);
@@ -152,6 +156,36 @@ function Index() {
     } finally {
       if (visualCaptureAbort.current === controller) visualCaptureAbort.current = null;
       setVisualCaptureProgress(null);
+    }
+  };
+
+  const handleCaptureAudioEvidence = async () => {
+    if (!currentFile || !duration || audioCaptureProgress) return;
+    const controller = new AbortController();
+    audioCaptureAbort.current?.abort();
+    audioCaptureAbort.current = controller;
+    setAudioCaptureProgress({ done: 0, total: 8 });
+    setAudioEvidence([]);
+    setMultimodalInput(null);
+    try {
+      const evidence = await captureAudioEvidence(currentFile, duration, {
+        maxSamples: 8,
+        sampleSeconds: 8,
+        maxTotalBytes: 4 * 1024 * 1024,
+        signal: controller.signal,
+        onProgress: (done, total) => setAudioCaptureProgress({ done, total }),
+      });
+      if (controller.signal.aborted) return;
+      setAudioEvidence(evidence);
+      if (visualFrames.length > 0) {
+        setMultimodalInput(buildMultimodalAnalysisInput(duration, segments, visualFrames, 2, evidence));
+      }
+      toast.success(`${evidence.length} amostras de áudio preparadas localmente.`);
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") toast.error((error as Error).message || "Não foi possível capturar o áudio.");
+    } finally {
+      if (audioCaptureAbort.current === controller) audioCaptureAbort.current = null;
+      setAudioCaptureProgress(null);
     }
   };
 
@@ -224,7 +258,9 @@ function Index() {
       uploadAttempt.current += 1;
       abort.current?.abort();
       visualCaptureAbort.current?.abort();
+      audioCaptureAbort.current?.abort();
       setVisualFrames([]);
+      setAudioEvidence([]);
       setMultimodalInput(null);
       if (pendingUploadUrl.current) {
         URL.revokeObjectURL(pendingUploadUrl.current);
@@ -308,6 +344,7 @@ function Index() {
     uploadAttempt.current += 1;
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
+    audioCaptureAbort.current?.abort();
     if (pendingUploadUrl.current) URL.revokeObjectURL(pendingUploadUrl.current);
   }, []);
   useEffect(() => () => (src ? URL.revokeObjectURL(src) : undefined), [src]);
@@ -321,8 +358,10 @@ function Index() {
     uploadAttempt.current += 1;
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
+    audioCaptureAbort.current?.abort();
     void refreshSavedJobs();
     setVisualFrames([]);
+    setAudioEvidence([]);
     setMultimodalInput(null);
     if (pendingUploadUrl.current) {
       URL.revokeObjectURL(pendingUploadUrl.current);
@@ -350,7 +389,9 @@ function Index() {
     const attempt = ++uploadAttempt.current;
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
+    audioCaptureAbort.current?.abort();
     setVisualFrames([]);
+    setAudioEvidence([]);
     setMultimodalInput(null);
     if (pendingUploadUrl.current) {
       URL.revokeObjectURL(pendingUploadUrl.current);
@@ -523,7 +564,9 @@ function Index() {
         uploadAttempt.current += 1;
         abort.current?.abort();
         visualCaptureAbort.current?.abort();
+        audioCaptureAbort.current?.abort();
         setVisualFrames([]);
+        setAudioEvidence([]);
         setMultimodalInput(null);
         if (pendingUploadUrl.current) {
           URL.revokeObjectURL(pendingUploadUrl.current);
@@ -729,6 +772,22 @@ function Index() {
                 ) : (
                   <Button variant="outline" className="rounded-xl" onClick={() => void handleCaptureVisualFrames()} disabled={!currentFile}>
                     <Film className="mr-2 size-4" /> {visualFrames.length ? "Capturar novamente" : "Capturar imagens"}
+                  </Button>
+                )}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">Evidências de áudio</p>
+                  <p className="text-xs text-muted-foreground">Extrai até 8 trechos WAV curtos no navegador para preparar a análise multimodal. Nenhum áudio é enviado nesta etapa.</p>
+                  {audioEvidence.length > 0 && <p className="mt-1 text-[11px] text-muted-foreground">{audioEvidence.length} amostras locais · {(audioEvidence.reduce((sum, item) => sum + item.blob.size, 0) / 1024).toFixed(0)} KiB</p>}
+                </div>
+                {audioCaptureProgress ? (
+                  <Button variant="outline" className="rounded-xl" onClick={() => audioCaptureAbort.current?.abort()}>
+                    Cancelar · {audioCaptureProgress.done}/{audioCaptureProgress.total}
+                  </Button>
+                ) : (
+                  <Button variant="outline" className="rounded-xl" onClick={() => void handleCaptureAudioEvidence()} disabled={!currentFile || !duration}>
+                    <Film className="mr-2 size-4" /> {audioEvidence.length ? "Capturar áudio novamente" : "Capturar áudio"}
                   </Button>
                 )}
               </div>
