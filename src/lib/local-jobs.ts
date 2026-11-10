@@ -46,7 +46,7 @@ export function validateLocalJob(job: LocalJob): void {
   if (job.clips) {
     if (job.clips.length > 8) throw new RangeError("Quantidade de cortes inválida para salvar.");
     for (const clip of job.clips) {
-      if (!clip.id || typeof clip.title !== "string" || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end <= clip.start || clip.end > job.duration + 1) {
+      if (!clip.id || typeof clip.title !== "string" || typeof clip.hook !== "string" || typeof clip.reason !== "string" || !Array.isArray(clip.hashtags) || clip.hashtags.some((tag) => typeof tag !== "string") || !Number.isFinite(clip.score) || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end <= clip.start || clip.end > job.duration + 1) {
         throw new TypeError("Resultado de corte inválido.");
       }
     }
