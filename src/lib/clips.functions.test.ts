@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findClipsInputSchema } from "./clips.functions";
+import { findClipsInputSchema, findClipsOutputSchema } from "./clips.functions";
 
 function makeRequest(overrides: Record<string, unknown> = {}) {
   return {
@@ -47,7 +47,7 @@ describe("find clips request limits", () => {
   });
 
 
-  it("keeps the AI clip response bounded to at most eight items", () => {
+  it("accepts at most eight generated clips", () => {
     const clip = {
       title: "Título",
       hook: "Gancho",
@@ -57,10 +57,8 @@ describe("find clips request limits", () => {
       reason: "Trecho independente",
       hashtags: ["#video", "#cortes", "#shorts"],
     };
-    // The response schema is intentionally enforced by the handler before normalization.
-    // This input-side regression test documents the product's upper bound independently.
-    expect(Array.from({ length: 8 }, () => clip)).toHaveLength(8);
-    expect(Array.from({ length: 9 }, () => clip)).toHaveLength(9);
+    expect(findClipsOutputSchema.safeParse({ clips: Array.from({ length: 8 }, () => clip) }).success).toBe(true);
+    expect(findClipsOutputSchema.safeParse({ clips: Array.from({ length: 9 }, () => clip) }).success).toBe(false);
   });
 
   it("caps the optional creator goal", () => {
