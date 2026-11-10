@@ -254,3 +254,10 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Fechar conexões antigas quando o navegador sinalizar mudança de versão do banco, evitando que uma aba aberta impeça futuras atualizações do schema.
 - [x] Tratar corretamente o evento `blocked`: se a abertura falhar por outra aba, rejeitar a operação e fechar a conexão caso a requisição venha a concluir posteriormente, evitando vazamento de conexão.
 - [ ] Executar testes reais em navegadores e dispositivos móveis; esta correção defensiva ainda precisa de validação prática com múltiplas abas e atualização de versão.
+
+### Concorrência na seleção de arquivos — 10/11/2026
+
+- [x] Invalidar uma leitura de metadados anterior quando o usuário escolhe outro vídeo.
+- [x] Cancelar o processamento anterior ao iniciar uma nova seleção.
+- [x] Revogar URLs temporárias de seleções pendentes quando são substituídas, rejeitadas, canceladas ou o componente é desmontado.
+- [ ] Validar manualmente a troca rápida de arquivos em navegadores desktop e Android.
