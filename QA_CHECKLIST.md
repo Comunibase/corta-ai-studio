@@ -1,0 +1,75 @@
+# Corta AI Studio — checklist de homologação
+
+Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`. Marque cada caso somente depois de executar no navegador/dispositivo indicado. CI automatizado não substitui estes testes práticos.
+
+## 1. Biblioteca local — Chrome desktop e Android
+
+- [ ] Enviar um vídeo local válido, concluir a análise e salvar o projeto.
+- [ ] Atualizar a página e confirmar que o projeto continua na biblioteca.
+- [ ] Fechar completamente o navegador, reabrir e confirmar que o projeto ainda aparece.
+- [ ] Abrir o projeto e conferir vídeo, duração, transcrição, cortes e corte ativo.
+- [ ] Pesquisar por nome, nome do arquivo e URL.
+- [ ] Renomear com espaços extras, confirmar normalização e persistência.
+- [ ] Duplicar e confirmar novo item independente.
+- [ ] Excluir a cópia e confirmar que o original permanece.
+- [ ] Salvar um link público do YouTube, reabrir o rascunho e confirmar que nenhum vídeo foi baixado/armazenado.
+
+## 2. Retomada de análise — Chrome desktop e Android
+
+- [ ] Iniciar uma análise de vídeo com fala suficiente para gerar vários blocos de áudio.
+- [ ] Esperar ao menos dois blocos serem concluídos; confirmar o contador de blocos salvos.
+- [ ] Fechar a aba forçadamente durante a transcrição.
+- [ ] Reabrir o app no mesmo navegador e confirmar a presença do checkpoint.
+- [ ] Retomar e inspecionar a aba Network: blocos previamente concluídos não devem ser enviados novamente; somente blocos pendentes.
+- [ ] Confirmar que os timestamps dos blocos recuperados continuam alinhados.
+- [ ] Deixar a seleção de cortes terminar e fechar a aba antes de salvar o projeto.
+- [ ] Reabrir o app, abrir os resultados prontos e confirmar que a transcrição/IA não é executada novamente.
+- [ ] Salvar o projeto e confirmar que o checkpoint correspondente desaparece.
+- [ ] Excluir manualmente um checkpoint e confirmar que ele deixa de aparecer.
+- [ ] Cancelar uma análise e confirmar que o ponto de retomada permanece disponível.
+
+## 3. Falhas de armazenamento local
+
+- [ ] Testar com IndexedDB bloqueado/desabilitado e confirmar mensagem compreensível.
+- [ ] Simular ou aproximar quota cheia; confirmar que o processamento principal não falha apenas por erro de checkpoint.
+- [ ] Abrir duas abas e verificar comportamento de escrita concorrente.
+- [ ] Limpar dados do site e confirmar que a interface não promete recuperação/backup inexistente.
+
+## 4. Editor e exportação
+
+- [ ] Ajustar início e fim de um corte e confirmar limites de 10–90 segundos.
+- [ ] Editar título/legenda e confirmar atualização do preview.
+- [ ] Testar fontes horizontal, quadrada e vertical.
+- [ ] Exportar um corte curto e um mais longo.
+- [ ] Confirmar sincronização de legendas, áudio, enquadramento e duração do arquivo exportado.
+- [ ] Cancelar exportação e confirmar liberação de recursos.
+
+## 5. Segurança e limites
+
+- [ ] Confirmar que requisições com Origin externo são rejeitadas.
+- [ ] Confirmar que `Sec-Fetch-Site: cross-site` é rejeitado.
+- [ ] Confirmar rejeição de Content-Length inválido e corpos acima do limite.
+- [ ] Confirmar rejeição de transcrições com segmentos fora da duração ou acima dos limites.
+- [ ] Não publicar nem disponibilizar endpoints para público geral enquanto autenticação/autorização e rate limiting robusto não estiverem implementados.
+
+## 6. Dispositivos e desempenho
+
+- [ ] Chrome desktop atualizado.
+- [ ] Chrome Android atualizado, aparelho com memória limitada.
+- [ ] Vídeo próximo ao limite de 30 minutos.
+- [ ] Verificar consumo de memória, aquecimento, tempo de análise e estabilidade.
+- [ ] Verificar layout em telas pequenas e orientação retrato/paisagem.
+
+## Registro de execução
+
+| Campo | Preencher após o teste |
+|---|---|
+| Data/hora | |
+| Navegador e versão | |
+| Dispositivo/OS | |
+| Arquivo de teste (formato/tamanho/duração) | |
+| Casos aprovados | |
+| Casos com falha | |
+| Observações/prints | |
+
+**Aviso:** usar apenas vídeos próprios, públicos ou autorizados. A biblioteca e os checkpoints atuais são locais ao navegador; não são backup em nuvem. Não testar com material privado/sensível em integrações de IA sem revisar as condições de privacidade e consentimento.
