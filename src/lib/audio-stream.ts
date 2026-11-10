@@ -1,4 +1,4 @@
-import { ALL_FORMATS, AudioSampleSink, BlobSource, Input } from "mediabunny";
+import { AudioSampleSink, BlobSource, Input, MP4, QTFF, WEBM } from "mediabunny";
 
 import { audioBufferToMono16k, chunkPcm, SAMPLE_RATE, type AudioChunk } from "./audio";
 
@@ -144,7 +144,7 @@ export async function* decodeToMonoChunks(file: File, signal?: AbortSignal): Asy
   };
 
   try {
-    input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+    input = new Input({ source: new BlobSource(file), formats: [MP4, QTFF, WEBM] });
     const onAbort = () => dispose();
     signal?.addEventListener("abort", onAbort, { once: true });
     try {
