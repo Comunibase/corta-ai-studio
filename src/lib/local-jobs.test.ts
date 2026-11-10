@@ -28,6 +28,15 @@ describe("local resumable jobs", () => {
     await expect(saveLocalJob(makeJob())).rejects.toThrow("Este navegador não oferece armazenamento local compatível.");
   });
 
+  it("rejects invalid job state, transcript segments and malformed result snapshots", async () => {
+    vi.stubGlobal("indexedDB", undefined);
+    await expect(saveLocalJob(makeJob({ stage: "unknown" as LocalJob["stage"] }))).rejects.toThrow("Etapa do trabalho inválida.");
+    await expect(saveLocalJob(makeJob({ status: "ready" }))).rejects.toThrow("Estado pronto exige etapa de revisão.");
+    await expect(saveLocalJob(makeJob({ segments: [{ start: 5, end: 4, text: "inválido" }] }))).rejects.toThrow("Trecho de transcrição inválido.");
+    await expect(saveLocalJob(makeJob({ clips: [{ id: "clip-1", title: "corte", hook: "", start: -1, end: 12, score: 1, reason: "", hashtags: [] }] }))).rejects.toThrow("Resultado de corte inválido.");
+    await expect(saveLocalJob(makeJob({ stage: "reviewing", status: "ready", segments: [] }))).rejects.toThrow("O trabalho pronto precisa preservar transcrição e cortes.");
+  });
+
   it("rejects invalid duration, empty files and excessive transcript size", async () => {
     vi.stubGlobal("indexedDB", undefined);
     await expect(saveLocalJob(makeJob({ duration: Number.NaN }))).rejects.toThrow("Duração inválida");
