@@ -11,9 +11,13 @@ export function normalizeLocalProjectName(name: string): string {
 }
 
 export function validateLocalProject(project: LocalProject): void {
-  if (!project.id.trim() || project.id.length > 128 || !project.name.trim() || project.name.length > 100 || !project.fileName.trim() || project.fileName.length > 255) {
+  if (typeof project.id !== "string" || !project.id.trim() || project.id.length > 128 || typeof project.name !== "string" || !project.name.trim() || project.name.length > 100 || typeof project.fileName !== "string" || !project.fileName.trim() || project.fileName.length > 255) {
     throw new TypeError("Identificação do projeto inválida.");
   }
+  if (!Array.isArray(project.segments) || project.segments.length > 400) throw new RangeError("Quantidade de trechos inválida.");
+  if (!Array.isArray(project.clips) || project.clips.length > 8) throw new RangeError("Quantidade de cortes inválida.");
+  if (project.sourceUrl !== undefined && typeof project.sourceUrl !== "string") throw new TypeError("URL de origem inválida.");
+  if (project.activeId !== null && typeof project.activeId !== "string") throw new TypeError("Corte ativo inválido.");
   if (project.sourceType !== undefined && project.sourceType !== "file" && project.sourceType !== "youtube") {
     throw new TypeError("Origem do projeto inválida.");
   }
@@ -34,13 +38,11 @@ export function validateLocalProject(project: LocalProject): void {
     }
   }
 
-  if (!Array.isArray(project.segments) || project.segments.length > 400) throw new RangeError("Quantidade de trechos inválida.");
   for (const segment of project.segments) {
     if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || (!isYouTube && segment.end > project.duration + 1) || typeof segment.text !== "string" || segment.text.length > 4000) {
       throw new TypeError("Trecho de transcrição inválido.");
     }
   }
-  if (!Array.isArray(project.clips) || project.clips.length > 8) throw new RangeError("Quantidade de cortes inválida.");
   for (const clip of project.clips) {
     if (!clip.id || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 60 || typeof clip.hook !== "string" || clip.hook.length > 120 || typeof clip.reason !== "string" || !clip.reason.trim() || clip.reason.length > 300 || !Array.isArray(clip.hashtags) || clip.hashtags.length < 3 || clip.hashtags.length > 5 || clip.hashtags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 40) || !Number.isFinite(clip.score) || clip.score < 0 || clip.score > 100 || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end - clip.start < 10 || clip.end - clip.start > 90 || clip.end > project.duration + 1) {
       throw new TypeError("Resultado de corte inválido.");
