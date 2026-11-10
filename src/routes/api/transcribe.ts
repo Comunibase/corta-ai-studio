@@ -7,6 +7,24 @@ export const Route = createFileRoute("/api/transcribe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // This endpoint is not authenticated yet. At minimum, reject cross-origin
+        // browser submissions while the real account/session layer is pending.
+        const origin = request.headers.get("origin");
+        if (origin) {
+          try {
+            if (new URL(origin).origin !== new URL(request.url).origin) {
+              return Response.json({ error: { message: "Origem da solicitação não permitida." } }, { status: 403 });
+            }
+          } catch {
+            return Response.json({ error: { message: "Origem da solicitação inválida." } }, { status: 403 });
+          }
+        }
+
+        const contentType = request.headers.get("content-type") ?? "";
+        if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
+          return Response.json({ error: { message: "Envie o áudio em formato multipart/form-data." } }, { status: 415 });
+        }
+
         const declared = Number(request.headers.get("content-length") ?? "0");
         if (declared > MAX_AUDIO_BYTES + 64 * 1024) {
           return Response.json({ error: { message: "Trecho de áudio grande demais." } }, { status: 413 });
