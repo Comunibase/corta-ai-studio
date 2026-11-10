@@ -42,6 +42,7 @@ export class AudioChunkAssembler {
     this.buffer = new Float32Array(this.windowSize);
     this.index = resume.startIndex ?? 0;
     this.resumeTimestamp = resume.startTimestamp ?? null;
+    this.nextTimestamp = this.resumeTimestamp;
     if (!Number.isInteger(this.index) || this.index < 0) {
       throw new RangeError("O índice inicial do bloco é inválido.");
     }
