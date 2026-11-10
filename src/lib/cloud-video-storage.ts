@@ -14,6 +14,14 @@ export const MULTIPART_MAX_PARTS = 10_000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ALLOWED_VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
 
+function hasUnsafeFileNameCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    if (value[index] === "/" || value[index] === "\\\\" || code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
 export type VideoUploadStrategy =
   | { kind: "single-put"; contentLength: number }
   | { kind: "multipart"; contentLength: number; partSize: number; partCount: number };
@@ -51,7 +59,7 @@ export function planVideoUpload(size: number): VideoUploadStrategy {
 
 export function validateCloudVideoMetadata(metadata: CloudVideoMetadata): { objectKey: string; strategy: VideoUploadStrategy } {
   const objectKey = buildPrivateVideoObjectKey(metadata.ownerId, metadata.projectId, metadata.assetId);
-  if (!metadata.fileName.trim() || metadata.fileName.length > 180 || /[\\/\u0000-\u001f]/.test(metadata.fileName)) {
+  if (!metadata.fileName.trim() || metadata.fileName.length > 180 || hasUnsafeFileNameCharacters(metadata.fileName)) {
     throw new TypeError("Nome de arquivo inválido.");
   }
   if (!ALLOWED_VIDEO_TYPES.has(metadata.contentType.toLowerCase())) {
