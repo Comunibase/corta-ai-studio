@@ -176,6 +176,7 @@ function Index() {
         toast.info("Link reaberto. A análise automática do YouTube ainda está em integração.");
         return;
       }
+      if (!project.file) throw new Error("O arquivo original não está disponível neste projeto.");
       const restoredFile = new File([project.file], project.fileName, { type: project.file.type || "video/mp4" });
       const nextUrl = URL.createObjectURL(restoredFile);
       setSrc(nextUrl);
