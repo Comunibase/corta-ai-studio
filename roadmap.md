@@ -248,3 +248,9 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Não repetir erros permanentes, como 400, 403 ou 402; limitar a duas tentativas adicionais por bloco de áudio.
 - [x] Confirmar lint, testes e build no CI desta revisão: execução GitHub Actions `42750934615`, commit `577b75dc9a81090bbc6ab8919e5ed52019bc92cc`, concluída com sucesso.
 - [ ] Validar em teste manual com indisponibilidade/limitação real do provedor; a política de retry não elimina limites de quota nem custos do provedor.
+
+### Robustez da biblioteca IndexedDB — 10/11/2026
+
+- [x] Fechar conexões antigas quando o navegador sinalizar mudança de versão do banco, evitando que uma aba aberta impeça futuras atualizações do schema.
+- [x] Tratar corretamente o evento `blocked`: se a abertura falhar por outra aba, rejeitar a operação e fechar a conexão caso a requisição venha a concluir posteriormente, evitando vazamento de conexão.
+- [ ] Executar testes reais em navegadores e dispositivos móveis; esta correção defensiva ainda precisa de validação prática com múltiplas abas e atualização de versão.
