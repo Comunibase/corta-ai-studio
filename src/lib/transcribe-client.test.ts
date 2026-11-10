@@ -15,8 +15,13 @@ vi.mock("./audio", () => ({
 }));
 
 vi.mock("./audio-stream", () => ({
-  decodeToMonoChunks: async function* () {
-    for (let index = 0; index < 4; index++) {
+  decodeToMonoChunks: vi.fn(async function* (
+    _file: File,
+    _signal?: AbortSignal,
+    resume?: { startIndex: number; startTimestamp: number },
+  ) {
+    const firstIndex = resume?.startIndex ?? 0;
+    for (let index = firstIndex; index < 4; index++) {
       yield {
         index,
         start: index * 15,
@@ -25,9 +30,10 @@ vi.mock("./audio-stream", () => ({
         silent: false,
       };
     }
-  },
+  }),
 }));
 
+import { decodeToMonoChunks } from "./audio-stream";
 import { transcribeVideo } from "./transcribe-client";
 
 afterEach(() => {
@@ -83,11 +89,18 @@ describe("transcribeVideo chunk resume", () => {
       { index: 2, start: 30, end: 45, segment: { start: 30, end: 45, text: "bloco dois salvo" } },
     ];
 
+    const file = new File(["video"], "video.mp4", { type: "video/mp4" });
     const segments = await transcribeVideo(
-      new File(["video"], "video.mp4", { type: "video/mp4" }),
+      file,
       vi.fn(),
       new AbortController().signal,
       { completedChunks: savedChunks, onChunkComplete },
+    );
+
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(
+      file,
+      expect.any(AbortSignal),
+      { startIndex: 1, startTimestamp: 15 },
     );
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
