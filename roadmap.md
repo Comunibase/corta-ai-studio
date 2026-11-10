@@ -402,3 +402,30 @@ Referências técnicas:
 - [ ] A análise automática do audiovisual a partir do link não faz parte da entrada; será tratada na etapa 5 após avaliação de provedor e autorização. Não baixar, extrair ou armazenar o vídeo do YouTube.
 - [ ] Homologação manual do player em Chrome desktop/Android permanece na etapa 11.
 
+## Etapa 5 — fundação da análise multimodal — EM ANDAMENTO — 10/11/2026
+
+### Auditoria e decisão técnica parcial
+- [x] Auditar o caminho atual: o arquivo local é decodificado no navegador, o áudio é dividido em janelas WAV e enviado a `/api/transcribe`; a seleção de cortes recebe a transcrição com tempos aproximados. Ainda não existe captura/análise visual integrada.
+- [x] Confirmar que o gateway atual está acoplado ao Lovable AI Gateway e usa `LOVABLE_API_KEY`; não presumir que essa credencial habilita análise de vídeo nativa.
+- [x] Reavaliar a documentação oficial de preços do Gemini em 10/11/2026: há modelos com entrada de vídeo no nível gratuito, mas o conteúdo do nível gratuito pode ser usado para melhorar produtos; no nível pago, a tabela informa que não é usado para essa finalidade. Não enviar vídeos privados/confidenciais ao nível gratuito sem consentimento e avaliação.
+- [x] Registrar que a entrada direta por URL do YouTube é recurso de vídeo documentado, mas sujeito a limites e disponibilidade; somente vídeos públicos podem ser analisados por esse caminho. Manter o player oficial e não baixar, extrair ou armazenar o vídeo do YouTube.
+- [x] Registrar risco operacional: o modo agêntico de compreensão de vídeo é experimental e existem relatos recentes de falhas; não depender dele como único caminho. Avaliar modo estático e fallback em protótipo.
+- [x] Criar plano puro de amostragem visual em `src/lib/visual-sampling.ts`: no máximo 180 quadros por vídeo, amostragem de até 1 FPS em vídeos curtos e espaçamento maior em vídeos longos; duração máxima compatível com o produto (30 minutos).
+- [x] Adicionar testes unitários para orçamento máximo, intervalos, vídeo curto, duração inválida e limites de configuração.
+- [ ] Executar CI da revisão que introduziu o plano de amostragem visual.
+- [ ] Implementar captura real de quadros do arquivo local e integrar as evidências visuais com a transcrição, sem enviar mídia automaticamente a um provedor ainda não aprovado.
+- [ ] Definir contrato de saída multimodal com evidências de áudio/visuais e timestamps verificáveis; validar os intervalos contra a duração original antes de gerar cortes.
+- [ ] Comparar protótipo com vídeo de teste público e autorizado: precisão de momentos, sincronização, latência, uso de tokens, limites e comportamento em falhas.
+- [ ] Escolher provedor e ativar integração somente após decisão de privacidade/custos e autorização para configurar credencial. Não criar/alterar segredos ou serviços externos nesta etapa.
+- [ ] Testar a análise por URL pública do YouTube e fallback para upload local; links privados, não listados ou restritos devem receber orientação para upload autorizado.
+
+Referências consultadas:
+- https://ai.google.dev/gemini-api/docs/pricing
+- https://ai.google.dev/gemini-api/docs/video-understanding
+- https://ai.google.dev/gemini-api/docs/files
+- https://ai.google.dev/gemini-api/docs/models
+
+### Limites atuais desta entrega
+- O plano de amostragem é apenas uma agenda de timestamps; ainda não captura imagens nem chama IA.
+- A análise multimodal real não está habilitada. A transcrição de áudio e a seleção de cortes baseada em texto continuam sendo o fluxo funcional atual.
+- Não foram enviados vídeos reais, configuradas chaves, criados serviços externos ou feitas alterações no Supabase.
