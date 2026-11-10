@@ -48,6 +48,7 @@ describe("local resumable jobs", () => {
     });
     expect(() => validateLocalJob(ready)).not.toThrow();
     expect(() => validateLocalJob({ ...ready, activeId: "missing" })).toThrow("Corte selecionado não pertence ao trabalho.");
+    expect(() => validateLocalJob({ ...ready, activeId: "" })).toThrow("Corte ativo inválido.");
     expect(() => validateLocalJob({ ...ready, clips: [{ ...clip, hashtags: [1] as unknown as string[] }] })).toThrow("Resultado de corte inválido.");
     expect(() => validateLocalJob({ ...ready, updatedAt: ready.createdAt - 1 })).toThrow("Datas do trabalho inválidas.");
     const chunk = { index: 0, start: 0, end: 15, segment: { start: 0, end: 15, text: "bloco concluído" } };
@@ -55,6 +56,8 @@ describe("local resumable jobs", () => {
     expect(() => validateLocalJob({ ...makeJob(), completedChunks: [chunk, chunk] })).toThrow("Bloco de transcrição concluído inválido.");
     expect(() => validateLocalJob({ ...makeJob(), completedChunks: [{ ...chunk, index: 3600 }] })).toThrow("Bloco de transcrição concluído inválido.");
     expect(() => validateLocalJob({ ...makeJob(), completedChunks: [{ ...chunk, segment: { start: 0, end: 20, text: "fora do bloco" } }] })).toThrow("Resultado do bloco de transcrição inválido.");
+    const oversizedChunks = Array.from({ length: 25 }, (_, index) => ({ index, start: 0, end: 60, segment: { start: 0, end: 60, text: "x".repeat(5000) } }));
+    expect(() => validateLocalJob({ ...makeJob(), completedChunks: oversizedChunks })).toThrow("Transcrição extensa demais para salvar.");
   });
 
   it("rejects invalid duration, empty files and excessive transcript size", async () => {
