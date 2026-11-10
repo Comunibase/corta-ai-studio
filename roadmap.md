@@ -135,3 +135,26 @@
 - [x] Confirmado que a branch `preview/novo-visual-roxo` está 38 commits à frente e 0 atrás de `main`.
 - [ ] Próxima etapa técnica: avaliar alternativas seguras para processamento de áudio em blocos/worker, sem alegar streaming enquanto a decodificação integral continuar.
 - [ ] Próxima etapa de produto: protótipo de análise multimodal (áudio + imagem) e avaliação comparativa de provedores, sem ativar serviços externos antes de autorização.
+
+
+## Pesquisa técnica: IA multimodal e armazenamento — 10/11/2026
+
+### IA para vídeo e YouTube
+
+- [x] Verificar a documentação oficial atual do Gemini Video Understanding.
+- [x] Confirmar que a API Gemini documenta entrada de vídeo por URL do YouTube para vídeos públicos; a funcionalidade está marcada como **preview** e sem cobrança durante a prévia, sujeita a mudanças.
+- [x] Confirmar limites documentados: no nível gratuito, até 8 horas de vídeo do YouTube por dia; somente vídeos públicos; vídeos privados e não listados não são aceitos.
+- [x] Confirmar que a análise de vídeo pode considerar imagem, áudio e timestamps; o modo estático amostra 1 quadro por segundo e pode perder detalhes de movimentos rápidos. A documentação também descreve modo agentic para modelos compatíveis.
+- [ ] Não selecionar Gemini ainda: executar protótipo com vídeo público representativo, validar timestamps de cortes, qualidade da seleção, duração máxima prática, latência, quotas e condições de privacidade antes de recomendar adoção.
+- [ ] Comparar com pelo menos uma alternativa multimodal e com a arquitetura atual de transcrição + seleção de cortes. Não inserir chave nem ativar integração sem autorização.
+
+### Armazenamento de vídeos
+
+- [x] Verificar os limites oficiais atuais do Supabase Storage: Free tem 1 GB de armazenamento e limite máximo de 50 MB por arquivo; portanto, não atende ao limite atual de upload de 600 MB sem reduzir o tamanho permitido ou mudar de plano.
+- [x] Verificar Cloudflare R2: plano gratuito inclui 10 GB-mês de armazenamento Standard, 1 milhão de operações Class A e 10 milhões de Class B; transferência de saída sem cobrança. O uso requer conta Cloudflare/R2 e pode gerar cobrança acima das franquias.
+- [ ] Avaliar arquitetura híbrida possível: Supabase Auth/Postgres para identidade e metadados + R2 para arquivos de vídeo, com URLs assinadas e regras de acesso. Isso adiciona um segundo serviço e exige implementação de autorização, upload multipart/resumable, exclusão e política de retenção.
+- [ ] Comparar custo real por volume médio de vídeos e tráfego antes de decidir; nenhuma conta, bucket, chave ou integração foi criada.
+
+### Conclusão provisória
+
+A rota mais promissora para YouTube público é testar Gemini Video Understanding por URL, pois pode reduzir a necessidade de obter o arquivo de vídeo no servidor e atender à análise audiovisual. Isso ainda não é uma decisão de provedor: a funcionalidade está em preview, tem limites de uso e não cobre vídeos privados/não listados. Para upload de arquivos grandes e reabertura de projetos, R2 parece mais adequado que o Supabase Storage gratuito, mas exige um serviço adicional. As decisões permanecem pendentes de protótipos e autorização explícita.
