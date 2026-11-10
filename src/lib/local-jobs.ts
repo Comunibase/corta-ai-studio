@@ -21,7 +21,7 @@ export type LocalJob = {
   updatedAt: number;
 };
 
-function validateJob(job: LocalJob): void {
+export function validateLocalJob(job: LocalJob): void {
   if (!job.id.trim() || job.id.length > 128 || !job.fileName.trim() || job.fileName.length > 255) {
     throw new TypeError("Identificação do trabalho inválida.");
   }
@@ -105,7 +105,7 @@ function waitForTransaction(transaction: IDBTransaction): Promise<void> {
 }
 
 export async function saveLocalJob(job: LocalJob): Promise<void> {
-  validateJob(job);
+  validateLocalJob(job);
   const db = await openJobsDatabase();
   try {
     const transaction = db.transaction(STORE_NAME, "readwrite");
