@@ -340,3 +340,24 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [ ] Ainda faltam testes de integração com IndexedDB real (salvar Blob, listar por data, reabrir, excluir, transações abortadas e quota excedida). O teste de fallback não substitui a validação em navegador.
 - [x] Confirmar CI da revisão documental anterior `9fb2a9cb27937c04f9f6271bcb7a0a727300d550`: GitHub Actions `42753660988` concluiu com sucesso (lint, testes e build).
 - [ ] Aguardar CI do novo teste `cd3ec1ac0bec3a8d57e6d842798b70237913709d` antes de marcar esta alteração como validada.
+## Etapa 2 — diagnóstico de processamento incremental de áudio — 10/11/2026
+
+- [x] Confirmar que o CI da revisão `41dad1d4510447793dc5edcdadf42735e4247b0c` concluiu com sucesso na execução `42753884062`: instalação, lint, testes unitários e build de produção.
+- [x] Mapear o gargalo atual: `decodeToMono` lê o arquivo inteiro com `file.arrayBuffer()`, chama `decodeAudioData()` para decodificar a faixa completa e só então cria o PCM mono; `transcribeVideo` também monta todos os descritores de blocos antes de iniciar a transcrição concorrente.
+- [x] Pesquisar uma alternativa de leitura incremental no navegador: Mediabunny oferece `BlobSource` para ler diretamente de `File` com leitura lazy/por partes, `AudioSampleSink` com iterador assíncrono e amostras decodificadas individualmente; a documentação orienta fechar cada `AudioSample` após o uso.
+- [x] Identificar que WebCodecs não faz demultiplexação de MP4/WebM por conta própria; é necessária uma biblioteca demuxer. Mediabunny abstrai essa etapa e usa WebCodecs quando disponível.
+- [ ] Implementar protótipo isolado de extração incremental com Mediabunny, agregando amostras em janelas de 15 segundos, mantendo timestamps originais, downmix para mono 16 kHz, detecção de silêncio e fechamento/liberação de cada amostra.
+- [ ] Comparar o resultado do protótipo com o pipeline atual em MP4/AAC e WebM/Opus, incluindo faixas sem áudio, áudio com offset inicial, amostra final curta, cancelamento durante leitura e codecs não suportados pelo navegador.
+- [ ] Adicionar a dependência e atualizar o lockfile de forma reproduzível; não integrar no fluxo principal antes de instalar, compilar e executar testes no CI.
+- [ ] Avaliar suporte real de WebCodecs por navegador/dispositivo e manter mensagem de erro/fallback claro quando o codec não puder ser decodificado.
+- [ ] Medir pico de memória e tempo em desktop e Android com arquivos representativos; ainda não há medição prática e o pipeline atual continua decodificando o áudio completo.
+
+### Decisão técnica provisória
+
+Mediabunny é a candidata mais promissora para substituir `file.arrayBuffer()` + `decodeAudioData()` integral: a documentação descreve leitura parcial a partir de Blob/File, sinks com iteradores assíncronos e amostras de áudio liberáveis. Isso é evidência documental, não validação de compatibilidade nem benchmark do Corta AI Studio. Não trocar o pipeline de produção até o protótipo preservar timestamps e passar testes de codec, cancelamento e memória.
+
+Referências técnicas:
+- https://mediabunny.dev/guide/reading-media-files
+- https://mediabunny.dev/guide/media-sinks
+- https://mediabunny.dev/guide/packets-and-samples
+- https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API
