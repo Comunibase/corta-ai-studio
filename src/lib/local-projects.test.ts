@@ -114,6 +114,8 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({ ...base, activeId: " " })).toThrow("Corte ativo inválido.");
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, id: 42 as never }] })).toThrow("Resultado de corte inválido");
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, id: " " }] })).toThrow("Resultado de corte inválido");
+    expect(() => validateLocalProject({ ...base, clips: [validClip, { ...validClip, id: "clip-1" }] })).toThrow("Identificadores de cortes duplicados.");
+    expect(() => validateLocalProject({ ...base, segments: Array.from({ length: 31 }, (_, index) => ({ start: index, end: index + 0.5, text: "x".repeat(4000) })) })).toThrow("Transcrição extensa demais para salvar o projeto.");
   });
 
   it("normalizes whitespace in renamed project names", () => {
