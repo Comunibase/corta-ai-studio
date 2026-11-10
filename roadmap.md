@@ -5,7 +5,8 @@
 - [x] Identidade visual roxa, branca, moderna e profissional
 - [x] Branch de desenvolvimento separada da `main`
 - [ ] Login obrigatório antes de acessar projetos
-- [ ] Análise multimodal dos melhores momentos: conteúdo visual + áudio
+- [ ] Entrada por link público do YouTube, além do upload de arquivos
+- [ ] Análise multimodal dos melhores momentos: conteúdo visual + áudio, tanto para arquivos enviados quanto para links compatíveis do YouTube
 - [ ] Salvar vídeos originais e projetos na nuvem para reabrir depois
 - [ ] Biblioteca de projetos do usuário
 - [ ] Processamento recuperável: jobs e progresso persistidos para não perder o trabalho ao fechar a página
@@ -14,6 +15,9 @@
 
 ## Decisões e limites
 - Priorizar o caminho mais simples, viável e gratuito; evitar custos recorrentes escondidos.
+- Links do YouTube devem ser aceitos como fonte de projeto; guardar o URL/ID e metadados necessários, sem copiar nem armazenar o audiovisual do YouTube. Links privados/não listados ou restritos podem não ser processáveis.
+- A documentação atual do Gemini descreve entrada direta por URL do YouTube para vídeos públicos como recurso em prévia, sem custo anunciado no momento e sujeito a limites/alterações; avaliar como candidata, não como dependência garantida.
+- Não implementar download, scraping ou cache de vídeos do YouTube. A reprodução/visualização deve usar o player incorporado oficial; a análise deve usar apenas mecanismos autorizados e compatíveis com os termos aplicáveis.
 - O usuário ainda não sabe se já possui um projeto Supabase. Tratar a integração como **não configurada** até confirmação.
 - Não criar projetos externos, contratar serviços, alterar configurações de provedores ou solicitar segredos sem aprovação explícita.
 - Não escolher definitivamente o provedor de IA antes de comparar qualidade multimodal, privacidade, limites gratuitos, preço e facilidade de integração.
@@ -32,8 +36,10 @@
 3. **Armazenamento**
    - Comparar armazenamento compatível com arquivos grandes, custos de saída, limites gratuitos, URLs assinadas e exclusão.
    - Manter vídeos privados; não usar links públicos permanentes.
-4. **Análise inteligente**
+4. **Análise inteligente e YouTube**
    - Comparar provedores para análise de áudio e imagem/vídeo, incluindo qualidade dos timestamps, limites, privacidade e custo real.
+   - Testar a entrada direta de URL pública do YouTube no Gemini, atualmente documentada em prévia, verificando timestamps e limites antes de adotá-la.
+   - Manter alternativa de upload do arquivo original para vídeos que não possam ser analisados por URL.
    - Fazer um protótipo pequeno antes de definir o provedor.
 5. **Processamento e retomada**
    - Persistir jobs, etapas, erros e resultados para retomar após fechar/reabrir o projeto.
@@ -43,7 +49,7 @@
    - Testar especialmente em celular e com vídeos longos.
 
 ## Situação técnica conhecida
-- O fluxo atual transcreve o áudio do vídeo e escolhe cortes a partir da transcrição; ainda não faz análise visual do conteúdo.
+- O fluxo atual transcreve o áudio do vídeo enviado e escolhe cortes a partir da transcrição; ainda não faz análise visual do conteúdo nem aceita links do YouTube.
 - A seleção de cortes usa o Lovable AI Gateway e a transcrição usa o endpoint `/api/transcribe`.
 - Os endpoints de transcrição e seleção de cortes ainda precisam de autenticação/autorização.
 - O vídeo e o estado do projeto permanecem no navegador; não há persistência em nuvem implementada.
