@@ -92,7 +92,7 @@ function Index() {
   const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
   const [projectQuery, setProjectQuery] = useState("");
   const [savedJobs, setSavedJobs] = useState<LocalJob[]>([]);
-  const currentProjectId = useRef<string | null>(null);
+  const currentProjectId = useRef<string | null>(null);\n  const currentJobId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const uploadAttempt = useRef(0);
   const pendingUploadUrl = useRef<string | null>(null);
@@ -166,6 +166,15 @@ function Index() {
       });
       currentProjectId.current = id;
       await refreshSavedProjects();
+      if (currentJobId.current) {
+        try {
+          await deleteLocalJob(currentJobId.current);
+          currentJobId.current = null;
+          await refreshSavedJobs();
+        } catch {
+          toast.warning("Projeto salvo, mas o ponto de retomada ainda precisa ser removido.");
+        }
+      }
       toast.success("Projeto salvo neste dispositivo.");
     } catch (error) {
       toast.error((error as Error).message || "Não foi possível salvar o projeto.");
@@ -373,14 +382,14 @@ function Index() {
       file,
       duration: dur,
       goal: goalOverride ?? goal.trim(),
-      stage: resumeJob?.segments ? "finding" : "decoding",
+      stage: resumeJob?.segments ? "finding" : "transcribing",
       status: "processing",
       segments: resumeJob?.segments,
       createdAt: resumeJob?.createdAt ?? Date.now(),
       updatedAt: Date.now(),
     };
     let jobSaved = false;
-    let currentJob = jobBase;
+    let currentJob = jobBase;\n    currentJobId.current = jobId;
     try {
       await saveLocalJob(jobBase);
       jobSaved = true;
@@ -418,14 +427,25 @@ function Index() {
       if (controller.signal.aborted) return;
       if (!res.ok) throw new Error(res.message);
       setClips(res.clips);
-      setActiveId(res.clips[0]?.id ?? null);
+      const nextActiveId = res.clips[0]?.id ?? null;
+      setActiveId(nextActiveId);
       setPhase({ kind: "results" });
       if (jobSaved) {
+        currentJob = {
+          ...currentJob,
+          stage: "reviewing",
+          status: "ready",
+          segments: segs,
+          clips: res.clips,
+          activeId: nextActiveId,
+          error: undefined,
+          updatedAt: Date.now(),
+        };
         try {
-          await deleteLocalJob(jobId);
+          await saveLocalJob(currentJob);
           await refreshSavedJobs();
-        } catch {
-          toast.warning("A análise terminou, mas o ponto de retomada antigo não pôde ser removido.");
+        } catch (error) {
+          toast.warning((error as Error).message || "Os cortes foram encontrados, mas não foi possível salvar o ponto de revisão.");
         }
       }
     } catch (e) {
@@ -452,6 +472,29 @@ function Index() {
   const handleResumeJob = async (job: LocalJob) => {
     try {
       setGoal(job.goal);
+      if (job.status === "ready" && job.stage === "reviewing" && job.clips && job.segments) {
+        uploadAttempt.current += 1;
+        abort.current?.abort();
+        visualCaptureAbort.current?.abort();
+        if (pendingUploadUrl.current) {
+          URL.revokeObjectURL(pendingUploadUrl.current);
+          pendingUploadUrl.current = null;
+        }
+        const restoredFile = new File([job.file], job.fileName, { type: job.file.type || "video/mp4" });
+        const nextUrl = URL.createObjectURL(restoredFile);
+        setSrc(nextUrl);
+        setCurrentFile(restoredFile);
+        setFileName(job.fileName);
+        setDuration(job.duration);
+        setSegments(job.segments);
+        setClips(job.clips);
+        setActiveId(job.activeId ?? job.clips[0]?.id ?? null);
+        currentProjectId.current = null;
+        currentJobId.current = job.id;
+        setPhase({ kind: "results" });
+        toast.success("Resultados recuperados. Você pode revisar e salvar o projeto.");
+        return;
+      }
       const restoredFile = new File([job.file], job.fileName, { type: job.file.type || "video/mp4" });
       await handleFile(restoredFile, job.goal, job);
     } catch (error) {
@@ -594,10 +637,10 @@ function Index() {
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Film className="size-5" /></div>
                         <div className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold">{job.fileName}</span>
-                          <span className="mt-1 block text-xs text-muted-foreground">{job.status === "failed" ? "Falha na análise" : "Análise não concluída"} · {job.stage === "finding" ? "seleção de cortes" : "transcrição/áudio"}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">{job.status === "ready" ? "Resultados prontos para salvar" : job.status === "failed" ? "Falha na análise" : "Análise não concluída"} · {job.stage === "reviewing" ? "revisão dos cortes" : job.stage === "finding" ? "seleção de cortes" : "transcrição/áudio"}</span>
                           {job.error && <span className="mt-1 block truncate text-xs text-destructive">{job.error}</span>}
                         </div>
-                        <Button size="sm" className="rounded-lg" onClick={() => void handleResumeJob(job)}>Retomar</Button>
+                        <Button size="sm" className="rounded-lg" onClick={() => void handleResumeJob(job)}>{job.status === "ready" ? "Abrir resultados" : "Retomar"}</Button>
                         <button aria-label={`Excluir análise de ${job.fileName}`} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteJob(job.id)}><Trash2 className="size-4" /></button>
                       </div>
                     ))}
