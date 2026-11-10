@@ -77,6 +77,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que o endpoint de transcrição aceita apenas um arquivo WAV não vazio no campo `file`.
 - [ ] Confirmar rejeição de dois arquivos, campos multipart adicionais, MIME diferente de `audio/wav`, arquivo vazio e tamanho acima do limite.
 - [ ] Confirmar rejeição de transcrições com segmentos fora da duração ou acima dos limites.
+- [ ] Quando o armazenamento em nuvem for autorizado, validar transições PUT simples, multipart, abort e expiração; nenhum estado deve voltar para `initiated` nem permitir conclusão após expiração.
 - [ ] Não publicar nem disponibilizar endpoints para público geral enquanto autenticação/autorização e rate limiting robusto não estiverem implementados.
 
 ## 7. Dispositivos e desempenho
