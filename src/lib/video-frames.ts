@@ -50,6 +50,14 @@ function waitForMediaEvent(
     video.addEventListener(successEvent, onSuccess, { once: true });
     video.addEventListener("error", onError, { once: true });
     signal?.addEventListener("abort", onAbort, { once: true });
+
+    // Close the gap between the initial state check and listener registration.
+    if (signal?.aborted) onAbort();
+    else if (video.error) onError();
+    else if (
+      (successEvent === "loadedmetadata" && video.readyState >= HTMLMediaElement.HAVE_METADATA) ||
+      (successEvent === "loadeddata" && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA)
+    ) onSuccess();
   });
 }
 
