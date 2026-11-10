@@ -24,8 +24,8 @@ vi.mock("mediabunny", () => ({
   },
   AudioSampleSink: class {
     constructor(_track: unknown) {}
-    samples() {
-      return media.samples();
+    samples(startTimestamp?: number) {
+      return media.samples(startTimestamp);
     }
   },
 }));
@@ -47,9 +47,13 @@ function makeSample(timestamp: number, value = 0.1) {
   };
 }
 
-async function collect(file: File, signal = new AbortController().signal) {
+async function collect(
+  file: File,
+  signal = new AbortController().signal,
+  resume?: { startIndex: number; startTimestamp: number },
+) {
   const chunks = [];
-  for await (const chunk of decodeToMonoChunks(file, signal)) chunks.push(chunk);
+  for await (const chunk of decodeToMonoChunks(file, signal, resume)) chunks.push(chunk);
   return chunks;
 }
 
@@ -78,6 +82,24 @@ describe("decodeToMonoChunks", () => {
     expect(chunks[0]?.samples).toHaveLength(16_000);
     expect(sample.close).toHaveBeenCalledOnce();
     expect(media.dispose).toHaveBeenCalledOnce();
+  });
+
+  it("starts decoding at the saved timestamp and preserves the next chunk index", async () => {
+    media.samples.mockImplementation(async function* (startTimestamp?: number) {
+      yield makeSample(startTimestamp ?? 0);
+    });
+
+    const chunks = await collect(
+      new File(["video"], "resume.mp4", { type: "video/mp4" }),
+      undefined,
+      { startIndex: 7, startTimestamp: 10.5 },
+    );
+
+    expect(media.samples).toHaveBeenCalledWith(10.5);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]?.index).toBe(7);
+    expect(chunks[0]?.start).toBe(10.5);
+    expect(chunks[0]?.end).toBe(11.5);
   });
 
   it("reports videos without an audio track instead of silently returning empty chunks", async () => {
