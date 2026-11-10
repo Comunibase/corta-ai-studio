@@ -9,8 +9,9 @@ Aplicação web para transformar vídeos em cortes curtos com apoio de IA.
 - Sugestão de cortes com IA e editor para ajustar o resultado.
 - Prévia e exportação vertical no navegador.
 - Campo para links do YouTube com validação e player oficial incorporado.
+- Biblioteca local em IndexedDB: salva e reabre projetos analisados neste navegador, incluindo o arquivo original e os cortes.
 
-**Importante:** a análise automática por link do YouTube, a análise visual multimodal, o login real e a biblioteca em nuvem ainda não estão conectados. A interface de login é apenas uma prévia. Não use o app com vídeos privados/sensíveis até que autenticação, armazenamento e política do provedor de IA estejam definidos.
+**Importante:** a análise automática por link do YouTube, a análise visual multimodal, o login real e a biblioteca em nuvem ainda não estão conectados. A biblioteca atual é local ao navegador/dispositivo e não sincroniza nem oferece backup. A interface de login é apenas uma prévia. Não use o app com vídeos privados/sensíveis até que autenticação, armazenamento e política do provedor de IA estejam definidos.
 
 O pipeline de áudio ainda decodifica a faixa completa na memória do navegador. Vídeos longos podem consumir muita RAM, especialmente em celulares. O cancelamento impede novas etapas depois que a operação atual termina, mas a decodificação nativa do navegador não pode ser interrompida no meio.
 
@@ -33,7 +34,7 @@ npm run lint
 npm run build
 ```
 
-Os testes automatizados incluem casos para parser de URLs do YouTube e helpers de áudio PCM/WAV. A existência dos testes não significa que já tenham sido executados; consulte o histórico de CI antes de considerar uma alteração validada.
+Os testes automatizados incluem casos para parser de URLs do YouTube, helpers de áudio PCM/WAV e identificadores da biblioteca local. Consulte o histórico de CI para a validação da revisão mais recente.
 
 ## Fluxo de contribuição deste projeto
 
