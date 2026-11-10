@@ -15,7 +15,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de título/tempo/enquadramento, navegação no preview, exportação vertical, legendas, cancelamento, validações e testes automatizados; homologação real de mídia permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **BLOQUEADA PARA INTEGRAÇÃO FINAL** | Captura/alinhamento, contrato e adaptador Gemini preparados; falta enviar áudio real (não só transcrição), conectar fluxo com autenticação, credencial autorizada e validar em vídeo público de teste |
-| 6 | Armazenamento em nuvem | **EM ANDAMENTO — AVALIAÇÃO CONCLUÍDA PARCIALMENTE** | R2 recomendado para vídeo e Supabase exclusivo para Auth/metadados; faltam autorização, criação e integração |
+| 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO TÉCNICO PREPARADO** | R2 privado recomendado; contrato provider-neutral e plano multipart implementados/testados; faltam política de retenção/cotas, autorização, serviço externo, URLs assinadas e integração real |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO** | Biblioteca local já existe; falta nuvem, sincronização, backup e validação em navegadores reais |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL** | Checkpoint IndexedDB e retomada com reaproveitamento de transcrição; falta retomar bloco exato e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
@@ -402,7 +402,7 @@ Referências técnicas:
 - [ ] A análise automática do audiovisual a partir do link não faz parte da entrada; será tratada na etapa 5 após avaliação de provedor e autorização. Não baixar, extrair ou armazenar o vídeo do YouTube.
 - [ ] Homologação manual do player em Chrome desktop/Android permanece na etapa 11.
 
-## Etapa 6 — avaliação de armazenamento — EM ANDAMENTO — 10/11/2026
+## Etapa 6 — armazenamento em nuvem — EM ANDAMENTO — 10/11/2026
 
 - [x] Comparar os limites atuais do Supabase Storage Free: 1 GB de armazenamento total e limite global de 50 MB por arquivo. Isso não atende ao upload de vídeo de até 600 MB previsto no produto.
 - [x] Comparar Cloudflare R2 Standard: 10 GB-month gratuitos, 1 milhão de operações Class A e 10 milhões Class B por mês; egress direto sem cobrança. Após a franquia, armazenamento Standard listado a US$ 0,015/GB-mês e operações cobradas por classe.
@@ -411,6 +411,10 @@ Referências técnicas:
 - [x] Recomendação técnica: usar R2 privado para arquivos de vídeo; manter metadados, autenticação e políticas por usuário em um projeto Supabase exclusivo, se autorizado. Não armazenar vídeos no banco de dados.
 - [x] Registrar dimensão da franquia: 10 GB-month comportam aproximadamente 16 arquivos de 600 MB armazenados continuamente (ou menos se houver metadados/derivados); não é armazenamento ilimitado. A tarifa Standard após a franquia é US$ 0,015/GB-mês.
 - [x] Registrar que projetos Supabase Free podem ser pausados após uma semana de inatividade; isso precisa entrar na decisão antes de prometer serviço contínuo para produção.
+- [x] Criar contrato provider-neutral para metadados de vídeos privados, com chave de objeto baseada em UUIDs de usuário/projeto/ativo; nome enviado pelo usuário nunca entra no caminho do objeto.
+- [x] Implementar validação de tipo MIME, nome de arquivo, duração máxima de 30 minutos e tamanho máximo de 600 MiB.
+- [x] Implementar planejamento de envio: PUT único abaixo de 100 MiB e multipart a partir de 100 MiB, com partes de 16 MiB (38 partes para o limite de 600 MiB).
+- [x] Adicionar testes para isolamento do caminho do objeto, rejeição de path traversal, limites de tamanho/formato/duração e cálculo multipart.
 - [ ] Validar custos reais com o tamanho médio, retenção e frequência de downloads dos vídeos; franquia gratuita é mensal e não ilimitada.
 - [ ] Definir estratégia de expiração/exclusão automática, política de retenção, limites por usuário e multipart resumível.
 - [ ] Criar bucket, tokens, Worker/endpoint de assinatura e regras CORS somente após autorização explícita do usuário. Nenhum recurso externo foi criado nesta avaliação.
@@ -493,3 +497,14 @@ Referências consultadas:
 - [ ] **Bloqueio de segurança:** não conectar o adaptador à interface/rota enquanto os endpoints de IA permanecerem sem autenticação e autorização por usuário. Login continua reservado à etapa 9, portanto não publicar nem abrir endpoint de IA agora.
 - [ ] **Bloqueio de configuração:** falta configurar GEMINI_API_KEY no ambiente de servidor pelo próprio titular, sem compartilhar segredo no chat. Nenhuma chave ou serviço externo foi criado ou alterado nesta rodada.
 - [ ] **Validação pendente:** testar com vídeo público/de teste autorizado, verificar qualidade dos cortes, timestamps, latência, limites e comportamento de erro. CI unitário não substitui teste real com o provedor.
+
+
+### Entrega de engenharia — contrato de armazenamento privado
+
+- Arquivos: `src/lib/cloud-video-storage.ts` e `src/lib/cloud-video-storage.test.ts`.
+- O contrato gera chaves opacas no formato `users/{ownerUUID}/projects/{projectUUID}/videos/{assetUUID}/source`; o nome original fica somente como metadado, não como caminho.
+- Valida formatos MP4, WebM e QuickTime, nomes sem separadores/caráteres de controle, duração de até 30 minutos e tamanho de até 600 MiB.
+- Planeja PUT único para arquivos abaixo de 100 MiB e multipart com partes de 16 MiB a partir desse limite. No teto atual de 600 MiB, são 38 partes.
+- A implementação é deliberadamente provider-neutral e não faz chamadas de rede. Não cria bucket, não assina URLs, não configura CORS e não contém credenciais.
+- **Próxima implementação segura:** testes de integração do ciclo multipart e camada de persistência de metadados, mantendo a emissão de URLs assinadas protegida atrás de autenticação/autorização da etapa 9.
+- **Não considerar a Etapa 6 concluída:** ainda faltam decisão/consentimento sobre serviço e custos, criação autorizada dos recursos, endpoints server-side, upload real, download, exclusão, retenção e testes em navegador.
