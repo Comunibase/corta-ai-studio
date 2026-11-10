@@ -98,6 +98,16 @@ describe("captureAudioEvidence", () => {
     expect(media.dispose).toHaveBeenCalledOnce();
   });
 
+  it("rejects videos with no decoded samples in the selected windows", async () => {
+    media.samples.mockImplementation(async function* () {});
+    await expect(captureAudioEvidence(
+      new File(["video"], "no-audio.mp4", { type: "video/mp4" }),
+      60,
+      { maxSamples: 1 },
+    )).rejects.toThrow(/Não encontrei amostras de áudio/);
+    expect(media.dispose).toHaveBeenCalledOnce();
+  });
+
   it("rejects unsupported codecs and invalid sampling limits", async () => {
     media.getPrimaryAudioTrack.mockResolvedValue({ canDecode: vi.fn().mockResolvedValue(false) });
     await expect(captureAudioEvidence(
