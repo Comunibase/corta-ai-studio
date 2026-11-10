@@ -126,7 +126,7 @@ export type TranscribeVideoOptions = {
   onChunkComplete?: (chunk: TranscribedChunk) => Promise<void> | void;
 };
 
-/** Decode the source again on resume, but skip network transcription for persisted chunks. */
+/** Seek past a contiguous saved prefix on the streaming path and reuse all timestamp-matched chunks. */
 export async function transcribeVideo(
   file: File,
   onProgress: (p: TranscribeProgress) => void,
