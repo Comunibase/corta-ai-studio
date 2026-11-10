@@ -4,7 +4,7 @@
 
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
-**Progresso global:** 4 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 3 pendentes ou aguardando autorização/validação.  
+**Progresso global:** 4 de 12 etapas concluídas; 5 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
 **Última atualização:** 10/11/2026.  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
@@ -564,6 +564,7 @@ Referências consultadas:
 - [x] Manter teto de 8 MiB por bloco de áudio e teto de multipart com margem limitada para cabeçalhos.
 - [x] Alinhar o endpoint de seleção de cortes ao limite de produto de 30 minutos (antes aceitava até 60 minutos).
 - [x] Manter validação de até 400 segmentos, 4.000 caracteres por segmento e 120.000 caracteres agregados, com timestamps dentro da duração.
+- [x] CI do commit `bbc460a3c643bf71a4d5378c6ec25ef30ec6891b` aprovado: 22 arquivos de teste, 147 testes, ESLint sem erros e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42887898916.
 - [x] Adicionar testes para origem exata, origem inválida, Fetch Metadata cross-site, limites de duração, quantidade/tamanho de transcrição e tempos inválidos.
 - [x] CI do commit `f600a6ca7c6dbd95d05d8d776915d45e9cd40072` aprovado: 22 arquivos de teste, 147 testes, ESLint sem erros e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42887720771.
 
