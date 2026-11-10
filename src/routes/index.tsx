@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { findClips } from "@/lib/clips.functions";
 import { timeWords, type Clip, type Segment } from "@/lib/clips";
 import { parseYouTubeUrl } from "@/lib/youtube";
+import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
 import { createLocalProjectId, deleteLocalProject, listLocalProjects, saveLocalProject, type LocalProject } from "@/lib/local-projects";
 
 export const Route = createFileRoute("/")({
@@ -82,6 +83,9 @@ function Index() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showLoginPreview, setShowLoginPreview] = useState(false);
   const [currentFile, setCurrentFile] = useState<File | null>(null);
+  const [visualFrames, setVisualFrames] = useState<CapturedVideoFrame[]>([]);
+  const [visualCaptureProgress, setVisualCaptureProgress] = useState<{ done: number; total: number } | null>(null);
+  const visualCaptureAbort = useRef<AbortController | null>(null);
   const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
   const currentProjectId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -99,6 +103,33 @@ function Index() {
   useEffect(() => {
     void refreshSavedProjects();
   }, []);
+
+  const handleCaptureVisualFrames = async () => {
+    if (!currentFile || !duration || visualCaptureProgress) return;
+    const controller = new AbortController();
+    visualCaptureAbort.current?.abort();
+    visualCaptureAbort.current = controller;
+    setVisualCaptureProgress({ done: 0, total: 60 });
+    setVisualFrames([]);
+    try {
+      const frames = await captureVideoFrames(currentFile, duration, {
+        maxFrames: 60,
+        maxWidth: 640,
+        quality: 0.7,
+        maxTotalBytes: 12 * 1024 * 1024,
+        signal: controller.signal,
+        onProgress: (done, total) => setVisualCaptureProgress({ done, total }),
+      });
+      if (controller.signal.aborted) return;
+      setVisualFrames(frames);
+      toast.success(`${frames.length} quadros visuais capturados neste dispositivo.`);
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") toast.error((error as Error).message || "Não foi possível capturar as imagens.");
+    } finally {
+      if (visualCaptureAbort.current === controller) visualCaptureAbort.current = null;
+      setVisualCaptureProgress(null);
+    }
+  };
 
   const handleSaveProject = async () => {
     if (!currentFile || phase.kind !== "results" || !clips.length) return;
@@ -159,6 +190,8 @@ function Index() {
       }
       uploadAttempt.current += 1;
       abort.current?.abort();
+      visualCaptureAbort.current?.abort();
+      setVisualFrames([]);
       if (pendingUploadUrl.current) {
         URL.revokeObjectURL(pendingUploadUrl.current);
         pendingUploadUrl.current = null;
@@ -210,6 +243,7 @@ function Index() {
   useEffect(() => () => {
     uploadAttempt.current += 1;
     abort.current?.abort();
+    visualCaptureAbort.current?.abort();
     if (pendingUploadUrl.current) URL.revokeObjectURL(pendingUploadUrl.current);
   }, []);
   useEffect(() => () => (src ? URL.revokeObjectURL(src) : undefined), [src]);
@@ -220,6 +254,8 @@ function Index() {
   const reset = () => {
     uploadAttempt.current += 1;
     abort.current?.abort();
+    visualCaptureAbort.current?.abort();
+    setVisualFrames([]);
     if (pendingUploadUrl.current) {
       URL.revokeObjectURL(pendingUploadUrl.current);
       pendingUploadUrl.current = null;
@@ -244,6 +280,8 @@ function Index() {
     }
     const attempt = ++uploadAttempt.current;
     abort.current?.abort();
+    visualCaptureAbort.current?.abort();
+    setVisualFrames([]);
     if (pendingUploadUrl.current) {
       URL.revokeObjectURL(pendingUploadUrl.current);
       pendingUploadUrl.current = null;
@@ -430,7 +468,31 @@ function Index() {
 
           {phase.kind === "processing" && <section className="mx-auto max-w-xl pt-8"><p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p><h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1><p className="mt-2 text-sm text-muted-foreground">Estamos trabalhando para encontrar os momentos que merecem destaque.</p><div className="mt-6"><ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} /></div></section>}
 
-          {phase.kind === "results" && src && active && <section className="pt-4"><div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div><div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]"><div className="order-2 space-y-3 lg:order-1">{clips.map((c, i) => <ClipCard key={c.id} clip={c} index={i} active={c.id === active.id} onSelect={() => { setActiveId(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}</div><div className="order-1 lg:order-2"><ClipStudio src={src} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} /></div></div></section>}
+          {phase.kind === "results" && src && active && <section className="pt-4">
+            <div className="mb-6 rounded-2xl border border-border bg-card p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Análise visual · teste local</p>
+                  <h2 className="mt-1 text-lg font-bold">Capturar quadros do vídeo</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Gera até 60 imagens reduzidas no seu navegador. Nada é enviado à IA ou salvo na nuvem nesta etapa.</p>
+                </div>
+                {visualCaptureProgress ? (
+                  <Button variant="outline" className="rounded-xl" onClick={() => visualCaptureAbort.current?.abort()}>
+                    Cancelar · {visualCaptureProgress.done}/{visualCaptureProgress.total}
+                  </Button>
+                ) : (
+                  <Button variant="outline" className="rounded-xl" onClick={() => void handleCaptureVisualFrames()} disabled={!currentFile}>
+                    <Film className="mr-2 size-4" /> {visualFrames.length ? "Capturar novamente" : "Capturar imagens"}
+                  </Button>
+                )}
+              </div>
+              {visualFrames.length > 0 && (
+                <p className="mt-3 rounded-xl bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+                  {visualFrames.length} quadros capturados localmente · horários: {visualFrames.slice(0, 8).map((frame) => `${Math.floor(frame.time / 60)}:${String(Math.floor(frame.time % 60)).padStart(2, "0")}`).join(", ")}{visualFrames.length > 8 ? "…" : ""}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div><div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]"><div className="order-2 space-y-3 lg:order-1">{clips.map((c, i) => <ClipCard key={c.id} clip={c} index={i} active={c.id === active.id} onSelect={() => { setActiveId(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}</div><div className="order-1 lg:order-2"><ClipStudio src={src} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} /></div></div></section>}
         </main>
       </div>
     </div>
