@@ -332,3 +332,11 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 
 - [x] Corrigir o teste de cancelamento: a falha simulada passou a ser HTTP 400 (erro permanente), evitando que o retry legítimo de falhas de rede deixasse o teste pendurado; os outros dois pedidos continuam simulados como requisições em andamento e devem ser abortados.
 - [x] CI da revisão `b2c7448655ac0baa00123caf0fb2f4e3ebb21c5b` aprovado na execução `42753292180`: lint, testes unitários e build de produção passaram.
+
+## Biblioteca local — cobertura de fallback — 10/11/2026
+
+- [x] Ampliar os testes do módulo de projetos locais para verificar o comportamento quando o navegador não disponibiliza IndexedDB.
+- [x] Cobrir o fallback de erro nas operações de listar, buscar, excluir e salvar projetos; a interface recebe uma mensagem explícita em vez de falhar silenciosamente.
+- [ ] Ainda faltam testes de integração com IndexedDB real (salvar Blob, listar por data, reabrir, excluir, transações abortadas e quota excedida). O teste de fallback não substitui a validação em navegador.
+- [x] Confirmar CI da revisão documental anterior `9fb2a9cb27937c04f9f6271bcb7a0a727300d550`: GitHub Actions `42753660988` concluiu com sucesso (lint, testes e build).
+- [ ] Aguardar CI do novo teste `cd3ec1ac0bec3a8d57e6d842798b70237913709d` antes de marcar esta alteração como validada.
