@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionAt, MAX_CLIP_SECONDS, type TimedWord } from "./clips";
+import { captionAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type TimedWord } from "./clips";
 
 export type ExportOptions = {
   src: string;
@@ -39,8 +39,8 @@ export function createExportFileName(title: string, ext: string): string {
 }
 
 export function validateExportRange(start: number, end: number, cropX: number): void {
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end - start > MAX_CLIP_SECONDS) {
-    throw new Error("O intervalo do corte deve ter entre 1 e 90 segundos.");
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end - start < MIN_CLIP_SECONDS || end - start > MAX_CLIP_SECONDS) {
+    throw new Error("O intervalo do corte deve ter entre 10 e 90 segundos.");
   }
   if (!Number.isFinite(cropX) || cropX < 0 || cropX > 100) {
     throw new Error("O enquadramento do vídeo é inválido.");
