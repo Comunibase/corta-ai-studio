@@ -424,11 +424,14 @@ Referências técnicas:
 - [x] Criar pacote local de evidências multimodais em `src/lib/multimodal-input.ts`, sincronizando quadros capturados com trechos da transcrição próximos no tempo.
 - [x] Integrar a captura ao painel de resultados e exibir a prévia dos quadros e quantos possuem fala associada; limpar as evidências ao trocar de vídeo.
 - [x] Testar alinhamento temporal, limites da mídia, índices duplicados e janelas de contexto.
-- [ ] Integrar evidências visuais com a transcrição para análise multimodal real, após aprovação do provedor e do tratamento de dados.
-- [ ] Definir contrato de saída multimodal com evidências de áudio/visuais e timestamps verificáveis; validar os intervalos contra a duração original antes de gerar cortes.
+- [ ] Ligar o adaptador a uma rota server-side somente depois de autenticação, autorização e rate limiting; os endpoints atuais de IA ainda não têm autenticação real.
+- [x] Definir contrato de saída multimodal com evidências de fala/transcrição e visuais, exigindo timestamps verificáveis dentro do corte e da duração original; testes unitários adicionados.
 - [ ] Comparar protótipo com vídeo de teste público e autorizado: precisão de momentos, sincronização, latência, uso de tokens, limites e comportamento em falhas.
-- [ ] Confirmar a escolha do Gemini 3.5 Flash-Lite e a política de privacidade do piloto; ativar integração somente após autorização para configurar credencial. Não criar/alterar segredos ou serviços externos nesta etapa.
-- [ ] Testar a análise por URL pública do YouTube e fallback para upload local; links privados, não listados ou restritos devem receber orientação para upload autorizado.
+- [x] Usuário autorizou o piloto com Gemini 3.5 Flash-Lite no nível gratuito, limitado a vídeos públicos ou de teste, ciente de que os dados podem ser usados pelo Google para melhorar seus produtos.
+- [x] Criar adaptador server-only `src/lib/gemini-pilot.server.ts`, com consentimento obrigatório por execução, seleção de até 12 quadros, limite de 6 MiB de imagens, envio apenas de JPEGs e transcrição (não do arquivo de vídeo original), validação da resposta com o contrato multimodal e erros sem expor o conteúdo da solicitação.
+- [x] Adicionar testes unitários para consentimento, limite de quadros, orçamento de bytes, duração inválida e ausência de quadros.
+- [ ] Configurar `GEMINI_API_KEY` em ambiente seguro e validar uma execução real com vídeo público/de teste; não solicitar nem armazenar a chave no chat.
+- [ ] Testar a análise por URL pública do YouTube e fallback para upload local; links privados, não listados ou restritos devem receber orientação para upload autorizado. A primeira versão do adaptador trata apenas quadros capturados de arquivo local.
 
 Referências consultadas:
 - https://ai.google.dev/gemini-api/docs/pricing
@@ -438,5 +441,6 @@ Referências consultadas:
 
 ### Limites atuais desta entrega
 - A captura e o alinhamento de quadros já funcionam localmente no navegador; ainda não chamam IA.
-- A análise multimodal real não está habilitada. A transcrição de áudio e a seleção de cortes baseada em texto continuam sendo o fluxo funcional atual.
+- O adaptador Gemini está implementado e coberto por testes, mas permanece desconectado do fluxo do usuário: não existe endpoint de IA multimodal exposto e nenhuma chamada real foi feita. A ativação aguarda chave segura e autenticação/rate limiting.
+- O adaptador envia somente quadros JPEG selecionados e transcrição. Nesta etapa, `audioEvidence` deve se referir à fala transcrita; análise acústica de música, timbre e efeitos ainda exige uma entrada de áudio apropriada.
 - Não foram enviados vídeos reais, configuradas chaves, criados serviços externos ou feitas alterações no Supabase.
