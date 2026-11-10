@@ -11,10 +11,19 @@ export type TimedVisualEvidence = {
   nearbySpeech: Array<{ start: number; end: number; text: string }>;
 };
 
+export type TimedAudioEvidence = {
+  index: number;
+  start: number;
+  end: number;
+  mimeType: "audio/wav";
+  blob: Blob;
+};
+
 export type MultimodalAnalysisInput = {
   duration: number;
   transcript: Array<{ start: number; end: number; text: string }>;
   frames: TimedVisualEvidence[];
+  audio?: TimedAudioEvidence[];
 };
 
 /**
@@ -27,6 +36,7 @@ export function buildMultimodalAnalysisInput(
   segments: Segment[],
   frames: CapturedVideoFrame[],
   contextWindowSeconds = 2,
+  audioEvidence: TimedAudioEvidence[] = [],
 ): MultimodalAnalysisInput {
   if (!Number.isFinite(duration) || duration <= 0 || duration > 60 * 60) {
     throw new RangeError("Duração inválida para preparar a análise multimodal.");
@@ -88,5 +98,35 @@ export function buildMultimodalAnalysisInput(
     };
   });
 
-  return { duration, transcript, frames: normalizedFrames };
+  if (!Array.isArray(audioEvidence) || audioEvidence.length > 8) {
+    throw new RangeError("A análise aceita no máximo 8 amostras de áudio.");
+  }
+  const seenAudioIndexes = new Set<number>();
+  let totalAudioBytes = 0;
+  const normalizedAudio = [...audioEvidence].sort((a, b) => a.start - b.start).map((audio, index) => {
+    if (
+      !Number.isInteger(audio.index) ||
+      audio.index < 0 ||
+      seenAudioIndexes.has(audio.index) ||
+      !Number.isFinite(audio.start) ||
+      !Number.isFinite(audio.end) ||
+      audio.start < 0 ||
+      audio.end <= audio.start ||
+      audio.end > duration ||
+      audio.end - audio.start > 12 ||
+      audio.mimeType !== "audio/wav" ||
+      !(audio.blob instanceof Blob) ||
+      audio.blob.size < 44
+    ) {
+      throw new RangeError(`Amostra de áudio inválida na posição ${index}.`);
+    }
+    seenAudioIndexes.add(audio.index);
+    totalAudioBytes += audio.blob.size;
+    if (totalAudioBytes > 4 * 1024 * 1024) {
+      throw new RangeError("As amostras de áudio ultrapassaram o limite de 4 MiB.");
+    }
+    return { index: audio.index, start: audio.start, end: audio.end, mimeType: audio.mimeType, blob: audio.blob };
+  });
+
+  return { duration, transcript, frames: normalizedFrames, audio: normalizedAudio };
 }
