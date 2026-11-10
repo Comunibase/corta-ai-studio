@@ -29,13 +29,20 @@ export function ClipStudio({
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    abort.current?.abort();
     const v = video.current;
     if (!v) return;
     v.pause();
-    v.currentTime = clip.start;
-    setTime(clip.start);
+    const seekToClip = () => {
+      if (!Number.isFinite(v.duration) || v.duration <= 0) return;
+      v.currentTime = Math.min(clip.start, Math.max(0, v.duration - 0.05));
+      setTime(clip.start);
+    };
+    if (v.readyState >= HTMLMediaElement.HAVE_METADATA) seekToClip();
+    else v.addEventListener("loadedmetadata", seekToClip, { once: true });
     setPlaying(false);
-  }, [clip.id, clip.start]);
+    return () => v.removeEventListener("loadedmetadata", seekToClip);
+  }, [src, clip.id, clip.start, clip.end]);
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -50,13 +57,18 @@ export function ClipStudio({
     }
   };
 
-  const toggle = () => {
+  const toggle = async () => {
     const v = video.current;
     if (!v) return;
     if (v.paused) {
       if (v.currentTime < clip.start || v.currentTime >= clip.end) v.currentTime = clip.start;
-      void v.play();
-      setPlaying(true);
+      try {
+        await v.play();
+        setPlaying(true);
+      } catch {
+        setPlaying(false);
+        toast.error("Não foi possível reproduzir este vídeo neste navegador.");
+      }
     } else {
       v.pause();
       setPlaying(false);
@@ -107,8 +119,12 @@ export function ClipStudio({
   };
 
   const copyCaption = async () => {
-    await navigator.clipboard.writeText(`${clip.title}\n\n${clip.hashtags.join(" ")}`);
-    toast.success("Legenda copiada");
+    try {
+      await navigator.clipboard.writeText(`${clip.title}\n\n${clip.hashtags.join(" ")}`);
+      toast.success("Legenda copiada");
+    } catch {
+      toast.error("Não foi possível copiar. Verifique a permissão da área de transferência.");
+    }
   };
 
   return (
