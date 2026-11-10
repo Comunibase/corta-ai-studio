@@ -402,6 +402,21 @@ Referências técnicas:
 - [ ] A análise automática do audiovisual a partir do link não faz parte da entrada; será tratada na etapa 5 após avaliação de provedor e autorização. Não baixar, extrair ou armazenar o vídeo do YouTube.
 - [ ] Homologação manual do player em Chrome desktop/Android permanece na etapa 11.
 
+## Etapa 8 — pontos de retomada local — EM ANDAMENTO — 10/11/2026
+
+- [x] Criar armazenamento separado em IndexedDB para checkpoints de análise, sem alterar a biblioteca de projetos existente.
+- [x] Persistir o arquivo original, nome, duração, objetivo, etapa e datas do trabalho antes de iniciar a transcrição.
+- [x] Persistir a transcrição ao concluir a etapa de áudio, antes de solicitar a seleção de cortes.
+- [x] Listar análises não concluídas na interface, permitindo retomar ou excluir o ponto de retomada.
+- [x] Retomar reabrindo o arquivo local e reiniciando a análise; o usuário é informado de que o processamento recomeça do início.
+- [x] Tratar falhas e cancelamentos sem apagar automaticamente o checkpoint; falhas locais de checkpoint não impedem o processamento principal.
+- [x] Adicionar validações para arquivo, duração, datas e tamanho máximo da transcrição.
+- [ ] Testar em navegador real o fechamento forçado da aba, reabertura do app, retomada, exclusão e comportamento em quota cheia.
+- [ ] Evoluir para retomada a partir do último bloco de áudio efetivamente processado, evitando recomeçar do zero.
+- [ ] Persistência de jobs em nuvem e processamento em background dependem de autenticação e armazenamento autorizados; não implementados.
+
+**Limite desta entrega:** a retomada atual é local ao mesmo navegador/dispositivo. Se a aba for fechada, o checkpoint permite reiniciar a análise, mas não retoma exatamente do último segundo. O vídeo permanece no dispositivo e não é sincronizado na nuvem.
+
 ## Etapa 5 — fundação da análise multimodal — EM ANDAMENTO — 10/11/2026
 
 ### Auditoria e decisão técnica parcial
