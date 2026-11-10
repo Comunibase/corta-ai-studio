@@ -17,7 +17,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 5 | Inteligência multimodal (áudio + imagem) | **BLOQUEADA PARA INTEGRAÇÃO FINAL** | Captura/alinhamento, contrato e adaptador Gemini preparados; falta enviar áudio real (não só transcrição), conectar fluxo com autenticação, credencial autorizada e validar em vídeo público de teste |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATOS E TESTES PREPARADOS; INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO** | Modelo de metadados/lifecycle, cotas e multipart testados; falta política de retenção aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — GESTÃO LOCAL IMPLEMENTADA** | Pesquisa, ordenação, renomeação, duplicação, reabertura e exclusão locais; faltam nuvem, sincronização, backup e homologação real |
-| 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL POR BLOCO E RESULTADOS** | Reutiliza blocos transcritos e recupera cortes prontos; falta otimizar cursor do decodificador, homologação real e persistência em nuvem |
+| 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING BÁSICO** | Limites de entrada e defesa CSRF básica preparados; faltam autenticação, rate limiting robusto, quotas por usuário, retenção/exclusão e revisão antes da publicação |
 | 11 | Testes completos e homologação | **EM ANDAMENTO — CI APROVADO; MANUAL PENDENTE** | CI automatizado aprovado; roteiro QA criado; faltam execução manual em desktop/Android, arquivos longos e fluxos ponta a ponta |
@@ -686,3 +686,12 @@ Referências consultadas:
 - O schema foi exportado para teste unitário direto; teste verifica que 8 itens são aceitos e 9 são rejeitados.
 - Isso complementa a normalização posterior e reduz a superfície para respostas inesperadamente grandes.
 - CI do HEAD `219e554839b89b26c70030805534d5419b1fbc4a` aprovado: 23 arquivos de teste, 163 testes aprovados, lint aprovado e build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42913555984.
+
+
+## Etapa 8 — retomada por seek do decodificador (10/11/2026)
+- `AudioSampleSink.samples(startTimestamp)` agora inicia a leitura no timestamp do último bloco salvo de um prefixo contíguo.
+- O montador de áudio preserva o índice seguinte e preenche diferenças pequenas de timestamp (até 50 ms), sem deslocar os tempos dos cortes.
+- Se houver um bloco ausente antes de outros blocos salvos, o sistema não salta por cima dele: começa do início e continua conferindo índice e timestamps para reaproveitar os blocos válidos.
+- O fallback de compatibilidade baseado em `OfflineAudioContext` ainda pode decodificar a faixa inteira desde o início; não foi declarado como seek otimizado.
+- Testes automatizados cobrem seek no sink, continuidade do índice, preenchimento de pequena diferença temporal e prefixo contíguo.
+- CI desta implementação será registrado após a execução.
