@@ -433,6 +433,7 @@ Referências oficiais consultadas:
 - [x] Tratar falhas e cancelamentos sem apagar automaticamente o checkpoint; falhas locais de checkpoint não impedem o processamento principal.
 - [x] Adicionar validações para arquivo, duração, datas e tamanho máximo da transcrição.
 - [x] CI da revisão `bb9e096dfa748c50f17d06ec776f8063c92d6526` aprovado na execução GitHub Actions `42877671601`: instalação congelada, ESLint, testes unitários e build de produção.
+- [x] CI da revisão atual `c30fc05b0de0527467ec14b0034736ab6f30241c` aprovado na execução GitHub Actions `42878080190`: instalação congelada, ESLint, testes unitários e build de produção.
 - [ ] Testar em navegador real o fechamento forçado da aba, reabertura do app, retomada, exclusão e comportamento em quota cheia.
 - [ ] Evoluir para retomada a partir do último bloco de áudio efetivamente processado, evitando recomeçar do zero.
 - [ ] Persistência de jobs em nuvem e processamento em background dependem de autenticação e armazenamento autorizados; não implementados.
