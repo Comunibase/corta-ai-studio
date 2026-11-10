@@ -27,10 +27,13 @@
 - A `main` permanece preservada. Alterações de código seguem somente pela branch `preview/novo-visual-roxo` e GitHub. Lovable é apenas para prévia visual.
 
 ## Plano técnico por etapas
-1. **Preparação e segurança**
-   - Mapear rotas e funções server-side, limites de upload, uso de memória e dependências.
-   - Definir autenticação/autorização antes de abrir o app para usuários reais.
-   - Bloquear ou proteger endpoints de transcrição e seleção de cortes para impedir consumo indevido da chave de IA.
+1. **Preparação e segurança — EM ANDAMENTO**
+   - [x] Mapear rotas e funções server-side, limites de upload, uso de memória e dependências.
+   - [x] Limitar o tamanho total da transcrição recebida pela seleção de cortes e validar números, ordem e duração dos segmentos.
+   - [x] Validar origem e tipo de conteúdo no endpoint de transcrição como proteção básica contra submissões cross-origin no navegador.
+   - [ ] Implementar autenticação e autorização reais antes de liberar o uso para usuários.
+   - [ ] Aplicar autorização por usuário nos endpoints de transcrição e seleção de cortes; a proteção de origem não substitui login.
+   - [ ] Executar testes e build para validar as alterações.
 2. **Fundação de conta e projetos**
    - Avaliar Supabase Auth + Postgres para contas, metadados, projetos e status dos jobs.
    - Só conectar depois de o usuário confirmar/criar o projeto e autorizar a configuração.
@@ -49,11 +52,17 @@
    - Executar lint, testes e build; validar upload, análise, editor, exportação, login e reabertura.
    - Testar especialmente em celular e com vídeos longos.
 
+## Etapas concluídas nesta branch
+- [x] Fundação do campo de link do YouTube: validação de URLs e prévia pelo player oficial incorporado.
+- [x] Testes unitários escritos para o parser de URLs do YouTube (ainda precisam ser executados).
+- [x] Primeira camada de validação defensiva nos dados enviados para seleção de cortes.
+- [x] Primeira camada de validação de origem e formato no endpoint de transcrição.
+
 ## Situação técnica conhecida
 - O fluxo atual transcreve o áudio do vídeo enviado e escolhe cortes a partir da transcrição; ainda não faz análise visual do conteúdo.
 - A interface já reconhece URLs padrão do YouTube, Shorts, lives e links curtos, e exibe o player oficial em modo de privacidade aprimorada. Isso ainda é apenas validação/prévia: não inicia análise automática nem extrai o vídeo.
 - A seleção de cortes usa o Lovable AI Gateway e a transcrição usa o endpoint `/api/transcribe`.
-- Os endpoints de transcrição e seleção de cortes ainda precisam de autenticação/autorização.
+- Os endpoints de transcrição e seleção de cortes ainda não têm autenticação/autorização. Foram adicionadas validações de origem/conteúdo e limites de entrada como defesa básica, mas elas não substituem login nem impedem chamadas diretas automatizadas.
 - O vídeo e o estado do projeto permanecem no navegador; não há persistência em nuvem implementada.
 - O exportador atual usa Canvas + MediaRecorder no navegador.
 - Upload atual: até 600 MB e até 30 minutos; validar compatibilidade e memória em celulares.
