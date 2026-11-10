@@ -130,6 +130,9 @@ export async function captureVideoFrames(
     if (video.readyState < HTMLMediaElement.HAVE_METADATA) {
       await waitForMediaEvent(video, "loadedmetadata", signal);
     }
+    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+      await waitForMediaEvent(video, "loadeddata", signal);
+    }
     throwIfAborted(signal);
 
     if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > MAX_VIDEO_SECONDS) {
