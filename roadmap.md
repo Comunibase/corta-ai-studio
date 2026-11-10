@@ -370,7 +370,7 @@ Referências técnicas:
 - https://mediabunny.dev/guide/packets-and-samples
 - https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API
 
-## Etapa 3 — evolução do editor e exportação — EM ANDAMENTO — 10/11/2026
+## Etapa 3 — evolução do editor e exportação — CONCLUÍDA (IMPLEMENTAÇÃO) — 10/11/2026
 
 - [x] Adicionar navegação por uma linha do tempo para percorrer o corte no preview, com busca restrita ao início e fim selecionados.
 - [x] Permitir editar o título do corte antes da exportação; o título atualizado também é usado no nome do arquivo baixado.
