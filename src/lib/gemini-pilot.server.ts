@@ -52,17 +52,41 @@ export async function buildGeminiPilotBody(request: GeminiPilotRequest) {
   if (!Number.isFinite(input.duration) || input.duration <= 0 || input.duration > 60 * 60) {
     throw new RangeError("Duração inválida para análise Gemini.");
   }
-  if (input.frames.length === 0 || input.frames.length > 180) {
+  if (!Array.isArray(input.frames) || input.frames.length === 0 || input.frames.length > 180) {
     throw new RangeError("A análise Gemini precisa de 1 a 180 quadros capturados.");
+  }
+  if (!Array.isArray(input.transcript) || input.transcript.length > 400) {
+    throw new RangeError("Transcrição inválida para o piloto Gemini.");
+  }
+
+  let transcriptChars = 0;
+  for (const segment of input.transcript) {
+    if (
+      !Number.isFinite(segment.start) || !Number.isFinite(segment.end) ||
+      segment.start < 0 || segment.end <= segment.start || segment.end > input.duration ||
+      typeof segment.text !== "string" || !segment.text.trim() || segment.text.length > 4_000
+    ) {
+      throw new RangeError("Trecho de transcrição inválido para o piloto Gemini.");
+    }
+    transcriptChars += segment.text.length;
+    if (transcriptChars > 48_000) {
+      throw new RangeError("Transcrição muito extensa para o piloto Gemini.");
+    }
+  }
+  for (const frame of input.frames) {
+    if (
+      !Number.isFinite(frame.time) || frame.time < 0 || frame.time > input.duration ||
+      frame.mimeType !== "image/jpeg" || !(frame.blob instanceof Blob) || frame.blob.size <= 0 ||
+      !Number.isInteger(frame.width) || frame.width <= 0 ||
+      !Number.isInteger(frame.height) || frame.height <= 0
+    ) {
+      throw new RangeError("Quadro visual inválido para o piloto Gemini.");
+    }
   }
 
   const transcriptText = input.transcript
-    .map((segment) => `[${segment.start.toFixed(1)}s–${segment.end.toFixed(1)}s] ${segment.text}`)
-    .join("\n");
-  if (transcriptText.length > 48_000) {
-    throw new RangeError("Transcrição muito extensa para o piloto Gemini.");
-  }
-
+    .map((segment) => `[${segment.start.toFixed(1)}s–${segment.end.toFixed(1)}s] ${segment.text.trim()}`)
+    .join("\\n");
   const selectedFrames = evenlySelectFrames(input.frames, GEMINI_MAX_FRAMES);
   const parts: Array<Record<string, unknown>> = [{
     text: `Você analisa vídeos curtos para sugerir cortes verticais.
