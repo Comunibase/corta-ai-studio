@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { analyzeWithGeminiPilot, buildGeminiPilotBody, GEMINI_MAX_FRAMES, GEMINI_MAX_INLINE_BYTES } from "./gemini-pilot.server";
+import { analyzeWithGeminiPilot, buildGeminiPilotBody, GEMINI_MAX_FRAMES, GEMINI_MAX_INLINE_BYTES, GEMINI_PILOT_MODEL } from "./gemini-pilot.server";
 import type { MultimodalAnalysisInput } from "./multimodal-input";
 
 function makeBlob(bytes: Uint8Array, type = "image/jpeg"): Blob {
@@ -189,6 +189,8 @@ it("sends the API key in a header and validates the provider response", async ()
   }, "test-secret-key", fetcher);
 
   expect(result.clips).toHaveLength(1);
+  expect(GEMINI_PILOT_MODEL).toBe("gemini-3.5-flash-lite");
+  expect(capturedUrl).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
   expect(capturedUrl).not.toContain("test-secret-key");
   expect(capturedHeaders.get("x-goog-api-key")).toBe("test-secret-key");
 });
