@@ -25,6 +25,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Retomar e inspecionar a aba Network: blocos previamente concluídos não devem ser enviados novamente; somente blocos pendentes.
 - [ ] Confirmar que, quando existe um prefixo contíguo de blocos salvos, o caminho Mediabunny inicia no começo do último bloco salvo para revalidá-lo, em vez de reler toda a faixa.
 - [ ] Em navegadores/codecs que usam o fallback OfflineAudioContext, confirmar que os blocos salvos continuam sendo reaproveitados mesmo se a decodificação começar do início.
+- [ ] Criar checkpoints com lacuna (por exemplo, bloco 0 ausente e blocos 1–2 presentes); confirmar que o sistema não faz seek por cima da lacuna e reutiliza somente os blocos que ainda correspondem aos timestamps.
 - [ ] Confirmar que os timestamps dos blocos recuperados continuam alinhados.
 - [ ] Deixar a seleção de cortes terminar e fechar a aba antes de salvar o projeto.
 - [ ] Reabrir o app, abrir os resultados prontos e confirmar que a transcrição/IA não é executada novamente.
