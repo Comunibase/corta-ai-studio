@@ -45,6 +45,11 @@ describe("buildMultimodalAnalysisInput", () => {
     )).toThrow(RangeError);
   });
 
+  it("rejects a JPEG label when the underlying Blob MIME type differs", () => {
+    const invalidFrame = { ...frame(0, 2), blob: new Blob(["not jpeg"], { type: "image/png" }) };
+    expect(() => buildMultimodalAnalysisInput(10, [], [invalidFrame])).toThrow(RangeError);
+  });
+
   it("rejects duplicated frame indexes", () => {
     expect(() => buildMultimodalAnalysisInput(
       10,
