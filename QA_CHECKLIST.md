@@ -83,6 +83,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar rejeição de dois arquivos, campos multipart adicionais, MIME diferente de `audio/wav`, arquivo vazio e tamanho acima do limite.
 - [ ] Confirmar rejeição de transcrições com segmentos fora da duração ou acima dos limites.
 - [ ] Quando o armazenamento em nuvem for autorizado, validar transições PUT simples, multipart, abort e expiração; nenhum estado deve voltar para `initiated` nem permitir conclusão após expiração.
+- [ ] Confirmar que a seleção de cortes usa no máximo 2.500 tokens de saída e não repete automaticamente uma chamada que falhou.
 - [ ] Não publicar nem disponibilizar endpoints para público geral enquanto autenticação/autorização e rate limiting robusto não estiverem implementados.
 
 ## 7. Dispositivos e desempenho
