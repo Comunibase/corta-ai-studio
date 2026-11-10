@@ -643,3 +643,11 @@ Referências consultadas:
 - A renomeação valida o registro existente antes de gravar, evitando perpetuar dados inválidos.
 - Testes automatizados cobrem mistura de registros válidos/inválidos, preservação dos dados originais e projetos YouTube válidos.
 - Esta proteção melhora a recuperação, mas a Etapa 7 continua em andamento até homologação manual desktop/Android e validação dos fluxos CRUD reais.
+
+
+## Atualização — integridade de leitura dos checkpoints (10/11/2026)
+- A listagem de trabalhos interrompidos agora valida cada checkpoint antes de permitir retomada.
+- Checkpoints inválidos são contabilizados e sinalizados na interface, mas permanecem no IndexedDB; não são apagados automaticamente.
+- Snapshots prontos inconsistentes deixam de ser oferecidos como resultados recuperáveis.
+- Testes cobrem checkpoints válidos e inválidos, estados prontos incompletos e preservação das linhas originais.
+- A Etapa 8 continua em andamento até testes manuais de fechamento/retomada em desktop e Android, além da otimização do cursor de decodificação e futura execução em nuvem.
