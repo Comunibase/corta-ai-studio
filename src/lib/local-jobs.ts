@@ -50,7 +50,7 @@ export function validateLocalJob(job: LocalJob): void {
   if (job.error !== undefined && (typeof job.error !== "string" || job.error.length > 1000)) {
     throw new TypeError("Mensagem de erro do trabalho inválida.");
   }
-  if (job.activeId !== undefined && job.activeId !== null && (typeof job.activeId !== "string" || job.activeId.length > 128)) {
+  if (job.activeId !== undefined && job.activeId !== null && (typeof job.activeId !== "string" || !job.activeId.trim() || job.activeId.length > 128)) {
     throw new TypeError("Corte ativo inválido.");
   }
   if (!["decoding", "transcribing", "finding", "reviewing"].includes(job.stage)) throw new TypeError("Etapa do trabalho inválida.");
@@ -84,6 +84,7 @@ export function validateLocalJob(job: LocalJob): void {
       throw new RangeError("Quantidade de blocos concluídos inválida.");
     }
     const seenIndexes = new Set<number>();
+    let completedChunkChars = 0;
     for (const chunk of job.completedChunks) {
       if (
         !Number.isInteger(chunk.index) ||
@@ -110,6 +111,12 @@ export function validateLocalJob(job: LocalJob): void {
           chunk.segment.text.length > 5000)
       ) {
         throw new TypeError("Resultado do bloco de transcrição inválido.");
+      }
+      if (chunk.segment) {
+        completedChunkChars += chunk.segment.text.length;
+        if (completedChunkChars > MAX_TRANSCRIPT_CHARS) {
+          throw new RangeError("Transcrição extensa demais para salvar.");
+        }
       }
     }
   }
