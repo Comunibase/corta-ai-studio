@@ -402,6 +402,25 @@ Referências técnicas:
 - [ ] A análise automática do audiovisual a partir do link não faz parte da entrada; será tratada na etapa 5 após avaliação de provedor e autorização. Não baixar, extrair ou armazenar o vídeo do YouTube.
 - [ ] Homologação manual do player em Chrome desktop/Android permanece na etapa 11.
 
+## Etapa 6 — avaliação de armazenamento — EM ANDAMENTO — 10/11/2026
+
+- [x] Comparar os limites atuais do Supabase Storage Free: 1 GB de armazenamento total e limite global de 50 MB por arquivo. Isso não atende ao upload de vídeo de até 600 MB previsto no produto.
+- [x] Comparar Cloudflare R2 Standard: 10 GB-month gratuitos, 1 milhão de operações Class A e 10 milhões Class B por mês; egress direto sem cobrança. Após a franquia, armazenamento Standard listado a US$ 0,015/GB-mês e operações cobradas por classe.
+- [x] Confirmar suporte do R2 a upload multipart e retomável, adequado a arquivos grandes; upload único é indicado para arquivos menores (aprox. abaixo de 100 MB), enquanto multipart suporta até 5 TiB e 10.000 partes.
+- [x] Confirmar que URLs pré-assinadas permitem upload/download direto do navegador sem expor credenciais, mas funcionam como bearer tokens: devem ter validade curta, escopo de objeto/operação e CORS restrito.
+- [x] Recomendação técnica: usar R2 privado para arquivos de vídeo; manter metadados, autenticação e políticas por usuário em um projeto Supabase exclusivo, se autorizado. Não armazenar vídeos no banco de dados.
+- [ ] Validar custos reais com o tamanho médio, retenção e frequência de downloads dos vídeos; franquia gratuita é mensal e não ilimitada.
+- [ ] Definir estratégia de expiração/exclusão automática, política de retenção, limites por usuário e multipart resumível.
+- [ ] Criar bucket, tokens, Worker/endpoint de assinatura e regras CORS somente após autorização explícita do usuário. Nenhum recurso externo foi criado nesta avaliação.
+
+Referências oficiais consultadas:
+- Cloudflare R2 pricing: https://developers.cloudflare.com/r2/pricing/
+- Cloudflare R2 upload/multipart: https://developers.cloudflare.com/r2/objects/upload-objects/
+- Cloudflare R2 presigned URLs: https://developers.cloudflare.com/r2/api/s3/presigned-urls/
+- Cloudflare R2 limits: https://developers.cloudflare.com/r2/platform/limits/
+- Supabase file size limits: https://supabase.com/docs/guides/storage/uploads/file-limits
+- Supabase Storage pricing: https://supabase.com/docs/guides/storage/pricing
+
 ## Etapa 8 — pontos de retomada local — EM ANDAMENTO — 10/11/2026
 
 - [x] Criar armazenamento separado em IndexedDB para checkpoints de análise, sem alterar a biblioteca de projetos existente.
@@ -411,6 +430,7 @@ Referências técnicas:
 - [x] Retomar reabrindo o arquivo local e reiniciando a análise; o usuário é informado de que o processamento recomeça do início.
 - [x] Tratar falhas e cancelamentos sem apagar automaticamente o checkpoint; falhas locais de checkpoint não impedem o processamento principal.
 - [x] Adicionar validações para arquivo, duração, datas e tamanho máximo da transcrição.
+- [x] CI da revisão `bb9e096dfa748c50f17d06ec776f8063c92d6526` aprovado na execução GitHub Actions `42877671601`: instalação congelada, ESLint, testes unitários e build de produção.
 - [ ] Testar em navegador real o fechamento forçado da aba, reabertura do app, retomada, exclusão e comportamento em quota cheia.
 - [ ] Evoluir para retomada a partir do último bloco de áudio efetivamente processado, evitando recomeçar do zero.
 - [ ] Persistência de jobs em nuvem e processamento em background dependem de autenticação e armazenamento autorizados; não implementados.
