@@ -19,7 +19,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — GESTÃO LOCAL IMPLEMENTADA** | Pesquisa, ordenação, renomeação, duplicação, reabertura e exclusão locais; faltam nuvem, sincronização, backup e homologação real |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL COM RESULTADOS RECUPERÁVEIS** | Checkpoint IndexedDB de arquivo, transcrição e cortes prontos; falta retomar bloco exato, homologação real e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
-| 10 | Segurança, privacidade e custos | **PENDENTE** | Políticas de dados, limites por usuário, rate limiting, retenção/exclusão e proteção contra abuso |
+| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING BÁSICO** | Limites de entrada e defesa CSRF básica preparados; faltam autenticação, rate limiting robusto, quotas por usuário, retenção/exclusão e revisão antes da publicação |
 | 11 | Testes completos e homologação | **EM ANDAMENTO** | CI automatizado aprovado; faltam testes manuais em desktop/Android, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
@@ -554,3 +554,25 @@ Referências consultadas:
 - [ ] Implementar sincronização, backup e biblioteca multi-dispositivo somente após as etapas 6 e 9, com autorização para serviço externo e política de retenção.
 
 **Conclusão honesta:** as operações de gestão local previstas para a primeira versão estão implementadas. A Etapa 7 permanece em andamento porque sincronização/backup em nuvem dependem das etapas 6 e 9 e porque a homologação prática em desktop/Android ainda não foi realizada. A biblioteca local não deve ser apresentada como backup seguro.
+
+
+## Etapa 10 — segurança, privacidade e custos — EM ANDAMENTO
+
+### Hardening técnico implementado
+- [x] Extrair verificação de origem do navegador para `src/lib/request-origin.server.ts`; rejeitar Origin diferente/malformado e `Sec-Fetch-Site: cross-site`.
+- [x] Validar formato de `Content-Length` quando informado; manter limite efetivo lendo o stream, inclusive quando o cabeçalho não existe ou é impreciso.
+- [x] Manter teto de 8 MiB por bloco de áudio e teto de multipart com margem limitada para cabeçalhos.
+- [x] Alinhar o endpoint de seleção de cortes ao limite de produto de 30 minutos (antes aceitava até 60 minutos).
+- [x] Manter validação de até 400 segmentos, 4.000 caracteres por segmento e 120.000 caracteres agregados, com timestamps dentro da duração.
+- [x] Adicionar testes para origem exata, origem inválida, Fetch Metadata cross-site, limites de duração, quantidade/tamanho de transcrição e tempos inválidos.
+
+### Bloqueios que permanecem
+- [ ] Autenticação e autorização reais por usuário nos endpoints de transcrição e seleção de cortes (etapa 9, adiada conforme decisão do usuário).
+- [ ] Rate limiting robusto e quotas por conta; não usar memória local do processo como se fosse limitador distribuído confiável.
+- [ ] Orçamento de IA por usuário, limites de concorrência e controles antiabuso compatíveis com o provedor.
+- [ ] Política explícita de privacidade, consentimento, retenção e exclusão de arquivos, transcrições e resultados.
+- [ ] Proteção de armazenamento privado e isolamento de dados por usuário, dependentes das etapas 6 e 9.
+- [ ] Revisão de logs, mensagens de erro e exposição de dados antes de publicar.
+- [ ] Testes de segurança e abuso ponta a ponta.
+
+**Aviso importante:** a checagem de origem é apenas defesa CSRF básica; clientes fora do navegador podem omitir esses cabeçalhos. Ela não autentica usuários, não impede chamadas diretas automatizadas e não substitui rate limiting. O app não deve ser publicado para uso público antes das etapas 9 e 10.
