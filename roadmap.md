@@ -14,7 +14,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 2 | Pipeline de áudio e transcrição | **CONCLUÍDA** | Decodificação incremental para MP4/MOV/WebM, janelas limitadas, timestamps, cancelamento, fallback e testes automatizados |
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de título/tempo/enquadramento, navegação no preview, exportação vertical, legendas, cancelamento, validações e testes automatizados; homologação real de mídia permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
-| 5 | Inteligência multimodal (áudio + imagem) | **EM PREPARAÇÃO — CAPTURA LOCAL E PAYLOAD WAV IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura até 8 trechos WAV locais, alinhamento com quadros/transcrição e payload Gemini limitado; faltam rota autenticada, chave autorizada e validação real em vídeo público/de teste |
+| 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADOR YOUTUBE IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, contrato de evidências e construtor de requisição stateless para URL pública do YouTube; faltam rota autenticada, chave autorizada e validação real em vídeo público |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATOS E TESTES PREPARADOS; INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO** | Modelo de metadados/lifecycle, cotas e multipart testados; falta política de retenção aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — GESTÃO LOCAL IMPLEMENTADA** | Pesquisa, ordenação, renomeação, duplicação, reabertura e exclusão locais; faltam nuvem, sincronização, backup e homologação real |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
@@ -707,3 +707,28 @@ Referências consultadas:
 - CI do HEAD `561eed9ae865ab6b72e6a035d9e305f475baef68` aprovado: 24 arquivos de teste, 176 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42915138858.
 
 - Endurecimento adicional: valida o MIME real do Blob (não apenas o rótulo), descarta janelas sem amostras decodificadas e rejeita timestamps inválidos.
+
+## Continuidade — cancelamento e entrada direta do YouTube (10/11/2026)
+
+### Etapa 10 — cancelamento de uploads
+- [x] `readLimitedBody` agora recebe o `AbortSignal` da requisição e cancela o leitor de stream quando o cliente desconecta/cancela.
+- [x] O endpoint `/api/transcribe` propaga `request.signal` para a leitura limitada do multipart; evita continuar acumulando o corpo depois do cancelamento.
+- [x] Testes cobrem cancelamento durante leitura pendente e requisição já cancelada antes de começar.
+- [ ] Confirmar CI desta revisão; autenticação, rate limiting distribuído e quotas por usuário permanecem pendentes.
+
+### Etapa 5 — piloto direto de URL pública do YouTube
+- [x] Criado `gemini-youtube.server.ts` com construtor para a Gemini Interactions API: entrada de texto + URI oficial do vídeo, `store: false` e saída validada pelo contrato multimodal.
+- [x] Reutiliza `parseYouTubeUrl` e normaliza para URL canônica; não baixa, extrai, armazena nem faz scraping do vídeo.
+- [x] Exige consentimento explícito para uso do nível gratuito e confirmação de que o vídeo do YouTube é público; não aceita a categoria genérica “teste” para esse caminho, pois a documentação do provedor limita a entrada a vídeos públicos.
+- [x] O modelo configurado é `gemini-3.5-flash-lite`, listado como estável e compatível com áudio/vídeo. A documentação do Gemini descreve URLs públicas do YouTube como recurso em prévia, atualmente sem custo anunciado e com limite de 8 horas/dia no nível gratuito; preço/limites podem mudar.
+- [x] Testes automatizados cobrem URL/timestamp canônico, duração, consentimento, formato da chamada, resposta, erro do provedor e JSON inválido.
+- [ ] Conectar a chamada a uma rota autenticada somente após etapa 9 e autorização explícita da chave Gemini.
+- [ ] Testar com vídeo público autorizado, medir precisão de timestamps e confirmar limites/qualidade do modelo; não usar URL privada/não listada.
+- Referências oficiais: https://ai.google.dev/gemini-api/docs/video-understanding e https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite.
+
+### Etapa 5/11 — corrida de eventos e cancelamento de mídia
+- [x] Corrigida a janela de corrida entre a verificação inicial de cancelamento e o registro do listener no extrator de áudio.
+- [x] A captura de quadros agora trata evento de mídia que termina antes do listener ser registrado e verifica cancelamento/erro logo após a inscrição.
+- [x] O decodificador principal usa a mesma proteção contra cancelamento durante a inicialização.
+- [x] Teste específico para cancelamento durante a construção do input de áudio; os demais casos de mídia permanecem no checklist manual.
+- [ ] Confirmar CI da revisão completa.
