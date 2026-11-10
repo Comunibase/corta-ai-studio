@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { buildGeminiPilotBody, GEMINI_MAX_FRAMES, GEMINI_MAX_INLINE_BYTES } from "./gemini-pilot.server";
+import { analyzeWithGeminiPilot, buildGeminiPilotBody, GEMINI_MAX_FRAMES, GEMINI_MAX_INLINE_BYTES } from "./gemini-pilot.server";
 import type { MultimodalAnalysisInput } from "./multimodal-input";
 
 function makeInput(frameCount = 2): MultimodalAnalysisInput {
@@ -67,4 +67,36 @@ describe("Gemini free-tier pilot request", () => {
       consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
     })).rejects.toThrow(/quadros capturados/);
   });
+});
+
+it("sends the API key in a header and validates the provider response", async () => {
+  const valid = {
+    clips: [{
+      title: "Momento de teste",
+      hook: "Preste atenção!",
+      start: 1,
+      end: 21,
+      score: 90,
+      reason: "A fala combina com a imagem.",
+      hashtags: ["#teste", "#video", "#corte"],
+      audioEvidence: [{ start: 2, end: 5, description: "A fala chama a atenção." }],
+      visualEvidence: [{ time: 3, description: "A pessoa aparece em primeiro plano." }],
+    }],
+  };
+  let capturedUrl = "";
+  let capturedHeaders = new Headers();
+  const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    capturedUrl = String(input);
+    capturedHeaders = new Headers(init?.headers);
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(valid) }] } }] });
+  }) as unknown as typeof fetch;
+
+  const result = await analyzeWithGeminiPilot({
+    input: makeInput(),
+    consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+  }, "test-secret-key", fetcher);
+
+  expect(result.clips).toHaveLength(1);
+  expect(capturedUrl).not.toContain("test-secret-key");
+  expect(capturedHeaders.get("x-goog-api-key")).toBe("test-secret-key");
 });
