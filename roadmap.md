@@ -246,5 +246,5 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Respeitar o cabeçalho `Retry-After` (segundos ou data HTTP), com espera máxima de 5 segundos; usar backoff exponencial curto quando o cabeçalho não existir ou for inválido.
 - [x] Tornar a espera cancelável para que o usuário não fique aguardando novas tentativas após cancelar o processamento.
 - [x] Não repetir erros permanentes, como 400, 403 ou 402; limitar a duas tentativas adicionais por bloco de áudio.
-- [ ] Confirmar lint, testes e build no CI desta revisão.
+- [x] Confirmar lint, testes e build no CI desta revisão: execução GitHub Actions `42750934615`, commit `577b75dc9a81090bbc6ab8919e5ed52019bc92cc`, concluída com sucesso.
 - [ ] Validar em teste manual com indisponibilidade/limitação real do provedor; a política de retry não elimina limites de quota nem custos do provedor.
