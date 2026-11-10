@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { ClipCard } from "@/components/corta/ClipCard";
 import { ClipStudio } from "@/components/corta/ClipStudio";
 import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
-import { UploadDrop } from "@/components/corta/UploadDrop";
+import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { findClips } from "@/lib/clips.functions";
