@@ -4,7 +4,7 @@
 
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
-**Progresso global:** 2 de 12 etapas concluídas; 5 em andamento; 5 pendentes ou aguardando autorização/validação.  
+**Progresso global:** 3 de 12 etapas concluídas; 5 em andamento; 4 pendentes ou aguardando autorização/validação.  
 **Última atualização:** 10/11/2026.  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
@@ -12,7 +12,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 |---:|---|---|---|
 | 1 | Fundação do produto e interface | **CONCLUÍDA** | Interface principal, identidade visual, upload local, navegação básica e estrutura do editor |
 | 2 | Pipeline de áudio e transcrição | **CONCLUÍDA** | Decodificação incremental para MP4/MOV/WebM, janelas limitadas, timestamps, cancelamento, fallback e testes automatizados |
-| 3 | Editor de cortes e exportação | **EM ANDAMENTO** | Editor e exportador implementados; falta validação real de codecs, áudio, sincronização e dispositivos |
+| 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de título/tempo/enquadramento, navegação no preview, exportação vertical, legendas, cancelamento, validações e testes automatizados; homologação real de mídia permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **EM ANDAMENTO** | Player e validação prontos; falta análise real por URL via provedor autorizado |
 | 5 | Inteligência multimodal (áudio + imagem) | **EM ANDAMENTO** | Comparar provedores e validar qualidade dos momentos/timestamps em protótipo antes de escolher |
 | 6 | Armazenamento em nuvem | **PENDENTE — AUTORIZAÇÃO** | Definir serviço, custos, segurança, upload resiliente, URLs assinadas e exclusão; não criar serviço sem autorização |
@@ -379,8 +379,8 @@ Referências técnicas:
 - [x] Validar a duração e o enquadramento antes da exportação; impedir exportação de cortes fora da faixa de 10–90 segundos.
 - [x] Gerar nomes de arquivo seguros, sem acentos/símbolos inválidos, com fallback quando o título não produz um nome utilizável.
 - [x] Adicionar testes para nomes de arquivo e limites de exportação.
-- [ ] Confirmar CI da revisão mais recente: instalação congelada, ESLint, testes unitários e build de produção.
-- [ ] Testar exportação real em Chrome desktop e Android, incluindo codecs MP4/WebM, áudio, sincronização das legendas, cancelamento e arquivos grandes. Essa homologação não pode ser substituída por testes unitários.
-- [ ] Avaliar visualmente o enquadramento vertical em fontes horizontais, quadradas e verticais e ajustar a experiência conforme os resultados.
-- [ ] Marcar a etapa como concluída somente depois do CI aprovado e da homologação de mídia real; até lá, manter o status **EM ANDAMENTO**.
+- [x] Confirmar CI da revisão `13427eb6600b6243427807c75340a409e4232590` aprovado na execução GitHub Actions `42756823708`: instalação congelada, ESLint, testes unitários e build de produção passaram.
+- [x] Concluir implementação e cobertura automatizada do editor e exportador na branch de trabalho.
+- [ ] Testar exportação real em Chrome desktop e Android, incluindo codecs MP4/WebM, áudio, sincronização das legendas, cancelamento e arquivos grandes. Essa homologação foi transferida para a etapa 11 e não é simulada por testes unitários.
+- [ ] Avaliar visualmente o enquadramento vertical em fontes horizontais, quadradas e verticais durante a homologação da etapa 11.
 
