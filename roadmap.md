@@ -800,3 +800,5 @@ Referências consultadas:
 - [ ] Validar o comportamento com vídeo público autorizado após autenticação e credencial serem configuradas.
 
 - CI do HEAD `dc990580e3ef3d06017903ad4879f2edef213d6a` aprovado após os testes de modelo fixado e análise da fonte YouTube completa: 25 arquivos de teste, 197 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42925870598.
+
+- CI do HEAD `98f16550ad693f20dc4ca1292b8f83e1de100f13` aprovado após registrar esta revisão: 25 arquivos de teste, 197 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42926008853.
