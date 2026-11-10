@@ -8,14 +8,14 @@ Aplicação web para transformar vídeos em cortes curtos com apoio de IA.
 - Extração e transcrição do áudio no navegador, em janelas curtas.
 - Sugestão de cortes com IA e editor para ajustar o resultado.
 - Prévia e exportação vertical no navegador.
-- Campo para links do YouTube com validação e player oficial incorporado.
+- Campo para links do YouTube com validação e player oficial incorporado; construtor server-only de solicitação para análise direta de vídeos públicos via Gemini Interactions API preparado e coberto por testes, ainda sem rota/chave/chamada conectadas.
 - Biblioteca local em IndexedDB: salva e reabre projetos analisados neste navegador, incluindo o arquivo original e os cortes.
 - Pontos de retomada locais: preservam o arquivo e cada bloco de áudio concluído; no caminho Mediabunny, a leitura recomeça no início do último bloco de um prefixo contíguo salvo para revalidá-lo antes de confiar nos anteriores, e somente os blocos pendentes são reenviados à IA. Se for necessário o fallback OfflineAudioContext, o áudio ainda pode ser decodificado desde o início. Quando os cortes ficam prontos, podem ser reabertos sem repetir a análise.
 - Biblioteca local de projetos com pesquisa por nome/arquivo/link, ordenação por atualização, renomeação, duplicação, reabertura e exclusão.
 - Contratos técnicos testados para futura biblioteca privada de vídeos na nuvem: metadados, chaves de objeto, limites, cotas, ciclo de vida e upload multipart.
 - Proteções básicas nos endpoints: limite de corpo em stream, validação de origem/Fetch Metadata e limites de duração e tamanho da transcrição.
 
-**Importante:** a análise automática por link do YouTube, a chamada multimodal real ao Gemini, o login e a biblioteca em nuvem ainda não estão conectados. O navegador já pode preparar quadros e trechos WAV localmente, e o adaptador Gemini aceita os dois tipos de evidência, mas nenhuma mídia é enviada nem chamada de IA multimodal é feita nesta etapa. Os contratos de armazenamento em nuvem são apenas preparação técnica: não há bucket, URL assinada, credencial, endpoint de upload ou sincronização ativa. Os pontos de retomada são locais: durante a transcrição, o arquivo é decodificado novamente desde o início, mas blocos já concluídos são reaproveitados e somente os pendentes são reenviados; depois que os cortes são encontrados, os resultados podem ser reabertos sem repetir a análise. Não são jobs em nuvem. A biblioteca atual é local ao navegador/dispositivo e não sincroniza nem oferece backup. A interface de login é apenas uma prévia. Não use o app com vídeos privados/sensíveis até que autenticação, armazenamento e política do provedor de IA estejam definidos.
+**Importante:** a análise automática por link do YouTube e a chamada multimodal real ao Gemini ainda não estão conectadas. Há adaptadores e construtores de requisição preparados, mas nenhuma chamada é feita sem rota autenticada e credencial autorizada. O navegador já pode preparar quadros e trechos WAV localmente, e o adaptador Gemini aceita os dois tipos de evidência, mas nenhuma mídia é enviada nem chamada de IA multimodal é feita nesta etapa. Os contratos de armazenamento em nuvem são apenas preparação técnica: não há bucket, URL assinada, credencial, endpoint de upload ou sincronização ativa. Os pontos de retomada são locais: durante a transcrição, o arquivo é decodificado novamente desde o início, mas blocos já concluídos são reaproveitados e somente os pendentes são reenviados; depois que os cortes são encontrados, os resultados podem ser reabertos sem repetir a análise. Não são jobs em nuvem. A biblioteca atual é local ao navegador/dispositivo e não sincroniza nem oferece backup. A interface de login é apenas uma prévia. Não use o app com vídeos privados/sensíveis até que autenticação, armazenamento e política do provedor de IA estejam definidos.
 
 O caminho principal de áudio usa amostras incrementais do Mediabunny. Em navegadores/codecs incompatíveis, o fallback OfflineAudioContext ainda pode decodificar a faixa inteira na memória; vídeos longos nesse caminho podem consumir muita RAM, especialmente em celulares. O cancelamento impede novas etapas depois que a operação atual termina, mas a decodificação nativa do navegador não pode ser interrompida no meio.
 
@@ -38,7 +38,7 @@ npm run lint
 npm run build
 ```
 
-Os testes automatizados incluem casos para parser de URLs do YouTube, helpers de áudio PCM/WAV, identificadores e filtros da biblioteca local. Consulte o histórico de CI para a validação da revisão mais recente.
+Os testes automatizados incluem parser de URLs do YouTube, construtor do piloto YouTube/Gemini (sem chamada real), captura local de áudio/imagem, helpers PCM/WAV, limites de upload, checkpoints e filtros da biblioteca local. Consulte o histórico de CI para a validação da revisão mais recente.
 
 ## Fluxo de contribuição deste projeto
 
