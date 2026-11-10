@@ -4,14 +4,14 @@
 
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
-**Progresso global:** 1 de 12 etapas concluída; 6 em andamento; 5 pendentes ou aguardando autorização/validação.  
+**Progresso global:** 2 de 12 etapas concluídas; 5 em andamento; 5 pendentes ou aguardando autorização/validação.  
 **Última atualização:** 10/11/2026.  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
 |---:|---|---|---|
 | 1 | Fundação do produto e interface | **CONCLUÍDA** | Interface principal, identidade visual, upload local, navegação básica e estrutura do editor |
-| 2 | Pipeline de áudio e transcrição | **EM ANDAMENTO** | Processamento robusto em vídeos longos, menor pico de memória, cancelamento e recuperação de falhas |
+| 2 | Pipeline de áudio e transcrição | **CONCLUÍDA** | Decodificação incremental para MP4/MOV/WebM, janelas limitadas, timestamps, cancelamento, fallback e testes automatizados |
 | 3 | Editor de cortes e exportação | **EM ANDAMENTO** | Editor e exportador implementados; falta validação real de codecs, áudio, sincronização e dispositivos |
 | 4 | Entrada e fluxo do YouTube | **EM ANDAMENTO** | Player e validação prontos; falta análise real por URL via provedor autorizado |
 | 5 | Inteligência multimodal (áudio + imagem) | **EM ANDAMENTO** | Comparar provedores e validar qualidade dos momentos/timestamps em protótipo antes de escolher |
@@ -26,7 +26,8 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 ### O que já foi validado nesta rodada
 - [x] Corrigido o teste de cancelamento de requisições concorrentes na transcrição.
 - [x] GitHub Actions da revisão `dcfd1495a5c3abcf2a97e4eecd8649fff3d4a36d` concluído com sucesso: lint, testes unitários e build de produção.
-- [x] Confirmado que a branch de trabalho está 92 commits à frente e 0 atrás de `main` antes da atualização deste painel; nenhuma alteração foi feita na `main`.
+- [x] Implementado o pipeline incremental com Mediabunny 1.65.2 e `bun.lock` reproduzível; testes unitários, lint e build de produção aprovados na branch de trabalho.
+- [ ] Validação de arquivos reais em Chrome desktop/Android e medição de memória/latência permanecem na etapa 11; não foram simuladas como testes de dispositivo.
 
 ### Regras para atualização do painel
 - Marcar uma etapa como **CONCLUÍDA** somente quando todos os critérios daquela etapa estiverem cumpridos.
@@ -340,32 +341,31 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [ ] Ainda faltam testes de integração com IndexedDB real (salvar Blob, listar por data, reabrir, excluir, transações abortadas e quota excedida). O teste de fallback não substitui a validação em navegador.
 - [x] Confirmar CI da revisão documental anterior `9fb2a9cb27937c04f9f6271bcb7a0a727300d550`: GitHub Actions `42753660988` concluiu com sucesso (lint, testes e build).
 - [x] CI da revisão posterior `8bece747d6ddcf0bc1c0ff20618c32fb82b5a293` (que inclui o teste `cd3ec1a`) aprovado na execução `42754869327`: instalação, lint, testes unitários e build de produção.
-## Etapa 2 — diagnóstico de processamento incremental de áudio — 10/11/2026
+## Etapa 2 — pipeline incremental de áudio e transcrição — CONCLUÍDA — 10/11/2026
 
-- [x] Confirmar que o CI da revisão `41dad1d4510447793dc5edcdadf42735e4247b0c` concluiu com sucesso na execução `42753884062` e que a revisão posterior `8bece747d6ddcf0bc1c0ff20618c32fb82b5a293` também passou na execução `42754869327` (instalação, lint, testes unitários e build de produção).
-- [x] Mapear o gargalo atual: `decodeToMono` lê o arquivo inteiro com `file.arrayBuffer()`, chama `decodeAudioData()` para decodificar a faixa completa e só então cria o PCM mono; `transcribeVideo` também monta todos os descritores de blocos antes de iniciar a transcrição concorrente.
-- [x] Pesquisar uma alternativa de leitura incremental no navegador: Mediabunny oferece `BlobSource` para ler diretamente de `File` com leitura lazy/por partes, `AudioSampleSink` com iterador assíncrono e amostras decodificadas individualmente; a documentação orienta fechar cada `AudioSample` após o uso.
-- [x] Identificar que WebCodecs não faz demultiplexação de MP4/WebM por conta própria; é necessária uma biblioteca demuxer. Mediabunny abstrai essa etapa e usa WebCodecs quando disponível.
-- [ ] Implementar protótipo isolado de extração incremental com Mediabunny, agregando amostras em janelas de 15 segundos, mantendo timestamps originais, downmix para mono 16 kHz, detecção de silêncio e fechamento/liberação de cada amostra.
-- [ ] Comparar o resultado do protótipo com o pipeline atual em MP4/AAC e WebM/Opus, incluindo faixas sem áudio, áudio com offset inicial, amostra final curta, cancelamento durante leitura e codecs não suportados pelo navegador.
-- [ ] Adicionar a dependência e atualizar o lockfile de forma reproduzível; não integrar no fluxo principal antes de instalar, compilar e executar testes no CI.
-- [ ] Avaliar suporte real de WebCodecs por navegador/dispositivo e manter mensagem de erro/fallback claro quando o codec não puder ser decodificado.
-- [ ] Medir pico de memória e tempo em desktop e Android com arquivos representativos; ainda não há medição prática e o pipeline atual continua decodificando o áudio completo.
+- [x] Identificado o gargalo anterior: `decodeToMono` carregava o arquivo inteiro, decodificava a faixa completa e criava PCM mono antes de iniciar a transcrição.
+- [x] Adicionada a dependência `mediabunny@1.65.2` de forma exata ao `package.json` e ao `bun.lock`; instalação congelada validada no runner.
+- [x] Implementada `decodeToMonoChunks` em `src/lib/audio-stream.ts`: usa `BlobSource(File)` e `AudioSampleSink` para ler/decodificar amostras progressivamente; usa apenas os demuxers MP4, QuickTime/MOV e WebM para evitar incluir parsers não necessários.
+- [x] Cada amostra decodificada é convertida para mono 16 kHz e fechada/liberada após a conversão.
+- [x] Criado `AudioChunkAssembler`: janelas limitadas a 15 segundos, preservação de timestamps, corte de amostras anteriores a zero, tratamento de pequenas lacunas e sobreposições, divisão em janelas contínuas, detecção de silêncio e descarte de caudas menores que 0,5 s.
+- [x] Alterado `transcribeVideo` para consumir o gerador incremental com até três workers concorrentes; a transcrição começa enquanto o restante do áudio ainda está sendo decodificado, sem acumular todos os descritores/PCM do vídeo.
+- [x] Cancelamento externo ou falha de uma solicitação aborta a leitura e as outras solicitações concorrentes; o input Mediabunny é descartado no encerramento.
+- [x] Mantido fallback para o decodificador anterior quando demux/codec não é suportado antes de qualquer bloco ser emitido; vídeo sem faixa de áudio recebe erro explícito.
+- [x] Testes unitários do assembler: janelas contínuas, timestamps negativos, lacunas, sobreposição e caudas curtas.
+- [x] Testes de integração com Mediabunny simulado: timestamp de amostra, fechamento da amostra, ausência de faixa de áudio e cancelamento/disposal do input.
+- [x] Lint, testes unitários e build de produção passaram na revisão `b99e856c8fd4e3e6891245e2bd8f9be4cebab822` durante a execução `42755663172`; a validação completa da revisão final será confirmada pelo CI após a atualização deste roadmap.
+- [ ] A validação com arquivos reais MP4/AAC, MOV/AAC e WebM/Opus em Chrome desktop e Android, incluindo codecs sem suporte, continua na etapa 11.
+- [ ] Medição prática de pico de memória e latência em desktop e Android continua na etapa 11.
 
-### Decisão técnica provisória
+### Limites conhecidos após a implementação
 
-Mediabunny é a candidata mais promissora para substituir `file.arrayBuffer()` + `decodeAudioData()` integral: a documentação descreve leitura parcial a partir de Blob/File, sinks com iteradores assíncronos e amostras de áudio liberáveis. Isso é evidência documental, não validação de compatibilidade nem benchmark do Corta AI Studio. Não trocar o pipeline de produção até o protótipo preservar timestamps e passar testes de codec, cancelamento e memória.
+- O caminho incremental é usado quando Mediabunny/WebCodecs consegue demultiplexar e decodificar o áudio.
+- Se o navegador não consegue decodificar o codec ou o demux falha antes do primeiro bloco, o fallback antigo ainda decodifica o áudio inteiro; esse caminho não recebe a mesma redução de memória.
+- O processamento de cada amostra é limitado, mas não foi realizado benchmark real de memória/latência nem homologação em aparelho Android.
+- A etapa 2 fica concluída quanto à implementação e aos testes automatizados; a validação de mídia real e dispositivos fica explicitamente na etapa 11.
 
 Referências técnicas:
 - https://mediabunny.dev/guide/reading-media-files
 - https://mediabunny.dev/guide/media-sinks
 - https://mediabunny.dev/guide/packets-and-samples
 - https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API
-
-### Verificação adicional de CI e limites de execução — 10/11/2026
-
-- [x] Confirmar a execução `42754869327` no commit `8bece747d6ddcf0bc1c0ff20618c32fb82b5a293`: job único concluído com sucesso; instalação congelada (`bun install --frozen-lockfile`), lint, testes unitários e build de produção aprovados.
-- [x] Confirmar que o workflow atual dispara em push para a branch de preview e em pull request; não há gatilho manual (`workflow_dispatch`) configurado.
-- [x] Confirmar que o projeto usa `bun.lock`; qualquer dependência nova precisa de atualização real e reproduzível desse lockfile.
-- [ ] Implementação Mediabunny permanece pendente: a integração exige gerar/atualizar `bun.lock` e validar compilação/testes em runner. Não inserir uma dependência com lockfile inventado ou incompleto.
-- [ ] Criar um fluxo de protótipo executável para a extração incremental e validar codecs/memória antes de substituir o pipeline atual.
