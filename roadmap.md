@@ -183,4 +183,4 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Reforçar o normalizador compartilhado para descartar sugestões com tempos/pontuação não finitos ou campos de apresentação malformados.
 - [x] Rejeitar fontes com duração inferior ao mínimo de corte (10 segundos), evitando retornar cortes menores que a regra de produto.
 - [x] Criar testes unitários para normalização, limites, sobreposição, campos inválidos e quantidade máxima de cortes.
-- [ ] Aguardar CI da revisão atual antes de marcar a validação como aprovada.
+- [x] CI da revisão `6987b2230aadf9a9f8237fe77d304020902f03e9` aprovado: ESLint, testes unitários e build de produção passaram no GitHub Actions (execução 42749994042).
