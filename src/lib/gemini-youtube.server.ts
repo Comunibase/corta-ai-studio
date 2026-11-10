@@ -6,7 +6,7 @@ export const GEMINI_YOUTUBE_MODEL = "gemini-3.5-flash-lite";
 
 export type GeminiYouTubePilotRequest = {
   url: string;
-  duration: number;
+  duration?: number;
   consent: GeminiPilotConsent;
   goal?: string;
 };
@@ -28,7 +28,8 @@ Evidências precisam estar dentro do corte e corresponder ao que realmente apare
 Retorne somente JSON válido: { "clips": [...] }.`;
 
 export function buildGeminiYouTubeInteractionBody(request: GeminiYouTubePilotRequest) {
-  if (!Number.isFinite(request.duration) || request.duration < 10 || request.duration > 30 * 60) {
+  if (request.duration !== undefined &&
+      (!Number.isFinite(request.duration) || request.duration < 10 || request.duration > 30 * 60)) {
     throw new RangeError("A duração do vídeo precisa ficar entre 10 segundos e 30 minutos.");
   }
   if (request.goal !== undefined && (typeof request.goal !== "string" || request.goal.length > 300)) {
@@ -41,9 +42,9 @@ export function buildGeminiYouTubeInteractionBody(request: GeminiYouTubePilotReq
   if (!youtube) throw new TypeError("Informe um link válido do YouTube.");
   const goal = request.goal?.trim();
   const text = `${PROMPT}
-Duração informada pelo aplicativo: ${request.duration.toFixed(1)} segundos.
+Duração informada pelo aplicativo: ${request.duration === undefined ? "não disponível; determine a duração total exata a partir do vídeo" : `${request.duration.toFixed(1)} segundos`}.
 ${goal ? `Objetivo do criador: ${goal}\n` : ""}
-Considere o vídeo completo e use os timestamps da fonte. Se o vídeo não estiver acessível/publicamente disponível, não invente resultados.`;
+Inclua no JSON o campo sourceDuration com a duração total do vídeo em segundos, além de clips. Considere o vídeo completo e use os timestamps da fonte. Se o vídeo não estiver acessível/publicamente disponível, não invente resultados.`;
 
   return {
     model: GEMINI_YOUTUBE_MODEL,
@@ -83,7 +84,7 @@ export async function analyzeYouTubeWithGeminiPilot(
   apiKey: string,
   fetcher: typeof fetch = fetch,
   signal?: AbortSignal,
-): Promise<MultimodalResult> {
+): Promise<{ duration: number; clips: MultimodalResult["clips"] }> {
   if (!apiKey.trim()) throw new Error("GEMINI_API_KEY não configurada.");
   const body = buildGeminiYouTubeInteractionBody(request);
   const response = await fetcher("https://generativelanguage.googleapis.com/v1beta/interactions", {
@@ -101,5 +102,17 @@ export async function analyzeYouTubeWithGeminiPilot(
   } catch {
     throw new Error("Gemini retornou JSON inválido.");
   }
-  return createMultimodalResultSchema(request.duration).parse(parsed);
+  if (!parsed || typeof parsed !== "object") throw new Error("Gemini retornou uma estrutura inválida.");
+  const sourceDuration = (parsed as { sourceDuration?: unknown }).sourceDuration;
+  if (typeof sourceDuration !== "number" || !Number.isFinite(sourceDuration) ||
+      sourceDuration < 10 || sourceDuration > 30 * 60) {
+    throw new Error("Gemini não informou uma duração válida para o vídeo.");
+  }
+  if (request.duration !== undefined && Math.abs(sourceDuration - request.duration) > 2) {
+    throw new Error("A duração informada não corresponde à duração identificada no YouTube.");
+  }
+  const result = createMultimodalResultSchema(sourceDuration).parse({
+    clips: (parsed as { clips?: unknown }).clips,
+  });
+  return { duration: sourceDuration, ...result };
 }
