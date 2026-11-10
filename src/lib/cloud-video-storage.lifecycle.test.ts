@@ -96,6 +96,22 @@ describe("cloud video lifecycle and quota contracts", () => {
     })).toThrow(/simples/);
   });
 
+  it("only allows expiration after an explicit expiry timestamp", () => {
+    expect(() => validateCloudVideoRecord({
+      ...base,
+      state: "expired",
+      deletedAt: 2_000,
+      updatedAt: 2_000,
+    })).toThrow(/data de expiração/);
+    expect(() => validateCloudVideoRecord({
+      ...base,
+      state: "expired",
+      expiresAt: 1_500,
+      deletedAt: 2_000,
+      updatedAt: 2_000,
+    })).not.toThrow();
+  });
+
   it("requires a deletion timestamp for an aborted upload", () => {
     expect(() => validateCloudVideoRecord({
       ...base,
