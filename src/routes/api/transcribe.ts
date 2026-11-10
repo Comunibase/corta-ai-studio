@@ -65,7 +65,7 @@ export const Route = createFileRoute("/api/transcribe")({
 
         const upstream = new FormData();
         upstream.append("model", TRANSCRIBE_MODEL);
-        upstream.append("file", file, file.name || "chunk.wav");
+        upstream.append("file", file, "chunk.wav");
         upstream.append("response_format", "json");
         upstream.append("stream", "true");
 
