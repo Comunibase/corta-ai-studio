@@ -197,6 +197,7 @@ function Index() {
       abort.current?.abort();
       visualCaptureAbort.current?.abort();
       setVisualFrames([]);
+      setMultimodalInput(null);
       if (pendingUploadUrl.current) {
         URL.revokeObjectURL(pendingUploadUrl.current);
         pendingUploadUrl.current = null;
@@ -263,6 +264,7 @@ function Index() {
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
     setVisualFrames([]);
+    setMultimodalInput(null);
     if (pendingUploadUrl.current) {
       URL.revokeObjectURL(pendingUploadUrl.current);
       pendingUploadUrl.current = null;
@@ -289,6 +291,7 @@ function Index() {
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
     setVisualFrames([]);
+    setMultimodalInput(null);
     if (pendingUploadUrl.current) {
       URL.revokeObjectURL(pendingUploadUrl.current);
       pendingUploadUrl.current = null;
