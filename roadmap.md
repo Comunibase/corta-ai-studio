@@ -634,3 +634,12 @@ Referências consultadas:
 - [x] Rejeitar identificadores duplicados entre cortes de um checkpoint, evitando seleção ambígua ao retomar uma análise.
 - [x] Adicionar teste automatizado específico para duplicidade de IDs nos resultados recuperáveis.
 - [ ] Confirmar CI desta revisão; recuperação real após fechar/reabrir navegador continua aguardando homologação manual.
+
+
+## Atualização — integridade de leitura da biblioteca (10/11/2026)
+- A listagem da biblioteca agora valida cada registro recuperado do IndexedDB antes de ordenar/exibir.
+- Registros inconsistentes são contabilizados e sinalizados na interface; permanecem armazenados no navegador e não são apagados automaticamente.
+- A abertura de um projeto valida o snapshot antes de entregá-lo à interface.
+- A renomeação valida o registro existente antes de gravar, evitando perpetuar dados inválidos.
+- Testes automatizados cobrem mistura de registros válidos/inválidos, preservação dos dados originais e projetos YouTube válidos.
+- Esta proteção melhora a recuperação, mas a Etapa 7 continua em andamento até homologação manual desktop/Android e validação dos fluxos CRUD reais.
