@@ -224,3 +224,12 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Confirmar na tabela oficial de preços que o nível gratuito pode usar o conteúdo enviado para melhorar produtos; no nível pago, a documentação indica que o conteúdo não é usado para essa finalidade.
 - [ ] Não habilitar Gemini em produção ainda. O protótipo precisa de vídeo de teste público, medição de precisão dos timestamps, latência, consumo de tokens, quotas e consentimento/privacidade.
 - [ ] A análise de arquivos enviados precisa ser avaliada separadamente da análise por URL do YouTube, inclusive tamanho, retenção do arquivo pela API Files e exclusão após processamento.
+
+
+### Rascunhos de links do YouTube na biblioteca local
+
+- [x] Permitir salvar um link válido do YouTube como projeto local sem baixar nem copiar o vídeo.
+- [x] Persistir URL canônica e objetivo de análise; a biblioteca identifica esses itens como links do YouTube.
+- [x] Reabrir o rascunho no campo de URL e no player oficial incorporado.
+- [x] Manter mensagem explícita de que reabrir o link não inicia análise automática enquanto a integração do provedor não estiver configurada.
+- [ ] Validar com testes de navegador e adicionar remoção de duplicados/edição de título numa etapa posterior.
