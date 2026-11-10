@@ -65,3 +65,17 @@ export function parseYouTubeUrl(value: string): YouTubeVideo | null {
     startSeconds,
   };
 }
+
+
+/** Build an official embed URL focused on a single suggested clip. */
+export function buildYouTubeClipEmbedUrl(value: string, start: number, end: number): string {
+  const parsed = parseYouTubeUrl(value);
+  if (!parsed) throw new TypeError("Informe um link válido do YouTube.");
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > 30 * 60 + 1) {
+    throw new RangeError("Intervalo de corte inválido para a prévia do YouTube.");
+  }
+  const url = new URL(parsed.embedUrl);
+  url.searchParams.set("start", String(Math.floor(start)));
+  url.searchParams.set("end", String(Math.ceil(end)));
+  return url.toString();
+}
