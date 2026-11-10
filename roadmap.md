@@ -454,6 +454,7 @@ Referências oficiais:
 - [x] Reabrir resultados prontos diretamente no editor, sem repetir transcrição nem seleção de cortes.
 - [x] Excluir o checkpoint somente depois que o projeto for salvo com sucesso; se o usuário fechar ou iniciar outro vídeo antes de salvar, manter os resultados recuperáveis.
 - [x] Validar estados, etapas, datas, trechos de transcrição, quantidade e limites dos cortes persistidos.
+- [x] CI do commit `8b08a4d6bc9ad3aaa93afdba0acebd5e6b10a351` aprovado: ESLint, testes unitários e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42886418692.
 - [ ] Testar em navegador real o ciclo completo: interromper durante áudio, retomar, concluir, fechar antes de salvar, reabrir resultados e salvar o projeto.
 - [x] Tratar falhas e cancelamentos sem apagar automaticamente o checkpoint; falhas locais de checkpoint não impedem o processamento principal.
 - [x] Adicionar validações para arquivo, duração, datas e tamanho máximo da transcrição.
