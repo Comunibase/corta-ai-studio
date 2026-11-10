@@ -35,7 +35,7 @@ npm run lint
 npm run build
 ```
 
-Os testes automatizados incluem casos para parser de URLs do YouTube, helpers de áudio PCM/WAV e identificadores da biblioteca local. Consulte o histórico de CI para a validação da revisão mais recente.
+Os testes automatizados incluem casos para parser de URLs do YouTube, helpers de áudio PCM/WAV, identificadores e filtros da biblioteca local. Consulte o histórico de CI para a validação da revisão mais recente.
 
 ## Fluxo de contribuição deste projeto
 
