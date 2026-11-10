@@ -414,7 +414,7 @@ Referências técnicas:
 - [x] Adicionar testes unitários para orçamento máximo, intervalos, vídeo curto, duração inválida e limites de configuração.
 - [x] Definir contrato independente de provedor em `src/lib/multimodal-contract.ts`, exigindo evidências separadas de áudio e imagem com timestamps dentro do corte e da duração original.
 - [x] Adicionar testes para evidências desalinhadas, ausência de evidência visual, limites do corte e duração de origem inválida.
-- [x] Executar CI da revisão multimodal: instalação congelada, ESLint, testes unitários e build de produção aprovados em 10/11/2026 (run 42873060412).
+- [x] Executar CI da implementação multimodal local: instalação congelada, ESLint, testes unitários e build de produção aprovados em 10/11/2026 (run 42873326970).
 - [x] Implementar captura real de quadros do arquivo local em `src/lib/video-frames.ts`, com busca por timestamp, JPEG redimensionado, cancelamento, limite de memória e liberação de recursos do navegador.
 - [x] Adicionar ação explícita no painel de resultados para capturar e pré-visualizar quadros localmente; nenhuma imagem é enviada ou armazenada na nuvem.
 - [x] Adicionar testes de validação de entrada, parâmetros de imagem, orçamento de memória e cancelamento.
