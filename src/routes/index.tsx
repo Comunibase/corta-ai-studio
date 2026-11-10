@@ -151,8 +151,17 @@ function Index() {
 
   const handleOpenProject = async (project: LocalProject) => {
     try {
+      const isYouTubeProject = project.sourceType === "youtube" || Boolean(project.sourceUrl);
+      if (!isYouTubeProject && !project.file) {
+        throw new Error("O arquivo original não está disponível neste projeto.");
+      }
+      uploadAttempt.current += 1;
       abort.current?.abort();
-      if (project.sourceType === "youtube" || project.sourceUrl) {
+      if (pendingUploadUrl.current) {
+        URL.revokeObjectURL(pendingUploadUrl.current);
+        pendingUploadUrl.current = null;
+      }
+      if (isYouTubeProject) {
         setSrc(null);
         setCurrentFile(null);
         setFileName(project.fileName);
@@ -167,7 +176,6 @@ function Index() {
         toast.info("Link reaberto. A análise automática do YouTube ainda está em integração.");
         return;
       }
-      if (!project.file) throw new Error("O arquivo original não está disponível neste projeto.");
       const restoredFile = new File([project.file], project.fileName, { type: project.file.type || "video/mp4" });
       const nextUrl = URL.createObjectURL(restoredFile);
       setSrc(nextUrl);
@@ -223,12 +231,6 @@ function Index() {
   };
 
   const handleFile = async (file: File) => {
-    const attempt = ++uploadAttempt.current;
-    abort.current?.abort();
-    if (pendingUploadUrl.current) {
-      URL.revokeObjectURL(pendingUploadUrl.current);
-      pendingUploadUrl.current = null;
-    }
     if (!file.type.startsWith("video/")) {
       toast.error("Escolha um arquivo de vídeo (MP4, MOV ou WebM).");
       return;
@@ -236,6 +238,12 @@ function Index() {
     if (file.size > MAX_FILE_MB * 1024 * 1024) {
       toast.error(`O arquivo passa de ${MAX_FILE_MB} MB.`);
       return;
+    }
+    const attempt = ++uploadAttempt.current;
+    abort.current?.abort();
+    if (pendingUploadUrl.current) {
+      URL.revokeObjectURL(pendingUploadUrl.current);
+      pendingUploadUrl.current = null;
     }
     const url = URL.createObjectURL(file);
     pendingUploadUrl.current = url;
