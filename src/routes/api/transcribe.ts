@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { readLimitedBody } from "@/lib/limited-body.server";
+
 // Keep well under the gateway's 25 MiB request cap.
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
+const MAX_MULTIPART_BYTES = MAX_AUDIO_BYTES + 64 * 1024;
 
 export const Route = createFileRoute("/api/transcribe")({
   server: {
@@ -40,8 +43,21 @@ export const Route = createFileRoute("/api/transcribe")({
 
         let form: FormData;
         try {
-          form = await request.formData();
-        } catch {
+          // Enforce the limit while reading the stream, including requests without
+          // Content-Length or with a misleading declared size.
+          const body = await readLimitedBody(request.body, MAX_MULTIPART_BYTES);
+          const boundedRequest = new Request(request.url, {
+            method: "POST",
+            headers: request.headers,
+            body,
+            signal: request.signal,
+          });
+          form = await boundedRequest.formData();
+        } catch (error) {
+          if (request.signal.aborted) return new Response(null, { status: 499 });
+          if (error instanceof RangeError) {
+            return Response.json({ error: { message: "Envio maior que o limite permitido." } }, { status: 413 });
+          }
           return Response.json({ error: { message: "Envio inválido." } }, { status: 400 });
         }
         const file = form.get("file");
