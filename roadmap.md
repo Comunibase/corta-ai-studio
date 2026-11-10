@@ -4,7 +4,7 @@
 
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
-**Progresso global:** 4 de 12 etapas concluídas; 3 em andamento; 5 pendentes ou aguardando autorização/validação.  
+**Progresso global:** 4 de 12 etapas concluídas; 5 em andamento; 3 pendentes ou aguardando autorização/validação.  
 **Última atualização:** 10/11/2026.  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
@@ -15,9 +15,9 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de título/tempo/enquadramento, navegação no preview, exportação vertical, legendas, cancelamento, validações e testes automatizados; homologação real de mídia permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **EM ANDAMENTO** | Comparar provedores e validar qualidade dos momentos/timestamps em protótipo antes de escolher |
-| 6 | Armazenamento em nuvem | **PENDENTE — AUTORIZAÇÃO** | Definir serviço, custos, segurança, upload resiliente, URLs assinadas e exclusão; não criar serviço sem autorização |
+| 6 | Armazenamento em nuvem | **EM ANDAMENTO — AVALIAÇÃO CONCLUÍDA PARCIALMENTE** | R2 recomendado para vídeo e Supabase exclusivo para Auth/metadados; faltam autorização, criação e integração |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO** | Biblioteca local já existe; falta nuvem, sincronização, backup e validação em navegadores reais |
-| 8 | Jobs persistentes e retomada | **PENDENTE** | Salvar progresso/etapas/erros e permitir retomar processamento após fechar ou reabrir |
+| 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL** | Checkpoint IndexedDB e retomada com reaproveitamento de transcrição; falta retomar bloco exato e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **PENDENTE** | Políticas de dados, limites por usuário, rate limiting, retenção/exclusão e proteção contra abuso |
 | 11 | Testes completos e homologação | **EM ANDAMENTO** | CI automatizado aprovado; faltam testes manuais em desktop/Android, arquivos longos e fluxos ponta a ponta |
