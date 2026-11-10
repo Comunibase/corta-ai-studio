@@ -147,17 +147,26 @@ export async function transcribeVideo(
 
   const completedByIndex = new Map((options.completedChunks ?? []).map((chunk) => [chunk.index, chunk]));
   const results: (TranscribedChunk | null)[] = [];
+  let contiguousCount = 0;
   let resumeIndex = 0;
   let resumeTimestamp: number | undefined;
 
-  // Only seek past a contiguous prefix. If an earlier chunk is missing, decode
-  // from the beginning so later saved chunks can still be matched by index/time.
+  // Only seek into a contiguous prefix. Re-decode its last saved block to
+  // verify that its timestamps still match the original media before trusting
+  // the rest of the prefix; a missing earlier block forces a full scan.
   while (true) {
-    const saved = completedByIndex.get(resumeIndex);
+    const saved = completedByIndex.get(contiguousCount);
     if (!saved || !Number.isFinite(saved.start) || !Number.isFinite(saved.end) || saved.end <= saved.start) break;
-    results[resumeIndex] = saved;
-    resumeTimestamp = saved.end;
-    resumeIndex++;
+    contiguousCount++;
+  }
+  if (contiguousCount > 0) {
+    const lastSavedIndex = contiguousCount - 1;
+    for (let index = 0; index < lastSavedIndex; index++) {
+      results[index] = completedByIndex.get(index)!;
+    }
+    const lastSaved = completedByIndex.get(lastSavedIndex)!;
+    resumeIndex = lastSavedIndex;
+    resumeTimestamp = lastSaved.start;
   }
 
   const iterator = decodeToMonoChunks(
