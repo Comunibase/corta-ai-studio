@@ -628,3 +628,9 @@ Referências consultadas:
 - [x] Rejeitar IDs duplicados entre cortes do mesmo projeto para evitar seleção ambígua e sobrescrita lógica na interface.
 - [x] Adicionar testes automatizados para excesso de texto agregado e IDs duplicados.
 - [ ] Confirmar CI desta revisão; homologação em navegador continua pendente.
+
+
+## Etapa 8 — integridade dos resultados recuperáveis (10/11/2026)
+- [x] Rejeitar identificadores duplicados entre cortes de um checkpoint, evitando seleção ambígua ao retomar uma análise.
+- [x] Adicionar teste automatizado específico para duplicidade de IDs nos resultados recuperáveis.
+- [ ] Confirmar CI desta revisão; recuperação real após fechar/reabrir navegador continua aguardando homologação manual.
