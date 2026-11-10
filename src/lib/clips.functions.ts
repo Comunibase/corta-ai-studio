@@ -53,6 +53,7 @@ export const findClips = createServerFn({ method: "POST" })
       .join("\n");
 
     const schema = z.object({
+      // Keep structured AI output bounded even if the provider ignores the prompt.
       clips: z.array(
         z.object({
           title: z.string().trim().min(1).max(60),
@@ -63,7 +64,7 @@ export const findClips = createServerFn({ method: "POST" })
           reason: z.string().trim().min(1).max(300),
           hashtags: z.array(z.string().trim().min(1).max(40)).min(3).max(5),
         }),
-      ),
+      ).max(8),
     });
 
     const instructions = `Você é um editor de vídeos curtos virais (TikTok, Reels, Shorts).
