@@ -52,6 +52,17 @@ describe("AudioChunkAssembler", () => {
     expect(chunk?.samples).toHaveLength(SAMPLE_RATE * 1.5);
   });
 
+  it("continues chunk indexes and fills a small seek gap from the saved timestamp", () => {
+    const assembler = new AudioChunkAssembler(2, { startIndex: 4, startTimestamp: 30 });
+    assembler.push(new Float32Array(SAMPLE_RATE).fill(0.1), 30.02);
+    const [chunk] = assembler.flush();
+
+    expect(chunk?.index).toBe(4);
+    expect(chunk?.start).toBe(30);
+    expect(chunk?.end).toBeCloseTo(31.02);
+    expect(chunk?.samples).toHaveLength(Math.round(SAMPLE_RATE * 1.02));
+  });
+
   it("discards tails shorter than half a second", () => {
     const assembler = new AudioChunkAssembler(2);
     assembler.push(new Float32Array(SAMPLE_RATE * 0.25).fill(0.1), 0);
