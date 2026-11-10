@@ -261,3 +261,16 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Cancelar o processamento anterior ao iniciar uma nova seleção.
 - [x] Revogar URLs temporárias de seleções pendentes quando são substituídas, rejeitadas, canceladas ou o componente é desmontado.
 - [ ] Validar manualmente a troca rápida de arquivos em navegadores desktop e Android.
+
+
+## Robustez do editor e exportação vertical — 10/11/2026
+
+- [x] Fazer a exportação respeitar cancelamento também durante a preparação dos metadados e o posicionamento inicial do vídeo.
+- [x] Adicionar limite de espera para carregamento e busca do quadro inicial, evitando exportações presas indefinidamente quando o navegador não conclui a operação de mídia.
+- [x] Encerrar MediaRecorder, faixas de áudio/vídeo, AudioContext e animação de quadros ao finalizar ou cancelar a exportação.
+- [x] Remover o listener de cancelamento ao encerrar a gravação e validar intervalo, duração e dimensões antes de renderizar.
+- [x] Melhorar o preview do corte: aguardar metadados antes de posicionar o vídeo, cancelar exportação quando o corte/fonte muda e tratar falha de reprodução.
+- [x] Tratar falha de acesso à área de transferência ao copiar título e hashtags.
+- [ ] Confirmar CI (lint, testes e build) para esta revisão.
+- [ ] Testar exportação real em Chrome desktop e Android, incluindo áudio, MP4/WebM, cancelamento durante preparação e cancelamento durante gravação.
+- [ ] Verificar qualidade de enquadramento e sincronização de legendas em vídeos horizontais e verticais; CI não substitui teste de mídia real.
