@@ -78,7 +78,7 @@ export async function buildGeminiPilotBody(request: GeminiPilotRequest) {
   for (const frame of input.frames) {
     if (
       !Number.isFinite(frame.time) || frame.time < 0 || frame.time > input.duration ||
-      frame.mimeType !== "image/jpeg" || !(frame.blob instanceof Blob) || frame.blob.size <= 0 ||
+      frame.mimeType !== "image/jpeg" || !(frame.blob instanceof Blob) || frame.blob.type !== "image/jpeg" || frame.blob.size <= 0 ||
       !Number.isInteger(frame.width) || frame.width <= 0 ||
       !Number.isInteger(frame.height) || frame.height <= 0
     ) {
@@ -96,7 +96,7 @@ export async function buildGeminiPilotBody(request: GeminiPilotRequest) {
       !Number.isFinite(audio.start) || !Number.isFinite(audio.end) ||
       audio.start < 0 || audio.end <= audio.start || audio.end > input.duration ||
       audio.end - audio.start > 12 || audio.mimeType !== "audio/wav" ||
-      !(audio.blob instanceof Blob) || audio.blob.size < 44
+      !(audio.blob instanceof Blob) || audio.blob.type !== "audio/wav" || audio.blob.size < 44
     ) {
       throw new RangeError("Amostra de áudio inválida para o piloto Gemini.");
     }
