@@ -369,3 +369,18 @@ Referências técnicas:
 - https://mediabunny.dev/guide/media-sinks
 - https://mediabunny.dev/guide/packets-and-samples
 - https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API
+
+## Etapa 3 — evolução do editor e exportação — EM ANDAMENTO — 10/11/2026
+
+- [x] Adicionar navegação por uma linha do tempo para percorrer o corte no preview, com busca restrita ao início e fim selecionados.
+- [x] Permitir editar o título do corte antes da exportação; o título atualizado também é usado no nome do arquivo baixado.
+- [x] Centralizar o ajuste dos limites do corte em helper puro, mantendo a duração entre 10 e 90 segundos e respeitando os limites do vídeo.
+- [x] Adicionar testes unitários para ajustes de início/fim, duração mínima/máxima e valores inválidos.
+- [x] Validar a duração e o enquadramento antes da exportação; impedir exportação de cortes fora da faixa de 10–90 segundos.
+- [x] Gerar nomes de arquivo seguros, sem acentos/símbolos inválidos, com fallback quando o título não produz um nome utilizável.
+- [x] Adicionar testes para nomes de arquivo e limites de exportação.
+- [ ] Confirmar CI da revisão mais recente: instalação congelada, ESLint, testes unitários e build de produção.
+- [ ] Testar exportação real em Chrome desktop e Android, incluindo codecs MP4/WebM, áudio, sincronização das legendas, cancelamento e arquivos grandes. Essa homologação não pode ser substituída por testes unitários.
+- [ ] Avaliar visualmente o enquadramento vertical em fontes horizontais, quadradas e verticais e ajustar a experiência conforme os resultados.
+- [ ] Marcar a etapa como concluída somente depois do CI aprovado e da homologação de mídia real; até lá, manter o status **EM ANDAMENTO**.
+
