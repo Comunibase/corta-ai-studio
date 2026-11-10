@@ -51,7 +51,8 @@ Inclua no JSON o campo sourceDuration com a duração total do vídeo em segundo
     model: GEMINI_YOUTUBE_MODEL,
     input: [
       { type: "text", text },
-      { type: "video", uri: youtube.canonicalUrl },
+      // Analyze the complete source; a t= playback offset belongs to the player, not the AI input.
+      { type: "video", uri: `https://www.youtube.com/watch?v=${youtube.videoId}` },
     ],
     // Avoid storing this pilot interaction in Gemini's server-side history.
     store: false,
