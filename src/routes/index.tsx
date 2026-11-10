@@ -130,7 +130,7 @@ function Index() {
   }, []);
 
   const handleCaptureVisualFrames = async () => {
-    if (!currentFile || !duration || visualCaptureProgress) return;
+    if (!currentFile || !duration || visualCaptureProgress || audioCaptureProgress) return;
     const controller = new AbortController();
     visualCaptureAbort.current?.abort();
     visualCaptureAbort.current = controller;
@@ -160,7 +160,7 @@ function Index() {
   };
 
   const handleCaptureAudioEvidence = async () => {
-    if (!currentFile || !duration || audioCaptureProgress) return;
+    if (!currentFile || !duration || audioCaptureProgress || visualCaptureProgress) return;
     const controller = new AbortController();
     audioCaptureAbort.current?.abort();
     audioCaptureAbort.current = controller;
@@ -770,7 +770,7 @@ function Index() {
                     Cancelar · {visualCaptureProgress.done}/{visualCaptureProgress.total}
                   </Button>
                 ) : (
-                  <Button variant="outline" className="rounded-xl" onClick={() => void handleCaptureVisualFrames()} disabled={!currentFile}>
+                  <Button variant="outline" className="rounded-xl" onClick={() => void handleCaptureVisualFrames()} disabled={!currentFile || Boolean(audioCaptureProgress)}>
                     <Film className="mr-2 size-4" /> {visualFrames.length ? "Capturar novamente" : "Capturar imagens"}
                   </Button>
                 )}
@@ -786,7 +786,7 @@ function Index() {
                     Cancelar · {audioCaptureProgress.done}/{audioCaptureProgress.total}
                   </Button>
                 ) : (
-                  <Button variant="outline" className="rounded-xl" onClick={() => void handleCaptureAudioEvidence()} disabled={!currentFile || !duration}>
+                  <Button variant="outline" className="rounded-xl" onClick={() => void handleCaptureAudioEvidence()} disabled={!currentFile || !duration || Boolean(visualCaptureProgress)}>
                     <Film className="mr-2 size-4" /> {audioEvidence.length ? "Capturar áudio novamente" : "Capturar áudio"}
                   </Button>
                 )}
