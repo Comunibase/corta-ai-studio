@@ -1,0 +1,120 @@
+import type { Segment } from "./clips";
+
+const DB_NAME = "corta-ai-studio-jobs";
+const DB_VERSION = 1;
+const STORE_NAME = "jobs";
+
+export type LocalJobStage = "decoding" | "transcribing" | "finding";
+export type LocalJob = {
+  id: string;
+  fileName: string;
+  file: Blob;
+  duration: number;
+  goal: string;
+  stage: LocalJobStage;
+  status: "processing" | "interrupted" | "failed";
+  segments?: Segment[];
+  error?: string;
+  createdAt: number;
+  updatedAt: number;
+};
+
+function validateJob(job: LocalJob): void {
+  if (!job.id.trim() || !job.fileName.trim()) throw new TypeError("Identificação do trabalho inválida.");
+  if (!(job.file instanceof Blob) || job.file.size <= 0) throw new TypeError("Arquivo do trabalho inválido.");
+  if (!Number.isFinite(job.duration) || job.duration <= 0 || job.duration > 30 * 60) {
+    throw new RangeError("Duração inválida para salvar o trabalho.");
+  }
+  if (!Number.isFinite(job.createdAt) || !Number.isFinite(job.updatedAt)) {
+    throw new TypeError("Datas do trabalho inválidas.");
+  }
+  if (job.segments && job.segments.length > 400) throw new RangeError("Transcrição extensa demais para salvar.");
+}
+
+function openJobsDatabase(): Promise<IDBDatabase> {
+  if (typeof indexedDB === "undefined") {
+    return Promise.reject(new Error("Este navegador não oferece armazenamento local compatível."));
+  }
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    let settled = false;
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
+        const store = request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+        store.createIndex("updatedAt", "updatedAt");
+      }
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      if (settled) {
+        db.close();
+        return;
+      }
+      settled = true;
+      resolve(db);
+    };
+    request.onerror = () => {
+      if (settled) return;
+      settled = true;
+      reject(request.error ?? new Error("Não foi possível abrir os trabalhos locais."));
+    };
+    request.onblocked = () => {
+      if (settled) return;
+      settled = true;
+      reject(new Error("Os trabalhos estão ocupados em outra aba. Feche as outras abas e tente novamente."));
+    };
+  });
+}
+
+function waitForTransaction(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Falha ao atualizar o trabalho."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("A atualização do trabalho foi cancelada."));
+  });
+}
+
+export async function saveLocalJob(job: LocalJob): Promise<void> {
+  validateJob(job);
+  const db = await openJobsDatabase();
+  try {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    transaction.objectStore(STORE_NAME).put(job);
+    await waitForTransaction(transaction);
+  } catch (error) {
+    if (error instanceof DOMException && (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED")) {
+      throw new Error("O armazenamento local está cheio. Exclua projetos antigos ou use um vídeo menor.");
+    }
+    throw error;
+  } finally {
+    db.close();
+  }
+}
+
+export async function listLocalJobs(): Promise<LocalJob[]> {
+  const db = await openJobsDatabase();
+  try {
+    const transaction = db.transaction(STORE_NAME, "readonly");
+    const request = transaction.objectStore(STORE_NAME).getAll();
+    const jobs = await new Promise<LocalJob[]>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result as LocalJob[]);
+      request.onerror = () => reject(request.error ?? new Error("Não foi possível listar os trabalhos."));
+    });
+    return jobs.sort((a, b) => b.updatedAt - a.updatedAt);
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteLocalJob(id: string): Promise<void> {
+  if (!id.trim()) throw new TypeError("Identificação do trabalho inválida.");
+  const db = await openJobsDatabase();
+  try {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    transaction.objectStore(STORE_NAME).delete(id);
+    await waitForTransaction(transaction);
+  } finally {
+    db.close();
+  }
+}
