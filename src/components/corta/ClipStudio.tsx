@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { captionAt, formatTime, type Clip, type TimedWord } from "@/lib/clips";
+import { adjustClipEdge, captionAt, formatTime, type Clip, type TimedWord } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -76,10 +76,13 @@ export function ClipStudio({
   };
 
   const nudge = (edge: "start" | "end", delta: number) => {
-    const next = { ...clip };
-    if (edge === "start") next.start = Math.max(0, Math.min(clip.end - 5, +(clip.start + delta).toFixed(1)));
-    else next.end = Math.min(duration, Math.max(clip.start + 5, +(clip.end + delta).toFixed(1)));
-    onChange(next);
+    onChange(adjustClipEdge(clip, edge, delta, duration));
+  };
+
+  const seekWithinClip = (nextTime: number) => {
+    const next = Math.max(clip.start, Math.min(clip.end, nextTime));
+    if (video.current) video.current.currentTime = next;
+    setTime(next);
   };
 
   const caption = useMemo(() => (captions ? captionAt(words, time) : ""), [captions, words, time]);
@@ -170,6 +173,20 @@ export function ClipStudio({
           <span>
             {formatTime(Math.max(0, time - clip.start))} / {formatTime(clip.end - clip.start)}
           </span>
+        </div>
+        <div className="mt-2 px-1">
+          <Slider
+            value={[Math.max(clip.start, Math.min(clip.end, time))]}
+            min={clip.start}
+            max={clip.end}
+            step={0.1}
+            onValueChange={([value]) => seekWithinClip(value ?? clip.start)}
+            aria-label="Navegar pela prévia do corte"
+          />
+          <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
+            <span>{formatTime(clip.start)}</span>
+            <span>{formatTime(clip.end)}</span>
+          </div>
         </div>
       </div>
 
