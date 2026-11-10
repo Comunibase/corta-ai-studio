@@ -73,6 +73,20 @@ describe("captureAudioEvidence", () => {
     expect(progress).toHaveBeenCalledTimes(2);
   });
 
+  it("rejects invalid sample timestamps and releases the sample", async () => {
+    const sample = makeSample(Number.NaN);
+    media.samples.mockImplementation(async function* () {
+      yield sample;
+    });
+    await expect(captureAudioEvidence(
+      new File(["video"], "source.mp4", { type: "video/mp4" }),
+      60,
+      { maxSamples: 1 },
+    )).rejects.toThrow(/timestamp inválido/);
+    expect(sample.close).toHaveBeenCalledOnce();
+    expect(media.dispose).toHaveBeenCalledOnce();
+  });
+
   it("rejects unsupported codecs and invalid sampling limits", async () => {
     media.getPrimaryAudioTrack.mockResolvedValue({ canDecode: vi.fn().mockResolvedValue(false) });
     await expect(captureAudioEvidence(
