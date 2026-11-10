@@ -238,3 +238,13 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 ### CI dos rascunhos de YouTube na biblioteca local
 
 - [x] A revisão com o código de rascunhos YouTube (6c53041942b5337c489d30b7a1b8177af18fcdc9) passou em ESLint, testes unitários e build de produção no GitHub Actions 42750574394. A revisão seguinte alterou apenas a documentação do roadmap.
+
+
+## Resiliência de transcrição — 10/11/2026
+
+- [x] Adicionar repetição limitada para falhas transitórias de rede e respostas HTTP 429, 500, 502, 503 e 504 no endpoint de transcrição.
+- [x] Respeitar o cabeçalho `Retry-After` (segundos ou data HTTP), com espera máxima de 5 segundos; usar backoff exponencial curto quando o cabeçalho não existir ou for inválido.
+- [x] Tornar a espera cancelável para que o usuário não fique aguardando novas tentativas após cancelar o processamento.
+- [x] Não repetir erros permanentes, como 400, 403 ou 402; limitar a duas tentativas adicionais por bloco de áudio.
+- [ ] Confirmar lint, testes e build no CI desta revisão.
+- [ ] Validar em teste manual com indisponibilidade/limitação real do provedor; a política de retry não elimina limites de quota nem custos do provedor.
