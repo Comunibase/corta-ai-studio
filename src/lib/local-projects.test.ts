@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createLocalProjectId,
-  deleteLocalProject,\n  filterLocalProjects,\n  renameLocalProject,
+  deleteLocalProject,
+  filterLocalProjects,
+  renameLocalProject,
   getLocalProject,
   listLocalProjects,
   saveLocalProject,
