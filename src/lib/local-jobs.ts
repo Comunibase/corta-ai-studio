@@ -230,19 +230,47 @@ export async function saveLocalJob(job: LocalJob): Promise<void> {
   }
 }
 
-export async function listLocalJobs(): Promise<LocalJob[]> {
+export type LocalJobListResult = {
+  jobs: LocalJob[];
+  invalidCount: number;
+};
+
+/** Preserve malformed rows in IndexedDB while excluding them from resume actions. */
+export function inspectLocalJobs(rows: unknown[]): LocalJobListResult {
+  const jobs: LocalJob[] = [];
+  let invalidCount = 0;
+
+  for (const row of rows) {
+    try {
+      validateLocalJob(row as LocalJob);
+      jobs.push(row as LocalJob);
+    } catch {
+      invalidCount += 1;
+    }
+  }
+
+  jobs.sort((a, b) => b.updatedAt - a.updatedAt);
+  return { jobs, invalidCount };
+}
+
+export async function listLocalJobsWithIssues(): Promise<LocalJobListResult> {
   const db = await openJobsDatabase();
   try {
     const transaction = db.transaction(STORE_NAME, "readonly");
     const request = transaction.objectStore(STORE_NAME).getAll();
-    const jobs = await new Promise<LocalJob[]>((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result as LocalJob[]);
+    const rows = await new Promise<unknown[]>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result as unknown[]);
       request.onerror = () => reject(request.error ?? new Error("Não foi possível listar os trabalhos."));
     });
-    return jobs.sort((a, b) => b.updatedAt - a.updatedAt);
+    return inspectLocalJobs(rows);
   } finally {
     db.close();
   }
+}
+
+export async function listLocalJobs(): Promise<LocalJob[]> {
+  const result = await listLocalJobsWithIssues();
+  return result.jobs;
 }
 
 export async function deleteLocalJob(id: string): Promise<void> {
