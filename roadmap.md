@@ -721,7 +721,7 @@ Referências consultadas:
 - [x] Reutiliza `parseYouTubeUrl` e normaliza para URL canônica; não baixa, extrai, armazena nem faz scraping do vídeo.
 - [x] Exige consentimento explícito para uso do nível gratuito e confirmação de que o vídeo do YouTube é público; não aceita a categoria genérica “teste” para esse caminho, pois a documentação do provedor limita a entrada a vídeos públicos.
 - [x] O modelo configurado é `gemini-3.5-flash-lite`, listado como estável e compatível com áudio/vídeo. A documentação do Gemini descreve URLs públicas do YouTube como recurso em prévia, atualmente sem custo anunciado e com limite de 8 horas/dia no nível gratuito; preço/limites podem mudar.
-- [x] Testes automatizados cobrem URL/timestamp canônico, duração, consentimento, formato da chamada, resposta, erro do provedor e JSON inválido.
+- [x] Testes automatizados cobrem URL/timestamp canônico, duração conhecida ou descoberta pelo modelo, divergência de metadados, consentimento, formato da chamada, resposta, erro do provedor e JSON inválido.
 - [ ] Conectar a chamada a uma rota autenticada somente após etapa 9 e autorização explícita da chave Gemini.
 - [ ] Testar com vídeo público autorizado, medir precisão de timestamps e confirmar limites/qualidade do modelo; não usar URL privada/não listada.
 - Referências oficiais: https://ai.google.dev/gemini-api/docs/video-understanding e https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite.
@@ -732,3 +732,5 @@ Referências consultadas:
 - [x] O decodificador principal usa a mesma proteção contra cancelamento durante a inicialização.
 - [x] Teste específico para cancelamento durante a construção do input de áudio; os demais casos de mídia permanecem no checklist manual.
 - [ ] Confirmar CI da revisão completa.
+
+- CI do commit `01a4c2c622b8214348e451b4e8648d2dc110939b` aprovado: 25 arquivos de teste, 186 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42916913241.
