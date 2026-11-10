@@ -36,7 +36,7 @@
    - [ ] Executar testes e build para validar as alterações (ainda não executados neste ambiente).
    - [x] Adicionar pontos de verificação de cancelamento antes/depois da decodificação e durante a leitura do stream de transcrição.
    - [x] Validar duração dos blocos PCM e frequência WAV para evitar parâmetros inválidos.
-   - [x] Criar testes unitários para divisão de PCM, detecção de silêncio, cauda curta e cabeçalho WAV (escritos; aguardam execução).
+   - [x] Criar testes unitários para divisão de PCM, detecção de silêncio, cauda curta e cabeçalho WAV (executados e aprovados no CI da branch).
 2. **Fundação de conta e projetos**
    - Avaliar Supabase Auth + Postgres para contas, metadados, projetos e status dos jobs.
    - Criar/usar um projeto Supabase exclusivo do Corta AI Studio; o projeto existente do outro aplicativo deve permanecer intocado. Só conectar depois que o usuário criar o projeto exclusivo e autorizar a configuração.
@@ -57,7 +57,7 @@
 
 ## Etapas concluídas nesta branch
 - [x] Fundação do campo de link do YouTube: validação de URLs e prévia pelo player oficial incorporado.
-- [x] Testes unitários escritos para o parser de URLs do YouTube (ainda precisam ser executados).
+- [x] Testes unitários do parser de URLs do YouTube executados e aprovados no CI.
 - [x] Primeira camada de validação defensiva nos dados enviados para seleção de cortes.
 - [x] Primeira camada de validação de origem e formato no endpoint de transcrição.
 - [x] Reforçar o parser de URLs do YouTube contra credenciais embutidas e portas não padrão; ampliar os casos de teste.
@@ -76,7 +76,7 @@
 - A interface de login e biblioteca exibida nesta branch é uma prévia visual; não representa autenticação nem armazenamento conectados.
 - A decodificação atual ainda carrega o áudio completo em memória no navegador; vídeos longos podem consumir muita RAM, especialmente em celulares. O fluxo precisa ser redesenhado para processamento em blocos/worker antes de ser considerado robusto para arquivos grandes.
 - O cancelamento agora é verificado antes e depois da decodificação e entre leituras do stream; `decodeAudioData` não oferece cancelamento intermediário, então o navegador pode continuar decodificando até a operação nativa terminar.
-- Foram adicionados testes de unidade para PCM/WAV, mas ainda não foram executados. Não declarar build, lint ou testes aprovados até rodarem em CI ou ambiente local.
+- Foram adicionados testes de unidade para PCM/WAV e o CI da branch confirmou lint, testes e build aprovados. Verificar sempre o resultado do CI da revisão mais recente antes de declarar novas alterações aprovadas.
 
 ## Fora de escopo até autorização
 - Não mesclar o PR na `main`.
@@ -118,7 +118,7 @@
 - [ ] Revisar cancelamento, limpeza de recursos de áudio e tratamento de falhas em vídeos longos.
 
 - [x] Reduzir uma alocação temporária de PCM: a conversão agora mistura canais e reamostra diretamente no buffer de saída, evitando manter simultaneamente um buffer mono intermediário e outro reamostrado.
-- [x] Adicionar testes unitários para mistura mono, reamostragem e metadados inválidos do áudio decodificado (escritos; aguardam execução).
+- [x] Adicionar testes unitários para mistura mono, reamostragem e metadados inválidos do áudio decodificado (executados e aprovados no CI da branch).
 - [x] Corrigir a leitura de metadados do vídeo para remover listeners, liberar a referência de mídia e encerrar a espera após 15 segundos.
 - [ ] Medir o pico real de memória e o tempo de processamento em navegadores/dispositivos representativos; a decodificação integral do arquivo continua sendo o principal limite.
 
