@@ -179,6 +179,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       const finish = (error?: Error) => {
         if (stopped) return;
         stopped = true;
+        opts.signal?.removeEventListener("abort", onAbort);
         stopError = error ?? null;
         cancelAnimationFrame(raf);
         video.pause();
