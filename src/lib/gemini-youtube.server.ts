@@ -34,9 +34,8 @@ export function buildGeminiYouTubeInteractionBody(request: GeminiYouTubePilotReq
   if (request.goal !== undefined && (typeof request.goal !== "string" || request.goal.length > 300)) {
     throw new RangeError("O objetivo do criador deve ter até 300 caracteres.");
   }
-  if (request.consent?.acceptedFreeTierDataUse !== true ||
-      !["public", "test"].includes(request.consent.videoVisibility)) {
-    throw new Error("É necessário confirmar o uso do nível gratuito e informar que o vídeo é público ou de teste.");
+  if (request.consent?.acceptedFreeTierDataUse !== true || request.consent.videoVisibility !== "public") {
+    throw new Error("Para analisar um link do YouTube, confirme o uso do nível gratuito e que o vídeo é público.");
   }
   const youtube = parseYouTubeUrl(request.url);
   if (!youtube) throw new TypeError("Informe um link válido do YouTube.");
