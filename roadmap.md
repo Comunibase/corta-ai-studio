@@ -661,3 +661,5 @@ Referências consultadas:
 - O nome enviado ao provedor continua definido pelo servidor; o conteúdo recebido não controla campos adicionais da solicitação.
 - Criados testes unitários para WAV válido, campos extras, duplicidade, arquivo vazio, tamanho excedido, MIME incorreto e valor que não é arquivo.
 - Esta validação reduz a superfície de entrada, mas não substitui autenticação, rate limiting distribuído, quotas ou política de retenção.
+
+- CI do HEAD `fc1a6663b259f09bd775c32b68b16146225e10d4` aprovado: 23 arquivos de teste, 162 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado: https://github.com/Comunibase/corta-ai-studio/actions/runs/42912058603.
