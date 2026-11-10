@@ -10,7 +10,7 @@ Aplicação web para transformar vídeos em cortes curtos com apoio de IA.
 - Prévia e exportação vertical no navegador.
 - Campo para links do YouTube com validação e player oficial incorporado.
 - Biblioteca local em IndexedDB: salva e reabre projetos analisados neste navegador, incluindo o arquivo original e os cortes.
-- Pontos de retomada locais: preservam o arquivo e cada bloco de áudio concluído; no caminho Mediabunny, a leitura recomeça no timestamp do último bloco de um prefixo contíguo salvo, e somente os blocos pendentes são reenviados à IA. Se for necessário o fallback OfflineAudioContext, o áudio ainda pode ser decodificado desde o início. Quando os cortes ficam prontos, podem ser reabertos sem repetir a análise.
+- Pontos de retomada locais: preservam o arquivo e cada bloco de áudio concluído; no caminho Mediabunny, a leitura recomeça no início do último bloco de um prefixo contíguo salvo para revalidá-lo antes de confiar nos anteriores, e somente os blocos pendentes são reenviados à IA. Se for necessário o fallback OfflineAudioContext, o áudio ainda pode ser decodificado desde o início. Quando os cortes ficam prontos, podem ser reabertos sem repetir a análise.
 - Biblioteca local de projetos com pesquisa por nome/arquivo/link, ordenação por atualização, renomeação, duplicação, reabertura e exclusão.
 - Contratos técnicos testados para futura biblioteca privada de vídeos na nuvem: metadados, chaves de objeto, limites, cotas, ciclo de vida e upload multipart.
 - Proteções básicas nos endpoints: limite de corpo em stream, validação de origem/Fetch Metadata e limites de duração e tamanho da transcrição.
