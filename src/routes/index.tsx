@@ -122,9 +122,50 @@ function Index() {
     }
   };
 
+  const handleSaveYouTubeProject = async () => {
+    const parsed = parseYouTubeUrl(youtubeUrl);
+    if (!parsed) return;
+    const id = createLocalProjectId();
+    try {
+      await saveLocalProject({
+        id,
+        name: `YouTube · ${parsed.videoId}`,
+        fileName: `YouTube · ${parsed.videoId}`,
+        sourceType: "youtube",
+        sourceUrl: parsed.canonicalUrl,
+        duration: 0,
+        goal,
+        segments: [],
+        clips: [],
+        activeId: null,
+        updatedAt: Date.now(),
+      });
+      await refreshSavedProjects();
+      toast.success("Link salvo na biblioteca deste dispositivo.");
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível salvar o link.");
+    }
+  };
+
   const handleOpenProject = async (project: LocalProject) => {
     try {
       abort.current?.abort();
+      if (project.sourceType === "youtube" || project.sourceUrl) {
+        setSrc(null);
+        setCurrentFile(null);
+        setFileName(project.fileName);
+        setYoutubeUrl(project.sourceUrl ?? "");
+        setGoal(project.goal);
+        setDuration(0);
+        setSegments([]);
+        setClips([]);
+        setActiveId(null);
+        currentProjectId.current = project.id;
+        setPhase({ kind: "idle" });
+        toast.info("Link reaberto. A análise automática do YouTube ainda está em integração.");
+        return;
+      }
+      if (!project.file) throw new Error("O arquivo original não está disponível neste projeto.");
       const restoredFile = new File([project.file], project.fileName, { type: project.file.type || "video/mp4" });
       const nextUrl = URL.createObjectURL(restoredFile);
       setSrc(nextUrl);
@@ -322,7 +363,7 @@ function Index() {
                     <label htmlFor="youtube-url" className="mt-3 block text-xs font-medium text-muted-foreground">Cole o endereço de um vídeo público</label>
                     <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                       <Input id="youtube-url" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="h-11 min-w-0 rounded-xl bg-background/70" />
-                      <Button type="button" variant="outline" className="h-11 shrink-0 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => toast.info("Link reconhecido. A análise direta do YouTube será ativada após a integração segura com o provedor de IA.")}>Validar link</Button>
+                      <div className="flex shrink-0 gap-2"><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => toast.info("Link reconhecido. A análise direta do YouTube será ativada após a integração segura com o provedor de IA.")}>Validar link</Button><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => void handleSaveYouTubeProject()}><Save className="mr-1 size-4" /> Salvar</Button></div>
                     </div>
                     {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
                     {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia oficial incorporada. A análise automática por link ainda está em integração.</p></div>}
@@ -342,7 +383,7 @@ function Index() {
 
               <section className="mt-9">
                 <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Biblioteca</p><h2 className="mt-1 text-2xl font-extrabold">Projetos recentes</h2><p className="mt-1 text-sm text-muted-foreground">Projetos salvos neste navegador.</p></div><span className="rounded-full border px-3 py-1 text-xs text-muted-foreground"><HardDrive className="mr-1 inline size-3" /> Armazenamento local</span></div>
-                {savedProjects.length === 0 ? <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div><h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Quando encontrar seus cortes, salve o projeto para reabri-lo neste mesmo navegador.</p><span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Seus arquivos não são enviados à nuvem por este recurso</span></div> : <div className="mt-4 grid gap-3 md:grid-cols-2">{savedProjects.map((project) => <div key={project.id} className="studio-panel flex items-center gap-3 rounded-xl p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Film className="size-5" /></div><button className="min-w-0 flex-1 text-left" onClick={() => void handleOpenProject(project)}><span className="block truncate text-sm font-semibold">{project.name}</span><span className="mt-1 block text-xs text-muted-foreground">{new Date(project.updatedAt).toLocaleString()} · {project.clips.length} cortes</span></button><button aria-label={`Excluir ${project.name}`} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteProject(project.id)}><Trash2 className="size-4" /></button></div>)}</div>}
+                {savedProjects.length === 0 ? <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div><h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Quando encontrar seus cortes, salve o projeto para reabri-lo neste mesmo navegador.</p><span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Seus arquivos não são enviados à nuvem por este recurso</span></div> : <div className="mt-4 grid gap-3 md:grid-cols-2">{savedProjects.map((project) => <div key={project.id} className="studio-panel flex items-center gap-3 rounded-xl p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Film className="size-5" /></div><button className="min-w-0 flex-1 text-left" onClick={() => void handleOpenProject(project)}><span className="block truncate text-sm font-semibold">{project.name}</span><span className="mt-1 block text-xs text-muted-foreground">{new Date(project.updatedAt).toLocaleString()} · {project.sourceType === "youtube" || project.sourceUrl ? "Link do YouTube" : `${project.clips.length} cortes`}</span></button><button aria-label={`Excluir ${project.name}`} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteProject(project.id)}><Trash2 className="size-4" /></button></div>)}</div>}
               </section>
             </>
           )}
