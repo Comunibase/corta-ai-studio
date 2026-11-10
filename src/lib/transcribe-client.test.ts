@@ -30,7 +30,14 @@ describe("transcribeVideo cancellation", () => {
       const requestSignal = init?.signal as AbortSignal;
       requestSignals.push(requestSignal);
 
-      if (index === 0) return Promise.reject(new Error("network down"));
+      if (index === 0) {
+        return Promise.resolve({
+          ok: false,
+          status: 400,
+          headers: new Headers(),
+          json: async () => ({ error: { message: "invalid audio chunk" } }),
+        } as Response);
+      }
       return new Promise<Response>((_resolve, reject) => {
         const abort = () => reject(new DOMException("Aborted", "AbortError"));
         if (requestSignal.aborted) abort();
