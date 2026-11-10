@@ -197,6 +197,7 @@ export function transitionCloudVideoRecord(
     throw new RangeError("A data da transição não pode retroceder.");
   }
   if (nextState === record.state) throw new TypeError("O upload já está nesse estado.");
+  if (nextState === "initiated") throw new TypeError("Um upload não pode retornar ao estado inicial.");
   if (["completed", "aborted", "expired"].includes(record.state)) {
     throw new TypeError("O estado final do upload não permite novas transições.");
   }
