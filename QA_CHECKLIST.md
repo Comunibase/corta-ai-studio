@@ -13,6 +13,8 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Duplicar e confirmar novo item independente.
 - [ ] Excluir a cópia e confirmar que o original permanece.
 - [ ] Salvar um link público do YouTube, reabrir o rascunho e confirmar que nenhum vídeo foi baixado/armazenado.
+- [ ] Em ambiente de teste, inserir um snapshot de análise YouTube válido (duração, transcrição e cortes) e confirmar que a validação o mantém sem Blob local.
+- [ ] Inserir snapshots YouTube inconsistentes (duração zero com cortes, URL inválida, duração acima de 30 minutos) e confirmar que não são oferecidos como projetos válidos.
 
 ## 2. Retomada de análise — Chrome desktop e Android
 
