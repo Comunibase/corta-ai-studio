@@ -8,6 +8,7 @@ import {
 
 const consent = { acceptedFreeTierDataUse: true as const, videoVisibility: "public" as const };
 const validResult = {
+  sourceDuration: 10,
   clips: [{
     title: "Momento marcante",
     hook: "Olha o que acontece!",
@@ -77,12 +78,49 @@ describe("Gemini YouTube pilot request", () => {
       consent,
     }, "test-api-key", fetcher);
 
-    expect(result).toEqual(validResult);
+    expect(result).toEqual({ duration: 10, clips: validResult.clips });
     expect(fetcher).toHaveBeenCalledOnce();
     const [url, init] = fetcher.mock.calls[0]!;
     expect(String(url)).toBe("https://generativelanguage.googleapis.com/v1beta/interactions");
     expect(new Headers(init?.headers).get("x-goog-api-key")).toBe("test-api-key");
     expect(JSON.parse(String(init?.body)).store).toBe(false);
+  });
+
+  it("can derive duration when a YouTube project has no local duration metadata", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({
+        steps: [{
+          type: "model_output",
+          content: [{ type: "text", text: JSON.stringify(validResult) }],
+        }],
+      }), { status: 200 }),
+    );
+    const body = buildGeminiYouTubeInteractionBody({
+      url: "https://youtu.be/abcdefghijk",
+      consent,
+    });
+    expect(body.input[0].text).toContain("determine a duração total exata");
+    const result = await analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk",
+      consent,
+    }, "test-api-key", fetcher);
+    expect(result.duration).toBe(10);
+  });
+
+  it("rejects a model-reported duration that conflicts with known metadata", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({
+        steps: [{
+          type: "model_output",
+          content: [{ type: "text", text: JSON.stringify(validResult) }],
+        }],
+      }), { status: 200 }),
+    );
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 30,
+      consent,
+    }, "test-api-key", fetcher)).rejects.toThrow(/não corresponde/);
   });
 
   it("does not expose the upstream response body on provider errors", async () => {
