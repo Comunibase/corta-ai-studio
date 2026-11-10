@@ -548,6 +548,7 @@ Referências consultadas:
 - [x] Excluir projetos e atualizar a biblioteca na interface.
 - [x] Validar snapshots antes de gravar: nome/identificador, arquivo local, origem YouTube, duração, transcrição, cortes, hashtags e seleção ativa.
 - [x] Normalizar espaços no nome ao renomear e cobrir a validação com testes automatizados.
+- [x] CI do commit `ffb2cfc0f05d852e4385624c6c5c0b2d03e43ed1` aprovado: 22 arquivos de teste, 151 testes, ESLint sem erros e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42888597044.
 - [x] Informar explicitamente que a biblioteca é local, não sincroniza e pode ser apagada ao limpar os dados do navegador.
 - [x] Adicionar testes unitários para ordenação, pesquisa sem distinção de maiúsculas/minúsculas, pesquisa de URL, lista vazia e validação de renomeação.
 - [x] GitHub Actions do commit `69706c9048695ddaa497132cdc9a0167793d2696` aprovado: ESLint, testes unitários e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42885352249.
