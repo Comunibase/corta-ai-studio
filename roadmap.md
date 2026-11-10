@@ -565,6 +565,7 @@ Referências consultadas:
 - [x] Alinhar o endpoint de seleção de cortes ao limite de produto de 30 minutos (antes aceitava até 60 minutos).
 - [x] Manter validação de até 400 segmentos, 4.000 caracteres por segmento e 120.000 caracteres agregados, com timestamps dentro da duração.
 - [x] Adicionar testes para origem exata, origem inválida, Fetch Metadata cross-site, limites de duração, quantidade/tamanho de transcrição e tempos inválidos.
+- [x] CI do commit `f600a6ca7c6dbd95d05d8d776915d45e9cd40072` aprovado: 22 arquivos de teste, 147 testes, ESLint sem erros e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42887720771.
 
 ### Bloqueios que permanecem
 - [ ] Autenticação e autorização reais por usuário nos endpoints de transcrição e seleção de cortes (etapa 9, adiada conforme decisão do usuário).
