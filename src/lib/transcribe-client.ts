@@ -136,20 +136,33 @@ export async function transcribeVideo(
   const results: (Segment | null)[] = new Array(voiced.length).fill(null);
   let done = 0;
   let next = 0;
+  const workerAbort = new AbortController();
+  const abortWorkers = () => workerAbort.abort();
+  signal.addEventListener("abort", abortWorkers, { once: true });
+  if (signal.aborted) workerAbort.abort();
   onProgress({ phase: "transcribing", done, total: voiced.length });
 
   const worker = async () => {
     while (next < voiced.length) {
-      throwIfAborted(signal);
+      throwIfAborted(workerAbort.signal);
       const i = next++;
       const c = voiced[i]!;
-      const text = await transcribeBlob(encodeWav(c.samples), `chunk-${c.index}.wav`, signal);
+      const text = await transcribeBlob(encodeWav(c.samples), `chunk-${c.index}.wav`, workerAbort.signal);
       results[i] = text ? { start: c.start, end: c.end, text } : null;
       done++;
       onProgress({ phase: "transcribing", done, total: voiced.length });
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  try {
+    await Promise.all([worker(), worker(), worker()]);
+  } catch (error) {
+    // A failed chunk must stop the other in-flight requests; otherwise they can
+    // continue consuming AI quota after the overall transcription has failed.
+    workerAbort.abort();
+    throw error;
+  } finally {
+    signal.removeEventListener("abort", abortWorkers);
+  }
   const segments = results.filter((s): s is Segment => !!s);
   if (!segments.length) throw new TranscribeError("Não encontrei fala neste vídeo.", 400);
   return segments;
