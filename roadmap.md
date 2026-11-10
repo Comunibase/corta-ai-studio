@@ -663,3 +663,9 @@ Referências consultadas:
 - Esta validação reduz a superfície de entrada, mas não substitui autenticação, rate limiting distribuído, quotas ou política de retenção.
 
 - CI do HEAD `fc1a6663b259f09bd775c32b68b16146225e10d4` aprovado: 23 arquivos de teste, 162 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado: https://github.com/Comunibase/corta-ai-studio/actions/runs/42912058603.
+
+
+## Etapa 11 — novos casos manuais para integridade e upload (10/11/2026)
+- `QA_CHECKLIST.md` agora inclui testes manuais de registros corrompidos da biblioteca e checkpoints, confirmando preservação sem exclusão automática.
+- Inclui também validação prática de upload único WAV e rejeição de campos extras, duplicidade, MIME incorreto, arquivo vazio e tamanho excedido.
+- Estes casos ainda precisam ser executados em navegador; a inclusão no checklist não significa homologação concluída.
