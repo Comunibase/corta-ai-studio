@@ -94,8 +94,10 @@ export async function captureAudioEvidence(
         const start = Math.max(0, Math.min(duration - windowDuration, center - windowDuration / 2));
         const end = Math.min(duration, start + windowDuration);
         const pcm = new Float32Array(Math.ceil((end - start) * SAMPLE_RATE));
+        let decodedSamples = 0;
 
         for await (const sample of sink.samples(start, end)) {
+          decodedSamples++;
           throwIfAborted(signal);
           try {
             if (!Number.isFinite(sample.timestamp)) {
@@ -112,15 +114,22 @@ export async function captureAudioEvidence(
         }
 
         throwIfAborted(signal);
+        if (decodedSamples === 0) {
+          onProgress?.(index + 1, sampleCount);
+          continue;
+        }
         const blob = encodeWav(pcm);
         totalBytes += blob.size;
         if (totalBytes > maxTotalBytes) {
           throw new RangeError("As amostras de áudio ultrapassaram o limite de envio.");
         }
         evidence.push({ index, start, end, mimeType: "audio/wav", blob });
-        onProgress?.(evidence.length, sampleCount);
+        onProgress?.(index + 1, sampleCount);
       }
 
+      if (evidence.length === 0) {
+        throw new Error("Não encontrei amostras de áudio nos intervalos selecionados.");
+      }
       return evidence;
     } finally {
       signal?.removeEventListener("abort", onAbort);
