@@ -4,7 +4,7 @@
 - [x] Interface inicial do estúdio: upload, seleção de cortes por IA, prévia e exportação vertical no navegador
 - [x] Identidade visual roxa, branca, moderna e profissional
 - [x] Branch de desenvolvimento separada da `main`
-- [ ] Login obrigatório antes de acessar projetos
+- [ ] Login obrigatório antes de acessar projetos (adiado para a etapa final, conforme decisão do usuário)
 - [x] Campo de link do YouTube na interface, validação de URLs suportadas e prévia pelo player oficial incorporado
 - [ ] Análise direta por URL pública do YouTube pelo provedor de IA (não conectada; depende de avaliação e integração)
 - [ ] Análise multimodal dos melhores momentos: conteúdo visual + áudio, tanto para arquivos enviados quanto para links compatíveis do YouTube
@@ -37,9 +37,11 @@
    - [x] Adicionar pontos de verificação de cancelamento antes/depois da decodificação e durante a leitura do stream de transcrição.
    - [x] Validar duração dos blocos PCM e frequência WAV para evitar parâmetros inválidos.
    - [x] Criar testes unitários para divisão de PCM, detecção de silêncio, cauda curta e cabeçalho WAV (executados e aprovados no CI da branch).
-2. **Fundação de conta e projetos**
-   - Avaliar Supabase Auth + Postgres para contas, metadados, projetos e status dos jobs.
-   - Criar/usar um projeto Supabase exclusivo do Corta AI Studio; o projeto existente do outro aplicativo deve permanecer intocado. Só conectar depois que o usuário criar o projeto exclusivo e autorizar a configuração.
+2. **Projetos e persistência progressiva**
+   - [x] Criar biblioteca local com IndexedDB para salvar projetos analisados, incluindo vídeo original, transcrição, cortes e seleção atual.
+   - [x] Permitir reabrir e excluir projetos salvos no mesmo navegador.
+   - [ ] Implementar persistência na nuvem depois de definir e autorizar os serviços externos.
+   - Login real fica adiado para a etapa final, conforme decisão do usuário; até lá, não disponibilizar publicamente endpoints pagos de IA.
 3. **Armazenamento**
    - Comparar armazenamento compatível com arquivos grandes, custos de saída, limites gratuitos, URLs assinadas e exclusão.
    - Manter vídeos privados; não usar links públicos permanentes.
@@ -184,3 +186,23 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Rejeitar fontes com duração inferior ao mínimo de corte (10 segundos), evitando retornar cortes menores que a regra de produto.
 - [x] Criar testes unitários para normalização, limites, sobreposição, campos inválidos e quantidade máxima de cortes.
 - [x] CI da revisão `6987b2230aadf9a9f8237fe77d304020902f03e9` aprovado: ESLint, testes unitários e build de produção passaram no GitHub Actions (execução 42749994042).
+
+
+## Decisão de sequência — 10/11/2026
+
+- [x] Login real adiado para a etapa final por decisão do usuário.
+- [x] Priorizar primeiro os recursos de produto que podem ser construídos sem credenciais externas: biblioteca local, recuperação de projetos, fluxo de análise, editor, exportação, validações e arquitetura de provedores.
+- [x] Implementar primeira biblioteca local em IndexedDB. Os projetos salvos permanecem no dispositivo/navegador; não são sincronizados, não têm backup e podem ser removidos se o usuário limpar os dados do navegador.
+- [ ] Implementar sincronização em nuvem e processamento recuperável depois de autorização e configuração de serviços externos.
+- [ ] Antes de abrir o acesso público, concluir login e autorização server-side. Adiar login no cronograma não significa que seja seguro expor endpoints de IA sem autenticação.
+
+
+## Biblioteca local de projetos — implementação inicial
+
+- [x] Criar armazenamento IndexedDB versionado com operações para salvar, listar, reabrir e excluir projetos.
+- [x] Persistir arquivo original local, nome, duração, objetivo, segmentos transcritos, cortes e seleção atual.
+- [x] Tratar limite de quota com mensagem compreensível para o usuário.
+- [x] Exibir projetos salvos na biblioteca e permitir restaurar o editor.
+- [x] Deixar explícito na interface que o armazenamento é local e não equivale à nuvem.
+- [ ] Adicionar testes de integração do IndexedDB em navegador real e validar comportamento com arquivos grandes em Android/iOS.
+- [ ] Adicionar exportação/importação de backup de projeto para transferência entre dispositivos.
