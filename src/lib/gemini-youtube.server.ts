@@ -14,7 +14,7 @@ export type GeminiYouTubePilotRequest = {
 const PROMPT = `Você é um editor de vídeos curtos (Reels, Shorts e TikTok).
 Analise o vídeo público fornecido, combinando fala, áudio e conteúdo visual.
 Escolha de 1 a 8 cortes autônomos, cada um entre 10 e 90 segundos, com início forte e final natural.
-Use timestamps reais do vídeo, dentro da duração informada. Não invente falas, instrumentos, reações ou cenas.
+Use timestamps reais do vídeo, dentro da duração total da fonte. Não invente falas, instrumentos, reações ou cenas.
 Para cada corte retorne:
 - title: até 60 caracteres
 - hook: até 120 caracteres
@@ -25,7 +25,7 @@ Para cada corte retorne:
 - audioEvidence: 1 a 5 evidências audíveis, com start/end e description
 - visualEvidence: 1 a 5 evidências visuais, com time e description
 Evidências precisam estar dentro do corte e corresponder ao que realmente aparece/soa.
-Retorne somente JSON válido: { "clips": [...] }.`;
+Retorne somente JSON válido: { "sourceDuration": 120, "clips": [...] }.`;
 
 export function buildGeminiYouTubeInteractionBody(request: GeminiYouTubePilotRequest) {
   if (request.duration !== undefined &&
