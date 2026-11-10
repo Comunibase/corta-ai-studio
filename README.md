@@ -10,14 +10,14 @@ Aplicação web para transformar vídeos em cortes curtos com apoio de IA.
 - Prévia e exportação vertical no navegador.
 - Campo para links do YouTube com validação e player oficial incorporado.
 - Biblioteca local em IndexedDB: salva e reabre projetos analisados neste navegador, incluindo o arquivo original e os cortes.
-- Pontos de retomada locais: preservam o arquivo e cada bloco de áudio concluído; ao retomar, os blocos salvos são reaproveitados e somente os pendentes são reenviados à IA. Quando os cortes ficam prontos, podem ser reabertos sem repetir a análise.
+- Pontos de retomada locais: preservam o arquivo e cada bloco de áudio concluído; no caminho Mediabunny, a leitura recomeça no timestamp do último bloco de um prefixo contíguo salvo, e somente os blocos pendentes são reenviados à IA. Se for necessário o fallback OfflineAudioContext, o áudio ainda pode ser decodificado desde o início. Quando os cortes ficam prontos, podem ser reabertos sem repetir a análise.
 - Biblioteca local de projetos com pesquisa por nome/arquivo/link, ordenação por atualização, renomeação, duplicação, reabertura e exclusão.
 - Contratos técnicos testados para futura biblioteca privada de vídeos na nuvem: metadados, chaves de objeto, limites, cotas, ciclo de vida e upload multipart.
 - Proteções básicas nos endpoints: limite de corpo em stream, validação de origem/Fetch Metadata e limites de duração e tamanho da transcrição.
 
 **Importante:** a análise automática por link do YouTube, a análise visual multimodal real, o login e a biblioteca em nuvem ainda não estão conectados. Os contratos de armazenamento em nuvem são apenas preparação técnica: não há bucket, URL assinada, credencial, endpoint de upload ou sincronização ativa. Os pontos de retomada são locais: durante a transcrição, o arquivo é decodificado novamente desde o início, mas blocos já concluídos são reaproveitados e somente os pendentes são reenviados; depois que os cortes são encontrados, os resultados podem ser reabertos sem repetir a análise. Não são jobs em nuvem. A biblioteca atual é local ao navegador/dispositivo e não sincroniza nem oferece backup. A interface de login é apenas uma prévia. Não use o app com vídeos privados/sensíveis até que autenticação, armazenamento e política do provedor de IA estejam definidos.
 
-O pipeline de áudio ainda decodifica a faixa completa na memória do navegador. Vídeos longos podem consumir muita RAM, especialmente em celulares. O cancelamento impede novas etapas depois que a operação atual termina, mas a decodificação nativa do navegador não pode ser interrompida no meio.
+O caminho principal de áudio usa amostras incrementais do Mediabunny. Em navegadores/codecs incompatíveis, o fallback OfflineAudioContext ainda pode decodificar a faixa inteira na memória; vídeos longos nesse caminho podem consumir muita RAM, especialmente em celulares. O cancelamento impede novas etapas depois que a operação atual termina, mas a decodificação nativa do navegador não pode ser interrompida no meio.
 
 ## Desenvolvimento local
 
