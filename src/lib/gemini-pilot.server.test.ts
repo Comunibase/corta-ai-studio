@@ -56,7 +56,7 @@ describe("Gemini free-tier pilot request", () => {
         start: 5,
         end: 9,
         mimeType: "audio/wav" as const,
-        blob: makeBlob(new Uint8Array([1, 2, 3, 4]), "audio/wav"),
+        blob: makeBlob(new Uint8Array(44), "audio/wav"),
       }],
     };
     const body = await buildGeminiPilotBody({
