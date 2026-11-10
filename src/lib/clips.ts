@@ -17,6 +17,27 @@ export const MIN_CLIP_SECONDS = 10;
 export const MAX_CLIP_SECONDS = 90;
 export const MAX_CLIPS = 8;
 
+/** Move one trim edge while preserving the product's 10–90 second clip limits. */
+export function adjustClipEdge(
+  clip: Clip,
+  edge: "start" | "end",
+  delta: number,
+  duration: number,
+): Clip {
+  if (!Number.isFinite(delta) || !Number.isFinite(duration) || duration < MIN_CLIP_SECONDS) return clip;
+  const minLength = Math.min(MIN_CLIP_SECONDS, duration);
+  const lowerStart = Math.max(0, clip.end - MAX_CLIP_SECONDS);
+  const upperStart = Math.max(lowerStart, clip.end - minLength);
+  const lowerEnd = Math.min(duration, clip.start + minLength);
+  const upperEnd = Math.min(duration, clip.start + MAX_CLIP_SECONDS);
+  if (edge === "start") {
+    const nextStart = Math.max(lowerStart, Math.min(upperStart, clip.start + delta));
+    return { ...clip, start: Math.round(nextStart * 10) / 10 };
+  }
+  const nextEnd = Math.max(lowerEnd, Math.min(upperEnd, clip.end + delta));
+  return { ...clip, end: Math.round(nextEnd * 10) / 10 };
+}
+
 export function formatTime(seconds: number) {
   const s = Math.max(0, Math.floor(seconds));
   const h = Math.floor(s / 3600);
