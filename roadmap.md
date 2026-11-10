@@ -461,10 +461,11 @@ Referências oficiais:
 - [x] CI da revisão `bb9e096dfa748c50f17d06ec776f8063c92d6526` aprovado na execução GitHub Actions `42877671601`: instalação congelada, ESLint, testes unitários e build de produção.
 - [x] CI da revisão atual `c30fc05b0de0527467ec14b0034736ab6f30241c` aprovado na execução GitHub Actions `42878080190`: instalação congelada, ESLint, testes unitários e build de produção.
 - [ ] Testar em navegador real o fechamento forçado da aba, reabertura do app, retomada, exclusão e comportamento em quota cheia.
-- [ ] Evoluir para retomada a partir do último bloco de áudio efetivamente processado, evitando recomeçar do zero.
+- [x] Persistir o resultado de cada bloco de áudio concluído, inclusive blocos silenciosos, com índice e intervalo de tempo; ao retomar, decodificar novamente o arquivo local, validar o alinhamento temporal e reenviar à IA somente os blocos pendentes.
+- [ ] Otimizar futuramente a retomada do próprio decodificador para iniciar diretamente no timestamp do próximo bloco, caso a biblioteca de mídia permita busca precisa e consistente.
 - [ ] Persistência de jobs em nuvem e processamento em background dependem de autenticação e armazenamento autorizados; não implementados.
 
-**Limite desta entrega:** a retomada atual é local ao mesmo navegador/dispositivo. Se a aba for fechada durante a transcrição, ela recomeça do início, sem retomar exatamente o último bloco. Se os cortes já foram encontrados, os resultados ficam guardados até o usuário salvar o projeto. O vídeo permanece no dispositivo e não é sincronizado na nuvem.
+**Limite desta entrega:** a retomada atual é local ao mesmo navegador/dispositivo. Se a aba for fechada durante a transcrição, o arquivo é decodificado novamente desde o início, mas os blocos já transcritos são reaproveitados e somente os blocos pendentes são reenviados à IA. A posição de decodificação ainda não é retomada diretamente. Se os cortes já foram encontrados, os resultados ficam guardados até o usuário salvar o projeto. O vídeo permanece no dispositivo e não é sincronizado na nuvem.
 
 ## Etapa 5 — fundação da análise multimodal — EM ANDAMENTO — 10/11/2026
 
