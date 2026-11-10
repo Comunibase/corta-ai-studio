@@ -1,0 +1,70 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { buildGeminiPilotBody, GEMINI_MAX_FRAMES, GEMINI_MAX_INLINE_BYTES } from "./gemini-pilot.server";
+import type { MultimodalAnalysisInput } from "./multimodal-input";
+
+function makeInput(frameCount = 2): MultimodalAnalysisInput {
+  return {
+    duration: 60,
+    transcript: [{ start: 1, end: 4, text: "Uma fala de teste." }],
+    frames: Array.from({ length: frameCount }, (_, index) => ({
+      index,
+      time: index * 2,
+      mimeType: "image/jpeg" as const,
+      width: 320,
+      height: 180,
+      blob: new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" }),
+      nearbySpeech: [],
+    })),
+  };
+}
+
+describe("Gemini free-tier pilot request", () => {
+  it("requires explicit acceptance of free-tier data use", async () => {
+    await expect(buildGeminiPilotBody({
+      input: makeInput(),
+      consent: { acceptedFreeTierDataUse: false, videoVisibility: "test" } as never,
+    })).rejects.toThrow();
+  });
+
+  it("sends selected JPEG frames and transcript, not the original video", async () => {
+    const body = await buildGeminiPilotBody({
+      input: makeInput(),
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" },
+    });
+    const parts = body.contents[0].parts;
+    expect(parts.some((part) => "inlineData" in part)).toBe(true);
+    expect(parts.some((part) => String(part.text ?? "").includes("Uma fala de teste."))).toBe(true);
+    expect(JSON.stringify(body)).not.toContain("video/mp4");
+  });
+
+  it("limits frame count and total inline bytes", async () => {
+    const body = await buildGeminiPilotBody({
+      input: makeInput(GEMINI_MAX_FRAMES + 4),
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    });
+    expect(body.contents[0].parts.filter((part) => "inlineData" in part)).toHaveLength(GEMINI_MAX_FRAMES);
+
+    const oversized = makeInput(1);
+    oversized.frames[0]!.blob = new Blob([new Uint8Array(GEMINI_MAX_INLINE_BYTES + 1)], { type: "image/jpeg" });
+    await expect(buildGeminiPilotBody({
+      input: oversized,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    })).rejects.toThrow(/excedem o limite/);
+  });
+
+  it("rejects invalid durations and empty frame lists", async () => {
+    const invalid = makeInput();
+    invalid.duration = Number.NaN;
+    await expect(buildGeminiPilotBody({
+      input: invalid,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    })).rejects.toThrow(/Duração inválida/);
+    const noFrames = makeInput();
+    noFrames.frames = [];
+    await expect(buildGeminiPilotBody({
+      input: noFrames,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    })).rejects.toThrow(/quadros capturados/);
+  });
+});
