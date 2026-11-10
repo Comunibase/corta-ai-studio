@@ -3,6 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 import { analyzeWithGeminiPilot, buildGeminiPilotBody, GEMINI_MAX_FRAMES, GEMINI_MAX_INLINE_BYTES } from "./gemini-pilot.server";
 import type { MultimodalAnalysisInput } from "./multimodal-input";
 
+function makeBlob(bytes: Uint8Array): Blob {
+  const blob = Object.create(Blob.prototype) as Blob;
+  Object.defineProperties(blob, {
+    size: { value: bytes.byteLength },
+    type: { value: "image/jpeg" },
+    arrayBuffer: { value: async () => bytes.slice().buffer },
+  });
+  return blob;
+}
+
 function makeInput(frameCount = 2): MultimodalAnalysisInput {
   return {
     duration: 60,
@@ -13,7 +23,7 @@ function makeInput(frameCount = 2): MultimodalAnalysisInput {
       mimeType: "image/jpeg" as const,
       width: 320,
       height: 180,
-      blob: new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" }),
+      blob: makeBlob(new Uint8Array([1, 2, 3])),
       nearbySpeech: [],
     })),
   };
@@ -46,11 +56,27 @@ describe("Gemini free-tier pilot request", () => {
     expect(body.contents[0].parts.filter((part) => "inlineData" in part)).toHaveLength(GEMINI_MAX_FRAMES);
 
     const oversized = makeInput(1);
-    oversized.frames[0]!.blob = new Blob([new Uint8Array(GEMINI_MAX_INLINE_BYTES + 1)], { type: "image/jpeg" });
+    oversized.frames[0]!.blob = makeBlob(new Uint8Array(GEMINI_MAX_INLINE_BYTES + 1));
     await expect(buildGeminiPilotBody({
       input: oversized,
       consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
     })).rejects.toThrow(/excedem o limite/);
+  });
+
+  it("rejects invalid frame timestamps and MIME types", async () => {
+    const invalidTime = makeInput();
+    invalidTime.frames[0]!.time = 61;
+    await expect(buildGeminiPilotBody({
+      input: invalidTime,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    })).rejects.toThrow(/Quadro visual inválido/);
+
+    const invalidMime = makeInput();
+    invalidMime.frames[0]!.mimeType = "image/png" as "image/jpeg";
+    await expect(buildGeminiPilotBody({
+      input: invalidMime,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    })).rejects.toThrow(/Quadro visual inválido/);
   });
 
   it("rejects invalid durations and empty frame lists", async () => {
