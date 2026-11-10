@@ -32,7 +32,8 @@ describe("Gemini YouTube pilot request", () => {
       goal: "Encontrar o momento engraçado",
     });
 
-    expect(body.model).toBe(GEMINI_YOUTUBE_MODEL);
+    expect(GEMINI_YOUTUBE_MODEL).toBe("gemini-3.5-flash-lite");
+    expect(body.model).toBe("gemini-3.5-flash-lite");
     expect(body.store).toBe(false);
     expect(body.generation_config).toEqual({
       temperature: 0.2,
