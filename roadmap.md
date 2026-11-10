@@ -16,7 +16,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **BLOQUEADA PARA INTEGRAÇÃO FINAL** | Captura/alinhamento, contrato e adaptador Gemini preparados; falta enviar áudio real (não só transcrição), conectar fluxo com autenticação, credencial autorizada e validar em vídeo público de teste |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATOS E TESTES PREPARADOS; INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO** | Modelo de metadados/lifecycle, cotas e multipart testados; falta política de retenção aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
-| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO** | Biblioteca local já existe; falta nuvem, sincronização, backup e validação em navegadores reais |
+| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — GESTÃO LOCAL IMPLEMENTADA** | Pesquisa, ordenação, renomeação, duplicação, reabertura e exclusão locais; faltam nuvem, sincronização, backup e homologação real |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL** | Checkpoint IndexedDB e retomada com reaproveitamento de transcrição; falta retomar bloco exato e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **PENDENTE** | Políticas de dados, limites por usuário, rate limiting, retenção/exclusão e proteção contra abuso |
@@ -524,3 +524,24 @@ Referências consultadas:
 - A implementação é deliberadamente provider-neutral e não faz chamadas de rede. Não cria bucket, não assina URLs, não configura CORS e não contém credenciais.
 - **Próxima implementação segura:** testes de integração do ciclo multipart e camada de persistência de metadados, mantendo a emissão de URLs assinadas protegida atrás de autenticação/autorização da etapa 9.
 - **Não considerar a Etapa 6 concluída:** ainda faltam decisão/consentimento sobre serviço e custos, criação autorizada dos recursos, endpoints server-side, upload real, download, exclusão, retenção e testes em navegador.
+
+
+## Etapa 7 — biblioteca e gestão de projetos — EM ANDAMENTO — 10/11/2026
+
+### Gestão local implementada
+- [x] Manter projetos locais no IndexedDB, incluindo arquivo original quando for upload local, transcrição, cortes e seleção ativa.
+- [x] Salvar e reabrir projetos de arquivo local neste mesmo navegador.
+- [x] Salvar e reabrir rascunhos de links do YouTube sem baixar nem armazenar o vídeo.
+- [x] Atualizar o mesmo projeto do YouTube quando o mesmo vídeo é salvo novamente, evitando duplicação pelo ID do vídeo.
+- [x] Exibir projetos mais recentes primeiro.
+- [x] Pesquisar por nome do projeto, nome do arquivo ou URL de origem, sem alterar a lista original.
+- [x] Renomear projetos com validação de nome (1 a 100 caracteres) e atualização de data.
+- [x] Duplicar projetos com novo UUID, preservando os dados locais e sem copiar o objeto de arquivo.
+- [x] Excluir projetos e atualizar a biblioteca na interface.
+- [x] Informar explicitamente que a biblioteca é local, não sincroniza e pode ser apagada ao limpar os dados do navegador.
+- [x] Adicionar testes unitários para ordenação, pesquisa sem distinção de maiúsculas/minúsculas, pesquisa de URL, lista vazia e validação de renomeação.
+- [ ] Homologar em Chrome desktop e Android: salvar, atualizar, fechar/reabrir, pesquisar, renomear, duplicar e excluir.
+- [ ] Validar recuperação e comportamento quando o navegador negar IndexedDB ou atingir a quota de armazenamento.
+- [ ] Implementar sincronização, backup e biblioteca multi-dispositivo somente após as etapas 6 e 9, com autorização para serviço externo e política de retenção.
+
+**Conclusão honesta:** as operações de gestão local previstas para a primeira versão estão implementadas. A Etapa 7 permanece em andamento porque sincronização/backup em nuvem dependem das etapas 6 e 9 e porque a homologação prática em desktop/Android ainda não foi realizada. A biblioteca local não deve ser apresentada como backup seguro.
