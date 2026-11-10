@@ -783,3 +783,11 @@ Referências consultadas:
 - [x] Testes verificam o limite de tokens, configuração de thinking e rejeição de respostas incompletas.
 - [ ] Validar a qualidade/latência e o risco de truncamento em vídeo público autorizado antes de ligar a chamada à interface.
 - CI do commit `b92d239be99815bc613d560c01027629745b287f` aprovado: 25 arquivos de teste, 197 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42919180316.
+
+
+## Revisão de compatibilidade do Gemini — 10/11/2026
+- [x] Reconsultada a documentação oficial: Gemini 3.5 Flash-Lite continua listado como modelo estável e compatível com vídeo/áudio; a API Interactions também o lista entre os modelos suportados.
+- [x] Confirmado que Gemini 3.8 Flash também está estável e oferece entrada multimodal, mas a disponibilidade, preço e condições de uso são diferentes; a documentação informa preço promocional até 31/12/2026 e preço padrão a partir de 01/01/2027.
+- [x] Mantido gemini-3.5-flash-lite no piloto: a autorização anterior do usuário foi expressamente para esse modelo e nível gratuito, em vídeos públicos/de teste. Não há troca automática para 3.8 nem ativação de cobrança.
+- [ ] Qualquer migração para outro modelo ou nível pago exige nova comparação de custo/privacidade e autorização explícita.
+- Fontes oficiais consultadas: https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite ; https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash ; https://ai.google.dev/gemini-api/docs/latest-model ; https://ai.google.dev/gemini-api/docs/video-understanding ; https://ai.google.dev/gemini-api/docs/interactions-overview.
