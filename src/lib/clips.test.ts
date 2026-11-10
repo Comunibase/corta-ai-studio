@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+
+import { MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips } from "./clips";
+
+const clip = (overrides: Partial<{
+  title: string;
+  hook: string;
+  start: number;
+  end: number;
+  score: number;
+  reason: string;
+  hashtags: string[];
+}> = {}) => ({
+  title: "Momento marcante",
+  hook: "Você não vai acreditar nisso",
+  start: 10,
+  end: 40,
+  score: 90,
+  reason: "Tem uma ideia completa e um bom gancho.",
+  hashtags: ["cortes", "#video", "destaque"],
+  ...overrides,
+});
+
+describe("normalizeClips", () => {
+  it("normalizes valid clips and adds stable IDs", () => {
+    const result = normalizeClips([clip()], 120);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ id: "100-400", start: 10, end: 40, score: 90 });
+    expect(result[0]?.hashtags).toEqual(["#cortes", "#video", "#destaque"]);
+  });
+
+  it("clamps clip bounds and enforces the maximum duration", () => {
+    const result = normalizeClips([clip({ start: -5, end: 200 })], 120);
+    expect(result[0]?.start).toBe(0);
+    expect(result[0]?.end).toBe(MAX_CLIP_SECONDS);
+  });
+
+  it("drops clips with non-finite times or scores", () => {
+    const result = normalizeClips([
+      clip({ start: Number.NaN }),
+      clip({ end: Number.POSITIVE_INFINITY }),
+      clip({ score: Number.NaN }),
+    ], 120);
+    expect(result).toEqual([]);
+  });
+
+  it("drops clips without valid display fields or hashtags", () => {
+    const result = normalizeClips([
+      clip({ title: null as unknown as string }),
+      clip({ hashtags: null as unknown as string[] }),
+    ], 120);
+    expect(result).toEqual([]);
+  });
+
+  it("removes heavily overlapping clips and caps the result count", () => {
+    const result = normalizeClips(
+      Array.from({ length: MAX_CLIPS + 2 }, (_, index) =>
+        clip({ start: index * 100, end: index * 100 + MIN_CLIP_SECONDS + 5, score: 100 - index }),
+      ),
+      1200,
+    );
+    expect(result).toHaveLength(MAX_CLIPS);
+  });
+
+  it("keeps only one of two heavily overlapping suggestions", () => {
+    const result = normalizeClips([
+      clip({ start: 10, end: 50, score: 95 }),
+      clip({ start: 15, end: 45, score: 80 }),
+    ], 120);
+    expect(result).toHaveLength(1);
+  });
+
+  it("returns no clips when the source is shorter than the minimum clip duration", () => {
+    expect(normalizeClips([clip({ start: 0, end: 5 })], 5)).toEqual([]);
+  });
+});
