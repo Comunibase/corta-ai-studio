@@ -73,3 +73,25 @@
 - Não usar o agente de código do Lovable nem publicar pelo Lovable.
 - Não criar/alterar serviços externos ou planos pagos.
 - Integrações MCP/WebMCP permanecem adiadas; login obrigatório é a direção aprovada, portanto não assumir acesso público sem login.
+
+
+## Avaliação preliminar de autenticação (10/11/2026)
+
+- [x] Conferir dependências: não há SDK de autenticação instalado nem configuração de sessão identificada; a tela de login atual é apenas demonstração visual.
+- [x] Confirmar que a stack atual (React 19 + TanStack Start) possui integração documentada com Better Auth e suporte nativo do Supabase Auth para JWT/RLS.
+- [x] Comparar opções sem conectar serviços nem instalar dependências:
+  - **Supabase Auth + Postgres (opção preferencial, condicionada à confirmação do projeto):** concentra autenticação, banco de dados e políticas RLS para isolar projetos por usuário. Reduz a quantidade de serviços e facilita a futura biblioteca de projetos. Ainda depende de projeto Supabase, configuração de chaves/URLs e políticas corretas; nada disso está configurado nesta branch.
+  - **Better Auth + banco PostgreSQL:** open source e integração oficial com TanStack Start; exige configurar e manter banco, schema/migrações, segredo e rotas de sessão. Faz sentido se quisermos independência do serviço de autenticação, mas não elimina a necessidade de banco para usuários/projetos.
+  - **Clerk:** oferece interface pronta e plano gratuito com limite de usuários ativos, mas adiciona um provedor externo separado do banco de projetos. Não parece a opção mais simples para manter os dados e a autenticação integrados.
+- [x] Recomendação técnica provisória: usar **Supabase Auth + Postgres** se o usuário já tiver ou autorizar criar um projeto Supabase; manter Better Auth como alternativa caso a prioridade seja independência do provedor.
+- [ ] Confirmar acesso/ existência do projeto Supabase e autorização explícita antes de conectar, criar tabelas, configurar redirect URLs ou secrets.
+- [ ] Após autorização, implementar login real, sessão server-side, proteção de rotas e autorização por usuário em cada endpoint.
+
+### Referências oficiais consultadas
+- Better Auth + TanStack Start: https://better-auth.com/docs/integrations/tanstack
+- Better Auth instalação e requisito de banco/segredo: https://better-auth.com/docs/installation
+- Supabase Auth e integração JWT/RLS: https://supabase.com/docs/guides/auth
+- Supabase planos e limites: https://supabase.com/docs/guides/platform/billing-on-supabase
+- Clerk planos: https://clerk.com/pricing
+
+**Limite desta avaliação:** comparação documental inicial, não teste prático de integração, preço final ou desempenho. Nenhum serviço externo foi conectado e nenhuma credencial foi solicitada.
