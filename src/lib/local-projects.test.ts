@@ -110,6 +110,10 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, end: 200 }] })).toThrow("Resultado de corte inválido");
     expect(() => validateLocalProject({ ...base, segments: undefined as never })).toThrow("Quantidade de trechos inválida");
     expect(() => validateLocalProject({ ...base, sourceUrl: 42 as never })).toThrow("URL de origem inválida");
+    expect(() => validateLocalProject({ ...base, activeId: "" })).toThrow("Corte ativo inválido.");
+    expect(() => validateLocalProject({ ...base, activeId: " " })).toThrow("Corte ativo inválido.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, id: 42 as never }] })).toThrow("Resultado de corte inválido");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, id: " " }] })).toThrow("Resultado de corte inválido");
   });
 
   it("normalizes whitespace in renamed project names", () => {
