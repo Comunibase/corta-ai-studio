@@ -5,7 +5,8 @@
 - [x] Identidade visual roxa, branca, moderna e profissional
 - [x] Branch de desenvolvimento separada da `main`
 - [ ] Login obrigatório antes de acessar projetos
-- [ ] Entrada por link público do YouTube, além do upload de arquivos
+- [x] Campo de link do YouTube na interface, validação de URLs suportadas e prévia pelo player oficial incorporado
+- [ ] Análise direta por URL pública do YouTube pelo provedor de IA (não conectada; depende de avaliação e integração)
 - [ ] Análise multimodal dos melhores momentos: conteúdo visual + áudio, tanto para arquivos enviados quanto para links compatíveis do YouTube
 - [ ] Salvar vídeos originais e projetos na nuvem para reabrir depois
 - [ ] Biblioteca de projetos do usuário
@@ -49,7 +50,8 @@
    - Testar especialmente em celular e com vídeos longos.
 
 ## Situação técnica conhecida
-- O fluxo atual transcreve o áudio do vídeo enviado e escolhe cortes a partir da transcrição; ainda não faz análise visual do conteúdo nem aceita links do YouTube.
+- O fluxo atual transcreve o áudio do vídeo enviado e escolhe cortes a partir da transcrição; ainda não faz análise visual do conteúdo.
+- A interface já reconhece URLs padrão do YouTube, Shorts, lives e links curtos, e exibe o player oficial em modo de privacidade aprimorada. Isso ainda é apenas validação/prévia: não inicia análise automática nem extrai o vídeo.
 - A seleção de cortes usa o Lovable AI Gateway e a transcrição usa o endpoint `/api/transcribe`.
 - Os endpoints de transcrição e seleção de cortes ainda precisam de autenticação/autorização.
 - O vídeo e o estado do projeto permanecem no navegador; não há persistência em nuvem implementada.
