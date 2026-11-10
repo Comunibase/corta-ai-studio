@@ -651,3 +651,5 @@ Referências consultadas:
 - Snapshots prontos inconsistentes deixam de ser oferecidos como resultados recuperáveis.
 - Testes cobrem checkpoints válidos e inválidos, estados prontos incompletos e preservação das linhas originais.
 - A Etapa 8 continua em andamento até testes manuais de fechamento/retomada em desktop e Android, além da otimização do cursor de decodificação e futura execução em nuvem.
+
+- CI do HEAD `553effce77c5eda3c1680e9a2e1f74e2656954ec` aprovado após ajuste do fixture: 22 arquivos de teste, 159 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado: https://github.com/Comunibase/corta-ai-studio/actions/runs/42911337844.
