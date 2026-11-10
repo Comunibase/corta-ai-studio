@@ -36,7 +36,9 @@ type RawClip = Omit<Clip, "id">;
 export function normalizeClips(raw: RawClip[], duration: number): Clip[] {
   const out: Clip[] = [];
   for (const c of [...raw].sort((a, b) => b.score - a.score)) {
-    if (!Number.isFinite(c.start) || !Number.isFinite(c.end)) continue;
+    if (!Number.isFinite(c.start) || !Number.isFinite(c.end) || !Number.isFinite(c.score)) continue;
+    if (typeof c.title !== "string" || typeof c.hook !== "string" || typeof c.reason !== "string") continue;
+    if (!Array.isArray(c.hashtags) || !c.hashtags.every((tag) => typeof tag === "string")) continue;
     let start = Math.max(0, Math.min(c.start, duration));
     let end = Math.max(0, Math.min(c.end, duration));
     if (end < start) [start, end] = [end, start];
