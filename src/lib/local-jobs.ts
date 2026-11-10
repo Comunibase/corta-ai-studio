@@ -45,10 +45,10 @@ export function validateLocalJob(job: LocalJob): void {
     }
   }
   if (job.completedChunks) {
-    if (job.completedChunks.length > 120) throw new RangeError("Quantidade de blocos concluídos inválida.");
+    if (job.completedChunks.length > 3600) throw new RangeError("Quantidade de blocos concluídos inválida.");
     const seenIndexes = new Set<number>();
     for (const chunk of job.completedChunks) {
-      if (!Number.isInteger(chunk.index) || chunk.index < 0 || chunk.index >= 120 || seenIndexes.has(chunk.index) || !Number.isFinite(chunk.start) || !Number.isFinite(chunk.end) || chunk.start < 0 || chunk.end <= chunk.start || chunk.end > job.duration + 1) {
+      if (!Number.isInteger(chunk.index) || chunk.index < 0 || chunk.index >= 3600 || seenIndexes.has(chunk.index) || !Number.isFinite(chunk.start) || !Number.isFinite(chunk.end) || chunk.start < 0 || chunk.end <= chunk.start || chunk.end > job.duration + 1) {
         throw new TypeError("Bloco de transcrição concluído inválido.");
       }
       seenIndexes.add(chunk.index);
