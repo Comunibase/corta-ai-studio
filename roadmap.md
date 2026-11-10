@@ -233,3 +233,8 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Reabrir o rascunho no campo de URL e no player oficial incorporado.
 - [x] Manter mensagem explícita de que reabrir o link não inicia análise automática enquanto a integração do provedor não estiver configurada.
 - [ ] Validar com testes de navegador e adicionar remoção de duplicados/edição de título numa etapa posterior.
+
+
+### CI dos rascunhos de YouTube na biblioteca local
+
+- [x] A revisão com o código de rascunhos YouTube (6c53041942b5337c489d30b7a1b8177af18fcdc9) passou em ESLint, testes unitários e build de produção no GitHub Actions 42750574394. A revisão seguinte alterou apenas a documentação do roadmap.
