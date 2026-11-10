@@ -349,6 +349,7 @@ function Index() {
       updatedAt: Date.now(),
     };
     let jobSaved = false;
+    let currentJob = jobBase;
     try {
       await saveLocalJob(jobBase);
       jobSaved = true;
@@ -374,7 +375,8 @@ function Index() {
       );
       if (controller.signal.aborted) return;
       if (jobSaved) {
-        await saveLocalJob({ ...jobBase, stage: "finding", segments: segs, updatedAt: Date.now() });
+        currentJob = { ...jobBase, stage: "finding", segments: segs, updatedAt: Date.now() };
+        await saveLocalJob(currentJob);
       }
       setSegments(segs);
       setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
@@ -385,14 +387,18 @@ function Index() {
       setActiveId(res.clips[0]?.id ?? null);
       setPhase({ kind: "results" });
       if (jobSaved) {
-        await deleteLocalJob(jobId);
-        await refreshSavedJobs();
+        try {
+          await deleteLocalJob(jobId);
+          await refreshSavedJobs();
+        } catch {
+          toast.warning("A análise terminou, mas o ponto de retomada antigo não pôde ser removido.");
+        }
       }
     } catch (e) {
       if (jobSaved) {
         try {
           await saveLocalJob({
-            ...jobBase,
+            ...currentJob,
             status: controller.signal.aborted || (e as Error).name === "AbortError" ? "interrupted" : "failed",
             error: controller.signal.aborted || (e as Error).name === "AbortError" ? undefined : (e as Error).message,
             updatedAt: Date.now(),
