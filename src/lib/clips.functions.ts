@@ -3,13 +3,40 @@ import { z } from "zod";
 
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips } from "./clips";
 
+const MAX_TRANSCRIPT_CHARS = 120_000;
+
 const inputSchema = z.object({
-  duration: z.number().positive().max(60 * 60),
-  goal: z.string().max(300).optional(),
+  duration: z.number().finite().positive().max(60 * 60),
+  goal: z.string().trim().max(300).optional(),
   segments: z
-    .array(z.object({ start: z.number(), end: z.number(), text: z.string().max(4000) }))
+    .array(
+      z.object({
+        start: z.number().finite().min(0),
+        end: z.number().finite().positive(),
+        text: z.string().max(4000),
+      }),
+    )
     .min(1)
-    .max(400),
+    .max(400)
+    .superRefine((segments, ctx) => {
+      let totalChars = 0;
+      for (const [index, segment] of segments.entries()) {
+        if (segment.end <= segment.start) {
+          ctx.addIssue({ code: "custom", path: [index, "end"], message: "O fim deve ser posterior ao início." });
+        }
+        totalChars += segment.text.length;
+        if (totalChars > MAX_TRANSCRIPT_CHARS) {
+          ctx.addIssue({ code: "custom", message: "Transcrição muito extensa para análise." });
+          break;
+        }
+      }
+    }),
+}).superRefine((data, ctx) => {
+  for (const [index, segment] of data.segments.entries()) {
+    if (segment.start > data.duration || segment.end > data.duration + 1) {
+      ctx.addIssue({ code: "custom", path: ["segments", index], message: "Trecho fora da duração do vídeo." });
+    }
+  }
 });
 
 export const findClips = createServerFn({ method: "POST" })
