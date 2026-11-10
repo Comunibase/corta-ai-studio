@@ -165,6 +165,7 @@ export async function* decodeToMonoChunks(
     const onAbort = () => dispose();
     signal?.addEventListener("abort", onAbort, { once: true });
     try {
+      throwIfAborted(signal);
       const track = await input.getPrimaryAudioTrack();
       throwIfAborted(signal);
       if (!track) throw new Error("Não encontrei uma faixa de áudio neste vídeo.");
