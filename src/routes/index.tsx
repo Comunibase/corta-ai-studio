@@ -127,7 +127,8 @@ function Index() {
   const handleSaveYouTubeProject = async () => {
     const parsed = parseYouTubeUrl(youtubeUrl);
     if (!parsed) return;
-    const id = createLocalProjectId();
+    const existing = savedProjects.find((project) => project.sourceType === "youtube" && project.sourceUrl && parseYouTubeUrl(project.sourceUrl)?.videoId === parsed.videoId);
+    const id = existing?.id ?? createLocalProjectId();
     try {
       await saveLocalProject({
         id,
@@ -142,8 +143,9 @@ function Index() {
         activeId: null,
         updatedAt: Date.now(),
       });
+      currentProjectId.current = id;
       await refreshSavedProjects();
-      toast.success("Link salvo na biblioteca deste dispositivo.");
+      toast.success(existing ? "Link do YouTube atualizado na biblioteca." : "Link salvo na biblioteca deste dispositivo.");
     } catch (error) {
       toast.error((error as Error).message || "Não foi possível salvar o link.");
     }
@@ -398,10 +400,13 @@ function Index() {
                     <label htmlFor="youtube-url" className="mt-3 block text-xs font-medium text-muted-foreground">Cole o endereço de um vídeo público</label>
                     <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                       <Input id="youtube-url" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="h-11 min-w-0 rounded-xl bg-background/70" />
-                      <div className="flex shrink-0 gap-2"><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => toast.info("Link reconhecido. A análise direta do YouTube será ativada após a integração segura com o provedor de IA.")}>Validar link</Button><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => void handleSaveYouTubeProject()}><Save className="mr-1 size-4" /> Salvar</Button></div>
+                      <div className="flex shrink-0 gap-2"><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => {
+                        const parsed = parseYouTubeUrl(youtubeUrl);
+                        if (parsed) toast.success(`Link reconhecido · vídeo ${parsed.videoId}${parsed.startSeconds ? ` · início em ${parsed.startSeconds}s` : ""}`);
+                      }}>Validar link</Button><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => void handleSaveYouTubeProject()}><Save className="mr-1 size-4" /> Salvar</Button></div>
                     </div>
                     {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
-                    {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia oficial incorporada. A análise automática por link ainda está em integração.</p></div>}
+                    {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia oficial incorporada. O ponto inicial compartilhado é preservado; a análise por URL será conectada na etapa de IA.</p></div>}
                   </div>
                   <div className="mt-4"><div className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">ou envie um arquivo</div><UploadDrop onFile={handleFile} /></div>
                 </div>
