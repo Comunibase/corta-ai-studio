@@ -43,7 +43,7 @@ export const Route = createFileRoute("/api/transcribe")({
         try {
           // Enforce the limit while reading the stream, including requests without
           // Content-Length or with a misleading declared size.
-          const body = await readLimitedBody(request.body, MAX_MULTIPART_BYTES);
+          const body = await readLimitedBody(request.body, MAX_MULTIPART_BYTES, request.signal);
           const boundedRequest = new Request(request.url, {
             method: "POST",
             headers: request.headers,
