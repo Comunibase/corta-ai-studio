@@ -339,10 +339,10 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Cobrir o fallback de erro nas operações de listar, buscar, excluir e salvar projetos; a interface recebe uma mensagem explícita em vez de falhar silenciosamente.
 - [ ] Ainda faltam testes de integração com IndexedDB real (salvar Blob, listar por data, reabrir, excluir, transações abortadas e quota excedida). O teste de fallback não substitui a validação em navegador.
 - [x] Confirmar CI da revisão documental anterior `9fb2a9cb27937c04f9f6271bcb7a0a727300d550`: GitHub Actions `42753660988` concluiu com sucesso (lint, testes e build).
-- [ ] Aguardar CI do novo teste `cd3ec1ac0bec3a8d57e6d842798b70237913709d` antes de marcar esta alteração como validada.
+- [x] CI da revisão posterior `8bece747d6ddcf0bc1c0ff20618c32fb82b5a293` (que inclui o teste `cd3ec1a`) aprovado na execução `42754869327`: instalação, lint, testes unitários e build de produção.
 ## Etapa 2 — diagnóstico de processamento incremental de áudio — 10/11/2026
 
-- [x] Confirmar que o CI da revisão `41dad1d4510447793dc5edcdadf42735e4247b0c` concluiu com sucesso na execução `42753884062`: instalação, lint, testes unitários e build de produção.
+- [x] Confirmar que o CI da revisão `41dad1d4510447793dc5edcdadf42735e4247b0c` concluiu com sucesso na execução `42753884062` e que a revisão posterior `8bece747d6ddcf0bc1c0ff20618c32fb82b5a293` também passou na execução `42754869327` (instalação, lint, testes unitários e build de produção).
 - [x] Mapear o gargalo atual: `decodeToMono` lê o arquivo inteiro com `file.arrayBuffer()`, chama `decodeAudioData()` para decodificar a faixa completa e só então cria o PCM mono; `transcribeVideo` também monta todos os descritores de blocos antes de iniciar a transcrição concorrente.
 - [x] Pesquisar uma alternativa de leitura incremental no navegador: Mediabunny oferece `BlobSource` para ler diretamente de `File` com leitura lazy/por partes, `AudioSampleSink` com iterador assíncrono e amostras decodificadas individualmente; a documentação orienta fechar cada `AudioSample` após o uso.
 - [x] Identificar que WebCodecs não faz demultiplexação de MP4/WebM por conta própria; é necessária uma biblioteca demuxer. Mediabunny abstrai essa etapa e usa WebCodecs quando disponível.
@@ -361,3 +361,11 @@ Referências técnicas:
 - https://mediabunny.dev/guide/media-sinks
 - https://mediabunny.dev/guide/packets-and-samples
 - https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API
+
+### Verificação adicional de CI e limites de execução — 10/11/2026
+
+- [x] Confirmar a execução `42754869327` no commit `8bece747d6ddcf0bc1c0ff20618c32fb82b5a293`: job único concluído com sucesso; instalação congelada (`bun install --frozen-lockfile`), lint, testes unitários e build de produção aprovados.
+- [x] Confirmar que o workflow atual dispara em push para a branch de preview e em pull request; não há gatilho manual (`workflow_dispatch`) configurado.
+- [x] Confirmar que o projeto usa `bun.lock`; qualquer dependência nova precisa de atualização real e reproduzível desse lockfile.
+- [ ] Implementação Mediabunny permanece pendente: a integração exige gerar/atualizar `bun.lock` e validar compilação/testes em runner. Não inserir uma dependência com lockfile inventado ou incompleto.
+- [ ] Criar um fluxo de protótipo executável para a extração incremental e validar codecs/memória antes de substituir o pipeline atual.
