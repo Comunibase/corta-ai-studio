@@ -74,6 +74,7 @@ export function buildMultimodalAnalysisInput(
       frame.time < 0 ||
       frame.time > duration ||
       !(frame.blob instanceof Blob) ||
+      frame.blob.type !== "image/jpeg" ||
       frame.blob.size <= 0 ||
       frame.mimeType !== "image/jpeg" ||
       !Number.isInteger(frame.width) ||
@@ -116,6 +117,7 @@ export function buildMultimodalAnalysisInput(
       audio.end - audio.start > 12 ||
       audio.mimeType !== "audio/wav" ||
       !(audio.blob instanceof Blob) ||
+      audio.blob.type !== "audio/wav" ||
       audio.blob.size < 44
     ) {
       throw new RangeError(`Amostra de áudio inválida na posição ${index}.`);
