@@ -669,3 +669,5 @@ Referências consultadas:
 - `QA_CHECKLIST.md` agora inclui testes manuais de registros corrompidos da biblioteca e checkpoints, confirmando preservação sem exclusão automática.
 - Inclui também validação prática de upload único WAV e rejeição de campos extras, duplicidade, MIME incorreto, arquivo vazio e tamanho excedido.
 - Estes casos ainda precisam ser executados em navegador; a inclusão no checklist não significa homologação concluída.
+
+- CI do HEAD `825d0ab8b817c4e6ddcc386ee20f2ed2f0f2918a` aprovado após os reforços da Etapa 10 e checklist: 23 arquivos de teste, 162 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado: https://github.com/Comunibase/corta-ai-studio/actions/runs/42912332018.
