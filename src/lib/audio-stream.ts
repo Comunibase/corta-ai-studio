@@ -58,7 +58,7 @@ export class AudioChunkAssembler {
         if (partial) output.push(partial);
         this.start = sourceTime;
         this.nextTimestamp = sourceTime;
-      } else if (delta < -GAP_TOLERANCE_SECONDS) {
+      } else if (delta < 0) {
         sourceOffset += Math.min(samples.length - sourceOffset, Math.ceil(-delta * SAMPLE_RATE));
         sourceTime = timestamp + sourceOffset / SAMPLE_RATE;
       } else if (delta > 0) {
