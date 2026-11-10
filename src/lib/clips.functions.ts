@@ -5,8 +5,8 @@ import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips } from "
 
 const MAX_TRANSCRIPT_CHARS = 120_000;
 
-const inputSchema = z.object({
-  duration: z.number().finite().positive().max(60 * 60),
+export const findClipsInputSchema = z.object({
+  duration: z.number().finite().positive().max(30 * 60),
   goal: z.string().trim().max(300).optional(),
   segments: z
     .array(
@@ -40,7 +40,7 @@ const inputSchema = z.object({
 });
 
 export const findClips = createServerFn({ method: "POST" })
-  .validator((input: unknown) => inputSchema.parse(input))
+  .validator((input: unknown) => findClipsInputSchema.parse(input))
   .handler(async ({ data }) => {
     const { streamText, Output, NoObjectGeneratedError } = await import("ai");
     const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
