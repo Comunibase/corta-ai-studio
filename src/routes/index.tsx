@@ -92,7 +92,8 @@ function Index() {
   const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
   const [projectQuery, setProjectQuery] = useState("");
   const [savedJobs, setSavedJobs] = useState<LocalJob[]>([]);
-  const currentProjectId = useRef<string | null>(null);\n  const currentJobId = useRef<string | null>(null);
+  const currentProjectId = useRef<string | null>(null);
+  const currentJobId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const uploadAttempt = useRef(0);
   const pendingUploadUrl = useRef<string | null>(null);
@@ -389,7 +390,8 @@ function Index() {
       updatedAt: Date.now(),
     };
     let jobSaved = false;
-    let currentJob = jobBase;\n    currentJobId.current = jobId;
+    let currentJob = jobBase;
+    currentJobId.current = jobId;
     try {
       await saveLocalJob(jobBase);
       jobSaved = true;
