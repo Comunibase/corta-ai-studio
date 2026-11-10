@@ -694,4 +694,4 @@ Referências consultadas:
 - Se houver um bloco ausente antes de outros blocos salvos, o sistema não salta por cima dele: começa do início e continua conferindo índice e timestamps para reaproveitar os blocos válidos.
 - O fallback de compatibilidade baseado em `OfflineAudioContext` ainda pode decodificar a faixa inteira desde o início; não foi declarado como seek otimizado.
 - Testes automatizados cobrem seek no sink, continuidade do índice, preenchimento de pequena diferença temporal e prefixo contíguo.
-- CI desta implementação será registrado após a execução.
+- CI do HEAD `270b764d4691da130fea737096f465d40c4f6287` aprovado: 23 arquivos de teste, 165 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42914117262.
