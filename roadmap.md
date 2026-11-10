@@ -274,3 +274,7 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [ ] Confirmar CI (lint, testes e build) para esta revisão.
 - [ ] Testar exportação real em Chrome desktop e Android, incluindo áudio, MP4/WebM, cancelamento durante preparação e cancelamento durante gravação.
 - [ ] Verificar qualidade de enquadramento e sincronização de legendas em vídeos horizontais e verticais; CI não substitui teste de mídia real.
+
+- [x] Corrigir corrida adicional: abrir um projeto agora invalida leituras de metadados de uploads pendentes e libera a URL temporária correspondente.
+- [x] Validar tipo e tamanho do novo arquivo antes de cancelar um processamento válido; uma seleção inválida não interrompe mais o trabalho atual.
+- [ ] Revalidar o fluxo de seleção concorrente e abertura de projeto em navegador real.
