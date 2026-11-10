@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL COM RESULTADOS RECUPERÁVEIS** | Checkpoint IndexedDB de arquivo, transcrição e cortes prontos; falta retomar bloco exato, homologação real e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING BÁSICO** | Limites de entrada e defesa CSRF básica preparados; faltam autenticação, rate limiting robusto, quotas por usuário, retenção/exclusão e revisão antes da publicação |
-| 11 | Testes completos e homologação | **EM ANDAMENTO** | CI automatizado aprovado; faltam testes manuais em desktop/Android, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — CI APROVADO; MANUAL PENDENTE** | CI automatizado aprovado; roteiro QA criado; faltam execução manual em desktop/Android, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -582,3 +582,17 @@ Referências consultadas:
 - [ ] Testes de segurança e abuso ponta a ponta.
 
 **Aviso importante:** a checagem de origem é apenas defesa CSRF básica; clientes fora do navegador podem omitir esses cabeçalhos. Ela não autentica usuários, não impede chamadas diretas automatizadas e não substitui rate limiting. O app não deve ser publicado para uso público antes das etapas 9 e 10.
+
+
+## Etapa 11 — testes completos e homologação — EM ANDAMENTO
+
+- [x] Manter pipeline CI com ESLint, testes unitários e build de produção.
+- [x] Adicionar testes para retomada por bloco, recuperação de resultados prontos, validação de snapshots da biblioteca, origem/Fetch Metadata e limites do endpoint de cortes.
+- [x] Criar roteiro executável em `QA_CHECKLIST.md` para desktop/Android: biblioteca, retomada, falhas de quota, editor/exportação, segurança e desempenho.
+- [ ] Executar o roteiro em Chrome desktop e Chrome Android com arquivos reais autorizados.
+- [ ] Testar interrupção forçada da aba e conferir via Network que blocos de áudio concluídos não são reenviados.
+- [ ] Testar vídeo próximo ao limite de 30 minutos em aparelho móvel e medir memória/latência.
+- [ ] Validar exportação final em diferentes proporções e sincronização audiovisual.
+- [ ] Registrar evidências de execução, bugs e resultados antes de liberar a etapa.
+
+**Limite:** nenhuma homologação manual em dispositivo foi simulada. A aprovação do CI comprova apenas lint, testes automatizados e build.
