@@ -4,7 +4,7 @@
 
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
-**Progresso global:** 3 de 12 etapas concluídas; 2 em andamento; 7 pendentes ou aguardando autorização/validação.  
+**Progresso global:** 1 de 12 etapas concluída; 6 em andamento; 5 pendentes ou aguardando autorização/validação.  
 **Última atualização:** 10/11/2026.  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
