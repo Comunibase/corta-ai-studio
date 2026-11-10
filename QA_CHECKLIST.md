@@ -39,7 +39,16 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Inserir um checkpoint inválido/pronto incompleto; confirmar que ele não aparece como opção de retomada e que a interface informa a quantidade de checkpoints inconsistentes.
 - [ ] Confirmar que checkpoints inválidos não são apagados automaticamente.
 
-## 4. Editor e exportação
+## 4. Evidências multimodais locais
+
+- [ ] Capturar quadros do vídeo e confirmar prévia/timestamps.
+- [ ] Capturar amostras de áudio WAV e confirmar contagem máxima de 8 e limite total de 4 MiB.
+- [ ] Confirmar que áudio e quadros permanecem locais e que nenhuma requisição ao Gemini ocorre durante a captura.
+- [ ] Cancelar captura de áudio e confirmar liberação dos recursos.
+- [ ] Preparar `MultimodalAnalysisInput` com quadros, WAV e transcrição e conferir timestamps.
+- [ ] Não enviar mídia real ao Gemini até revisar consentimento, autenticação e credencial.
+
+## 5. Editor e exportação
 
 - [ ] Ajustar início e fim de um corte e confirmar limites de 10–90 segundos.
 - [ ] Editar título/legenda e confirmar atualização do preview.
@@ -48,7 +57,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar sincronização de legendas, áudio, enquadramento e duração do arquivo exportado.
 - [ ] Cancelar exportação e confirmar liberação de recursos.
 
-## 5. Segurança e limites
+## 6. Segurança e limites
 
 - [ ] Confirmar que requisições com Origin externo são rejeitadas.
 - [ ] Confirmar que `Sec-Fetch-Site: cross-site` é rejeitado.
@@ -61,7 +70,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar rejeição de transcrições com segmentos fora da duração ou acima dos limites.
 - [ ] Não publicar nem disponibilizar endpoints para público geral enquanto autenticação/autorização e rate limiting robusto não estiverem implementados.
 
-## 6. Dispositivos e desempenho
+## 7. Dispositivos e desempenho
 
 - [ ] Chrome desktop atualizado.
 - [ ] Chrome Android atualizado, aparelho com memória limitada.
