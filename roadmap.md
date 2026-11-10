@@ -612,4 +612,5 @@ Referências consultadas:
 - [x] Validar identificadores, nome do arquivo, corte ativo e mensagens de erro antes de salvar checkpoints.
 - [x] Alinhar a validação de transcrição/cortes dos checkpoints aos limites da biblioteca de projetos, incluindo limites agregados de texto e hashtags.
 - [x] Impedir snapshots em estado de revisão/pronto sem transcrição e pelo menos um corte válido.
-- [ ] Confirmar CI desta revisão; a validação local não substitui os testes reais de interrupção e retomada em navegador.
+- [x] CI do commit `b6023cc648574188e6db8f634b20058dbd2efff3` aprovado: 22 arquivos de teste, 155 testes aprovados, ESLint com 0 erros (6 avisos) e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42896944160.
+- [ ] A validação local não substitui os testes reais de interrupção e retomada em navegador.
