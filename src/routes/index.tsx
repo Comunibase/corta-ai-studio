@@ -274,6 +274,7 @@ function Index() {
     uploadAttempt.current += 1;
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
+    void refreshSavedJobs();
     setVisualFrames([]);
     setMultimodalInput(null);
     if (pendingUploadUrl.current) {
@@ -289,7 +290,7 @@ function Index() {
     setActiveId(null);
   };
 
-  const handleFile = async (file: File, goalOverride?: string) => {
+  const handleFile = async (file: File, goalOverride?: string, resumeJob?: LocalJob) => {
     if (!file.type.startsWith("video/")) {
       toast.error("Escolha um arquivo de vídeo (MP4, MOV ou WebM).");
       return;
@@ -336,7 +337,7 @@ function Index() {
     }
 
     pendingUploadUrl.current = null;
-    const jobId = createLocalProjectId();
+    const jobId = resumeJob?.id ?? createLocalProjectId();
     const jobBase: LocalJob = {
       id: jobId,
       fileName: file.name,
@@ -345,7 +346,7 @@ function Index() {
       goal: goalOverride ?? goal.trim(),
       stage: "decoding",
       status: "processing",
-      createdAt: Date.now(),
+      createdAt: resumeJob?.createdAt ?? Date.now(),
       updatedAt: Date.now(),
     };
     let jobSaved = false;
@@ -417,10 +418,8 @@ function Index() {
 
   const handleResumeJob = async (job: LocalJob) => {
     try {
-      await deleteLocalJob(job.id);
-      await refreshSavedJobs();
       const restoredFile = new File([job.file], job.fileName, { type: job.file.type || "video/mp4" });
-      await handleFile(restoredFile, job.goal);
+      await handleFile(restoredFile, job.goal, job);
     } catch (error) {
       toast.error((error as Error).message || "Não foi possível retomar esta análise.");
     }
