@@ -278,3 +278,14 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Corrigir corrida adicional: abrir um projeto agora invalida leituras de metadados de uploads pendentes e libera a URL temporária correspondente.
 - [x] Validar tipo e tamanho do novo arquivo antes de cancelar um processamento válido; uma seleção inválida não interrompe mais o trabalho atual.
 - [ ] Revalidar o fluxo de seleção concorrente e abertura de projeto em navegador real.
+- [x] Validar os parâmetros do exportador antes de iniciar a gravação, incluindo intervalo temporal e enquadramento horizontal; adicionar testes unitários para valores inválidos.
+
+
+## Auditoria adicional do editor/exportação — 10/11/2026
+
+- [x] Revisar o ciclo de vida do preview: pausar ao trocar o corte/fonte e cancelar uma exportação em andamento quando o componente muda ou desmonta.
+- [x] Revisar o cancelamento e a limpeza do exportador: listeners, animação, gravação, faixas de mídia, contexto de áudio e elemento de vídeo temporário.
+- [x] Adicionar validação explícita do enquadramento horizontal e do intervalo do corte antes de iniciar a gravação; valores não finitos ou fora de 0–100 não podem produzir um vídeo com quadro preto por coordenadas inválidas.
+- [x] Adicionar testes unitários para intervalos e enquadramentos inválidos.
+- [ ] Aguardar CI do commit mais recente e confirmar lint, testes e build.
+- [ ] Testar exportação real em Chrome desktop e Android; os testes unitários não validam codecs, captura de áudio nem comportamento do MediaRecorder.
