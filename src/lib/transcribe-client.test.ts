@@ -14,6 +14,20 @@ vi.mock("./audio", () => ({
   encodeWav: vi.fn(() => new Blob(["audio"], { type: "audio/wav" })),
 }));
 
+vi.mock("./audio-stream", () => ({
+  decodeToMonoChunks: async function* () {
+    for (let index = 0; index < 4; index++) {
+      yield {
+        index,
+        start: index * 15,
+        end: (index + 1) * 15,
+        samples: new Float32Array(16_000),
+        silent: false,
+      };
+    }
+  },
+}));
+
 import { transcribeVideo } from "./transcribe-client";
 
 afterEach(() => {
@@ -52,5 +66,57 @@ describe("transcribeVideo cancellation", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(requestSignals).toHaveLength(3);
     expect(requestSignals.every((requestSignal) => requestSignal.aborted)).toBe(true);
+  });
+});
+
+
+describe("transcribeVideo chunk resume", () => {
+  it("reuses completed chunks and only sends unfinished audio windows", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "fala recuperada" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onChunkComplete = vi.fn();
+    const savedChunks = [
+      { index: 0, start: 0, end: 15, segment: { start: 0, end: 15, text: "bloco zero salvo" } },
+      { index: 2, start: 30, end: 45, segment: { start: 30, end: 45, text: "bloco dois salvo" } },
+    ];
+
+    const segments = await transcribeVideo(
+      new File(["video"], "video.mp4", { type: "video/mp4" }),
+      vi.fn(),
+      new AbortController().signal,
+      { completedChunks: savedChunks, onChunkComplete },
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(onChunkComplete).toHaveBeenCalledTimes(2);
+    expect(segments).toEqual([
+      { start: 0, end: 15, text: "bloco zero salvo" },
+      { start: 15, end: 30, text: "fala recuperada" },
+      { start: 30, end: 45, text: "bloco dois salvo" },
+      { start: 45, end: 60, text: "fala recuperada" },
+    ]);
+  });
+
+  it("retranscribes a saved chunk when its timestamps no longer align", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "novo áudio" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onChunkComplete = vi.fn();
+    await transcribeVideo(
+      new File(["video"], "video.mp4", { type: "video/mp4" }),
+      vi.fn(),
+      new AbortController().signal,
+      {
+        completedChunks: [{ index: 0, start: 0, end: 14, segment: { start: 0, end: 14, text: "antigo" } }],
+        onChunkComplete,
+      },
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(onChunkComplete).toHaveBeenCalledTimes(4);
   });
 });
