@@ -653,3 +653,11 @@ Referências consultadas:
 - A Etapa 8 continua em andamento até testes manuais de fechamento/retomada em desktop e Android, além da otimização do cursor de decodificação e futura execução em nuvem.
 
 - CI do HEAD `553effce77c5eda3c1680e9a2e1f74e2656954ec` aprovado após ajuste do fixture: 22 arquivos de teste, 159 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado: https://github.com/Comunibase/corta-ai-studio/actions/runs/42911337844.
+
+
+## Reforço da Etapa 10 — validação estrita do upload de áudio (10/11/2026)
+- O endpoint de transcrição agora aceita somente um único campo multipart `file`, sem campos extras ou arquivos duplicados.
+- O arquivo deve ser não vazio, respeitar o limite de bytes e ter MIME exato `audio/wav`, formato produzido pelo codificador do cliente.
+- O nome enviado ao provedor continua definido pelo servidor; o conteúdo recebido não controla campos adicionais da solicitação.
+- Criados testes unitários para WAV válido, campos extras, duplicidade, arquivo vazio, tamanho excedido, MIME incorreto e valor que não é arquivo.
+- Esta validação reduz a superfície de entrada, mas não substitui autenticação, rate limiting distribuído, quotas ou política de retenção.
