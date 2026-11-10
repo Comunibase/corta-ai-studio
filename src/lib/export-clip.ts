@@ -26,6 +26,43 @@ function pickMime() {
   return options.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
 }
 
+function throwIfAborted(signal?: AbortSignal) {
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+}
+
+function waitForMediaEvent(
+  video: HTMLVideoElement,
+  event: "loadedmetadata" | "seeked",
+  signal?: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      video.removeEventListener(event, onReady);
+      video.removeEventListener("error", onError);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const onReady = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error("Não consegui abrir o vídeo para exportação."));
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    video.addEventListener(event, onReady, { once: true });
+    video.addEventListener("error", onError, { once: true });
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
   const words = text.split(" ");
   const lines: string[] = [];
@@ -42,101 +79,167 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
 }
 
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
+  throwIfAborted(opts.signal);
+  if (!Number.isFinite(opts.start) || !Number.isFinite(opts.end) || opts.start < 0 || opts.end <= opts.start) {
+    throw new Error("O intervalo do corte é inválido.");
+  }
+  if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
+    throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
+  }
   const mime = pickMime();
-  if (!mime) throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome.");
+  if (!mime) throw new Error("Seu navegador não oferece um formato de vídeo compatível para exportação.");
 
   const video = document.createElement("video");
-  video.src = opts.src;
-  video.crossOrigin = "anonymous";
-  video.playsInline = true;
   video.preload = "auto";
-  await new Promise<void>((res, rej) => {
-    video.onloadedmetadata = () => res();
-    video.onerror = () => rej(new Error("Não consegui abrir o vídeo."));
-  });
-  video.currentTime = opts.start;
-  await new Promise<void>((res) => (video.onseeked = () => res()));
+  video.playsInline = true;
+  video.muted = false;
+  video.src = opts.src;
+  let audioCtx: AudioContext | null = null;
+  let stream: MediaStream | null = null;
+  let recorder: MediaRecorder | null = null;
+  let raf = 0;
 
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d")!;
-
-  const audioCtx = new AudioContext();
-  const source = audioCtx.createMediaElementSource(video);
-  const dest = audioCtx.createMediaStreamDestination();
-  source.connect(dest);
-
-  const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
-  const parts: Blob[] = [];
-  recorder.ondataavailable = (e) => e.data.size && parts.push(e.data);
-
-  const vw = video.videoWidth;
-  const vh = video.videoHeight;
-  const scale = Math.max(W / vw, H / vh);
-  const dw = vw * scale;
-  const dh = vh * scale;
-  const dx = -(dw - W) * (opts.cropX / 100);
-  const dy = -(dh - H) / 2;
-
-  const draw = () => {
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(video, dx, dy, dw, dh);
-    if (opts.captions) {
-      const text = captionAt(opts.words, video.currentTime).toUpperCase();
-      if (text) {
-        ctx.font = "800 92px 'Bricolage Grotesque', system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.lineJoin = "round";
-        const lines = wrap(ctx, text, W - 160);
-        const lh = 104;
-        const y0 = H * 0.7 - ((lines.length - 1) * lh) / 2;
-        lines.forEach((l, i) => {
-          ctx.lineWidth = 16;
-          ctx.strokeStyle = "rgba(0,0,0,0.9)";
-          ctx.strokeText(l, W / 2, y0 + i * lh);
-          ctx.fillStyle = i === 0 ? "#d7f75b" : "#ffffff";
-          ctx.fillText(l, W / 2, y0 + i * lh);
-        });
-      }
-    }
+  const cleanup = () => {
+    cancelAnimationFrame(raf);
+    video.pause();
+    if (stream) stream.getTracks().forEach((track) => track.stop());
+    if (audioCtx && audioCtx.state !== "closed") void audioCtx.close().catch(() => undefined);
+    video.removeAttribute("src");
+    video.load();
   };
 
-  return new Promise((resolve, reject) => {
-    let raf = 0;
-    const finish = () => {
-      cancelAnimationFrame(raf);
-      video.pause();
-      if (recorder.state !== "inactive") recorder.stop();
-    };
-    recorder.onstop = () => {
-      void audioCtx.close();
-      stream.getTracks().forEach((t) => t.stop());
-      if (opts.signal?.aborted) return reject(new DOMException("Aborted", "AbortError"));
-      resolve({ blob: new Blob(parts, { type: mime.split(";")[0] ?? mime }), ext: mime.includes("mp4") ? "mp4" : "webm" });
-    };
-    opts.signal?.addEventListener("abort", finish);
+  try {
+    const metadata = waitForMediaEvent(video, "loadedmetadata", opts.signal);
+    video.load();
+    await metadata;
+    throwIfAborted(opts.signal);
+    if (!Number.isFinite(video.duration) || opts.end > video.duration + 0.25 || video.videoWidth <= 0 || video.videoHeight <= 0) {
+      throw new Error("O vídeo não possui duração ou dimensões válidas para este corte.");
+    }
 
-    const loop = () => {
-      draw();
-      const t = video.currentTime;
-      opts.onProgress?.(Math.min(1, (t - opts.start) / (opts.end - opts.start)));
-      if (t >= opts.end || video.ended) return finish();
-      raf = requestAnimationFrame(loop);
+    const seeked = waitForMediaEvent(video, "seeked", opts.signal);
+    video.currentTime = opts.start;
+    await seeked;
+    throwIfAborted(opts.signal);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Não foi possível preparar o quadro de exportação.");
+
+    audioCtx = new AudioContext();
+    const source = audioCtx.createMediaElementSource(video);
+    const audioDestination = audioCtx.createMediaStreamDestination();
+    source.connect(audioDestination);
+    stream = new MediaStream([
+      ...canvas.captureStream(30).getVideoTracks(),
+      ...audioDestination.stream.getAudioTracks(),
+    ]);
+    recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const scale = Math.max(W / vw, H / vh);
+    const dw = vw * scale;
+    const dh = vh * scale;
+    const cropX = Math.max(0, Math.min(100, opts.cropX));
+    const dx = -(dw - W) * (cropX / 100);
+    const dy = -(dh - H) / 2;
+    const draw = () => {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(video, dx, dy, dw, dh);
+      if (opts.captions) {
+        const text = captionAt(opts.words, video.currentTime).toUpperCase();
+        if (text) {
+          ctx.font = "800 92px 'Bricolage Grotesque', system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.lineJoin = "round";
+          const lines = wrap(ctx, text, W - 160);
+          const lineHeight = 104;
+          const firstY = H * 0.7 - ((lines.length - 1) * lineHeight) / 2;
+          lines.forEach((line, index) => {
+            const y = firstY + index * lineHeight;
+            ctx.lineWidth = 16;
+            ctx.strokeStyle = "rgba(0,0,0,0.9)";
+            ctx.strokeText(line, W / 2, y);
+            ctx.fillStyle = index === 0 ? "#d7f75b" : "#ffffff";
+            ctx.fillText(line, W / 2, y);
+          });
+        }
+      }
     };
-    draw();
-    recorder.start(250);
-    video
-      .play()
-      .then(() => {
-        raf = requestAnimationFrame(loop);
-      })
-      .catch((e) => {
-        finish();
-        reject(e);
-      });
-  });
+
+    return await new Promise((resolve, reject) => {
+      const parts: Blob[] = [];
+      let stopped = false;
+      let stopError: Error | null = null;
+      const finish = (error?: Error) => {
+        if (stopped) return;
+        stopped = true;
+        stopError = error ?? null;
+        cancelAnimationFrame(raf);
+        video.pause();
+        if (recorder?.state === "recording") {
+          try {
+            recorder.stop();
+          } catch (stopFailure) {
+            cleanup();
+            reject(stopFailure);
+          }
+        } else {
+          cleanup();
+          reject(error ?? new Error("A gravação foi interrompida antes de iniciar."));
+        }
+      };
+      const onAbort = () => finish(new DOMException("Aborted", "AbortError"));
+      recorder!.ondataavailable = (event) => {
+        if (event.data.size) parts.push(event.data);
+      };
+      recorder!.onerror = () => finish(new Error("O navegador encontrou um erro durante a exportação."));
+      recorder!.onstop = () => {
+        cleanup();
+        if (stopError) {
+          reject(stopError);
+          return;
+        }
+        resolve({
+          blob: new Blob(parts, { type: mime.split(";")[0] ?? mime }),
+          ext: mime.includes("mp4") ? "mp4" : "webm",
+        });
+      };
+      opts.signal?.addEventListener("abort", onAbort, { once: true });
+      try {
+        throwIfAborted(opts.signal);
+        draw();
+        recorder!.start(250);
+        void audioCtx!.resume().then(() => {
+          throwIfAborted(opts.signal);
+          return video.play();
+        }).then(() => {
+          const loop = () => {
+            if (stopped) return;
+            draw();
+            const current = video.currentTime;
+            opts.onProgress?.(Math.min(1, Math.max(0, (current - opts.start) / (opts.end - opts.start))));
+            if (current >= opts.end || video.ended) {
+              finish();
+              return;
+            }
+            raf = requestAnimationFrame(loop);
+          };
+          raf = requestAnimationFrame(loop);
+        }).catch((error: unknown) => {
+          finish(error instanceof Error ? error : new Error("Não foi possível iniciar a exportação."));
+        });
+      } catch (error) {
+        finish(error instanceof Error ? error : new Error("Não foi possível iniciar a exportação."));
+      }
+    });
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }
