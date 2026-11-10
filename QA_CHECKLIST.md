@@ -13,6 +13,10 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Duplicar e confirmar novo item independente.
 - [ ] Excluir a cópia e confirmar que o original permanece.
 - [ ] Salvar um link público do YouTube, reabrir o rascunho e confirmar que nenhum vídeo foi baixado/armazenado.
+- [ ] Inserir/abrir um snapshot de análise YouTube com cortes; confirmar restauração de duração, transcrição e corte ativo.
+- [ ] Selecionar cortes diferentes e confirmar que o player oficial mostra o intervalo correspondente (`start`/`end`).
+- [ ] Salvar novamente o link e confirmar que a análise existente não é apagada.
+- [ ] Confirmar que a tela informa que exportação exige o arquivo original e que nenhum vídeo é baixado.
 - [ ] Em ambiente de teste, inserir um snapshot de análise YouTube válido (duração, transcrição e cortes) e confirmar que a validação o mantém sem Blob local.
 - [ ] Inserir snapshots YouTube inconsistentes (duração zero com cortes, URL inválida, duração acima de 30 minutos) e confirmar que não são oferecidos como projetos válidos.
 
