@@ -418,6 +418,7 @@ function Index() {
 
   const handleResumeJob = async (job: LocalJob) => {
     try {
+      setGoal(job.goal);
       const restoredFile = new File([job.file], job.fileName, { type: job.file.type || "video/mp4" });
       await handleFile(restoredFile, job.goal, job);
     } catch (error) {
