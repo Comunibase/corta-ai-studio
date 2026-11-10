@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { deleteLocalJob, listLocalJobs, saveLocalJob, type LocalJob } from "./local-jobs";
+import { deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, type LocalJob } from "./local-jobs";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,6 +35,20 @@ describe("local resumable jobs", () => {
     await expect(saveLocalJob(makeJob({ segments: [{ start: 5, end: 4, text: "inválido" }] }))).rejects.toThrow("Trecho de transcrição inválido.");
     await expect(saveLocalJob(makeJob({ clips: [{ id: "clip-1", title: "corte", hook: "", start: -1, end: 12, score: 1, reason: "", hashtags: [] }] }))).rejects.toThrow("Resultado de corte inválido.");
     await expect(saveLocalJob(makeJob({ stage: "reviewing", status: "ready", segments: [] }))).rejects.toThrow("O trabalho pronto precisa preservar transcrição e cortes.");
+  });
+
+  it("accepts a complete ready snapshot and validates its selected clip", () => {
+    const clip = { id: "clip-1", title: "Momento principal", hook: "Veja isso", start: 5, end: 25, score: 9, reason: "Destaque", hashtags: ["#corte"] };
+    const ready = makeJob({
+      stage: "reviewing",
+      status: "ready",
+      segments: [{ start: 4, end: 26, text: "Trecho transcrito" }],
+      clips: [clip],
+      activeId: "clip-1",
+    });
+    expect(() => validateLocalJob(ready)).not.toThrow();
+    expect(() => validateLocalJob({ ...ready, activeId: "missing" })).toThrow("Corte selecionado não pertence ao trabalho.");
+    expect(() => validateLocalJob({ ...ready, updatedAt: ready.createdAt - 1 })).toThrow("Datas do trabalho inválidas.");
   });
 
   it("rejects invalid duration, empty files and excessive transcript size", async () => {
