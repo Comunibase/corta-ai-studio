@@ -34,6 +34,10 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Simular ou aproximar quota cheia; confirmar que o processamento principal não falha apenas por erro de checkpoint.
 - [ ] Abrir duas abas e verificar comportamento de escrita concorrente.
 - [ ] Limpar dados do site e confirmar que a interface não promete recuperação/backup inexistente.
+- [ ] Em ambiente de teste, inserir um registro de projeto inválido no IndexedDB; confirmar que os projetos válidos continuam listados e que a interface informa a quantidade de registros inconsistentes.
+- [ ] Confirmar que o registro inválido continua preservado no IndexedDB após atualizar a página.
+- [ ] Inserir um checkpoint inválido/pronto incompleto; confirmar que ele não aparece como opção de retomada e que a interface informa a quantidade de checkpoints inconsistentes.
+- [ ] Confirmar que checkpoints inválidos não são apagados automaticamente.
 
 ## 4. Editor e exportação
 
@@ -52,6 +56,8 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que valores desconhecidos de `Sec-Fetch-Site` são rejeitados.
 - [ ] Confirmar que `same-origin` e `none` são aceitos quando Origin está ausente.
 - [ ] Confirmar rejeição de Content-Length inválido e corpos acima do limite.
+- [ ] Confirmar que o endpoint de transcrição aceita apenas um arquivo WAV não vazio no campo `file`.
+- [ ] Confirmar rejeição de dois arquivos, campos multipart adicionais, MIME diferente de `audio/wav`, arquivo vazio e tamanho acima do limite.
 - [ ] Confirmar rejeição de transcrições com segmentos fora da duração ou acima dos limites.
 - [ ] Não publicar nem disponibilizar endpoints para público geral enquanto autenticação/autorização e rate limiting robusto não estiverem implementados.
 
