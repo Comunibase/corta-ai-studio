@@ -16,7 +16,13 @@ describe("readLimitedBody", () => {
   it("reads a request body within the configured limit", async () => {
     const body = await readLimitedBody(streamOf("abc", "def"), 6);
     expect(body.size).toBe(6);
-    expect(await body.text()).toBe("abcdef");
+    const text = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(body);
+    });
+    expect(text).toBe("abcdef");
   });
 
   it("rejects a body that exceeds the limit", async () => {
