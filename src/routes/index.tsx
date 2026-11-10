@@ -19,7 +19,7 @@ import { parseYouTubeUrl } from "@/lib/youtube";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
 import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/lib/multimodal-input";
 import { createLocalProjectId, deleteLocalProject, filterLocalProjects, listLocalProjectsWithIssues, renameLocalProject, saveLocalProject, type LocalProject } from "@/lib/local-projects";
-import { deleteLocalJob, listLocalJobs, saveLocalJob, type LocalJob } from "@/lib/local-jobs";
+import { deleteLocalJob, listLocalJobsWithIssues, saveLocalJob, type LocalJob } from "@/lib/local-jobs";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -93,6 +93,7 @@ function Index() {
   const [invalidSavedProjectCount, setInvalidSavedProjectCount] = useState(0);
   const [projectQuery, setProjectQuery] = useState("");
   const [savedJobs, setSavedJobs] = useState<LocalJob[]>([]);
+  const [invalidSavedJobCount, setInvalidSavedJobCount] = useState(0);
   const currentProjectId = useRef<string | null>(null);
   const currentJobId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -101,7 +102,9 @@ function Index() {
 
   const refreshSavedJobs = async () => {
     try {
-      setSavedJobs(await listLocalJobs());
+      const result = await listLocalJobsWithIssues();
+      setSavedJobs(result.jobs);
+      setInvalidSavedJobCount(result.invalidCount);
     } catch (error) {
       toast.error((error as Error).message || "Não foi possível carregar as análises interrompidas.");
     }
@@ -670,6 +673,7 @@ function Index() {
                 </div>
               </section>
 
+              {invalidSavedJobCount > 0 && <div role="status" className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-relaxed text-muted-foreground">{invalidSavedJobCount} ponto(s) de retomada contêm dados inconsistentes e não foram oferecidos para reabertura. Eles continuam preservados neste navegador; nenhum dado foi apagado automaticamente.</div>}
               {savedJobs.length > 0 && (
                 <section className="mt-8">
                   <div>
