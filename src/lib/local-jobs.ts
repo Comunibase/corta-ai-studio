@@ -3,6 +3,8 @@ import type { Clip, Segment, TranscribedChunk } from "./clips";
 const DB_NAME = "corta-ai-studio-jobs";
 const DB_VERSION = 1;
 const STORE_NAME = "jobs";
+const MAX_LOCAL_JOB_FILE_BYTES = 600 * 1024 * 1024;
+const MAX_TRANSCRIPT_CHARS = 120_000;
 
 export type LocalJobStage = "decoding" | "transcribing" | "finding" | "reviewing";
 export type LocalJob = {
@@ -23,52 +25,133 @@ export type LocalJob = {
 };
 
 export function validateLocalJob(job: LocalJob): void {
-  if (!job.id.trim() || job.id.length > 128 || !job.fileName.trim() || job.fileName.length > 255) {
+  if (
+    typeof job.id !== "string" ||
+    !job.id.trim() ||
+    job.id.length > 128 ||
+    typeof job.fileName !== "string" ||
+    !job.fileName.trim() ||
+    job.fileName.length > 255
+  ) {
     throw new TypeError("Identificação do trabalho inválida.");
   }
-  if (!(job.file instanceof Blob) || job.file.size <= 0) throw new TypeError("Arquivo do trabalho inválido.");
+  if (
+    !(job.file instanceof Blob) ||
+    job.file.size <= 0 ||
+    job.file.size > MAX_LOCAL_JOB_FILE_BYTES ||
+    !job.file.type.startsWith("video/")
+  ) {
+    throw new TypeError("Arquivo do trabalho inválido.");
+  }
   if (!Number.isFinite(job.duration) || job.duration <= 0 || job.duration > 30 * 60) {
     throw new RangeError("Duração inválida para salvar o trabalho.");
   }
   if (typeof job.goal !== "string" || job.goal.length > 300) throw new TypeError("Objetivo do trabalho inválido.");
+  if (job.error !== undefined && (typeof job.error !== "string" || job.error.length > 1000)) {
+    throw new TypeError("Mensagem de erro do trabalho inválida.");
+  }
+  if (job.activeId !== undefined && job.activeId !== null && (typeof job.activeId !== "string" || job.activeId.length > 128)) {
+    throw new TypeError("Corte ativo inválido.");
+  }
   if (!["decoding", "transcribing", "finding", "reviewing"].includes(job.stage)) throw new TypeError("Etapa do trabalho inválida.");
   if (!["processing", "interrupted", "failed", "ready"].includes(job.status)) throw new TypeError("Estado do trabalho inválido.");
   if (!Number.isFinite(job.createdAt) || job.createdAt <= 0 || !Number.isFinite(job.updatedAt) || job.updatedAt < job.createdAt) {
     throw new TypeError("Datas do trabalho inválidas.");
   }
-  if (job.segments) {
-    if (job.segments.length > 400) throw new RangeError("Transcrição extensa demais para salvar.");
+
+  if (job.segments !== undefined) {
+    if (!Array.isArray(job.segments) || job.segments.length > 400) throw new RangeError("Transcrição extensa demais para salvar.");
+    let totalChars = 0;
     for (const segment of job.segments) {
-      if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || segment.end > job.duration + 1 || typeof segment.text !== "string" || segment.text.length > 5000) {
+      if (
+        !Number.isFinite(segment.start) ||
+        !Number.isFinite(segment.end) ||
+        segment.start < 0 ||
+        segment.end <= segment.start ||
+        segment.end > job.duration + 1 ||
+        typeof segment.text !== "string" ||
+        segment.text.length > 4000
+      ) {
         throw new TypeError("Trecho de transcrição inválido.");
       }
+      totalChars += segment.text.length;
+      if (totalChars > MAX_TRANSCRIPT_CHARS) throw new RangeError("Transcrição extensa demais para salvar.");
     }
   }
-  if (job.completedChunks) {
-    if (job.completedChunks.length > 3600) throw new RangeError("Quantidade de blocos concluídos inválida.");
+
+  if (job.completedChunks !== undefined) {
+    if (!Array.isArray(job.completedChunks) || job.completedChunks.length > 3600) {
+      throw new RangeError("Quantidade de blocos concluídos inválida.");
+    }
     const seenIndexes = new Set<number>();
     for (const chunk of job.completedChunks) {
-      if (!Number.isInteger(chunk.index) || chunk.index < 0 || chunk.index >= 3600 || seenIndexes.has(chunk.index) || !Number.isFinite(chunk.start) || !Number.isFinite(chunk.end) || chunk.start < 0 || chunk.end <= chunk.start || chunk.end > job.duration + 1) {
+      if (
+        !Number.isInteger(chunk.index) ||
+        chunk.index < 0 ||
+        chunk.index >= 3600 ||
+        seenIndexes.has(chunk.index) ||
+        !Number.isFinite(chunk.start) ||
+        !Number.isFinite(chunk.end) ||
+        chunk.start < 0 ||
+        chunk.end <= chunk.start ||
+        chunk.end > job.duration + 1
+      ) {
         throw new TypeError("Bloco de transcrição concluído inválido.");
       }
       seenIndexes.add(chunk.index);
-      if (chunk.segment && (!Number.isFinite(chunk.segment.start) || !Number.isFinite(chunk.segment.end) || chunk.segment.start < chunk.start - 0.05 || chunk.segment.end > chunk.end + 0.05 || chunk.segment.end <= chunk.segment.start || typeof chunk.segment.text !== "string" || chunk.segment.text.length > 5000)) {
+      if (
+        chunk.segment &&
+        (!Number.isFinite(chunk.segment.start) ||
+          !Number.isFinite(chunk.segment.end) ||
+          chunk.segment.start < chunk.start - 0.05 ||
+          chunk.segment.end > chunk.end + 0.05 ||
+          chunk.segment.end <= chunk.segment.start ||
+          typeof chunk.segment.text !== "string" ||
+          chunk.segment.text.length > 5000)
+      ) {
         throw new TypeError("Resultado do bloco de transcrição inválido.");
       }
     }
   }
-  if (job.clips) {
-    if (job.clips.length > 8) throw new RangeError("Quantidade de cortes inválida para salvar.");
+
+  if (job.clips !== undefined) {
+    if (!Array.isArray(job.clips) || job.clips.length > 8) throw new RangeError("Quantidade de cortes inválida para salvar.");
     for (const clip of job.clips) {
-      if (!clip.id || typeof clip.title !== "string" || typeof clip.hook !== "string" || typeof clip.reason !== "string" || !Array.isArray(clip.hashtags) || clip.hashtags.some((tag) => typeof tag !== "string") || !Number.isFinite(clip.score) || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end <= clip.start || clip.end > job.duration + 1) {
+      if (
+        typeof clip.id !== "string" ||
+        !clip.id.trim() ||
+        clip.id.length > 128 ||
+        typeof clip.title !== "string" ||
+        !clip.title.trim() ||
+        clip.title.length > 60 ||
+        typeof clip.hook !== "string" ||
+        clip.hook.length > 120 ||
+        typeof clip.reason !== "string" ||
+        !clip.reason.trim() ||
+        clip.reason.length > 300 ||
+        !Array.isArray(clip.hashtags) ||
+        clip.hashtags.length < 3 ||
+        clip.hashtags.length > 5 ||
+        clip.hashtags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 40) ||
+        !Number.isFinite(clip.score) ||
+        clip.score < 0 ||
+        clip.score > 100 ||
+        !Number.isFinite(clip.start) ||
+        !Number.isFinite(clip.end) ||
+        clip.start < 0 ||
+        clip.end - clip.start < 10 ||
+        clip.end - clip.start > 90 ||
+        clip.end > job.duration + 1
+      ) {
         throw new TypeError("Resultado de corte inválido.");
       }
     }
   }
+
   if (job.activeId && job.clips && !job.clips.some((clip) => clip.id === job.activeId)) {
     throw new TypeError("Corte selecionado não pertence ao trabalho.");
   }
-  if (job.stage === "reviewing" && (!job.segments || !job.clips)) {
+  if (job.stage === "reviewing" && (!job.segments || !job.segments.length || !job.clips || !job.clips.length)) {
     throw new TypeError("O trabalho pronto precisa preservar transcrição e cortes.");
   }
   if (job.status === "ready" && job.stage !== "reviewing") throw new TypeError("Estado pronto exige etapa de revisão.");
