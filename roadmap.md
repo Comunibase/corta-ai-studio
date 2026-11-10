@@ -123,3 +123,5 @@
 - [x] Corrigir a leitura de metadados do vídeo para remover listeners, liberar a referência de mídia e encerrar a espera após 15 segundos.
 - [ ] Medir o pico real de memória e o tempo de processamento em navegadores/dispositivos representativos; a decodificação integral do arquivo continua sendo o principal limite.
 
+- [x] Separar a verificação de regras ESLint da formatação Prettier: a primeira execução mostrou que o lint falhava por 134 ocorrências de estilo preexistentes/formatáveis, não por erros semânticos do ESLint. A formatação completa será tratada separadamente, sem mascarar regras de código.
+- [ ] Confirmar o resultado do ESLint após essa separação e executar testes/build na mesma revisão.
