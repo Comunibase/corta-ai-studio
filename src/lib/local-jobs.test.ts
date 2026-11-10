@@ -38,7 +38,7 @@ describe("local resumable jobs", () => {
   });
 
   it("accepts a complete ready snapshot and validates its selected clip", () => {
-    const clip = { id: "clip-1", title: "Momento principal", hook: "Veja isso", start: 5, end: 25, score: 9, reason: "Destaque", hashtags: ["#corte"] };
+    const clip = { id: "clip-1", title: "Momento principal", hook: "Veja isso", start: 5, end: 25, score: 9, reason: "Destaque", hashtags: ["#corte", "#viral", "#shorts"] };
     const ready = makeJob({
       stage: "reviewing",
       status: "ready",
@@ -62,5 +62,27 @@ describe("local resumable jobs", () => {
     await expect(saveLocalJob(makeJob({ duration: Number.NaN }))).rejects.toThrow("Duração inválida");
     await expect(saveLocalJob(makeJob({ file: new Blob() }))).rejects.toThrow("Arquivo do trabalho inválido");
     await expect(saveLocalJob(makeJob({ segments: Array.from({ length: 401 }, () => ({ start: 0, end: 1, text: "x" })) }))).rejects.toThrow("Transcrição extensa");
+  });
+
+  it("rejects non-video files and malformed identifiers before persistence", () => {
+    const job = makeJob();
+    expect(() => validateLocalJob({ ...job, file: new Blob(["not a video"], { type: "text/plain" }) })).toThrow("Arquivo do trabalho inválido.");
+    expect(() => validateLocalJob({ ...job, id: 42 as unknown as string })).toThrow("Identificação do trabalho inválida.");
+    expect(() => validateLocalJob({ ...job, fileName: 42 as unknown as string })).toThrow("Identificação do trabalho inválida.");
+    expect(() => validateLocalJob({ ...job, activeId: 42 as unknown as string })).toThrow("Corte ativo inválido.");
+  });
+
+  it("requires a non-empty, bounded ready snapshot and rejects oversized error messages", () => {
+    const clip = { id: "clip-1", title: "Momento principal", hook: "Veja isso", start: 5, end: 25, score: 9, reason: "Destaque", hashtags: ["#corte", "#viral", "#shorts"] };
+    const ready = makeJob({
+      stage: "reviewing",
+      status: "ready",
+      segments: [{ start: 4, end: 26, text: "Trecho transcrito" }],
+      clips: [clip],
+      activeId: "clip-1",
+    });
+    expect(() => validateLocalJob({ ...ready, clips: [] })).toThrow("O trabalho pronto precisa preservar transcrição e cortes.");
+    expect(() => validateLocalJob({ ...ready, error: "x".repeat(1001) })).toThrow("Mensagem de erro do trabalho inválida.");
+    expect(() => validateLocalJob({ ...ready, clips: [{ ...clip, hashtags: ["#corte"] }] })).toThrow("Resultado de corte inválido.");
   });
 });
