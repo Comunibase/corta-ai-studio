@@ -415,7 +415,10 @@ Referências técnicas:
 - [x] Definir contrato independente de provedor em `src/lib/multimodal-contract.ts`, exigindo evidências separadas de áudio e imagem com timestamps dentro do corte e da duração original.
 - [x] Adicionar testes para evidências desalinhadas, ausência de evidência visual, limites do corte e duração de origem inválida.
 - [ ] Executar CI da revisão que introduziu o plano de amostragem visual.
-- [ ] Implementar captura real de quadros do arquivo local e integrar as evidências visuais com a transcrição, sem enviar mídia automaticamente a um provedor ainda não aprovado.
+- [x] Implementar captura real de quadros do arquivo local em `src/lib/video-frames.ts`, com busca por timestamp, JPEG redimensionado, cancelamento, limite de memória e liberação de recursos do navegador.
+- [x] Adicionar ação explícita no painel de resultados para capturar e pré-visualizar quadros localmente; nenhuma imagem é enviada ou armazenada na nuvem.
+- [x] Adicionar testes de validação de entrada, parâmetros de imagem, orçamento de memória e cancelamento.
+- [ ] Integrar evidências visuais com a transcrição para análise multimodal real, após aprovação do provedor e do tratamento de dados.
 - [ ] Definir contrato de saída multimodal com evidências de áudio/visuais e timestamps verificáveis; validar os intervalos contra a duração original antes de gerar cortes.
 - [ ] Comparar protótipo com vídeo de teste público e autorizado: precisão de momentos, sincronização, latência, uso de tokens, limites e comportamento em falhas.
 - [ ] Escolher provedor e ativar integração somente após decisão de privacidade/custos e autorização para configurar credencial. Não criar/alterar segredos ou serviços externos nesta etapa.
