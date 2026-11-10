@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, type LocalJob } from "./local-jobs";
+import { deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, inspectLocalJobs, type LocalJob } from "./local-jobs";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -88,5 +88,26 @@ describe("local resumable jobs", () => {
     expect(() => validateLocalJob({ ...ready, clips: [], activeId: null })).toThrow("O trabalho pronto precisa preservar transcrição e cortes.");
     expect(() => validateLocalJob({ ...ready, error: "x".repeat(1001) })).toThrow("Mensagem de erro do trabalho inválida.");
     expect(() => validateLocalJob({ ...ready, clips: [{ ...clip, hashtags: ["#corte"] }] })).toThrow("Resultado de corte inválido.");
+  });
+});
+
+describe("local job read integrity", () => {
+  it("keeps valid checkpoints and counts malformed rows without changing the source data", () => {
+    const valid = makeJob({ id: "valid-job", updatedAt: 20 });
+    const invalid = makeJob({ id: "invalid-job", status: "ready", stage: "transcribing" });
+    const rows: unknown[] = [invalid, valid, null, { id: "incomplete" }];
+    const original = [...rows];
+
+    const result = inspectLocalJobs(rows);
+
+    expect(result.jobs.map((job) => job.id)).toEqual(["valid-job"]);
+    expect(result.invalidCount).toBe(3);
+    expect(rows).toEqual(original);
+    expect(rows[0]).toBe(invalid);
+  });
+
+  it("does not expose a malformed ready checkpoint as resumable", () => {
+    const invalidReady = makeJob({ status: "ready", stage: "reviewing", segments: [], clips: [] });
+    expect(inspectLocalJobs([invalidReady])).toEqual({ jobs: [], invalidCount: 1 });
   });
 });
