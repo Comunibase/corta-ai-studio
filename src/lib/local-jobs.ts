@@ -123,7 +123,12 @@ export function validateLocalJob(job: LocalJob): void {
 
   if (job.clips !== undefined) {
     if (!Array.isArray(job.clips) || job.clips.length > 8) throw new RangeError("Quantidade de cortes inválida para salvar.");
+    const clipIds = new Set<string>();
     for (const clip of job.clips) {
+      if (clip && typeof clip.id === "string") {
+        if (clipIds.has(clip.id)) throw new TypeError("Identificadores de cortes duplicados no trabalho.");
+        clipIds.add(clip.id);
+      }
       if (
         typeof clip.id !== "string" ||
         !clip.id.trim() ||
