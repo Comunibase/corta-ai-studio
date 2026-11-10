@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseYouTubeUrl } from "./youtube";
+import { buildYouTubeClipEmbedUrl, parseYouTubeUrl } from "./youtube";
 
 describe("parseYouTubeUrl", () => {
   it.each([
@@ -59,5 +59,27 @@ describe("YouTube timestamps", () => {
 
   it("rejects short links with extra path segments", () => {
     expect(parseYouTubeUrl("https://youtu.be/dQw4w9WgXcQ/extra")).toBeNull();
+  });
+});
+
+
+describe("YouTube clip preview URL", () => {
+  it("builds an official embed URL with the selected clip range", () => {
+    const url = new URL(buildYouTubeClipEmbedUrl(
+      "https://youtu.be/abcdefghijk?t=90",
+      12.4,
+      38.2,
+    ));
+    expect(url.origin).toBe("https://www.youtube-nocookie.com");
+    expect(url.pathname).toBe("/embed/abcdefghijk");
+    expect(url.searchParams.get("start")).toBe("12");
+    expect(url.searchParams.get("end")).toBe("39");
+  });
+
+  it("rejects invalid links and clip ranges", () => {
+    expect(() => buildYouTubeClipEmbedUrl("https://example.com", 0, 10)).toThrow(/link válido/);
+    expect(() => buildYouTubeClipEmbedUrl("https://youtu.be/abcdefghijk", -1, 10)).toThrow(/Intervalo/);
+    expect(() => buildYouTubeClipEmbedUrl("https://youtu.be/abcdefghijk", 10, 10)).toThrow(/Intervalo/);
+    expect(() => buildYouTubeClipEmbedUrl("https://youtu.be/abcdefghijk", 0, 2000)).toThrow(/Intervalo/);
   });
 });
