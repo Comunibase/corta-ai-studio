@@ -124,7 +124,7 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({ ...base, file: undefined })).toThrow("Arquivo de vídeo inválido");
     expect(() => validateLocalProject({
       ...base, sourceType: "youtube", sourceUrl: "https://attacker.example/video",
-    })).toThrow("Link do YouTube inválido");
+    })).toThrow("URL de origem inválida.");
     expect(() => validateLocalProject({
       ...base, sourceUrl: "",
     })).toThrow("URL de origem inválida.");
