@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { validateExportRange } from "./export-clip";
+import { createExportFileName, validateExportRange } from "./export-clip";
 
 describe("export range validation", () => {
   it("accepts a valid time range and horizontal crop", () => {
@@ -16,7 +16,19 @@ describe("export range validation", () => {
     [12, 42, Number.NaN],
     [12, 42, -1],
     [12, 42, 101],
+    [0, 91, 50],
   ])("rejects invalid export values (%s, %s, %s)", (start, end, cropX) => {
     expect(() => validateExportRange(start, end, cropX)).toThrow();
+  });
+});
+
+
+describe("export file names", () => {
+  it("creates a safe readable file name from an accented title", () => {
+    expect(createExportFileName("Meu Corte Incrível!", "mp4")).toBe("corta-meu-corte-incrivel.mp4");
+  });
+
+  it("uses a fallback for empty titles and only allows supported extensions", () => {
+    expect(createExportFileName("!!!", "exe")).toBe("corta-video.webm");
   });
 });
