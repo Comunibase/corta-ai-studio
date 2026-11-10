@@ -3,6 +3,7 @@ import type { GeminiPilotConsent } from "./gemini-pilot.server";
 import { parseYouTubeUrl } from "./youtube";
 
 export const GEMINI_YOUTUBE_MODEL = "gemini-3.5-flash-lite";
+export const MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS = 3_500;
 
 export type GeminiYouTubePilotRequest = {
   url: string;
@@ -54,7 +55,11 @@ Inclua no JSON o campo sourceDuration com a duração total do vídeo em segundo
     ],
     // Avoid storing this pilot interaction in Gemini's server-side history.
     store: false,
-    generation_config: { temperature: 0.2 },
+    generation_config: {
+      temperature: 0.2,
+      thinking_level: "low",
+      max_output_tokens: MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS,
+    },
   };
 }
 
@@ -94,7 +99,12 @@ export async function analyzeYouTubeWithGeminiPilot(
     signal,
   });
   if (!response.ok) throw new Error(`Gemini retornou HTTP ${response.status}.`);
-  const text = extractOutputText(await response.json());
+  const payload: unknown = await response.json();
+  if (!payload || typeof payload !== "object" ||
+      (payload as { status?: unknown }).status !== "completed") {
+    throw new Error("Gemini não concluiu a análise do vídeo.");
+  }
+  const text = extractOutputText(payload);
   if (!text) throw new Error("Gemini não retornou conteúdo analisável.");
   let parsed: unknown;
   try {
