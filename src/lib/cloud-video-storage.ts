@@ -137,8 +137,12 @@ export function assertStorageQuota(quota: StorageQuota, incomingBytes: number): 
  */
 export function validateCloudVideoRecord(record: CloudVideoRecord): void {
   const { objectKey, strategy } = validateCloudVideoMetadata(record);
+  if (!["initiated", "uploading", "completed", "aborted", "expired"].includes(record.state)) {
+    throw new TypeError("Estado do upload inválido.");
+  }
   if (record.objectKey !== objectKey) throw new TypeError("Chave do objeto não corresponde aos metadados.");
-  if (!Number.isFinite(record.createdAt) || !Number.isFinite(record.updatedAt) || record.updatedAt < record.createdAt) {
+  if (!Number.isFinite(record.createdAt) || record.createdAt <= 0 ||
+      !Number.isFinite(record.updatedAt) || record.updatedAt < record.createdAt) {
     throw new RangeError("Datas do projeto inválidas.");
   }
   if (record.expiresAt !== null && (!Number.isFinite(record.expiresAt) || record.expiresAt < record.createdAt)) {
@@ -175,4 +179,59 @@ export function validateCloudVideoRecord(record: CloudVideoRecord): void {
     // Single PUT is atomic: there is no persistent multipart progress state.
     throw new TypeError("Upload simples não possui estado multipart intermediário.");
   }
+}
+
+
+/**
+ * Apply a valid state transition after the corresponding storage operation
+ * has succeeded. In particular, aborted/expired transitions mean the object
+ * or incomplete multipart upload has already been cleaned up.
+ */
+export function transitionCloudVideoRecord(
+  record: CloudVideoRecord,
+  nextState: CloudUploadState,
+  at: number,
+): CloudVideoRecord {
+  validateCloudVideoRecord(record);
+  if (!Number.isFinite(at) || at < record.updatedAt) {
+    throw new RangeError("A data da transição não pode retroceder.");
+  }
+  if (nextState === record.state) throw new TypeError("O upload já está nesse estado.");
+  if (["completed", "aborted", "expired"].includes(record.state)) {
+    throw new TypeError("O estado final do upload não permite novas transições.");
+  }
+  if (!["initiated", "uploading", "completed", "aborted", "expired"].includes(nextState)) {
+    throw new TypeError("Transição de estado inválida.");
+  }
+
+  const strategy = planVideoUpload(record.size);
+  if (record.expiresAt !== null && at >= record.expiresAt && nextState !== "expired" && nextState !== "aborted") {
+    throw new TypeError("Um upload expirado não pode continuar nem ser concluído.");
+  }
+  if (nextState === "uploading" && (record.state !== "initiated" || strategy.kind !== "multipart")) {
+    throw new TypeError("Somente um multipart iniciado pode passar para uploading.");
+  }
+  if (nextState === "completed") {
+    const canCompleteSingle = record.state === "initiated" && strategy.kind === "single-put";
+    const canCompleteMultipart = record.state === "uploading" && strategy.kind === "multipart";
+    if (!canCompleteSingle && !canCompleteMultipart) {
+      throw new TypeError("O upload não está pronto para ser concluído.");
+    }
+  }
+  if (nextState === "expired" && (record.expiresAt === null || at < record.expiresAt)) {
+    throw new TypeError("O upload ainda não atingiu a data de expiração.");
+  }
+  if (nextState === "aborted" && record.state !== "initiated" && record.state !== "uploading") {
+    throw new TypeError("Somente uploads ativos podem ser abortados.");
+  }
+
+  const next: CloudVideoRecord = {
+    ...record,
+    state: nextState,
+    updatedAt: at,
+    completedAt: nextState === "completed" ? at : null,
+    deletedAt: nextState === "aborted" || nextState === "expired" ? at : null,
+  };
+  validateCloudVideoRecord(next);
+  return next;
 }
