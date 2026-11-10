@@ -23,6 +23,8 @@ export function parseYouTubeUrl(value: string): YouTubeVideo | null {
   }
 
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  // Credentials and custom ports are unnecessary for public YouTube links.
+  if (url.username || url.password || (url.port && url.port !== "80" && url.port !== "443")) return null;
   const host = url.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
   let videoId: string | null = null;
 
