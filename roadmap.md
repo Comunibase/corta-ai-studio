@@ -19,7 +19,7 @@
 - Links do YouTube devem ser aceitos como fonte de projeto; guardar o URL/ID e metadados necessários, sem copiar nem armazenar o audiovisual do YouTube. Links privados/não listados ou restritos podem não ser processáveis.
 - A documentação atual do Gemini descreve entrada direta por URL do YouTube para vídeos públicos como recurso em prévia, sem custo anunciado no momento e sujeito a limites/alterações; avaliar como candidata, não como dependência garantida.
 - Não implementar download, scraping ou cache de vídeos do YouTube. A reprodução/visualização deve usar o player incorporado oficial; a análise deve usar apenas mecanismos autorizados e compatíveis com os termos aplicáveis.
-- O usuário ainda não sabe se já possui um projeto Supabase. Tratar a integração como **não configurada** até confirmação.
+- O usuário possui uma conta Supabase e informou que já existe um projeto diferente, usado por outro aplicativo. **Não reutilizar nem conectar esse projeto** ao Corta AI Studio; manter a integração não configurada até existir um projeto exclusivo e autorização explícita.
 - Não criar projetos externos, contratar serviços, alterar configurações de provedores ou solicitar segredos sem aprovação explícita.
 - Não escolher definitivamente o provedor de IA antes de comparar qualidade multimodal, privacidade, limites gratuitos, preço e facilidade de integração.
 - A camada gratuita do Gemini pode ter condições de uso de dados diferentes da camada paga; não enviar vídeos privados/sensíveis a um provedor sem avaliar e informar claramente essa condição.
@@ -36,7 +36,7 @@
    - [ ] Executar testes e build para validar as alterações.
 2. **Fundação de conta e projetos**
    - Avaliar Supabase Auth + Postgres para contas, metadados, projetos e status dos jobs.
-   - Só conectar depois de o usuário confirmar/criar o projeto e autorizar a configuração.
+   - Criar/usar um projeto Supabase exclusivo do Corta AI Studio; o projeto existente do outro aplicativo deve permanecer intocado. Só conectar depois que o usuário criar o projeto exclusivo e autorizar a configuração.
 3. **Armazenamento**
    - Comparar armazenamento compatível com arquivos grandes, custos de saída, limites gratuitos, URLs assinadas e exclusão.
    - Manter vídeos privados; não usar links públicos permanentes.
@@ -84,7 +84,8 @@
   - **Better Auth + banco PostgreSQL:** open source e integração oficial com TanStack Start; exige configurar e manter banco, schema/migrações, segredo e rotas de sessão. Faz sentido se quisermos independência do serviço de autenticação, mas não elimina a necessidade de banco para usuários/projetos.
   - **Clerk:** oferece interface pronta e plano gratuito com limite de usuários ativos, mas adiciona um provedor externo separado do banco de projetos. Não parece a opção mais simples para manter os dados e a autenticação integrados.
 - [x] Recomendação técnica provisória: usar **Supabase Auth + Postgres** se o usuário já tiver ou autorizar criar um projeto Supabase; manter Better Auth como alternativa caso a prioridade seja independência do provedor.
-- [ ] Confirmar acesso/ existência do projeto Supabase e autorização explícita antes de conectar, criar tabelas, configurar redirect URLs ou secrets.
+- [x] Confirmar que há uma conta Supabase e que o projeto existente pertence a outro aplicativo; decisão: não reutilizar esse projeto.
+- [ ] Aguardar projeto Supabase exclusivo do Corta AI Studio e autorização explícita antes de conectar, criar tabelas, configurar redirect URLs ou secrets.
 - [ ] Após autorização, implementar login real, sessão server-side, proteção de rotas e autorização por usuário em cada endpoint.
 
 ### Referências oficiais consultadas
@@ -94,4 +95,4 @@
 - Supabase planos e limites: https://supabase.com/docs/guides/platform/billing-on-supabase
 - Clerk planos: https://clerk.com/pricing
 
-**Limite desta avaliação:** comparação documental inicial, não teste prático de integração, preço final ou desempenho. Nenhum serviço externo foi conectado e nenhuma credencial foi solicitada.
+**Limite desta avaliação:** comparação documental inicial, não teste prático de integração, preço final ou desempenho. Nenhum serviço externo foi conectado e nenhuma credencial foi solicitada. O projeto Supabase existente de outro aplicativo não será alterado nem reutilizado.
