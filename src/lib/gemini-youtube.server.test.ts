@@ -4,6 +4,7 @@ import {
   analyzeYouTubeWithGeminiPilot,
   buildGeminiYouTubeInteractionBody,
   GEMINI_YOUTUBE_MODEL,
+  MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS,
 } from "./gemini-youtube.server";
 
 const consent = { acceptedFreeTierDataUse: true as const, videoVisibility: "public" as const };
@@ -33,6 +34,12 @@ describe("Gemini YouTube pilot request", () => {
 
     expect(body.model).toBe(GEMINI_YOUTUBE_MODEL);
     expect(body.store).toBe(false);
+    expect(body.generation_config).toEqual({
+      temperature: 0.2,
+      thinking_level: "low",
+      max_output_tokens: MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS,
+    });
+    expect(MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS).toBe(3_500);
     expect(body.input[1]).toEqual({
       type: "video",
       uri: "https://www.youtube.com/watch?v=abcdefghijk&t=90",
@@ -66,6 +73,7 @@ describe("Gemini YouTube pilot request", () => {
   it("sends the stateless request and validates the structured result", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({
+        status: "completed",
         steps: [{
           type: "model_output",
           content: [{ type: "text", text: JSON.stringify(validResult) }],
@@ -89,6 +97,7 @@ describe("Gemini YouTube pilot request", () => {
   it("can derive duration when a YouTube project has no local duration metadata", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({
+        status: "completed",
         steps: [{
           type: "model_output",
           content: [{ type: "text", text: JSON.stringify(validResult) }],
@@ -110,6 +119,7 @@ describe("Gemini YouTube pilot request", () => {
   it("rejects a model-reported duration that conflicts with known metadata", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({
+        status: "completed",
         steps: [{
           type: "model_output",
           content: [{ type: "text", text: JSON.stringify(validResult) }],
@@ -134,9 +144,26 @@ describe("Gemini YouTube pilot request", () => {
     }, "test-api-key", fetcher)).rejects.toThrow("Gemini retornou HTTP 403.");
   });
 
+  it("rejects an incomplete interaction instead of accepting partial JSON", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({
+        status: "incomplete",
+        steps: [{
+          type: "model_output",
+          content: [{ type: "text", text: JSON.stringify(validResult) }],
+        }],
+      }), { status: 200 }),
+    );
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk",
+      consent,
+    }, "test-api-key", fetcher)).rejects.toThrow(/não concluiu a análise/);
+  });
+
   it("rejects malformed model output", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({
+        status: "completed",
         steps: [{ type: "model_output", content: [{ type: "text", text: "not-json" }] }],
       }), { status: 200 }),
     );
