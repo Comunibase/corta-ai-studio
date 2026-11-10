@@ -1,0 +1,50 @@
+name: Resolve incremental audio dependency
+
+on:
+  push:
+    branches:
+      - preview/novo-visual-roxo
+    paths:
+      - .github/workflows/resolve-audio-dependency.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: resolve-audio-dependency
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/novo-visual-roxo
+          persist-credentials: true
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Add pinned Mediabunny dependency
+        run: bun add --exact mediabunny@1.65.2
+
+      - name: Verify frozen lockfile
+        run: bun install --frozen-lockfile
+
+      - name: Run lint, tests and production build
+        run: |
+          bun run lint
+          bun run test
+          bun run build
+
+      - name: Commit generated package manifest and lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json bun.lock
+          git diff --cached --quiet && exit 0
+          git commit -m "build: add pinned Mediabunny dependency"
+          git push origin HEAD:preview/novo-visual-roxo
