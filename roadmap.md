@@ -776,3 +776,10 @@ Referências consultadas:
 - [x] Constantes e testes verificam os limites de uso configurados.
 - [ ] Ainda faltam autenticação, rate limiting distribuído, quotas por usuário, proteção contra abuso e política de retenção/exclusão antes de uso público.
 - CI do commit `0a8f1012ce308899a1a28ed9a2cbeaa4d539927c` aprovado: 25 arquivos de teste, 196 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42918815229.
+
+## Etapa 5/10 — limites de geração do piloto YouTube (10/11/2026)
+- [x] O adaptador YouTube agora usa `thinking_level: low` e `max_output_tokens: 3.500`, com temperatura 0,2, para limitar geração e manter a resposta dentro do contrato de cortes.
+- [x] A API Interactions só aceita resposta com `status: completed`; estados `incomplete`, `failed` ou outros não são tratados como análise válida, mesmo que tragam texto parcial.
+- [x] Testes verificam o limite de tokens, configuração de thinking e rejeição de respostas incompletas.
+- [ ] Validar a qualidade/latência e o risco de truncamento em vídeo público autorizado antes de ligar a chamada à interface.
+- CI do commit `b92d239be99815bc613d560c01027629745b287f` aprovado: 25 arquivos de teste, 197 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42919180316.
