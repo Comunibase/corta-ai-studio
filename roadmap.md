@@ -16,7 +16,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADOR YOUTUBE IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, contrato de evidências e construtor de requisição stateless para URL pública do YouTube; faltam rota autenticada, chave autorizada e validação real em vídeo público |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATOS E TESTES PREPARADOS; INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO** | Modelo de metadados/lifecycle, cotas e multipart testados; falta política de retenção aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
-| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — GESTÃO LOCAL E SNAPSHOT YOUTUBE PREPARADOS** | CRUD local e validação de projetos YouTube com análise concluída; faltam fluxo UI de reabertura dos resultados YouTube, nuvem, sincronização, backup e homologação real |
+| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL E REABERTURA VISUAL YOUTUBE IMPLEMENTADOS** | Reabre cortes salvos do YouTube no player oficial; análise automática por URL, exportação sem arquivo local, nuvem, sincronização, backup e homologação real permanecem pendentes |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING BÁSICO** | Limites de entrada e defesa CSRF básica preparados; faltam autenticação, rate limiting robusto, quotas por usuário, retenção/exclusão e revisão antes da publicação |
@@ -759,3 +759,13 @@ Referências consultadas:
 - [x] Teste adicional cobre cancelamento do decodificador durante a construção do input, antes de consultar a faixa de áudio; garante liberação do recurso.
 - CI do commit `d0d08c25e264240c5f4f49e6c29cb6fd4212bb56` aprovado: 25 arquivos de teste, 192 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42918044026.
 - CI do commit `ed51f66060828f396419cfb3919466e182d0fbf3` aprovado após o teste de lacuna: 25 arquivos de teste, 193 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42918147106.
+
+## Etapa 7 — reabertura visual de cortes do YouTube (10/11/2026)
+- [x] Projetos YouTube com cortes salvos agora reabrem em modo de resultados, restaurando duração, transcrição, cortes e corte ativo.
+- [x] Novo helper gera URL do player oficial `youtube-nocookie.com` com `start`/`end` do corte selecionado; não baixa nem modifica o audiovisual.
+- [x] A tela exibe a lista de cortes e a prévia oficial do intervalo selecionado; a biblioteca mostra a quantidade de cortes salvos.
+- [x] Salvar novamente o link não apaga duração, transcrição nem cortes existentes.
+- [x] A tela deixa explícito que edição/exportação final exige o arquivo original autorizado; a URL pública não é convertida em arquivo local.
+- [ ] Ligar a análise automática do YouTube à tela somente após rota autenticada da etapa 9 e credencial Gemini autorizada.
+- [ ] Validar manualmente player e reabertura em Chrome desktop/Android.
+- CI do commit `daf393f114f4f05e0bbf4622cab02b9a494ffe42` aprovado: 25 arquivos de teste, 195 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42918504468.
