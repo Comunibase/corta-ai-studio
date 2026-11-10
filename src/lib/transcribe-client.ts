@@ -145,11 +145,28 @@ export async function transcribeVideo(
   signal.addEventListener("abort", abortAll, { once: true });
   if (signal.aborted) abortAll();
 
-  const iterator = decodeToMonoChunks(file, decodeAbort.signal);
-  const results: (TranscribedChunk | null)[] = [];
   const completedByIndex = new Map((options.completedChunks ?? []).map((chunk) => [chunk.index, chunk]));
-  let discovered = 0;
-  let completed = 0;
+  const results: (TranscribedChunk | null)[] = [];
+  let resumeIndex = 0;
+  let resumeTimestamp: number | undefined;
+
+  // Only seek past a contiguous prefix. If an earlier chunk is missing, decode
+  // from the beginning so later saved chunks can still be matched by index/time.
+  while (true) {
+    const saved = completedByIndex.get(resumeIndex);
+    if (!saved || !Number.isFinite(saved.start) || !Number.isFinite(saved.end) || saved.end <= saved.start) break;
+    results[resumeIndex] = saved;
+    resumeTimestamp = saved.end;
+    resumeIndex++;
+  }
+
+  const iterator = decodeToMonoChunks(
+    file,
+    decodeAbort.signal,
+    resumeTimestamp === undefined ? undefined : { startIndex: resumeIndex, startTimestamp: resumeTimestamp },
+  );
+  let discovered = resumeIndex;
+  let completed = resumeIndex;
 
   const worker = async () => {
     while (true) {
