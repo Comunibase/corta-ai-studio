@@ -1,8 +1,55 @@
 import type { Clip, Segment } from "./clips";
+import { parseYouTubeUrl } from "./youtube";
 
 const DB_NAME = "corta-ai-studio-local";
 const DB_VERSION = 1;
 const STORE_NAME = "projects";
+const MAX_PROJECT_FILE_BYTES = 600 * 1024 * 1024;
+
+export function normalizeLocalProjectName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
+}
+
+export function validateLocalProject(project: LocalProject): void {
+  if (!project.id.trim() || project.id.length > 128 || !project.name.trim() || project.name.length > 100 || !project.fileName.trim() || project.fileName.length > 255) {
+    throw new TypeError("Identificação do projeto inválida.");
+  }
+  if (project.sourceType !== undefined && project.sourceType !== "file" && project.sourceType !== "youtube") {
+    throw new TypeError("Origem do projeto inválida.");
+  }
+  if (typeof project.goal !== "string" || project.goal.length > 300) throw new TypeError("Objetivo do projeto inválido.");
+  if (!Number.isFinite(project.updatedAt) || project.updatedAt <= 0) throw new TypeError("Data do projeto inválida.");
+
+  const isYouTube = project.sourceType === "youtube" || Boolean(project.sourceUrl);
+  if (isYouTube) {
+    if (!project.sourceUrl || !parseYouTubeUrl(project.sourceUrl) || project.file || project.duration !== 0 || project.segments.length || project.clips.length) {
+      throw new TypeError("Link do YouTube inválido para salvar como projeto.");
+    }
+  } else {
+    if (!(project.file instanceof Blob) || project.file.size <= 0 || project.file.size > MAX_PROJECT_FILE_BYTES || !project.file.type.startsWith("video/")) {
+      throw new TypeError("Arquivo de vídeo inválido para salvar o projeto.");
+    }
+    if (!Number.isFinite(project.duration) || project.duration <= 0 || project.duration > 30 * 60) {
+      throw new RangeError("Duração inválida para salvar o projeto.");
+    }
+  }
+
+  if (!Array.isArray(project.segments) || project.segments.length > 400) throw new RangeError("Quantidade de trechos inválida.");
+  for (const segment of project.segments) {
+    if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || (!isYouTube && segment.end > project.duration + 1) || typeof segment.text !== "string" || segment.text.length > 4000) {
+      throw new TypeError("Trecho de transcrição inválido.");
+    }
+  }
+  if (!Array.isArray(project.clips) || project.clips.length > 8) throw new RangeError("Quantidade de cortes inválida.");
+  for (const clip of project.clips) {
+    if (!clip.id || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 60 || typeof clip.hook !== "string" || clip.hook.length > 120 || typeof clip.reason !== "string" || !clip.reason.trim() || clip.reason.length > 300 || !Array.isArray(clip.hashtags) || clip.hashtags.length < 3 || clip.hashtags.length > 5 || clip.hashtags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 40) || !Number.isFinite(clip.score) || clip.score < 0 || clip.score > 100 || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end - clip.start < 10 || clip.end - clip.start > 90 || clip.end > project.duration + 1) {
+      throw new TypeError("Resultado de corte inválido.");
+    }
+  }
+  if (project.activeId && !project.clips.some((clip) => clip.id === project.activeId)) {
+    throw new TypeError("Corte selecionado não pertence ao projeto.");
+  }
+}
 
 export type LocalProject = {
   id: string;
@@ -67,6 +114,7 @@ function requestResult<T>(request: IDBRequest<T>): Promise<T> {
 }
 
 export async function saveLocalProject(project: LocalProject): Promise<void> {
+  validateLocalProject(project);
   const db = await openDatabase();
   try {
     const transaction = db.transaction(STORE_NAME, "readwrite");
@@ -118,7 +166,7 @@ export function filterLocalProjects(projects: LocalProject[], query: string): Lo
 }
 
 export async function renameLocalProject(id: string, name: string): Promise<void> {
-  const normalizedName = name.trim().replace(/\\s+/g, " ");
+  const normalizedName = normalizeLocalProjectName(name);
   if (!id.trim()) throw new Error("Projeto inválido.");
   if (!normalizedName || normalizedName.length > 100) {
     throw new Error("O nome deve ter entre 1 e 100 caracteres.");
@@ -148,6 +196,7 @@ export async function renameLocalProject(id: string, name: string): Promise<void
 }
 
 export async function deleteLocalProject(id: string): Promise<void> {
+  if (!id.trim()) throw new TypeError("Projeto inválido.");
   const db = await openDatabase();
   try {
     const transaction = db.transaction(STORE_NAME, "readwrite");
