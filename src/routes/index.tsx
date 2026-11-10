@@ -481,6 +481,8 @@ function Index() {
         uploadAttempt.current += 1;
         abort.current?.abort();
         visualCaptureAbort.current?.abort();
+        setVisualFrames([]);
+        setMultimodalInput(null);
         if (pendingUploadUrl.current) {
           URL.revokeObjectURL(pendingUploadUrl.current);
           pendingUploadUrl.current = null;
