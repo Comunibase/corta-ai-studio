@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { adjustClipEdge, captionAt, formatTime, type Clip, type TimedWord } from "@/lib/clips";
 
 export function ClipStudio({
@@ -109,7 +110,8 @@ export function ClipStudio({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `corta-${clip.title.toLowerCase().replace(/[^a-z0-9]+/gi, "-").slice(0, 40)}.${ext}`;
+      const { createExportFileName } = await import("@/lib/export-clip");
+      a.download = createExportFileName(clip.title, ext);
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       toast.success("Corte exportado!");
@@ -192,7 +194,14 @@ export function ClipStudio({
 
       <div className="space-y-5">
         <div>
-          <h2 className="text-2xl font-bold leading-tight sm:text-3xl">{clip.title}</h2>
+          <label className="block text-xs font-semibold text-muted-foreground" htmlFor="clip-title">Título do corte</label>
+          <Input
+            id="clip-title"
+            className="mt-2 h-12 text-lg font-bold"
+            value={clip.title}
+            maxLength={60}
+            onChange={(event) => onChange({ ...clip, title: event.target.value })}
+          />
           <p className="mt-2 text-sm text-muted-foreground">{clip.reason}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {clip.hashtags.map((h) => (
