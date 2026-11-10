@@ -14,7 +14,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 2 | Pipeline de áudio e transcrição | **CONCLUÍDA** | Decodificação incremental para MP4/MOV/WebM, janelas limitadas, timestamps, cancelamento, fallback e testes automatizados |
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de título/tempo/enquadramento, navegação no preview, exportação vertical, legendas, cancelamento, validações e testes automatizados; homologação real de mídia permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
-| 5 | Inteligência multimodal (áudio + imagem) | **BLOQUEADA PARA INTEGRAÇÃO FINAL** | Captura/alinhamento, contrato e adaptador Gemini preparados; falta enviar áudio real (não só transcrição), conectar fluxo com autenticação, credencial autorizada e validar em vídeo público de teste |
+| 5 | Inteligência multimodal (áudio + imagem) | **EM PREPARAÇÃO — CAPTURA LOCAL E PAYLOAD WAV IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura até 8 trechos WAV locais, alinhamento com quadros/transcrição e payload Gemini limitado; faltam rota autenticada, chave autorizada e validação real em vídeo público/de teste |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATOS E TESTES PREPARADOS; INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO** | Modelo de metadados/lifecycle, cotas e multipart testados; falta política de retenção aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — GESTÃO LOCAL IMPLEMENTADA** | Pesquisa, ordenação, renomeação, duplicação, reabertura e exclusão locais; faltam nuvem, sincronização, backup e homologação real |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
@@ -695,3 +695,13 @@ Referências consultadas:
 - O fallback de compatibilidade baseado em `OfflineAudioContext` ainda pode decodificar a faixa inteira desde o início; não foi declarado como seek otimizado.
 - Testes automatizados cobrem seek no sink, continuidade do índice, preenchimento de pequena diferença temporal e prefixo contíguo.
 - CI do HEAD `270b764d4691da130fea737096f465d40c4f6287` aprovado: 23 arquivos de teste, 165 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42914117262.
+
+
+## Etapa 5 — preparação de evidência de áudio para o piloto (10/11/2026)
+- Novo extrator local `captureAudioEvidence`: até 8 trechos WAV de 2–12 segundos, 16 kHz mono, com timestamps, limite total de 4 MiB e cancelamento.
+- Interface permite capturar quadros e amostras de áudio em operações separadas, sem executar chamadas de IA ou enviar mídia nesta etapa.
+- `MultimodalAnalysisInput` agora aceita evidências WAV com validação de índice, MIME, duração, timestamp e bytes agregados.
+- Adaptador Gemini inclui WAV inline junto dos quadros JPEG; limite combinado de mídia de 6 MiB, no máximo 8 trechos WAV/4 MiB e consentimento por execução mantido.
+- Se não houver áudio fornecido, o prompt proíbe inferir características acústicas. Se houver, orienta a descrever somente o que for audível e não afirmar instrumentos/emoções sem evidência.
+- Nenhuma chave foi configurada e nenhum arquivo foi enviado ao Google. A integração segue bloqueada até autenticação server-side, autorização de credencial e validação real do modelo/privacidade.
+- Testes automatizados e CI serão registrados após a execução.
