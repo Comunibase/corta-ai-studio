@@ -40,6 +40,11 @@ jobs:
       - name: Build production app
         run: bun run build
 
+      - name: Install media fixture generator
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+
       - name: Generate MP4/AAC and WebM/Opus smoke fixtures
         run: |
           mkdir -p public
