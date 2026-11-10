@@ -17,7 +17,7 @@ export function validateLocalProject(project: LocalProject): void {
   if (!Array.isArray(project.segments) || project.segments.length > 400) throw new RangeError("Quantidade de trechos inválida.");
   if (!Array.isArray(project.clips) || project.clips.length > 8) throw new RangeError("Quantidade de cortes inválida.");
   if (project.sourceUrl !== undefined && typeof project.sourceUrl !== "string") throw new TypeError("URL de origem inválida.");
-  if (project.activeId !== null && typeof project.activeId !== "string") throw new TypeError("Corte ativo inválido.");
+  if (project.activeId !== null && (typeof project.activeId !== "string" || !project.activeId.trim() || project.activeId.length > 128)) throw new TypeError("Corte ativo inválido.");
   if (project.sourceType !== undefined && project.sourceType !== "file" && project.sourceType !== "youtube") {
     throw new TypeError("Origem do projeto inválida.");
   }
@@ -44,7 +44,7 @@ export function validateLocalProject(project: LocalProject): void {
     }
   }
   for (const clip of project.clips) {
-    if (!clip.id || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 60 || typeof clip.hook !== "string" || clip.hook.length > 120 || typeof clip.reason !== "string" || !clip.reason.trim() || clip.reason.length > 300 || !Array.isArray(clip.hashtags) || clip.hashtags.length < 3 || clip.hashtags.length > 5 || clip.hashtags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 40) || !Number.isFinite(clip.score) || clip.score < 0 || clip.score > 100 || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end - clip.start < 10 || clip.end - clip.start > 90 || clip.end > project.duration + 1) {
+    if (typeof clip.id !== "string" || !clip.id.trim() || clip.id.length > 128 || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 60 || typeof clip.hook !== "string" || clip.hook.length > 120 || typeof clip.reason !== "string" || !clip.reason.trim() || clip.reason.length > 300 || !Array.isArray(clip.hashtags) || clip.hashtags.length < 3 || clip.hashtags.length > 5 || clip.hashtags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 40) || !Number.isFinite(clip.score) || clip.score < 0 || clip.score > 100 || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end - clip.start < 10 || clip.end - clip.start > 90 || clip.end > project.duration + 1) {
       throw new TypeError("Resultado de corte inválido.");
     }
   }
