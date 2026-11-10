@@ -287,5 +287,7 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Revisar o cancelamento e a limpeza do exportador: listeners, animação, gravação, faixas de mídia, contexto de áudio e elemento de vídeo temporário.
 - [x] Adicionar validação explícita do enquadramento horizontal e do intervalo do corte antes de iniciar a gravação; valores não finitos ou fora de 0–100 não podem produzir um vídeo com quadro preto por coordenadas inválidas.
 - [x] Adicionar testes unitários para intervalos e enquadramentos inválidos.
+- [x] Corrigir falha concorrente na transcrição: quando um bloco falha, os outros pedidos em andamento agora são cancelados para evitar consumo de IA após a operação já ter falhado.
+- [x] Adicionar teste que simula uma falha de rede em um bloco e confirma o cancelamento dos outros pedidos.
 - [ ] Aguardar CI do commit mais recente e confirmar lint, testes e build.
 - [ ] Testar exportação real em Chrome desktop e Android; os testes unitários não validam codecs, captura de áudio nem comportamento do MediaRecorder.
