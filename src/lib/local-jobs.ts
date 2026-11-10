@@ -1,10 +1,10 @@
-import type { Segment } from "./clips";
+import type { Clip, Segment } from "./clips";
 
 const DB_NAME = "corta-ai-studio-jobs";
 const DB_VERSION = 1;
 const STORE_NAME = "jobs";
 
-export type LocalJobStage = "decoding" | "transcribing" | "finding";
+export type LocalJobStage = "decoding" | "transcribing" | "finding" | "reviewing";
 export type LocalJob = {
   id: string;
   fileName: string;
@@ -20,15 +20,42 @@ export type LocalJob = {
 };
 
 function validateJob(job: LocalJob): void {
-  if (!job.id.trim() || !job.fileName.trim()) throw new TypeError("Identificação do trabalho inválida.");
+  if (!job.id.trim() || job.id.length > 128 || !job.fileName.trim() || job.fileName.length > 255) {
+    throw new TypeError("Identificação do trabalho inválida.");
+  }
   if (!(job.file instanceof Blob) || job.file.size <= 0) throw new TypeError("Arquivo do trabalho inválido.");
   if (!Number.isFinite(job.duration) || job.duration <= 0 || job.duration > 30 * 60) {
     throw new RangeError("Duração inválida para salvar o trabalho.");
   }
-  if (!Number.isFinite(job.createdAt) || !Number.isFinite(job.updatedAt)) {
+  if (typeof job.goal !== "string" || job.goal.length > 300) throw new TypeError("Objetivo do trabalho inválido.");
+  if (!["decoding", "transcribing", "finding", "reviewing"].includes(job.stage)) throw new TypeError("Etapa do trabalho inválida.");
+  if (!["processing", "interrupted", "failed", "ready"].includes(job.status)) throw new TypeError("Estado do trabalho inválido.");
+  if (!Number.isFinite(job.createdAt) || job.createdAt <= 0 || !Number.isFinite(job.updatedAt) || job.updatedAt < job.createdAt) {
     throw new TypeError("Datas do trabalho inválidas.");
   }
-  if (job.segments && job.segments.length > 400) throw new RangeError("Transcrição extensa demais para salvar.");
+  if (job.segments) {
+    if (job.segments.length > 400) throw new RangeError("Transcrição extensa demais para salvar.");
+    for (const segment of job.segments) {
+      if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || segment.end > job.duration + 1 || typeof segment.text !== "string" || segment.text.length > 5000) {
+        throw new TypeError("Trecho de transcrição inválido.");
+      }
+    }
+  }
+  if (job.clips) {
+    if (job.clips.length > 8) throw new RangeError("Quantidade de cortes inválida para salvar.");
+    for (const clip of job.clips) {
+      if (!clip.id || typeof clip.title !== "string" || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end <= clip.start || clip.end > job.duration + 1) {
+        throw new TypeError("Resultado de corte inválido.");
+      }
+    }
+  }
+  if (job.activeId && job.clips && !job.clips.some((clip) => clip.id === job.activeId)) {
+    throw new TypeError("Corte selecionado não pertence ao trabalho.");
+  }
+  if (job.stage === "reviewing" && (!job.segments || !job.clips)) {
+    throw new TypeError("O trabalho pronto precisa preservar transcrição e cortes.");
+  }
+  if (job.status === "ready" && job.stage !== "reviewing") throw new TypeError("Estado pronto exige etapa de revisão.");
 }
 
 function openJobsDatabase(): Promise<IDBDatabase> {
