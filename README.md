@@ -1,24 +1,44 @@
 # Corta AI Studio
 
-CortaAI
+Aplicação web para transformar vídeos em cortes curtos com apoio de IA.
 
-This project was built with [Lovable](https://lovable.dev).
+## Estado atual
 
-## Build with Lovable
+- Upload local de vídeos (limite atual da interface: 600 MB e 30 minutos).
+- Extração e transcrição do áudio no navegador, em janelas curtas.
+- Sugestão de cortes com IA e editor para ajustar o resultado.
+- Prévia e exportação vertical no navegador.
+- Campo para links do YouTube com validação e player oficial incorporado.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/bc476874-6ce5-4433-8dd7-e050cd3561a5).
+**Importante:** a análise automática por link do YouTube, a análise visual multimodal, o login real e a biblioteca em nuvem ainda não estão conectados. A interface de login é apenas uma prévia. Não use o app com vídeos privados/sensíveis até que autenticação, armazenamento e política do provedor de IA estejam definidos.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+O pipeline de áudio ainda decodifica a faixa completa na memória do navegador. Vídeos longos podem consumir muita RAM, especialmente em celulares. O cancelamento impede novas etapas depois que a operação atual termina, mas a decodificação nativa do navegador não pode ser interrompida no meio.
 
-## Development
+## Desenvolvimento local
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Requisitos: Node.js compatível com Vite 8 e npm.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+git clone https://github.com/Comunibase/corta-ai-studio.git
+cd corta-ai-studio
+npm install
 npm run dev
 ```
+
+## Verificações
+
+```sh
+npm test
+npm run lint
+npm run build
+```
+
+Os testes automatizados incluem casos para parser de URLs do YouTube e helpers de áudio PCM/WAV. A existência dos testes não significa que já tenham sido executados; consulte o histórico de CI antes de considerar uma alteração validada.
+
+## Fluxo de contribuição deste projeto
+
+- Desenvolvimento de código na branch `preview/novo-visual-roxo`.
+- A branch `main` deve permanecer intacta até aprovação explícita.
+- O Lovable é usado somente para visualizar/testar a interface, não como agente de programação.
+- Consulte [roadmap.md](./roadmap.md) para decisões, limitações e próximas etapas.
+- [Prévia visual no Lovable](https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app).
