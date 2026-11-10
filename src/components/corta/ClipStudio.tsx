@@ -96,7 +96,7 @@ export function ClipStudio({
     video.current?.pause();
     setPlaying(false);
     try {
-      const { exportClip } = await import("@/lib/export-clip");
+      const { exportClip, createExportFileName } = await import("@/lib/export-clip");
       const { blob, ext } = await exportClip({
         src,
         start: clip.start,
@@ -110,7 +110,6 @@ export function ClipStudio({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      const { createExportFileName } = await import("@/lib/export-clip");
       a.download = createExportFileName(clip.title, ext);
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
