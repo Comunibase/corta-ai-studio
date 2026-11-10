@@ -206,3 +206,10 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Deixar explícito na interface que o armazenamento é local e não equivale à nuvem.
 - [ ] Adicionar testes de integração do IndexedDB em navegador real e validar comportamento com arquivos grandes em Android/iOS.
 - [ ] Adicionar exportação/importação de backup de projeto para transferência entre dispositivos.
+
+
+### CI da biblioteca local
+
+- [x] A revisão 8d6014e8477946a9763329abdc18389ed5fda79d passou no GitHub Actions 42750404169: instalação, ESLint, testes unitários e build de produção.
+- [x] Testes do identificador da biblioteca local aprovados no pipeline.
+- [ ] Ainda falta teste de integração em navegador real, incluindo persistência de arquivos grandes e limites de quota em Android/iOS.
