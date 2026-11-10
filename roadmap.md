@@ -175,3 +175,12 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Verificar a tabela oficial de preços/condições de dados da Gemini API: a documentação indica que dados do nível gratuito podem ser usados para melhorar os produtos do Google; no nível pago, essa utilização não é indicada.
 - [ ] Antes de qualquer teste com vídeos reais de usuários, definir aviso/consentimento e avaliar se o nível gratuito é aceitável para o tipo de conteúdo tratado. Não enviar conteúdo privado, confidencial ou sensível ao nível gratuito sem avaliação e autorização.
 - [ ] Considerar que o uso do nível pago para maior proteção de dados pode contrariar a meta de operação sem custos; incluir essa troca na comparação final do provedor.
+
+
+## Validação e normalização de cortes gerados por IA — 10/11/2026
+
+- [x] Restringir o schema de saída estruturada da IA: título (1–60 caracteres), gancho (1–120), justificativa (1–300), tempos finitos e positivos, pontuação finita entre 0 e 100 e 3–5 hashtags com tamanho limitado.
+- [x] Reforçar o normalizador compartilhado para descartar sugestões com tempos/pontuação não finitos ou campos de apresentação malformados.
+- [x] Rejeitar fontes com duração inferior ao mínimo de corte (10 segundos), evitando retornar cortes menores que a regra de produto.
+- [x] Criar testes unitários para normalização, limites, sobreposição, campos inválidos e quantidade máxima de cortes.
+- [ ] Aguardar CI da revisão atual antes de marcar a validação como aprovada.
