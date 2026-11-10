@@ -412,6 +412,8 @@ Referências técnicas:
 - [x] Registrar risco operacional: o modo agêntico de compreensão de vídeo é experimental e existem relatos recentes de falhas; não depender dele como único caminho. Avaliar modo estático e fallback em protótipo.
 - [x] Criar plano puro de amostragem visual em `src/lib/visual-sampling.ts`: no máximo 180 quadros por vídeo, amostragem de até 1 FPS em vídeos curtos e espaçamento maior em vídeos longos; duração máxima compatível com o produto (30 minutos).
 - [x] Adicionar testes unitários para orçamento máximo, intervalos, vídeo curto, duração inválida e limites de configuração.
+- [x] Definir contrato independente de provedor em `src/lib/multimodal-contract.ts`, exigindo evidências separadas de áudio e imagem com timestamps dentro do corte e da duração original.
+- [x] Adicionar testes para evidências desalinhadas, ausência de evidência visual, limites do corte e duração de origem inválida.
 - [ ] Executar CI da revisão que introduziu o plano de amostragem visual.
 - [ ] Implementar captura real de quadros do arquivo local e integrar as evidências visuais com a transcrição, sem enviar mídia automaticamente a um provedor ainda não aprovado.
 - [ ] Definir contrato de saída multimodal com evidências de áudio/visuais e timestamps verificáveis; validar os intervalos contra a duração original antes de gerar cortes.
