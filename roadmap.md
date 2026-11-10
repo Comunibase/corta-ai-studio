@@ -125,3 +125,6 @@
 
 - [x] Separar a verificação de regras ESLint da formatação Prettier: a primeira execução mostrou que o lint falhava por 134 ocorrências de estilo preexistentes/formatáveis, não por erros semânticos do ESLint. A formatação completa será tratada separadamente, sem mascarar regras de código.
 - [ ] Confirmar o resultado do ESLint após essa separação e executar testes/build na mesma revisão.
+
+- [x] Corrigir incompatibilidade do teste WAV com o Blob do ambiente jsdom: a leitura do conteúdo de teste agora usa FileReader, suportado pelo ambiente de testes.
+- [ ] Reexecutar CI para confirmar a correção; a execução anterior passou pelo lint (com 6 avisos preexistentes de Fast Refresh) e encontrou 1 falha no teste WAV, com 29 testes aprovados.
