@@ -39,6 +39,21 @@ export const findClipsInputSchema = z.object({
   }
 });
 
+export const findClipsOutputSchema = z.object({
+  // Keep structured AI output bounded even if the provider ignores the prompt.
+  clips: z.array(
+    z.object({
+      title: z.string().trim().min(1).max(60),
+      hook: z.string().trim().min(1).max(120),
+      start: z.number().finite().min(0),
+      end: z.number().finite().positive(),
+      score: z.number().finite().min(0).max(100),
+      reason: z.string().trim().min(1).max(300),
+      hashtags: z.array(z.string().trim().min(1).max(40)).min(3).max(5),
+    }),
+  ).max(8),
+});
+
 export const findClips = createServerFn({ method: "POST" })
   .validator((input: unknown) => findClipsInputSchema.parse(input))
   .handler(async ({ data }) => {
@@ -52,20 +67,7 @@ export const findClips = createServerFn({ method: "POST" })
       .map((s) => `[${s.start.toFixed(1)}s–${s.end.toFixed(1)}s] ${s.text}`)
       .join("\n");
 
-    const schema = z.object({
-      // Keep structured AI output bounded even if the provider ignores the prompt.
-      clips: z.array(
-        z.object({
-          title: z.string().trim().min(1).max(60),
-          hook: z.string().trim().min(1).max(120),
-          start: z.number().finite().min(0),
-          end: z.number().finite().positive(),
-          score: z.number().finite().min(0).max(100),
-          reason: z.string().trim().min(1).max(300),
-          hashtags: z.array(z.string().trim().min(1).max(40)).min(3).max(5),
-        }),
-      ).max(8),
-    });
+
 
     const instructions = `Você é um editor de vídeos curtos virais (TikTok, Reels, Shorts).
 Recebe a transcrição de um vídeo com marcações de tempo aproximadas, em segundos.
@@ -92,7 +94,7 @@ ${transcript}`;
         model: provider.responses(CHAT_MODEL),
         instructions,
         prompt,
-        output: Output.object({ schema }),
+        output: Output.object({ schema: findClipsOutputSchema }),
         providerOptions: {
           openai: {
             forceReasoning: true,
