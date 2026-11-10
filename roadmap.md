@@ -597,3 +597,10 @@ Referências consultadas:
 - [ ] Registrar evidências de execução, bugs e resultados antes de liberar a etapa.
 
 **Limite:** nenhuma homologação manual em dispositivo foi simulada. A aprovação do CI comprova apenas lint, testes automatizados e build.
+
+
+## Etapa 10 — endurecimento adicional de Fetch Metadata (10/11/2026)
+- [x] Quando Origin está ausente, aceitar somente `Sec-Fetch-Site: same-origin` ou `none`; rejeitar `same-site` (que pode incluir subdomínios diferentes), `cross-site` e valores desconhecidos.
+- [x] Preservar compatibilidade com clientes antigos/fora do navegador que não enviam nenhum dos dois cabeçalhos, documentando que isso não constitui autenticação.
+- [x] Ampliar testes automatizados para os estados permitidos e rejeitados.
+- [ ] Confirmar CI desta revisão; a proteção continua sendo defesa CSRF básica e não substitui autenticação, autorização nem rate limiting.
