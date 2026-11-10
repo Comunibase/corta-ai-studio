@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createLocalProjectId,
-  deleteLocalProject,
+  deleteLocalProject,\n  filterLocalProjects,\n  renameLocalProject,
   getLocalProject,
   listLocalProjects,
   saveLocalProject,
@@ -47,5 +47,34 @@ describe("local project storage availability", () => {
         updatedAt: Date.now(),
       }),
     ).rejects.toThrow("Este navegador não oferece armazenamento local compatível.");
+  });
+});
+
+describe("local project library helpers", () => {
+  const projects = [
+    { id: "older", name: "Viagem", fileName: "ferias.mp4", duration: 60, goal: "", segments: [], clips: [], activeId: null, updatedAt: 10 },
+    { id: "newer", name: "Entrevista", fileName: "camera.mp4", duration: 90, goal: "", segments: [], clips: [], activeId: null, updatedAt: 20 },
+    { id: "youtube", name: "Canal favorito", fileName: "YouTube · abc123", sourceType: "youtube" as const, sourceUrl: "https://www.youtube.com/watch?v=abc123", duration: 0, goal: "", segments: [], clips: [], activeId: null, updatedAt: 15 },
+  ];
+
+  it("sorts newest first and searches name, filename and source URL", () => {
+    expect(filterLocalProjects(projects, "").map((project) => project.id)).toEqual(["newer", "youtube", "older"]);
+    expect(filterLocalProjects(projects, "FERIAS")).toHaveLength(1);
+    expect(filterLocalProjects(projects, "youtube.com/watch")).toHaveLength(1);
+    expect(filterLocalProjects(projects, "não existe")).toHaveLength(0);
+  });
+
+  it("does not mutate the original project array", () => {
+    const original = [...projects];
+    filterLocalProjects(projects, "viagem");
+    expect(projects).toEqual(original);
+  });
+});
+
+describe("local project rename validation", () => {
+  it("rejects blank or excessively long names before opening IndexedDB", async () => {
+    await expect(renameLocalProject("project-1", "   ")).rejects.toThrow("O nome deve ter entre 1 e 100 caracteres.");
+    await expect(renameLocalProject("project-1", "x".repeat(101))).rejects.toThrow("O nome deve ter entre 1 e 100 caracteres.");
+    await expect(renameLocalProject("", "Projeto")).rejects.toThrow("Projeto inválido.");
   });
 });
