@@ -8,7 +8,9 @@ export type LocalProject = {
   id: string;
   name: string;
   fileName: string;
-  file: Blob;
+  sourceType?: "file" | "youtube";
+  sourceUrl?: string;
+  file?: Blob;
   duration: number;
   goal: string;
   segments: Segment[];
