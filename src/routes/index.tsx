@@ -289,7 +289,7 @@ function Index() {
     setActiveId(null);
   };
 
-  const handleFile = async (file: File) => {
+  const handleFile = async (file: File, goalOverride?: string) => {
     if (!file.type.startsWith("video/")) {
       toast.error("Escolha um arquivo de vídeo (MP4, MOV ou WebM).");
       return;
@@ -342,7 +342,7 @@ function Index() {
       fileName: file.name,
       file,
       duration: dur,
-      goal: goal.trim(),
+      goal: goalOverride ?? goal.trim(),
       stage: "decoding",
       status: "processing",
       createdAt: Date.now(),
@@ -380,7 +380,7 @@ function Index() {
       }
       setSegments(segs);
       setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
-      const res = await runFindClips({ data: { duration: dur, segments: segs, goal: goal.trim() || undefined } });
+      const res = await runFindClips({ data: { duration: dur, segments: segs, goal: jobBase.goal || undefined } });
       if (controller.signal.aborted) return;
       if (!res.ok) throw new Error(res.message);
       setClips(res.clips);
@@ -420,7 +420,7 @@ function Index() {
       await deleteLocalJob(job.id);
       await refreshSavedJobs();
       const restoredFile = new File([job.file], job.fileName, { type: job.file.type || "video/mp4" });
-      await handleFile(restoredFile);
+      await handleFile(restoredFile, job.goal);
     } catch (error) {
       toast.error((error as Error).message || "Não foi possível retomar esta análise.");
     }
