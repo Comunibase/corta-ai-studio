@@ -55,13 +55,13 @@ export const findClips = createServerFn({ method: "POST" })
     const schema = z.object({
       clips: z.array(
         z.object({
-          title: z.string(),
-          hook: z.string(),
-          start: z.number(),
-          end: z.number(),
-          score: z.number(),
-          reason: z.string(),
-          hashtags: z.array(z.string()),
+          title: z.string().trim().min(1).max(60),
+          hook: z.string().trim().min(1).max(120),
+          start: z.number().finite().min(0),
+          end: z.number().finite().positive(),
+          score: z.number().finite().min(0).max(100),
+          reason: z.string().trim().min(1).max(300),
+          hashtags: z.array(z.string().trim().min(1).max(40)).min(3).max(5),
         }),
       ),
     });
