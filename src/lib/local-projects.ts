@@ -25,6 +25,8 @@ function openDatabase(): Promise<IDBDatabase> {
   }
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
+    let settled = false;
+
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -32,9 +34,28 @@ function openDatabase(): Promise<IDBDatabase> {
         store.createIndex("updatedAt", "updatedAt");
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("Não foi possível abrir a biblioteca local."));
-    request.onblocked = () => reject(new Error("A biblioteca está ocupada em outra aba. Feche as outras abas e tente novamente."));
+    request.onsuccess = () => {
+      const db = request.result;
+      // Close stale connections so a future schema upgrade is not blocked by this tab.
+      db.onversionchange = () => db.close();
+      if (settled) {
+        // A blocked request can still succeed after another tab closes its connection.
+        db.close();
+        return;
+      }
+      settled = true;
+      resolve(db);
+    };
+    request.onerror = () => {
+      if (settled) return;
+      settled = true;
+      reject(request.error ?? new Error("Não foi possível abrir a biblioteca local."));
+    };
+    request.onblocked = () => {
+      if (settled) return;
+      settled = true;
+      reject(new Error("A biblioteca está ocupada em outra aba. Feche as outras abas e tente novamente."));
+    };
   });
 }
 
