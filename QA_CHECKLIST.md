@@ -56,6 +56,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Cancelar captura de áudio e confirmar liberação dos recursos.
 - [ ] Preparar `MultimodalAnalysisInput` com quadros, WAV e transcrição e conferir timestamps.
 - [ ] Confirmar que o construtor da análise por URL do YouTube rejeita URLs inválidas, consentimento ausente e confirmação diferente de vídeo público.
+- [ ] Confirmar que a análise Gemini envia o ID do vídeo sem o parâmetro `t`/`start`, para analisar a fonte completa; o timestamp de reprodução deve continuar sendo usado apenas no player oficial.
 - [ ] Para um projeto YouTube sem duração local, conferir que a resposta da IA informa `sourceDuration` e que o servidor valida a duração antes de aceitar os timestamps dos cortes.
 - [ ] Se houver metadado de duração confiável, confirmar rejeição quando o modelo informar duração divergente por mais de 2 segundos.
 - [ ] Após autenticação e chave autorizadas, testar somente um vídeo público autorizado e conferir timestamps/qualidade; nunca enviar URL privada ou não listada.
