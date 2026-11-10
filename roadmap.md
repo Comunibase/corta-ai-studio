@@ -4,7 +4,7 @@
 
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
-**Progresso global:** 4 de 12 etapas concluídas; 5 em andamento; 3 pendentes ou aguardando autorização/validação.  
+**Progresso global:** 4 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 3 pendentes ou aguardando autorização/validação.  
 **Última atualização:** 10/11/2026.  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
@@ -14,7 +14,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 2 | Pipeline de áudio e transcrição | **CONCLUÍDA** | Decodificação incremental para MP4/MOV/WebM, janelas limitadas, timestamps, cancelamento, fallback e testes automatizados |
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de título/tempo/enquadramento, navegação no preview, exportação vertical, legendas, cancelamento, validações e testes automatizados; homologação real de mídia permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
-| 5 | Inteligência multimodal (áudio + imagem) | **EM ANDAMENTO** | Comparar provedores e validar qualidade dos momentos/timestamps em protótipo antes de escolher |
+| 5 | Inteligência multimodal (áudio + imagem) | **BLOQUEADA PARA INTEGRAÇÃO FINAL** | Captura/alinhamento, contrato e adaptador Gemini preparados; falta enviar áudio real (não só transcrição), conectar fluxo com autenticação, credencial autorizada e validar em vídeo público de teste |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — AVALIAÇÃO CONCLUÍDA PARCIALMENTE** | R2 recomendado para vídeo e Supabase exclusivo para Auth/metadados; faltam autorização, criação e integração |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO** | Biblioteca local já existe; falta nuvem, sincronização, backup e validação em navegadores reais |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL** | Checkpoint IndexedDB e retomada com reaproveitamento de transcrição; falta retomar bloco exato e persistência em nuvem |
@@ -189,8 +189,8 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - [x] Confirmar que a API Gemini documenta entrada de vídeo por URL do YouTube para vídeos públicos; a funcionalidade está marcada como **preview** e sem cobrança durante a prévia, sujeita a mudanças.
 - [x] Confirmar limites documentados: no nível gratuito, até 8 horas de vídeo do YouTube por dia; somente vídeos públicos; vídeos privados e não listados não são aceitos.
 - [x] Confirmar que a análise de vídeo pode considerar imagem, áudio e timestamps; o modo estático amostra 1 quadro por segundo e pode perder detalhes de movimentos rápidos. A documentação também descreve modo agentic para modelos compatíveis.
-- [ ] Não selecionar Gemini ainda: executar protótipo com vídeo público representativo, validar timestamps de cortes, qualidade da seleção, duração máxima prática, latência, quotas e condições de privacidade antes de recomendar adoção.
-- [ ] Comparar com pelo menos uma alternativa multimodal e com a arquitetura atual de transcrição + seleção de cortes. Não inserir chave nem ativar integração sem autorização.
+- [ ] Não considerar o adaptador Gemini atual como análise audiovisual completa: ele envia quadros JPEG e transcrição, mas não envia áudio bruto nem mede música, efeitos, ritmo ou características acústicas. A chamada real ainda não está ligada à interface/rota.
+- [ ] Comparar com pelo menos uma alternativa multimodal e com a arquitetura atual de transcrição + seleção de cortes. O usuário autorizou piloto gratuito apenas com vídeos públicos/de teste; ainda não há chave configurada. Não expor endpoint antes de autenticação/autorização server-side.
 
 ### Armazenamento de vídeos
 
@@ -483,3 +483,13 @@ Referências consultadas:
 - O adaptador Gemini está implementado e coberto por testes, mas permanece desconectado do fluxo do usuário: não existe endpoint de IA multimodal exposto e nenhuma chamada real foi feita. A ativação aguarda chave segura e autenticação/rate limiting.
 - O adaptador envia somente quadros JPEG selecionados e transcrição. Nesta etapa, `audioEvidence` deve se referir à fala transcrita; análise acústica de música, timbre e efeitos ainda exige uma entrada de áudio apropriada.
 - Não foram enviados vídeos reais, configuradas chaves, criados serviços externos ou feitas alterações no Supabase.
+
+
+## Revisão do piloto multimodal — 10/11/2026
+
+- [x] Revisar o adaptador server-only Gemini: chave enviada em header, limite de 12 quadros e 6 MiB inline, consentimento explícito por execução, validação do schema e ausência de upload do vídeo original.
+- [x] Acrescentar testes para chave ausente, erro HTTP do provedor sem repassar corpo upstream, JSON malformado e resposta fora do contrato.
+- [ ] **Bloqueio funcional:** o adaptador atual envia imagens JPEG + texto da transcrição. Isso não equivale a análise acústica: não envia áudio bruto e não identifica música, efeitos, batida ou timbre. A integração audiovisual completa precisa encaminhar áudio de forma suportada e validar sincronização/timestamps.
+- [ ] **Bloqueio de segurança:** não conectar o adaptador à interface/rota enquanto os endpoints de IA permanecerem sem autenticação e autorização por usuário. Login continua reservado à etapa 9, portanto não publicar nem abrir endpoint de IA agora.
+- [ ] **Bloqueio de configuração:** falta configurar GEMINI_API_KEY no ambiente de servidor pelo próprio titular, sem compartilhar segredo no chat. Nenhuma chave ou serviço externo foi criado ou alterado nesta rodada.
+- [ ] **Validação pendente:** testar com vídeo público/de teste autorizado, verificar qualidade dos cortes, timestamps, latência, limites e comportamento de erro. CI unitário não substitui teste real com o provedor.
