@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { readLimitedBody } from "@/lib/limited-body.server";
+import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 
 // Keep well under the gateway's 25 MiB request cap.
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
@@ -10,17 +11,9 @@ export const Route = createFileRoute("/api/transcribe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        // This endpoint is not authenticated yet. At minimum, reject cross-origin
-        // browser submissions while the real account/session layer is pending.
-        const origin = request.headers.get("origin");
-        if (origin) {
-          try {
-            if (new URL(origin).origin !== new URL(request.url).origin) {
-              return Response.json({ error: { message: "Origem da solicitação não permitida." } }, { status: 403 });
-            }
-          } catch {
-            return Response.json({ error: { message: "Origem da solicitação inválida." } }, { status: 403 });
-          }
+        // This is only a CSRF defense; real session authentication is still required.
+        if (!isSameOriginBrowserRequest(request)) {
+          return Response.json({ error: { message: "Origem da solicitação não permitida." } }, { status: 403 });
         }
 
         const contentType = request.headers.get("content-type") ?? "";
@@ -28,7 +21,11 @@ export const Route = createFileRoute("/api/transcribe")({
           return Response.json({ error: { message: "Envie o áudio em formato multipart/form-data." } }, { status: 415 });
         }
 
-        const declared = Number(request.headers.get("content-length") ?? "0");
+        const contentLength = request.headers.get("content-length");
+        const declared = contentLength === null ? 0 : Number(contentLength);
+        if (contentLength !== null && (!/^\d+$/.test(contentLength) || !Number.isSafeInteger(declared))) {
+          return Response.json({ error: { message: "Tamanho do envio inválido." } }, { status: 400 });
+        }
         if (declared > MAX_AUDIO_BYTES + 64 * 1024) {
           return Response.json({ error: { message: "Trecho de áudio grande demais." } }, { status: 413 });
         }
