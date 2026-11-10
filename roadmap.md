@@ -168,3 +168,10 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] Corrigir compatibilidade do teste com o Blob do jsdom usando FileReader, em vez de Blob.text().
 - [x] Confirmar CI integralmente aprovado na execução 42749458884, commit 84f9badcbd99c4923974bc8f9b41e61d361c7af8: lint, testes e build passaram.
 - [ ] Ainda é necessário implementar autenticação/autorização real antes de disponibilizar os endpoints de IA publicamente; a validação de origem e o limite de corpo não substituem login, controle de usuário ou proteção contra abuso de custos.
+
+
+### Privacidade e uso de dados — complemento da avaliação Gemini
+
+- [x] Verificar a tabela oficial de preços/condições de dados da Gemini API: a documentação indica que dados do nível gratuito podem ser usados para melhorar os produtos do Google; no nível pago, essa utilização não é indicada.
+- [ ] Antes de qualquer teste com vídeos reais de usuários, definir aviso/consentimento e avaliar se o nível gratuito é aceitável para o tipo de conteúdo tratado. Não enviar conteúdo privado, confidencial ou sensível ao nível gratuito sem avaliação e autorização.
+- [ ] Considerar que o uso do nível pago para maior proteção de dados pode contrariar a meta de operação sem custos; incluir essa troca na comparação final do provedor.
