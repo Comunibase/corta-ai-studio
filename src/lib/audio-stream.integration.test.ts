@@ -4,6 +4,7 @@ const media = vi.hoisted(() => ({
   getPrimaryAudioTrack: vi.fn(),
   samples: vi.fn(),
   dispose: vi.fn(),
+  onInputConstruct: vi.fn(),
 }));
 
 vi.mock("mediabunny", () => ({
@@ -14,7 +15,7 @@ vi.mock("mediabunny", () => ({
     constructor(_file: File) {}
   },
   Input: class {
-    constructor(_options: unknown) {}
+    constructor(_options: unknown) { media.onInputConstruct(); }
     getPrimaryAudioTrack() {
       return media.getPrimaryAudioTrack();
     }
@@ -108,6 +109,19 @@ describe("decodeToMonoChunks", () => {
     await expect(collect(new File(["video"], "silent.mp4", { type: "video/mp4" }))).rejects.toThrow(
       "Não encontrei uma faixa de áudio neste vídeo.",
     );
+    expect(media.dispose).toHaveBeenCalledOnce();
+  });
+
+  it("handles cancellation during input construction before reading the track", async () => {
+    const controller = new AbortController();
+    media.onInputConstruct.mockImplementation(() => controller.abort());
+    const iterator = decodeToMonoChunks(
+      new File(["video"], "cancel-during-init.mp4", { type: "video/mp4" }),
+      controller.signal,
+    );
+
+    await expect(iterator.next()).rejects.toMatchObject({ name: "AbortError" });
+    expect(media.getPrimaryAudioTrack).not.toHaveBeenCalled();
     expect(media.dispose).toHaveBeenCalledOnce();
   });
 
