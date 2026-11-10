@@ -16,7 +16,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADOR YOUTUBE IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, contrato de evidências e construtor de requisição stateless para URL pública do YouTube; faltam rota autenticada, chave autorizada e validação real em vídeo público |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATOS E TESTES PREPARADOS; INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO** | Modelo de metadados/lifecycle, cotas e multipart testados; falta política de retenção aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
-| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — GESTÃO LOCAL IMPLEMENTADA** | Pesquisa, ordenação, renomeação, duplicação, reabertura e exclusão locais; faltam nuvem, sincronização, backup e homologação real |
+| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — GESTÃO LOCAL E SNAPSHOT YOUTUBE PREPARADOS** | CRUD local e validação de projetos YouTube com análise concluída; faltam fluxo UI de reabertura dos resultados YouTube, nuvem, sincronização, backup e homologação real |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING BÁSICO** | Limites de entrada e defesa CSRF básica preparados; faltam autenticação, rate limiting robusto, quotas por usuário, retenção/exclusão e revisão antes da publicação |
@@ -734,3 +734,12 @@ Referências consultadas:
 - [ ] Confirmar CI da revisão completa.
 
 - CI do commit `01a4c2c622b8214348e451b4e8648d2dc110939b` aprovado: 25 arquivos de teste, 186 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42916913241.
+
+## Etapa 7 — persistência de resultados de análise do YouTube (10/11/2026)
+- [x] A validação de snapshots locais aceita dois estados distintos para projetos YouTube: link salvo ainda não analisado (duração zero e sem resultados) e análise concluída (duração finita de 10 a 1.800 segundos, transcrição/cortes dentro dos limites e sem Blob de vídeo local).
+- [x] Rejeita URL vazia/malformada, URL anexada indevidamente a projeto marcado como arquivo local e resultados associados a projeto YouTube sem duração conhecida.
+- [x] Testes cobrem snapshot YouTube analisado válido e combinações inconsistentes.
+- [ ] Ligar a persistência ao fluxo de análise direta do YouTube quando a rota autenticada da etapa 9 estiver autorizada.
+- [ ] Implementar a reabertura visual dos cortes YouTube e deixar claro que exportação final exige o arquivo original local; a URL pública não é baixada nem armazenada.
+- [ ] Homologar a biblioteca em desktop/Android.
+- CI do commit `a9e4e5946af32f011f8838f18e8fd1979844e98f` aprovado: 25 arquivos de teste, 187 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42917365873.
