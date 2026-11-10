@@ -685,4 +685,4 @@ Referências consultadas:
 - O schema server-side da resposta estruturada da IA agora limita explicitamente a lista a no máximo 8 cortes, mesmo se o provedor ignorar a instrução textual.
 - O schema foi exportado para teste unitário direto; teste verifica que 8 itens são aceitos e 9 são rejeitados.
 - Isso complementa a normalização posterior e reduz a superfície para respostas inesperadamente grandes.
-- CI desta alteração está em execução; o resultado será registrado após a conclusão.
+- CI do HEAD `219e554839b89b26c70030805534d5419b1fbc4a` aprovado: 23 arquivos de teste, 163 testes aprovados, lint aprovado e build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42913555984.
