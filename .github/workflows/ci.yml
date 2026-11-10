@@ -39,3 +39,28 @@ jobs:
 
       - name: Build production app
         run: bun run build
+
+      - name: Generate MP4/AAC and WebM/Opus smoke fixtures
+        run: |
+          mkdir -p public
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=2.25" -c:a aac -b:a 96k -movflags +faststart -y public/audio-smoke-aac.mp4
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=660:sample_rate=48000:duration=2.25" -c:a libopus -b:a 64k -f webm -y public/audio-smoke-opus.webm
+
+      - name: Start Vite for browser codec smoke test
+        run: |
+          bun run dev --host 127.0.0.1 --port 4173 --strictPort > /tmp/corta-vite.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:4173/scripts/audio-smoke.html > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/corta-vite.log
+          exit 1
+
+      - name: Test MP4/AAC and WebM/Opus in headless Chrome
+        run: |
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)"
+          "$CHROME_BIN" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --virtual-time-budget=30000 --dump-dom http://127.0.0.1:4173/scripts/audio-smoke.html > /tmp/corta-audio-smoke.html
+          cat /tmp/corta-audio-smoke.html
+          grep -q 'data-status="passed"' /tmp/corta-audio-smoke.html
