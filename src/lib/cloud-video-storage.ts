@@ -51,7 +51,7 @@ export function planVideoUpload(size: number): VideoUploadStrategy {
 
 export function validateCloudVideoMetadata(metadata: CloudVideoMetadata): { objectKey: string; strategy: VideoUploadStrategy } {
   const objectKey = buildPrivateVideoObjectKey(metadata.ownerId, metadata.projectId, metadata.assetId);
-  if (!metadata.fileName.trim() || metadata.fileName.length > 180 || /[\\/\\u0000-\\u001f]/.test(metadata.fileName)) {
+  if (!metadata.fileName.trim() || metadata.fileName.length > 180 || /[\\/\u0000-\u001f]/.test(metadata.fileName)) {
     throw new TypeError("Nome de arquivo inválido.");
   }
   if (!ALLOWED_VIDEO_TYPES.has(metadata.contentType.toLowerCase())) {
