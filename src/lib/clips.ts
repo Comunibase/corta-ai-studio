@@ -34,6 +34,7 @@ type RawClip = Omit<Clip, "id">;
  * drop invalid/duplicate ones, sort by score and cap the count.
  */
 export function normalizeClips(raw: RawClip[], duration: number): Clip[] {
+  if (!Number.isFinite(duration) || duration < MIN_CLIP_SECONDS) return [];
   const out: Clip[] = [];
   for (const c of [...raw].sort((a, b) => b.score - a.score)) {
     if (!Number.isFinite(c.start) || !Number.isFinite(c.end) || !Number.isFinite(c.score)) continue;
