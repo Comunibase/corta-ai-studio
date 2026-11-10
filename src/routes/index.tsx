@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft, ArrowRight, Clock3, Film, FolderOpen, LayoutDashboard, LockKeyhole,
-  LogIn, Scissors, Settings2, Sparkles, UploadCloud, WandSparkles,
+  LogIn, Scissors, Settings2, Sparkles, UploadCloud, WandSparkles, Save, Trash2, HardDrive,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { findClips } from "@/lib/clips.functions";
 import { timeWords, type Clip, type Segment } from "@/lib/clips";
 import { parseYouTubeUrl } from "@/lib/youtube";
+import { createLocalProjectId, deleteLocalProject, listLocalProjects, saveLocalProject, type LocalProject } from "@/lib/local-projects";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -80,7 +81,77 @@ function Index() {
   const [clips, setClips] = useState<Clip[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showLoginPreview, setShowLoginPreview] = useState(false);
+  const [currentFile, setCurrentFile] = useState<File | null>(null);
+  const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
+  const currentProjectId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
+
+  const refreshSavedProjects = async () => {
+    try {
+      setSavedProjects(await listLocalProjects());
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível carregar a biblioteca local.");
+    }
+  };
+
+  useEffect(() => {
+    void refreshSavedProjects();
+  }, []);
+
+  const handleSaveProject = async () => {
+    if (!currentFile || phase.kind !== "results" || !clips.length) return;
+    const id = currentProjectId.current ?? createLocalProjectId();
+    try {
+      await saveLocalProject({
+        id,
+        name: fileName || currentFile.name,
+        fileName: currentFile.name,
+        file: currentFile,
+        duration,
+        goal,
+        segments,
+        clips,
+        activeId,
+        updatedAt: Date.now(),
+      });
+      currentProjectId.current = id;
+      await refreshSavedProjects();
+      toast.success("Projeto salvo neste dispositivo.");
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível salvar o projeto.");
+    }
+  };
+
+  const handleOpenProject = async (project: LocalProject) => {
+    try {
+      abort.current?.abort();
+      const restoredFile = new File([project.file], project.fileName, { type: project.file.type || "video/mp4" });
+      const nextUrl = URL.createObjectURL(restoredFile);
+      setSrc(nextUrl);
+      setCurrentFile(restoredFile);
+      setFileName(project.fileName);
+      setDuration(project.duration);
+      setGoal(project.goal);
+      setSegments(project.segments);
+      setClips(project.clips);
+      setActiveId(project.activeId ?? project.clips[0]?.id ?? null);
+      currentProjectId.current = project.id;
+      setPhase({ kind: "results" });
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível reabrir este projeto.");
+    }
+  };
+
+  const handleDeleteProject = async (id: string) => {
+    try {
+      await deleteLocalProject(id);
+      if (currentProjectId.current === id) currentProjectId.current = null;
+      await refreshSavedProjects();
+      toast.success("Projeto removido deste dispositivo.");
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível excluir o projeto.");
+    }
+  };
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => () => (src ? URL.revokeObjectURL(src) : undefined), [src]);
@@ -92,6 +163,8 @@ function Index() {
     abort.current?.abort();
     setPhase({ kind: "idle" });
     setSrc(null);
+    setCurrentFile(null);
+    currentProjectId.current = null;
     setClips([]);
     setSegments([]);
     setActiveId(null);
@@ -127,6 +200,8 @@ function Index() {
     }
 
     setSrc(url);
+    setCurrentFile(file);
+    currentProjectId.current = null;
     setFileName(file.name);
     setDuration(dur);
     const controller = new AbortController();
@@ -266,19 +341,15 @@ function Index() {
               </section>
 
               <section className="mt-9">
-                <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Biblioteca</p><h2 className="mt-1 text-2xl font-extrabold">Projetos recentes</h2><p className="mt-1 text-sm text-muted-foreground">Seus trabalhos ficarão organizados aqui.</p></div><span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">Nuvem · próxima etapa</span></div>
-                <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center">
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div>
-                  <h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Depois que o salvamento na nuvem for conectado, você poderá reabrir seus vídeos e continuar seus projetos.</p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Área privada planejada</span>
-                </div>
+                <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Biblioteca</p><h2 className="mt-1 text-2xl font-extrabold">Projetos recentes</h2><p className="mt-1 text-sm text-muted-foreground">Projetos salvos neste navegador.</p></div><span className="rounded-full border px-3 py-1 text-xs text-muted-foreground"><HardDrive className="mr-1 inline size-3" /> Armazenamento local</span></div>
+                {savedProjects.length === 0 ? <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div><h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Quando encontrar seus cortes, salve o projeto para reabri-lo neste mesmo navegador.</p><span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Seus arquivos não são enviados à nuvem por este recurso</span></div> : <div className="mt-4 grid gap-3 md:grid-cols-2">{savedProjects.map((project) => <div key={project.id} className="studio-panel flex items-center gap-3 rounded-xl p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Film className="size-5" /></div><button className="min-w-0 flex-1 text-left" onClick={() => void handleOpenProject(project)}><span className="block truncate text-sm font-semibold">{project.name}</span><span className="mt-1 block text-xs text-muted-foreground">{new Date(project.updatedAt).toLocaleString()} · {project.clips.length} cortes</span></button><button aria-label={`Excluir ${project.name}`} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteProject(project.id)}><Trash2 className="size-4" /></button></div>)}</div>}
               </section>
             </>
           )}
 
           {phase.kind === "processing" && <section className="mx-auto max-w-xl pt-8"><p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p><h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1><p className="mt-2 text-sm text-muted-foreground">Estamos trabalhando para encontrar os momentos que merecem destaque.</p><div className="mt-6"><ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} /></div></section>}
 
-          {phase.kind === "results" && src && active && <section className="pt-4"><div className="flex flex-wrap items-end gap-2"><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]"><div className="order-2 space-y-3 lg:order-1">{clips.map((c, i) => <ClipCard key={c.id} clip={c} index={i} active={c.id === active.id} onSelect={() => { setActiveId(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}</div><div className="order-1 lg:order-2"><ClipStudio src={src} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} /></div></div></section>}
+          {phase.kind === "results" && src && active && <section className="pt-4"><div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div><div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]"><div className="order-2 space-y-3 lg:order-1">{clips.map((c, i) => <ClipCard key={c.id} clip={c} index={i} active={c.id === active.id} onSelect={() => { setActiveId(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}</div><div className="order-1 lg:order-2"><ClipStudio src={src} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} /></div></div></section>}
         </main>
       </div>
     </div>
