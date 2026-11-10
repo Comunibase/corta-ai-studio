@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionAt, type TimedWord } from "./clips";
+import { captionAt, MAX_CLIP_SECONDS, type TimedWord } from "./clips";
 
 export type ExportOptions = {
   src: string;
@@ -26,9 +26,21 @@ function pickMime() {
   return options.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
 }
 
+export function createExportFileName(title: string, ext: string): string {
+  const slug = title
+    .normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  const safeExtension = ext === "mp4" ? "mp4" : "webm";
+  return `corta-${slug || "video"}.${safeExtension}`;
+}
+
 export function validateExportRange(start: number, end: number, cropX: number): void {
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
-    throw new Error("O intervalo do corte é inválido.");
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end - start > MAX_CLIP_SECONDS) {
+    throw new Error("O intervalo do corte deve ter entre 1 e 90 segundos.");
   }
   if (!Number.isFinite(cropX) || cropX < 0 || cropX > 100) {
     throw new Error("O enquadramento do vídeo é inválido.");
