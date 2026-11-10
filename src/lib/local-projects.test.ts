@@ -10,6 +10,7 @@ import {
   saveLocalProject,
   validateLocalProject,
   normalizeLocalProjectName,
+  inspectLocalProjects,
 } from "./local-projects";
 
 afterEach(() => {
@@ -137,5 +138,50 @@ describe("local project rename validation", () => {
     await expect(renameLocalProject("project-1", "   ")).rejects.toThrow("O nome deve ter entre 1 e 100 caracteres.");
     await expect(renameLocalProject("project-1", "x".repeat(101))).rejects.toThrow("O nome deve ter entre 1 e 100 caracteres.");
     await expect(renameLocalProject("", "Projeto")).rejects.toThrow("Projeto inválido.");
+  });
+});
+
+describe("local project read integrity", () => {
+  it("keeps valid records visible and counts invalid rows without mutating or deleting them", () => {
+    const valid = {
+      id: "valid-1",
+      name: "Projeto válido",
+      fileName: "video.mp4",
+      file: new Blob(["video"], { type: "video/mp4" }),
+      duration: 60,
+      goal: "",
+      segments: [],
+      clips: [],
+      activeId: null,
+      updatedAt: 20,
+    };
+    const malformed = { id: "broken-1", name: "Projeto antigo", updatedAt: Number.NaN };
+    const rows: unknown[] = [malformed, valid, null, { id: "broken-2" }];
+    const original = [...rows];
+
+    const result = inspectLocalProjects(rows);
+
+    expect(result.projects.map((project) => project.id)).toEqual(["valid-1"]);
+    expect(result.invalidCount).toBe(3);
+    expect(rows).toEqual(original);
+    expect(rows[0]).toBe(malformed);
+  });
+
+  it("accepts a library containing only valid YouTube projects", () => {
+    const youtube = {
+      id: "youtube-1",
+      name: "Canal",
+      fileName: "YouTube · abc123DEF_-",
+      sourceType: "youtube" as const,
+      sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-",
+      duration: 0,
+      goal: "",
+      segments: [],
+      clips: [],
+      activeId: null,
+      updatedAt: 10,
+    };
+
+    expect(inspectLocalProjects([youtube])).toEqual({ projects: [youtube], invalidCount: 0 });
   });
 });
