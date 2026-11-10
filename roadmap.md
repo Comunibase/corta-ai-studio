@@ -546,9 +546,12 @@ Referências consultadas:
 - [x] Renomear projetos com validação de nome (1 a 100 caracteres) e atualização de data.
 - [x] Duplicar projetos com novo UUID, preservando os dados locais e sem copiar o objeto de arquivo.
 - [x] Excluir projetos e atualizar a biblioteca na interface.
+- [x] Validar snapshots antes de gravar: nome/identificador, arquivo local, origem YouTube, duração, transcrição, cortes, hashtags e seleção ativa.
+- [x] Normalizar espaços no nome ao renomear e cobrir a validação com testes automatizados.
 - [x] Informar explicitamente que a biblioteca é local, não sincroniza e pode ser apagada ao limpar os dados do navegador.
 - [x] Adicionar testes unitários para ordenação, pesquisa sem distinção de maiúsculas/minúsculas, pesquisa de URL, lista vazia e validação de renomeação.
 - [x] GitHub Actions do commit `69706c9048695ddaa497132cdc9a0167793d2696` aprovado: ESLint, testes unitários e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42885352249.
+- [x] CI do commit `743474b81510b55d08a96a05aa5a28f3138d8387` aprovado: 22 arquivos de teste, 151 testes, ESLint sem erros e build de produção; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/42888405561.
 - [ ] Homologar em Chrome desktop e Android: salvar, atualizar, fechar/reabrir, pesquisar, renomear, duplicar e excluir.
 - [ ] Validar recuperação e comportamento quando o navegador negar IndexedDB ou atingir a quota de armazenamento.
 - [ ] Implementar sincronização, backup e biblioteca multi-dispositivo somente após as etapas 6 e 9, com autorização para serviço externo e política de retenção.
