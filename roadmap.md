@@ -116,3 +116,8 @@
 - [ ] Avaliar processamento em Worker e limites reais de memória em dispositivos móveis; não chamar o fluxo atual de streaming, pois ainda decodifica o áudio integralmente.
 - [ ] Revisar cancelamento, limpeza de recursos de áudio e tratamento de falhas em vídeos longos.
 
+- [x] Reduzir uma alocação temporária de PCM: a conversão agora mistura canais e reamostra diretamente no buffer de saída, evitando manter simultaneamente um buffer mono intermediário e outro reamostrado.
+- [x] Adicionar testes unitários para mistura mono, reamostragem e metadados inválidos do áudio decodificado (escritos; aguardam execução).
+- [x] Corrigir a leitura de metadados do vídeo para remover listeners, liberar a referência de mídia e encerrar a espera após 15 segundos.
+- [ ] Medir o pico real de memória e o tempo de processamento em navegadores/dispositivos representativos; a decodificação integral do arquivo continua sendo o principal limite.
+
