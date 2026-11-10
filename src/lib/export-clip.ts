@@ -36,7 +36,9 @@ function waitForMediaEvent(
   signal?: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
+    let timer = 0;
     const cleanup = () => {
+      window.clearTimeout(timer);
       video.removeEventListener(event, onReady);
       video.removeEventListener("error", onError);
       signal?.removeEventListener("abort", onAbort);
@@ -60,6 +62,10 @@ function waitForMediaEvent(
     video.addEventListener(event, onReady, { once: true });
     video.addEventListener("error", onError, { once: true });
     signal?.addEventListener("abort", onAbort, { once: true });
+    timer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error("O navegador demorou demais para preparar o vídeo."));
+    }, 20_000);
   });
 }
 
@@ -93,7 +99,6 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   video.preload = "auto";
   video.playsInline = true;
   video.muted = false;
-  video.src = opts.src;
   let audioCtx: AudioContext | null = null;
   let stream: MediaStream | null = null;
   let recorder: MediaRecorder | null = null;
@@ -110,6 +115,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
 
   try {
     const metadata = waitForMediaEvent(video, "loadedmetadata", opts.signal);
+    video.src = opts.src;
     video.load();
     await metadata;
     throwIfAborted(opts.signal);
