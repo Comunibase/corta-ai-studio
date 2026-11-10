@@ -10,11 +10,11 @@ Aplicação web para transformar vídeos em cortes curtos com apoio de IA.
 - Prévia e exportação vertical no navegador.
 - Campo para links do YouTube com validação e player oficial incorporado.
 - Biblioteca local em IndexedDB: salva e reabre projetos analisados neste navegador, incluindo o arquivo original e os cortes.
-- Pontos de retomada locais para análises interrompidas: preservam o arquivo e a etapa concluída para permitir reiniciar a análise no mesmo navegador.
+- Pontos de retomada locais para análises interrompidas: preservam o arquivo, a transcrição e, quando disponíveis, os cortes já encontrados; resultados prontos podem ser reabertos sem repetir a análise.
 - Biblioteca local de projetos com pesquisa por nome/arquivo/link, ordenação por atualização, renomeação, duplicação, reabertura e exclusão.
 - Contratos técnicos testados para futura biblioteca privada de vídeos na nuvem: metadados, chaves de objeto, limites, cotas, ciclo de vida e upload multipart.
 
-**Importante:** a análise automática por link do YouTube, a análise visual multimodal real, o login e a biblioteca em nuvem ainda não estão conectados. Os contratos de armazenamento em nuvem são apenas preparação técnica: não há bucket, URL assinada, credencial, endpoint de upload ou sincronização ativa. Os pontos de retomada são locais e reiniciam a análise desde o começo; não são jobs em nuvem. A biblioteca atual é local ao navegador/dispositivo e não sincroniza nem oferece backup. A interface de login é apenas uma prévia. Não use o app com vídeos privados/sensíveis até que autenticação, armazenamento e política do provedor de IA estejam definidos.
+**Importante:** a análise automática por link do YouTube, a análise visual multimodal real, o login e a biblioteca em nuvem ainda não estão conectados. Os contratos de armazenamento em nuvem são apenas preparação técnica: não há bucket, URL assinada, credencial, endpoint de upload ou sincronização ativa. Os pontos de retomada são locais: durante a transcrição, a retomada reinicia o áudio; depois que os cortes são encontrados, os resultados podem ser reabertos sem repetir a análise. Não são jobs em nuvem. A biblioteca atual é local ao navegador/dispositivo e não sincroniza nem oferece backup. A interface de login é apenas uma prévia. Não use o app com vídeos privados/sensíveis até que autenticação, armazenamento e política do provedor de IA estejam definidos.
 
 O pipeline de áudio ainda decodifica a faixa completa na memória do navegador. Vídeos longos podem consumir muita RAM, especialmente em celulares. O cancelamento impede novas etapas depois que a operação atual termina, mas a decodificação nativa do navegador não pode ser interrompida no meio.
 
