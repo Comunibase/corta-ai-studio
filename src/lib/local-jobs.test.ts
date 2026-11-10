@@ -48,6 +48,7 @@ describe("local resumable jobs", () => {
     });
     expect(() => validateLocalJob(ready)).not.toThrow();
     expect(() => validateLocalJob({ ...ready, activeId: "missing" })).toThrow("Corte selecionado não pertence ao trabalho.");
+    expect(() => validateLocalJob({ ...ready, clips: [{ ...clip, hashtags: [1] as unknown as string[] }] })).toThrow("Resultado de corte inválido.");
     expect(() => validateLocalJob({ ...ready, updatedAt: ready.createdAt - 1 })).toThrow("Datas do trabalho inválidas.");
   });
 
