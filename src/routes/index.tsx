@@ -3,14 +3,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft, ArrowRight, Clock3, Film, FolderOpen, LayoutDashboard, LockKeyhole,
-  LogIn, Plus, Scissors, Settings2, Sparkles, UploadCloud, WandSparkles,
+  LogIn, Scissors, Settings2, Sparkles, UploadCloud, WandSparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ClipCard } from "@/components/corta/ClipCard";
 import { ClipStudio } from "@/components/corta/ClipStudio";
 import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
-import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
+import { UploadDrop } from "@/components/corta/UploadDrop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { findClips } from "@/lib/clips.functions";
@@ -75,8 +75,8 @@ function Index() {
   };
 
   const handleFile = async (file: File) => {
-    if (!file.type.startsWith("video/") && !file.type.startsWith("audio/")) {
-      toast.error("Escolha um arquivo de vídeo.");
+    if (!file.type.startsWith("video/")) {
+      toast.error("Escolha um arquivo de vídeo (MP4, MOV ou WebM).");
       return;
     }
     if (file.size > MAX_FILE_MB * 1024 * 1024) {
