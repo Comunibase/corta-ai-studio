@@ -43,7 +43,7 @@ describe("Gemini YouTube pilot request", () => {
     expect(MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS).toBe(3_500);
     expect(body.input[1]).toEqual({
       type: "video",
-      uri: "https://www.youtube.com/watch?v=abcdefghijk&t=90",
+      uri: "https://www.youtube.com/watch?v=abcdefghijk",
     });
     expect(body.input[0].text).toContain("Encontrar o momento engraçado");
   });
