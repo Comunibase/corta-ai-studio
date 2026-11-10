@@ -70,3 +70,97 @@ export function validateCloudVideoMetadata(metadata: CloudVideoMetadata): { obje
   }
   return { objectKey, strategy: planVideoUpload(metadata.size) };
 }
+
+
+export type CloudUploadState = "initiated" | "uploading" | "completed" | "aborted" | "expired";
+
+export type CloudVideoRecord = CloudVideoMetadata & {
+  objectKey: string;
+  state: CloudUploadState;
+  createdAt: number;
+  updatedAt: number;
+  expiresAt: number | null;
+  completedAt: number | null;
+  deletedAt: number | null;
+};
+
+export type StorageQuota = {
+  maxBytesPerUser: number;
+  usedBytes: number;
+  pendingBytes: number;
+};
+
+export type UploadPartRange = {
+  partNumber: number;
+  start: number;
+  endExclusive: number;
+  contentLength: number;
+};
+
+/**
+ * Produces byte ranges for multipart requests. The last part may be smaller
+ * than the provider's normal minimum part size.
+ */
+export function planMultipartPartRanges(size: number, partSize = MULTIPART_PART_BYTES): UploadPartRange[] {
+  if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_VIDEO_OBJECT_BYTES) {
+    throw new RangeError("Tamanho de vídeo inválido.");
+  }
+  if (!Number.isSafeInteger(partSize) || partSize < MULTIPART_MIN_PART_BYTES) {
+    throw new RangeError("Cada parte deve ter pelo menos 5 MiB.");
+  }
+  const count = Math.ceil(size / partSize);
+  if (count > MULTIPART_MAX_PARTS) throw new RangeError("O envio excede o limite de partes.");
+  return Array.from({ length: count }, (_, index) => {
+    const start = index * partSize;
+    const endExclusive = Math.min(size, start + partSize);
+    return { partNumber: index + 1, start, endExclusive, contentLength: endExclusive - start };
+  });
+}
+
+/** Check a quota without allowing negative, unsafe, or non-finite accounting. */
+export function assertStorageQuota(quota: StorageQuota, incomingBytes: number): void {
+  const values = [quota.maxBytesPerUser, quota.usedBytes, quota.pendingBytes, incomingBytes];
+  if (values.some(value => !Number.isSafeInteger(value) || value < 0)) {
+    throw new RangeError("Os valores da cota de armazenamento são inválidos.");
+  }
+  if (quota.usedBytes + quota.pendingBytes + incomingBytes > quota.maxBytesPerUser) {
+    throw new RangeError("Limite de armazenamento da conta atingido.");
+  }
+}
+
+/**
+ * Validate monotonic lifecycle timestamps and ensure a completed/deleted
+ * record cannot be treated as an active upload.
+ */
+export function validateCloudVideoRecord(record: CloudVideoRecord): void {
+  const { objectKey, strategy } = validateCloudVideoMetadata(record);
+  if (record.objectKey !== objectKey) throw new TypeError("Chave do objeto não corresponde aos metadados.");
+  if (!Number.isFinite(record.createdAt) || !Number.isFinite(record.updatedAt) || record.updatedAt < record.createdAt) {
+    throw new RangeError("Datas do projeto inválidas.");
+  }
+  if (record.expiresAt !== null && (!Number.isFinite(record.expiresAt) || record.expiresAt < record.createdAt)) {
+    throw new RangeError("Expiração inválida.");
+  }
+  if (record.completedAt !== null && (!Number.isFinite(record.completedAt) || record.completedAt < record.createdAt)) {
+    throw new RangeError("Conclusão inválida.");
+  }
+  if (record.deletedAt !== null && (!Number.isFinite(record.deletedAt) || record.deletedAt < record.createdAt)) {
+    throw new RangeError("Exclusão inválida.");
+  }
+  if (record.state === "completed" && record.completedAt === null) {
+    throw new TypeError("Um upload concluído precisa registrar completedAt.");
+  }
+  if (record.state !== "completed" && record.completedAt !== null) {
+    throw new TypeError("Somente uploads concluídos podem registrar completedAt.");
+  }
+  if ((record.state === "aborted" || record.state === "expired") && record.deletedAt === null) {
+    throw new TypeError("Uploads abortados ou expirados precisam registrar a limpeza do objeto.");
+  }
+  if (record.deletedAt !== null && record.state !== "aborted" && record.state !== "expired") {
+    throw new TypeError("Um objeto excluído deve estar abortado ou expirado.");
+  }
+  if (strategy.kind === "single-put" && record.state === "uploading") {
+    // Single PUT is atomic: there is no persistent multipart progress state.
+    throw new TypeError("Upload simples não possui estado multipart intermediário.");
+  }
+}
