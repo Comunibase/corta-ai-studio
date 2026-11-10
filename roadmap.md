@@ -753,3 +753,9 @@ Referências consultadas:
 - [x] Testes automatizados para PUT simples, multipart, abort, expiração, rollback e datas inválidas.
 - [ ] A integração real continua bloqueada por autenticação, política de retenção/cotas e autorização para criar/configurar R2/Worker/CORS/credenciais.
 - CI do commit `56bc905cdb07e7f137601cffc7d3b919229896ef` aprovado: 25 arquivos de teste, 191 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42917734033.
+
+## Etapa 8 — proteção contra lacunas nos checkpoints (10/11/2026)
+- [x] Teste de regressão comprova que, se existirem blocos salvos 1 e 2 mas faltar o bloco 0, a retomada não faz seek para depois da lacuna: decodifica desde o início, reusa os blocos cujos índices/timestamps continuam válidos e reenvia apenas os blocos ausentes.
+- [x] Teste adicional cobre cancelamento do decodificador durante a construção do input, antes de consultar a faixa de áudio; garante liberação do recurso.
+- CI do commit `d0d08c25e264240c5f4f49e6c29cb6fd4212bb56` aprovado: 25 arquivos de teste, 192 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42918044026.
+- CI do commit `ed51f66060828f396419cfb3919466e182d0fbf3` aprovado após o teste de lacuna: 25 arquivos de teste, 193 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42918147106.
