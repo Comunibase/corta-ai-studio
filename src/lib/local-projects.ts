@@ -106,6 +106,47 @@ export async function getLocalProject(id: string): Promise<LocalProject | undefi
   }
 }
 
+export function filterLocalProjects(projects: LocalProject[], query: string): LocalProject[] {
+  const normalized = query.trim().toLocaleLowerCase();
+  return [...projects]
+    .filter((project) => {
+      if (!normalized) return true;
+      return [project.name, project.fileName, project.sourceUrl ?? ""]
+        .some((value) => value.toLocaleLowerCase().includes(normalized));
+    })
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function renameLocalProject(id: string, name: string): Promise<void> {
+  const normalizedName = name.trim().replace(/\\s+/g, " ");
+  if (!id.trim()) throw new Error("Projeto inválido.");
+  if (!normalizedName || normalizedName.length > 100) {
+    throw new Error("O nome deve ter entre 1 e 100 caracteres.");
+  }
+
+  const db = await openDatabase();
+  try {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const project = request.result as LocalProject | undefined;
+      if (!project) {
+        transaction.abort();
+        return;
+      }
+      store.put({ ...project, name: normalizedName, updatedAt: Date.now() });
+    };
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error("Não foi possível renomear o projeto."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Projeto não encontrado ou renomeação cancelada."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function deleteLocalProject(id: string): Promise<void> {
   const db = await openDatabase();
   try {
