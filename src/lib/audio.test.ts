@@ -60,7 +60,12 @@ describe("chunkPcm", () => {
 describe("encodeWav", () => {
   it("writes a mono PCM WAV header and clamps sample values", async () => {
     const blob = encodeWav(new Float32Array([-2, 0, 2]));
-    const bytes = new DataView(await blob.arrayBuffer());
+    const bytes = new DataView(await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(blob);
+    }));
 
     expect(blob.type).toBe("audio/wav");
     expect(bytes.getUint32(4, true)).toBe(42);
