@@ -20,7 +20,7 @@ describe("audioBufferToMono16k", () => {
 
   it("resamples while mixing without requiring an intermediate mono array", () => {
     const audio = fakeAudio([new Float32Array([0, 1, 0, -1])], 32000);
-    expect(Array.from(audioBufferToMono16k(audio))).toEqual([0, 0, 0]);
+    expect(Array.from(audioBufferToMono16k(audio))).toEqual([0, 0]);
   });
 
   it("rejects invalid decoded audio metadata", () => {
