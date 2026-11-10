@@ -15,7 +15,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de título/tempo/enquadramento, navegação no preview, exportação vertical, legendas, cancelamento, validações e testes automatizados; homologação real de mídia permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **BLOQUEADA PARA INTEGRAÇÃO FINAL** | Captura/alinhamento, contrato e adaptador Gemini preparados; falta enviar áudio real (não só transcrição), conectar fluxo com autenticação, credencial autorizada e validar em vídeo público de teste |
-| 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO TÉCNICO PREPARADO** | R2 privado recomendado; contrato provider-neutral e plano multipart implementados/testados; faltam política de retenção/cotas, autorização, serviço externo, URLs assinadas e integração real |
+| 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATOS E TESTES PREPARADOS; INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO** | Modelo de metadados/lifecycle, cotas e multipart testados; falta política de retenção aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO** | Biblioteca local já existe; falta nuvem, sincronização, backup e validação em navegadores reais |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL** | Checkpoint IndexedDB e retomada com reaproveitamento de transcrição; falta retomar bloco exato e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
@@ -402,24 +402,40 @@ Referências técnicas:
 - [ ] A análise automática do audiovisual a partir do link não faz parte da entrada; será tratada na etapa 5 após avaliação de provedor e autorização. Não baixar, extrair ou armazenar o vídeo do YouTube.
 - [ ] Homologação manual do player em Chrome desktop/Android permanece na etapa 11.
 
-## Etapa 6 — armazenamento em nuvem — EM ANDAMENTO — 10/11/2026
+## Etapa 6 — armazenamento em nuvem — EM ANDAMENTO; integração externa bloqueada por autorização — 10/11/2026
 
-- [x] Comparar os limites atuais do Supabase Storage Free: 1 GB de armazenamento total e limite global de 50 MB por arquivo. Isso não atende ao upload de vídeo de até 600 MB previsto no produto.
-- [x] Comparar Cloudflare R2 Standard: 10 GB-month gratuitos, 1 milhão de operações Class A e 10 milhões Class B por mês; egress direto sem cobrança. Após a franquia, armazenamento Standard listado a US$ 0,015/GB-mês e operações cobradas por classe.
-- [x] Confirmar suporte do R2 a upload multipart e retomável, adequado a arquivos grandes; upload único é indicado para arquivos menores (aprox. abaixo de 100 MB), enquanto multipart suporta até 5 TiB e 10.000 partes.
-- [x] Confirmar que URLs pré-assinadas permitem upload/download direto do navegador sem expor credenciais, mas funcionam como bearer tokens: devem ter validade curta, escopo de objeto/operação e CORS restrito.
-- [x] Recomendação técnica: usar R2 privado para arquivos de vídeo; manter metadados, autenticação e políticas por usuário em um projeto Supabase exclusivo, se autorizado. Não armazenar vídeos no banco de dados.
-- [x] Registrar dimensão da franquia: 10 GB-month comportam aproximadamente 16 arquivos de 600 MB armazenados continuamente (ou menos se houver metadados/derivados); não é armazenamento ilimitado. A tarifa Standard após a franquia é US$ 0,015/GB-mês.
-- [x] Registrar que projetos Supabase Free podem ser pausados após uma semana de inatividade; isso precisa entrar na decisão antes de prometer serviço contínuo para produção.
-- [x] Criar contrato provider-neutral para metadados de vídeos privados, com chave de objeto baseada em UUIDs de usuário/projeto/ativo; nome enviado pelo usuário nunca entra no caminho do objeto.
-- [x] Implementar validação de tipo MIME, nome de arquivo, duração máxima de 30 minutos e tamanho máximo de 600 MiB.
-- [x] Implementar planejamento de envio: PUT único abaixo de 100 MiB e multipart a partir de 100 MiB, com partes de 16 MiB (38 partes para o limite de 600 MiB).
-- [x] Adicionar testes para isolamento do caminho do objeto, rejeição de path traversal, limites de tamanho/formato/duração e cálculo multipart.
-- [ ] Validar custos reais com o tamanho médio, retenção e frequência de downloads dos vídeos; franquia gratuita é mensal e não ilimitada.
-- [ ] Definir estratégia de expiração/exclusão automática, política de retenção, limites por usuário e multipart resumível.
-- [ ] Criar bucket, tokens, Worker/endpoint de assinatura e regras CORS somente após autorização explícita do usuário. Nenhum recurso externo foi criado nesta avaliação.
+### Decisão de arquitetura e avaliação
+- [x] Comparar Supabase Storage Free: 1 GB total e limite global de 50 MB por arquivo; não atende ao vídeo de até 600 MB.
+- [x] Comparar Cloudflare R2 Standard: 10 GB-month gratuitos, 1 milhão de operações Class A e 10 milhões Class B por mês; egress direto sem cobrança; após franquia, armazenamento Standard a US$ 0,015/GB-mês e operações cobradas por classe.
+- [x] Confirmar upload multipart/resumível no R2 e URLs pré-assinadas para upload/download sem expor credenciais; URLs são bearer tokens e exigem validade curta, escopo restrito e CORS limitado.
+- [x] Recomendar R2 privado para arquivos e banco separado para metadados/autenticação; não guardar vídeos em banco relacional.
+- [x] Registrar que 10 GB-month equivalem a aproximadamente 16 vídeos de 600 MB armazenados continuamente, antes de derivados e outros objetos; franquia não é ilimitada.
+- [x] Registrar que projetos Supabase Free podem ser pausados após uma semana de inatividade.
+- [x] Comparação e decisão preliminar documentadas; nenhum projeto, bucket ou recurso externo foi criado.
 
-Referências oficiais consultadas:
+### Contratos de engenharia implementados
+- [x] `src/lib/cloud-video-storage.ts`: contrato independente de provedor, metadados, estado do upload, caminho de objeto e limites.
+- [x] Chave de objeto baseada em UUIDs de proprietário/projeto/ativo; nome do arquivo não entra no caminho. O proprietário deve ser obtido da sessão autenticada no servidor, nunca confiado ao JSON do navegador.
+- [x] Validar MIME permitido (MP4, WebM, QuickTime), nome seguro, duração máxima de 30 minutos e tamanho máximo de 600 MiB.
+- [x] Planejar PUT único abaixo de 100 MiB e multipart a partir de 100 MiB, com partes de 16 MiB (38 partes no limite de 600 MiB).
+- [x] Gerar intervalos de bytes contíguos por parte, sem lacunas/sobreposição, com última parte menor quando necessário.
+- [x] Modelar estados `initiated`, `uploading`, `completed`, `aborted` e `expired`, com timestamps coerentes e validações de transição/limpeza.
+- [x] Definir validação de cota por usuário contabilizando armazenamento concluído, uploads pendentes e bytes novos; sem impor uma cota numérica não aprovada.
+- [x] Testes para chaves/UUID, path traversal, formatos, limites, multipart, ranges, cotas, lifecycle e expiração: `cloud-video-storage.test.ts` e `cloud-video-storage.lifecycle.test.ts`.
+
+### Pendências que impedem declarar a etapa concluída
+- [ ] Aprovar política de retenção, limite de armazenamento por usuário e eventual cobrança após franquia. Não fixar prazo/cota arbitrários.
+- [ ] Concluir a etapa 9 (login/autorização) para derivar o proprietário da sessão e proteger emissão/uso de URLs assinadas.
+- [ ] Obter autorização explícita para criar/configurar serviço externo e recursos dedicados (bucket R2, Worker/endpoint, CORS e credenciais). Nenhuma credencial ou recurso foi criado.
+- [ ] Implementar endpoints server-side para iniciar, assinar, concluir, abortar, expirar e excluir uploads, com autenticação, autorização, validação de tamanho/tipo e rate limit.
+- [ ] Persistir metadados com isolamento por usuário; configurar limpeza automática de uploads multipart abandonados e política de exclusão.
+- [ ] Implementar upload real no navegador, retomada multipart, download privado e exclusão.
+- [ ] Validar em navegador/dispositivo e testar falhas de rede, concorrência, quotas, expiração e exclusão.
+- [ ] Calcular custo real usando tamanho médio, retenção e frequência de download.
+
+**Conclusão honesta:** a preparação de engenharia da Etapa 6 está implementada e testável; o armazenamento em nuvem ainda não está conectado nem utilizável. Não é seguro declarar a etapa concluída sem autenticação e autorização do usuário para criar os recursos externos.
+
+Referências oficiais:
 - Cloudflare R2 pricing: https://developers.cloudflare.com/r2/pricing/
 - Cloudflare R2 upload/multipart: https://developers.cloudflare.com/r2/objects/upload-objects/
 - Cloudflare R2 presigned URLs: https://developers.cloudflare.com/r2/api/s3/presigned-urls/
