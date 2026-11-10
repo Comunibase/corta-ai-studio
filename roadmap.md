@@ -689,7 +689,7 @@ Referências consultadas:
 
 
 ## Etapa 8 — retomada por seek do decodificador (10/11/2026)
-- `AudioSampleSink.samples(startTimestamp)` agora inicia a leitura no timestamp do último bloco salvo de um prefixo contíguo.
+- `AudioSampleSink.samples(startTimestamp)` agora inicia a leitura no início do último bloco salvo de um prefixo contíguo, revalidando seus timestamps antes de confiar nos blocos anteriores.
 - O montador de áudio preserva o índice seguinte e preenche diferenças pequenas de timestamp (até 50 ms), sem deslocar os tempos dos cortes.
 - Se houver um bloco ausente antes de outros blocos salvos, o sistema não salta por cima dele: começa do início e continua conferindo índice e timestamps para reaproveitar os blocos válidos.
 - O fallback de compatibilidade baseado em `OfflineAudioContext` ainda pode decodificar a faixa inteira desde o início; não foi declarado como seek otimizado.
