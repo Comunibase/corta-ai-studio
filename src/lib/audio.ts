@@ -19,7 +19,7 @@ export async function decodeToMono(file: File, signal?: AbortSignal): Promise<Fl
   let audio: AudioBuffer;
   try {
     audio = await ctx.decodeAudioData(buf);
-  } catch (error) {
+  } catch {
     throwIfAborted(signal);
     throw new Error("Não consegui ler o áudio deste vídeo. Tente um arquivo MP4 ou WebM.");
   }
