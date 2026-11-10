@@ -4,6 +4,7 @@ const media = vi.hoisted(() => ({
   getPrimaryAudioTrack: vi.fn(),
   samples: vi.fn(),
   dispose: vi.fn(),
+  onInputConstruct: vi.fn(),
 }));
 
 vi.mock("mediabunny", () => ({
@@ -14,7 +15,7 @@ vi.mock("mediabunny", () => ({
     constructor(_file: File) {}
   },
   Input: class {
-    constructor(_options: unknown) {}
+    constructor(_options: unknown) { media.onInputConstruct(); }
     getPrimaryAudioTrack() {
       return media.getPrimaryAudioTrack();
     }
@@ -120,6 +121,20 @@ describe("captureAudioEvidence", () => {
       60,
       { maxSamples: 9 },
     )).rejects.toThrow(/entre 1 e 8/);
+  });
+
+  it("handles cancellation between input creation and abort-listener registration", async () => {
+    const controller = new AbortController();
+    media.onInputConstruct.mockImplementation(() => controller.abort());
+
+    await expect(captureAudioEvidence(
+      new File(["video"], "source.mp4", { type: "video/mp4" }),
+      60,
+      { signal: controller.signal },
+    )).rejects.toMatchObject({ name: "AbortError" });
+
+    expect(media.getPrimaryAudioTrack).not.toHaveBeenCalled();
+    expect(media.dispose).toHaveBeenCalledOnce();
   });
 
   it("disposes the media input when extraction is cancelled", async () => {
