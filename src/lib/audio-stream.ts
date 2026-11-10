@@ -30,15 +30,24 @@ export class AudioChunkAssembler {
   private frames = 0;
   private start: number | null = null;
   private nextTimestamp: number | null = null;
-  private index = 0;
+  private index: number;
+  private resumeTimestamp: number | null;
 
-  constructor(seconds = 15) {
+  constructor(seconds = 15, resume: { startIndex?: number; startTimestamp?: number } = {}) {
     if (!Number.isFinite(seconds) || seconds <= 0) {
       throw new RangeError("A duração de cada bloco precisa ser maior que zero.");
     }
     this.windowSize = Math.floor(seconds * SAMPLE_RATE);
     if (this.windowSize < 1) throw new RangeError("A duração do bloco é muito pequena.");
     this.buffer = new Float32Array(this.windowSize);
+    this.index = resume.startIndex ?? 0;
+    this.resumeTimestamp = resume.startTimestamp ?? null;
+    if (!Number.isInteger(this.index) || this.index < 0) {
+      throw new RangeError("O índice inicial do bloco é inválido.");
+    }
+    if (this.resumeTimestamp !== null && (!Number.isFinite(this.resumeTimestamp) || this.resumeTimestamp < 0)) {
+      throw new RangeError("O timestamp inicial da retomada é inválido.");
+    }
   }
 
   push(samples: Float32Array, timestamp: number): AudioChunk[] {
@@ -48,11 +57,12 @@ export class AudioChunkAssembler {
     let sourceTime = timestamp + sourceOffset / SAMPLE_RATE;
     if (sourceOffset >= samples.length) return output;
 
-    if (this.frames === 0) {
+    if (this.frames === 0 && this.nextTimestamp === null) {
       this.start = sourceTime;
       this.nextTimestamp = sourceTime;
     } else {
-      const delta = sourceTime - this.nextTimestamp!;
+      const expectedTimestamp = this.nextTimestamp!;
+      const delta = sourceTime - expectedTimestamp;
       if (delta > GAP_TOLERANCE_SECONDS) {
         const partial = this.emit();
         if (partial) output.push(partial);
@@ -63,7 +73,7 @@ export class AudioChunkAssembler {
         sourceTime = timestamp + sourceOffset / SAMPLE_RATE;
       } else if (delta > 0) {
         const gapFrames = Math.round(delta * SAMPLE_RATE);
-        const zeros = new Float32Array(Math.min(gapFrames, this.windowSize));
+        const zeros = new Float32Array(gapFrames);
         output.push(...this.append(zeros, 0, zeros.length));
       }
     }
@@ -131,7 +141,13 @@ export class AudioChunkAssembler {
  * Reads a File lazily with Mediabunny and yields small mono/16 kHz PCM windows.
  * Only the current audio sample and current 15-second window are retained.
  */
-export async function* decodeToMonoChunks(file: File, signal?: AbortSignal): AsyncGenerator<AudioChunk> {
+export type AudioDecodeResume = { startIndex: number; startTimestamp: number };
+
+export async function* decodeToMonoChunks(
+  file: File,
+  signal?: AbortSignal,
+  resume?: AudioDecodeResume,
+): AsyncGenerator<AudioChunk> {
   throwIfAborted(signal);
   let input: Input | null = null;
   let yielded = false;
@@ -166,8 +182,8 @@ export async function* decodeToMonoChunks(file: File, signal?: AbortSignal): Asy
       }
 
       const sink = new AudioSampleSink(track);
-      const assembler = new AudioChunkAssembler();
-      for await (const sample of sink.samples()) {
+      const assembler = new AudioChunkAssembler(15, resume);
+      for await (const sample of sink.samples(resume?.startTimestamp)) {
         throwIfAborted(signal);
         try {
           const mono = audioBufferToMono16k(sample.toAudioBuffer());
