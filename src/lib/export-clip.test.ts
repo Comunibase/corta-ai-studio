@@ -17,6 +17,7 @@ describe("export range validation", () => {
     [12, 42, -1],
     [12, 42, 101],
     [0, 91, 50],
+    [0, 5, 50],
   ])("rejects invalid export values (%s, %s, %s)", (start, end, cropX) => {
     expect(() => validateExportRange(start, end, cropX)).toThrow();
   });
