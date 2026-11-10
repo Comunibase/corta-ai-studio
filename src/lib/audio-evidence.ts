@@ -98,6 +98,9 @@ export async function captureAudioEvidence(
         for await (const sample of sink.samples(start, end)) {
           throwIfAborted(signal);
           try {
+            if (!Number.isFinite(sample.timestamp)) {
+              throw new RangeError("A amostra de áudio contém um timestamp inválido.");
+            }
             const mono = audioBufferToMono16k(sample.toAudioBuffer());
             const sourceOffset = Math.min(mono.length, Math.max(0, Math.ceil((start - sample.timestamp) * SAMPLE_RATE)));
             const destinationOffset = Math.max(0, Math.round((sample.timestamp - start) * SAMPLE_RATE));
@@ -108,6 +111,7 @@ export async function captureAudioEvidence(
           }
         }
 
+        throwIfAborted(signal);
         const blob = encodeWav(pcm);
         totalBytes += blob.size;
         if (totalBytes > maxTotalBytes) {
