@@ -4,7 +4,7 @@
 
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
-**Progresso global:** 3 de 12 etapas concluídas; 5 em andamento; 4 pendentes ou aguardando autorização/validação.  
+**Progresso global:** 4 de 12 etapas concluídas; 3 em andamento; 5 pendentes ou aguardando autorização/validação.  
 **Última atualização:** 10/11/2026.  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
@@ -13,7 +13,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 1 | Fundação do produto e interface | **CONCLUÍDA** | Interface principal, identidade visual, upload local, navegação básica e estrutura do editor |
 | 2 | Pipeline de áudio e transcrição | **CONCLUÍDA** | Decodificação incremental para MP4/MOV/WebM, janelas limitadas, timestamps, cancelamento, fallback e testes automatizados |
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de título/tempo/enquadramento, navegação no preview, exportação vertical, legendas, cancelamento, validações e testes automatizados; homologação real de mídia permanece na etapa 11 |
-| 4 | Entrada e fluxo do YouTube | **EM ANDAMENTO** | Player e validação prontos; falta análise real por URL via provedor autorizado |
+| 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **EM ANDAMENTO** | Comparar provedores e validar qualidade dos momentos/timestamps em protótipo antes de escolher |
 | 6 | Armazenamento em nuvem | **PENDENTE — AUTORIZAÇÃO** | Definir serviço, custos, segurança, upload resiliente, URLs assinadas e exclusão; não criar serviço sem autorização |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO** | Biblioteca local já existe; falta nuvem, sincronização, backup e validação em navegadores reais |
@@ -45,7 +45,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - [x] Branch de desenvolvimento separada da `main`
 - [ ] Login obrigatório antes de acessar projetos (adiado para a etapa final, conforme decisão do usuário)
 - [x] Campo de link do YouTube na interface, validação de URLs suportadas e prévia pelo player oficial incorporado
-- [ ] Análise direta por URL pública do YouTube pelo provedor de IA (não conectada; depende de avaliação e integração)
+- [ ] Análise direta por URL pública do YouTube pelo provedor de IA (não conectada; pertence à etapa 5 e depende de avaliação e integração)
 - [ ] Análise multimodal dos melhores momentos: conteúdo visual + áudio, tanto para arquivos enviados quanto para links compatíveis do YouTube
 - [ ] Salvar vídeos originais e projetos na nuvem para reabrir depois
 - [ ] Biblioteca de projetos do usuário
@@ -98,6 +98,9 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 
 ## Etapas concluídas nesta branch
 - [x] Fundação do campo de link do YouTube: validação de URLs e prévia pelo player oficial incorporado.
+- [x] Preservar timestamps em segundos e formatos `1m30s`/`1h2m3s` na URL canônica e no início do player incorporado.
+- [x] Rejeitar links curtos com segmentos extras e cobrir timestamps válidos, inválidos e excessivos com testes.
+- [x] Atualizar o projeto local existente quando o mesmo vídeo for salvo novamente, evitando duplicatas.
 - [x] Testes unitários do parser de URLs do YouTube executados e aprovados no CI.
 - [x] Primeira camada de validação defensiva nos dados enviados para seleção de cortes.
 - [x] Primeira camada de validação de origem e formato no endpoint de transcrição.
@@ -108,7 +111,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 
 ## Situação técnica conhecida
 - O fluxo atual transcreve o áudio do vídeo enviado e escolhe cortes a partir da transcrição; ainda não faz análise visual do conteúdo.
-- A interface já reconhece URLs padrão do YouTube, Shorts, lives e links curtos, e exibe o player oficial em modo de privacidade aprimorada. Isso ainda é apenas validação/prévia: não inicia análise automática nem extrai o vídeo.
+- A entrada do YouTube reconhece URLs padrão, Shorts, lives e links curtos, preserva timestamps compartilhados, abre o player oficial em modo de privacidade aprimorada e salva/reabre links na biblioteca local. A análise automática por URL não está ativa: será avaliada na etapa 5 por provedor autorizado.
 - A seleção de cortes usa o Lovable AI Gateway e a transcrição usa o endpoint `/api/transcribe`.
 - Os endpoints de transcrição e seleção de cortes ainda não têm autenticação/autorização. Foram adicionadas validações de origem/conteúdo e limites de entrada como defesa básica, mas elas não substituem login nem impedem chamadas diretas automatizadas.
 - O vídeo e o estado do projeto permanecem no navegador; não há persistência em nuvem implementada.
@@ -383,4 +386,19 @@ Referências técnicas:
 - [x] Concluir implementação e cobertura automatizada do editor e exportador na branch de trabalho.
 - [ ] Testar exportação real em Chrome desktop e Android, incluindo codecs MP4/WebM, áudio, sincronização das legendas, cancelamento e arquivos grandes. Essa homologação foi transferida para a etapa 11 e não é simulada por testes unitários.
 - [ ] Avaliar visualmente o enquadramento vertical em fontes horizontais, quadradas e verticais durante a homologação da etapa 11.
+
+
+
+## Etapa 4 — entrada e fluxo do YouTube — CONCLUÍDA (FLUXO DE ENTRADA) — 10/11/2026
+
+- [x] Aceitar URLs de vídeo padrão, links curtos, Shorts, lives e URLs de embed oficiais.
+- [x] Validar protocolo, host, credenciais, portas, identificador do vídeo e estrutura dos caminhos.
+- [x] Normalizar links para URL canônica HTTPS e player oficial `youtube-nocookie.com`.
+- [x] Interpretar e preservar timestamps compartilhados em segundos ou formatos de horas/minutos/segundos, iniciando a prévia no ponto correto.
+- [x] Salvar o link na biblioteca local, reabrir o projeto e atualizar o projeto existente ao salvar novamente o mesmo vídeo.
+- [x] Manter alternativa de upload local para vídeos que não possam ser reproduzidos ou processados por URL.
+- [x] Adicionar testes unitários para URLs aceitas/rejeitadas, canonicalização, timestamps e caminhos inválidos.
+- [x] CI da revisão `467e69c5dfe60c7004a0ee82dcab155ec41ddf89` aprovado na execução GitHub Actions `42870510522`: instalação, lint, testes unitários e build de produção.
+- [ ] A análise automática do audiovisual a partir do link não faz parte da entrada; será tratada na etapa 5 após avaliação de provedor e autorização. Não baixar, extrair ou armazenar o vídeo do YouTube.
+- [ ] Homologação manual do player em Chrome desktop/Android permanece na etapa 11.
 
