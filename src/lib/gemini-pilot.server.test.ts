@@ -126,3 +126,35 @@ it("sends the API key in a header and validates the provider response", async ()
   expect(capturedUrl).not.toContain("test-secret-key");
   expect(capturedHeaders.get("x-goog-api-key")).toBe("test-secret-key");
 });
+
+
+describe("Gemini provider failure handling", () => {
+  const request = {
+    input: makeInput(),
+    consent: { acceptedFreeTierDataUse: true as const, videoVisibility: "test" as const },
+  };
+
+  it("fails closed when the API key is missing", async () => {
+    await expect(analyzeWithGeminiPilot(request, "   ", vi.fn() as unknown as typeof fetch))
+      .rejects.toThrow("GEMINI_API_KEY não configurada.");
+  });
+
+  it("does not expose the upstream response body on provider errors", async () => {
+    const fetcher = vi.fn(async () => new Response("sensitive upstream details", { status: 429 })) as unknown as typeof fetch;
+    await expect(analyzeWithGeminiPilot(request, "test-key", fetcher))
+      .rejects.toThrow("Gemini retornou HTTP 429.");
+  });
+
+  it("rejects malformed JSON and invalid structured results", async () => {
+    const malformedJson = vi.fn(async () => Response.json({
+      candidates: [{ content: { parts: [{ text: "{not-json" }] } }],
+    })) as unknown as typeof fetch;
+    await expect(analyzeWithGeminiPilot(request, "test-key", malformedJson))
+      .rejects.toThrow("Gemini retornou JSON inválido.");
+
+    const invalidSchema = vi.fn(async () => Response.json({
+      candidates: [{ content: { parts: [{ text: JSON.stringify({ clips: [] }) }] } }],
+    })) as unknown as typeof fetch;
+    await expect(analyzeWithGeminiPilot(request, "test-key", invalidSchema)).rejects.toThrow();
+  });
+});
