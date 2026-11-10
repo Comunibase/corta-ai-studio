@@ -45,7 +45,7 @@ async function blobToBase64(blob: Blob): Promise<string> {
 /**
  * Create a Gemini request for the free-tier pilot.
  * The caller must obtain explicit per-run consent and must never pass private
- * or confidential media. Only selected JPEG frames and transcript text are sent;
+ * or confidential media. Only selected JPEG frames, bounded WAV excerpts and transcript text are sent;
  * the original local video file is not uploaded by this adapter.
  */
 export async function buildGeminiPilotBody(request: GeminiPilotRequest) {
