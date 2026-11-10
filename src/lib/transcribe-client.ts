@@ -12,6 +12,10 @@ export class TranscribeError extends Error {
   }
 }
 
+function throwIfAborted(signal: AbortSignal): void {
+  if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+}
+
 async function readError(res: Response) {
   try {
     const body = await res.json();
@@ -22,9 +26,11 @@ async function readError(res: Response) {
 }
 
 async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Promise<string> {
+  throwIfAborted(signal);
   const form = new FormData();
   form.append("file", blob, name);
   const res = await fetch("/api/transcribe", { method: "POST", body: form, signal });
+  throwIfAborted(signal);
   if (!res.ok || !res.body) {
     let msg = await readError(res);
     if (res.status === 402) msg = "Créditos de IA esgotados. Adicione créditos para continuar.";
@@ -33,6 +39,7 @@ async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Pr
   }
   if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
     const body = await res.json();
+    throwIfAborted(signal);
     return String(body?.text ?? "");
   }
 
@@ -53,11 +60,20 @@ async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Pr
     },
   });
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parser.feed(value);
+  try {
+    while (true) {
+      throwIfAborted(signal);
+      const { done, value } = await reader.read();
+      if (done) break;
+      parser.feed(value);
+    }
+  } finally {
+    if (signal.aborted) {
+      await reader.cancel().catch(() => undefined);
+    }
+    reader.releaseLock();
   }
+  throwIfAborted(signal);
   if (streamError) throw new TranscribeError(streamError, 500);
   return (final ?? text).trim();
 }
@@ -70,8 +86,10 @@ export async function transcribeVideo(
   onProgress: (p: TranscribeProgress) => void,
   signal: AbortSignal,
 ): Promise<Segment[]> {
+  throwIfAborted(signal);
   onProgress({ phase: "decoding", done: 0, total: 1 });
-  const pcm = await decodeToMono(file);
+  const pcm = await decodeToMono(file, signal);
+  throwIfAborted(signal);
   const chunks = chunkPcm(pcm);
   const voiced = chunks.filter((c) => !c.silent);
   if (!voiced.length) throw new TranscribeError("Não encontrei fala neste vídeo.", 400);
@@ -83,9 +101,9 @@ export async function transcribeVideo(
 
   const worker = async () => {
     while (next < voiced.length) {
+      throwIfAborted(signal);
       const i = next++;
       const c = voiced[i]!;
-      if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       const text = await transcribeBlob(encodeWav(c.samples), `chunk-${c.index}.wav`, signal);
       results[i] = text ? { start: c.start, end: c.end, text } : null;
       done++;
