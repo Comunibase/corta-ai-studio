@@ -38,12 +38,20 @@ export function validateLocalProject(project: LocalProject): void {
     }
   }
 
+  let totalTranscriptChars = 0;
   for (const segment of project.segments) {
     if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || (!isYouTube && segment.end > project.duration + 1) || typeof segment.text !== "string" || segment.text.length > 4000) {
       throw new TypeError("Trecho de transcrição inválido.");
     }
+    totalTranscriptChars += segment.text.length;
+    if (totalTranscriptChars > 120_000) throw new RangeError("Transcrição extensa demais para salvar o projeto.");
   }
+  const clipIds = new Set<string>();
   for (const clip of project.clips) {
+    if (clip && typeof clip.id === "string") {
+      if (clipIds.has(clip.id)) throw new TypeError("Identificadores de cortes duplicados.");
+      clipIds.add(clip.id);
+    }
     if (typeof clip.id !== "string" || !clip.id.trim() || clip.id.length > 128 || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 60 || typeof clip.hook !== "string" || clip.hook.length > 120 || typeof clip.reason !== "string" || !clip.reason.trim() || clip.reason.length > 300 || !Array.isArray(clip.hashtags) || clip.hashtags.length < 3 || clip.hashtags.length > 5 || clip.hashtags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 40) || !Number.isFinite(clip.score) || clip.score < 0 || clip.score > 100 || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end - clip.start < 10 || clip.end - clip.start > 90 || clip.end > project.duration + 1) {
       throw new TypeError("Resultado de corte inválido.");
     }
