@@ -420,6 +420,7 @@ Referências técnicas:
 - [x] Planejar PUT único abaixo de 100 MiB e multipart a partir de 100 MiB, com partes de 16 MiB (38 partes no limite de 600 MiB).
 - [x] Gerar intervalos de bytes contíguos por parte, sem lacunas/sobreposição, com última parte menor quando necessário.
 - [x] Modelar estados `initiated`, `uploading`, `completed`, `aborted` e `expired`, com timestamps coerentes e validações de transição/limpeza.
+- [x] Implementar `transitionCloudVideoRecord`: PUT simples vai de `initiated` a `completed`; multipart exige `initiated` → `uploading` → `completed`; abortar/expirar só registra estado final após limpeza; impede retrocesso e conclusão após expiração.
 - [x] Definir validação de cota por usuário contabilizando armazenamento concluído, uploads pendentes e bytes novos; sem impor uma cota numérica não aprovada.
 - [x] Testes para chaves/UUID, path traversal, formatos, limites, multipart, ranges, cotas, lifecycle e expiração: `cloud-video-storage.test.ts` e `cloud-video-storage.lifecycle.test.ts`.
 
@@ -743,3 +744,12 @@ Referências consultadas:
 - [ ] Implementar a reabertura visual dos cortes YouTube e deixar claro que exportação final exige o arquivo original local; a URL pública não é baixada nem armazenada.
 - [ ] Homologar a biblioteca em desktop/Android.
 - CI do commit `a9e4e5946af32f011f8838f18e8fd1979844e98f` aprovado: 25 arquivos de teste, 187 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42917365873.
+
+## Etapa 6 — máquina de estados do upload em nuvem (10/11/2026)
+- [x] Implementada transição pura `transitionCloudVideoRecord`, sem acesso a provedor, para controlar a sequência de estados dos uploads.
+- [x] PUT simples só conclui diretamente; multipart precisa passar por `uploading` antes de concluir.
+- [x] Uploads abortados/expirados recebem `deletedAt` apenas quando a operação de limpeza já ocorreu; expiração só é permitida depois de `expiresAt`.
+- [x] Bloqueia rollback para `initiated`, transições após estados finais, conclusão após expiração e timestamps retroativos; também rejeita estados desconhecidos.
+- [x] Testes automatizados para PUT simples, multipart, abort, expiração, rollback e datas inválidas.
+- [ ] A integração real continua bloqueada por autenticação, política de retenção/cotas e autorização para criar/configurar R2/Worker/CORS/credenciais.
+- CI do commit `56bc905cdb07e7f137601cffc7d3b919229896ef` aprovado: 25 arquivos de teste, 191 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42917734033.
