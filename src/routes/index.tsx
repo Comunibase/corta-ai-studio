@@ -85,6 +85,8 @@ function Index() {
   const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
   const currentProjectId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const uploadAttempt = useRef(0);
+  const pendingUploadUrl = useRef<string | null>(null);
 
   const refreshSavedProjects = async () => {
     try {
@@ -194,14 +196,23 @@ function Index() {
     }
   };
 
-  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => () => {
+    uploadAttempt.current += 1;
+    abort.current?.abort();
+    if (pendingUploadUrl.current) URL.revokeObjectURL(pendingUploadUrl.current);
+  }, []);
   useEffect(() => () => (src ? URL.revokeObjectURL(src) : undefined), [src]);
 
   const words = useMemo(() => timeWords(segments), [segments]);
   const active = clips.find((c) => c.id === activeId) ?? clips[0];
 
   const reset = () => {
+    uploadAttempt.current += 1;
     abort.current?.abort();
+    if (pendingUploadUrl.current) {
+      URL.revokeObjectURL(pendingUploadUrl.current);
+      pendingUploadUrl.current = null;
+    }
     setPhase({ kind: "idle" });
     setSrc(null);
     setCurrentFile(null);
@@ -212,6 +223,12 @@ function Index() {
   };
 
   const handleFile = async (file: File) => {
+    const attempt = ++uploadAttempt.current;
+    abort.current?.abort();
+    if (pendingUploadUrl.current) {
+      URL.revokeObjectURL(pendingUploadUrl.current);
+      pendingUploadUrl.current = null;
+    }
     if (!file.type.startsWith("video/")) {
       toast.error("Escolha um arquivo de vídeo (MP4, MOV ou WebM).");
       return;
@@ -221,25 +238,34 @@ function Index() {
       return;
     }
     const url = URL.createObjectURL(file);
+    pendingUploadUrl.current = url;
     let dur = 0;
     try {
       dur = await getDuration(url);
     } catch (e) {
       URL.revokeObjectURL(url);
-      toast.error((e as Error).message);
+      if (pendingUploadUrl.current === url) pendingUploadUrl.current = null;
+      if (attempt === uploadAttempt.current) toast.error((e as Error).message);
+      return;
+    }
+    if (attempt !== uploadAttempt.current) {
+      URL.revokeObjectURL(url);
       return;
     }
     if (!Number.isFinite(dur) || dur <= 0) {
       URL.revokeObjectURL(url);
+      pendingUploadUrl.current = null;
       toast.error("Não consegui identificar a duração deste vídeo. Tente outro arquivo MP4 ou WebM.");
       return;
     }
     if (dur > MAX_SECONDS) {
       URL.revokeObjectURL(url);
+      pendingUploadUrl.current = null;
       toast.error("Vídeos de até 30 minutos, por enquanto.");
       return;
     }
 
+    pendingUploadUrl.current = null;
     setSrc(url);
     setCurrentFile(file);
     currentProjectId.current = null;
