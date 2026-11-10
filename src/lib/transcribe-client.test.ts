@@ -86,6 +86,7 @@ describe("transcribeVideo chunk resume", () => {
     const onChunkComplete = vi.fn();
     const savedChunks = [
       { index: 0, start: 0, end: 15, segment: { start: 0, end: 15, text: "bloco zero salvo" } },
+      { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "bloco um salvo" } },
       { index: 2, start: 30, end: 45, segment: { start: 30, end: 45, text: "bloco dois salvo" } },
     ];
 
@@ -100,14 +101,14 @@ describe("transcribeVideo chunk resume", () => {
     expect(decodeToMonoChunks).toHaveBeenCalledWith(
       file,
       expect.any(AbortSignal),
-      { startIndex: 1, startTimestamp: 15 },
+      { startIndex: 2, startTimestamp: 30 },
     );
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(onChunkComplete).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onChunkComplete).toHaveBeenCalledTimes(1);
     expect(segments).toEqual([
       { start: 0, end: 15, text: "bloco zero salvo" },
-      { start: 15, end: 30, text: "fala recuperada" },
+      { start: 15, end: 30, text: "bloco um salvo" },
       { start: 30, end: 45, text: "bloco dois salvo" },
       { start: 45, end: 60, text: "fala recuperada" },
     ]);
