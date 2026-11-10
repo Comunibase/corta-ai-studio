@@ -791,3 +791,10 @@ Referências consultadas:
 - [x] Mantido gemini-3.5-flash-lite no piloto: a autorização anterior do usuário foi expressamente para esse modelo e nível gratuito, em vídeos públicos/de teste. Não há troca automática para 3.8 nem ativação de cobrança.
 - [ ] Qualquer migração para outro modelo ou nível pago exige nova comparação de custo/privacidade e autorização explícita.
 - Fontes oficiais consultadas: https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite ; https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash ; https://ai.google.dev/gemini-api/docs/latest-model ; https://ai.google.dev/gemini-api/docs/video-understanding ; https://ai.google.dev/gemini-api/docs/interactions-overview.
+
+
+## Etapa 5 — integridade da fonte YouTube (10/11/2026)
+- [x] A entrada de vídeo enviada ao Gemini agora é construída somente com o ID validado, removendo `t`/`start` do link original para que a análise considere a fonte completa.
+- [x] O timestamp original continua preservado no projeto e no player oficial; ele não limita a janela de análise da IA.
+- [x] Teste de regressão confirma que um link com `t=90` gera entrada Gemini sem deslocamento inicial.
+- [ ] Validar o comportamento com vídeo público autorizado após autenticação e credencial serem configuradas.
