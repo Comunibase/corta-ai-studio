@@ -82,7 +82,7 @@ export async function captureAudioEvidence(
       }
       throwIfAborted(signal);
 
-      const sampleCount = Math.min(maxSamples, Math.max(1, Math.ceil(duration / sampleSeconds)));
+      const sampleCount = Math.min(maxSamples, Math.max(1, Math.ceil(duration / (sampleSeconds * 2))));
       const windowDuration = Math.min(sampleSeconds, duration);
       const sink = new AudioSampleSink(track);
       const evidence: CapturedAudioEvidence[] = [];
