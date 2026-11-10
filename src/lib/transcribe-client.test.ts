@@ -114,6 +114,38 @@ describe("transcribeVideo chunk resume", () => {
     ]);
   });
 
+  it("does not seek past a missing earlier checkpoint block", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "bloco novo" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onChunkComplete = vi.fn();
+    const file = new File(["video"], "video.mp4", { type: "video/mp4" });
+    const segments = await transcribeVideo(
+      file,
+      vi.fn(),
+      new AbortController().signal,
+      {
+        completedChunks: [
+          { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "bloco um salvo" } },
+          { index: 2, start: 30, end: 45, segment: { start: 30, end: 45, text: "bloco dois salvo" } },
+        ],
+        onChunkComplete,
+      },
+    );
+
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), undefined);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(onChunkComplete).toHaveBeenCalledTimes(2);
+    expect(segments).toEqual([
+      { start: 0, end: 15, text: "bloco novo" },
+      { start: 15, end: 30, text: "bloco um salvo" },
+      { start: 30, end: 45, text: "bloco dois salvo" },
+      { start: 45, end: 60, text: "bloco novo" },
+    ]);
+  });
+
   it("retranscribes a saved chunk when its timestamps no longer align", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "novo áudio" }), {
       status: 200,
