@@ -5,6 +5,8 @@ import type { MultimodalAnalysisInput } from "./multimodal-input";
 
 export const GEMINI_PILOT_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_MAX_FRAMES = 12;
+export const GEMINI_MAX_AUDIO_SEGMENTS = 8;
+export const GEMINI_MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 export const GEMINI_MAX_INLINE_BYTES = 6 * 1024 * 1024;
 
 export type GeminiPilotConsent = {
@@ -84,6 +86,26 @@ export async function buildGeminiPilotBody(request: GeminiPilotRequest) {
     }
   }
 
+  const audioEvidence = input.audio ?? [];
+  if (!Array.isArray(audioEvidence) || audioEvidence.length > GEMINI_MAX_AUDIO_SEGMENTS) {
+    throw new RangeError("O piloto Gemini aceita no máximo 8 amostras de áudio.");
+  }
+  let totalAudioBytes = 0;
+  for (const audio of audioEvidence) {
+    if (
+      !Number.isFinite(audio.start) || !Number.isFinite(audio.end) ||
+      audio.start < 0 || audio.end <= audio.start || audio.end > input.duration ||
+      audio.end - audio.start > 12 || audio.mimeType !== "audio/wav" ||
+      !(audio.blob instanceof Blob) || audio.blob.size < 44
+    ) {
+      throw new RangeError("Amostra de áudio inválida para o piloto Gemini.");
+    }
+    totalAudioBytes += audio.blob.size;
+    if (totalAudioBytes > GEMINI_MAX_AUDIO_BYTES) {
+      throw new RangeError("As amostras de áudio excedem o limite de 4 MiB do piloto.");
+    }
+  }
+
   const transcriptText = input.transcript
     .map((segment) => `[${segment.start.toFixed(1)}s–${segment.end.toFixed(1)}s] ${segment.text.trim()}`)
     .join("\\n");
@@ -93,8 +115,10 @@ export async function buildGeminiPilotBody(request: GeminiPilotRequest) {
 A conta usada é o nível gratuito do Gemini. O usuário confirmou que este vídeo é público ou de teste e aceitou que os dados desse nível podem ser usados pelo Google para melhorar seus produtos.
 Duração do vídeo: ${input.duration.toFixed(1)} segundos.
 
-Use a transcrição como evidência de fala. Não invente características de voz, música ou efeitos sonoros: o áudio bruto não está sendo enviado nesta etapa.
-Analise os quadros JPEG enviados, cujos horários estão identificados antes de cada imagem. Escolha de 1 a 8 cortes de 10 a 90 segundos, dentro da duração total. Priorize momentos compreensíveis, visualmente interessantes e com boa combinação entre fala e imagem.
+Use a transcrição como evidência de fala. ${audioEvidence.length
+  ? "Ouça também as amostras WAV com seus intervalos identificados. Descreva apenas características audíveis: presença de fala, música, ritmo, energia, ambiente e efeitos; só nomeie instrumentos ou emoções quando houver evidência clara."
+  : "Nenhum áudio bruto foi enviado nesta execução; não invente características de voz, música, batida ou efeitos sonoros."}
+Analise os quadros JPEG enviados, cujos horários estão identificados antes de cada imagem. Escolha de 1 a 8 cortes de 10 a 90 segundos, dentro da duração total. Priorize momentos compreensíveis, visualmente interessantes e com boa combinação entre fala, áudio e imagem.
 Retorne SOMENTE JSON válido no formato:
 {
   "clips": [{
@@ -116,7 +140,7 @@ ${transcriptText || "(sem transcrição disponível)"}
 QUADROS VISUAIS: ${selectedFrames.length}. Cada imagem é precedida por seu timestamp.`,
   }];
 
-  let totalInlineBytes = 0;
+  let totalInlineBytes = totalAudioBytes;
   for (const frame of selectedFrames) {
     if (frame.mimeType !== "image/jpeg") {
       throw new TypeError("O piloto Gemini aceita somente quadros JPEG.");
@@ -127,6 +151,11 @@ QUADROS VISUAIS: ${selectedFrames.length}. Cada imagem é precedida por seu time
     }
     parts.push({ text: `Quadro em ${frame.time.toFixed(1)} segundos:` });
     parts.push({ inlineData: { mimeType: "image/jpeg", data: await blobToBase64(frame.blob) } });
+  }
+
+  for (const audio of [...audioEvidence].sort((a, b) => a.start - b.start)) {
+    parts.push({ text: `Áudio entre ${audio.start.toFixed(1)}s e ${audio.end.toFixed(1)}s:` });
+    parts.push({ inlineData: { mimeType: "audio/wav", data: await blobToBase64(audio.blob) } });
   }
 
   return {
