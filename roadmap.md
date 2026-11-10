@@ -429,7 +429,7 @@ Referências oficiais consultadas:
 - [x] Persistir o arquivo original, nome, duração, objetivo, etapa e datas do trabalho antes de iniciar a transcrição.
 - [x] Persistir a transcrição ao concluir a etapa de áudio, antes de solicitar a seleção de cortes.
 - [x] Listar análises não concluídas na interface, permitindo retomar ou excluir o ponto de retomada.
-- [x] Retomar reabrindo o arquivo local e reiniciando a análise; o usuário é informado de que o processamento recomeça do início.
+- [x] Retomar reabrindo o arquivo local; se a transcrição já estiver persistida, reaproveitá-la e continuar na seleção de cortes; caso contrário, reiniciar a etapa de áudio.
 - [x] Tratar falhas e cancelamentos sem apagar automaticamente o checkpoint; falhas locais de checkpoint não impedem o processamento principal.
 - [x] Adicionar validações para arquivo, duração, datas e tamanho máximo da transcrição.
 - [x] CI da revisão `bb9e096dfa748c50f17d06ec776f8063c92d6526` aprovado na execução GitHub Actions `42877671601`: instalação congelada, ESLint, testes unitários e build de produção.
@@ -437,7 +437,7 @@ Referências oficiais consultadas:
 - [ ] Evoluir para retomada a partir do último bloco de áudio efetivamente processado, evitando recomeçar do zero.
 - [ ] Persistência de jobs em nuvem e processamento em background dependem de autenticação e armazenamento autorizados; não implementados.
 
-**Limite desta entrega:** a retomada atual é local ao mesmo navegador/dispositivo. Se a aba for fechada, o checkpoint permite reiniciar a análise, mas não retoma exatamente do último segundo. O vídeo permanece no dispositivo e não é sincronizado na nuvem.
+**Limite desta entrega:** a retomada atual é local ao mesmo navegador/dispositivo. Se a aba for fechada após a transcrição, o checkpoint permite continuar na seleção de cortes; se ocorrer durante a transcrição, ela recomeça do início, sem retomar exatamente o último bloco. O vídeo permanece no dispositivo e não é sincronizado na nuvem.
 
 ## Etapa 5 — fundação da análise multimodal — EM ANDAMENTO — 10/11/2026
 
