@@ -17,7 +17,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 5 | Inteligência multimodal (áudio + imagem) | **BLOQUEADA PARA INTEGRAÇÃO FINAL** | Captura/alinhamento, contrato e adaptador Gemini preparados; falta enviar áudio real (não só transcrição), conectar fluxo com autenticação, credencial autorizada e validar em vídeo público de teste |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATOS E TESTES PREPARADOS; INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO** | Modelo de metadados/lifecycle, cotas e multipart testados; falta política de retenção aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — GESTÃO LOCAL IMPLEMENTADA** | Pesquisa, ordenação, renomeação, duplicação, reabertura e exclusão locais; faltam nuvem, sincronização, backup e homologação real |
-| 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL** | Checkpoint IndexedDB e retomada com reaproveitamento de transcrição; falta retomar bloco exato e persistência em nuvem |
+| 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT LOCAL COM RESULTADOS RECUPERÁVEIS** | Checkpoint IndexedDB de arquivo, transcrição e cortes prontos; falta retomar bloco exato, homologação real e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **PENDENTE** | Políticas de dados, limites por usuário, rate limiting, retenção/exclusão e proteção contra abuso |
 | 11 | Testes completos e homologação | **EM ANDAMENTO** | CI automatizado aprovado; faltam testes manuais em desktop/Android, arquivos longos e fluxos ponta a ponta |
@@ -450,6 +450,11 @@ Referências oficiais:
 - [x] Persistir a transcrição ao concluir a etapa de áudio, antes de solicitar a seleção de cortes.
 - [x] Listar análises não concluídas na interface, permitindo retomar ou excluir o ponto de retomada.
 - [x] Retomar reabrindo o arquivo local; se a transcrição já estiver persistida, reaproveitá-la e continuar na seleção de cortes; caso contrário, reiniciar a etapa de áudio.
+- [x] Preservar os cortes encontrados em um estado `ready/reviewing` até o usuário salvar o projeto, sem apagar o checkpoint assim que a IA termina.
+- [x] Reabrir resultados prontos diretamente no editor, sem repetir transcrição nem seleção de cortes.
+- [x] Excluir o checkpoint somente depois que o projeto for salvo com sucesso; se o usuário fechar ou iniciar outro vídeo antes de salvar, manter os resultados recuperáveis.
+- [x] Validar estados, etapas, datas, trechos de transcrição, quantidade e limites dos cortes persistidos.
+- [ ] Testar em navegador real o ciclo completo: interromper durante áudio, retomar, concluir, fechar antes de salvar, reabrir resultados e salvar o projeto.
 - [x] Tratar falhas e cancelamentos sem apagar automaticamente o checkpoint; falhas locais de checkpoint não impedem o processamento principal.
 - [x] Adicionar validações para arquivo, duração, datas e tamanho máximo da transcrição.
 - [x] CI da revisão `bb9e096dfa748c50f17d06ec776f8063c92d6526` aprovado na execução GitHub Actions `42877671601`: instalação congelada, ESLint, testes unitários e build de produção.
@@ -458,7 +463,7 @@ Referências oficiais:
 - [ ] Evoluir para retomada a partir do último bloco de áudio efetivamente processado, evitando recomeçar do zero.
 - [ ] Persistência de jobs em nuvem e processamento em background dependem de autenticação e armazenamento autorizados; não implementados.
 
-**Limite desta entrega:** a retomada atual é local ao mesmo navegador/dispositivo. Se a aba for fechada após a transcrição, o checkpoint permite continuar na seleção de cortes; se ocorrer durante a transcrição, ela recomeça do início, sem retomar exatamente o último bloco. O vídeo permanece no dispositivo e não é sincronizado na nuvem.
+**Limite desta entrega:** a retomada atual é local ao mesmo navegador/dispositivo. Se a aba for fechada durante a transcrição, ela recomeça do início, sem retomar exatamente o último bloco. Se os cortes já foram encontrados, os resultados ficam guardados até o usuário salvar o projeto. O vídeo permanece no dispositivo e não é sincronizado na nuvem.
 
 ## Etapa 5 — fundação da análise multimodal — EM ANDAMENTO — 10/11/2026
 
