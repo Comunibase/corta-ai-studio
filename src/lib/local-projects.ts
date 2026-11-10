@@ -16,7 +16,13 @@ export function validateLocalProject(project: LocalProject): void {
   }
   if (!Array.isArray(project.segments) || project.segments.length > 400) throw new RangeError("Quantidade de trechos inválida.");
   if (!Array.isArray(project.clips) || project.clips.length > 8) throw new RangeError("Quantidade de cortes inválida.");
-  if (project.sourceUrl !== undefined && typeof project.sourceUrl !== "string") throw new TypeError("URL de origem inválida.");
+  if (project.sourceUrl !== undefined &&
+      (typeof project.sourceUrl !== "string" || !project.sourceUrl.trim() || !parseYouTubeUrl(project.sourceUrl))) {
+    throw new TypeError("URL de origem inválida.");
+  }
+  if (project.sourceType === "file" && project.sourceUrl !== undefined) {
+    throw new TypeError("Um projeto de arquivo local não pode ter URL do YouTube.");
+  }
   if (project.activeId !== null && (typeof project.activeId !== "string" || !project.activeId.trim() || project.activeId.length > 128)) throw new TypeError("Corte ativo inválido.");
   if (project.sourceType !== undefined && project.sourceType !== "file" && project.sourceType !== "youtube") {
     throw new TypeError("Origem do projeto inválida.");
@@ -26,7 +32,15 @@ export function validateLocalProject(project: LocalProject): void {
 
   const isYouTube = project.sourceType === "youtube" || Boolean(project.sourceUrl);
   if (isYouTube) {
-    if (!project.sourceUrl || !parseYouTubeUrl(project.sourceUrl) || project.file || project.duration !== 0 || project.segments.length || project.clips.length) {
+    if (
+      !project.sourceUrl ||
+      !parseYouTubeUrl(project.sourceUrl) ||
+      project.file ||
+      !Number.isFinite(project.duration) ||
+      project.duration < 0 ||
+      project.duration > 30 * 60 ||
+      (project.duration === 0 && (project.segments.length > 0 || project.clips.length > 0))
+    ) {
       throw new TypeError("Link do YouTube inválido para salvar como projeto.");
     }
   } else {
@@ -40,7 +54,7 @@ export function validateLocalProject(project: LocalProject): void {
 
   let totalTranscriptChars = 0;
   for (const segment of project.segments) {
-    if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || (!isYouTube && segment.end > project.duration + 1) || typeof segment.text !== "string" || segment.text.length > 4000) {
+    if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || (project.duration > 0 && segment.end > project.duration + 1) || typeof segment.text !== "string" || segment.text.length > 4000) {
       throw new TypeError("Trecho de transcrição inválido.");
     }
     totalTranscriptChars += segment.text.length;
