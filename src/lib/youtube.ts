@@ -2,9 +2,19 @@ export type YouTubeVideo = {
   videoId: string;
   canonicalUrl: string;
   embedUrl: string;
+  startSeconds: number;
 };
 
 const VIDEO_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
+
+function parseTimestamp(value: string | null): number {
+  if (!value) return 0;
+  if (/^\\d+$/.test(value)) return Math.min(86_400, Number(value));
+  const match = value.match(/^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$/i);
+  if (!match || !match[0]) return 0;
+  const seconds = Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
+  return Number.isFinite(seconds) ? Math.min(86_400, seconds) : 0;
+}
 
 /**
  * Accept only standard YouTube watch, youtu.be, Shorts and embed URLs.
@@ -29,20 +39,29 @@ export function parseYouTubeUrl(value: string): YouTubeVideo | null {
   let videoId: string | null = null;
 
   if (host === "youtu.be") {
-    videoId = url.pathname.split("/").filter(Boolean)[0] ?? null;
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts.length === 1) videoId = parts[0] ?? null;
   } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
     const parts = url.pathname.split("/").filter(Boolean);
     if (url.pathname === "/watch") videoId = url.searchParams.get("v");
-    else if (["shorts", "embed", "live"].includes(parts[0] ?? "")) videoId = parts[1] ?? null;
+    else if (["shorts", "embed", "live"].includes(parts[0] ?? "") && parts.length === 2) videoId = parts[1] ?? null;
   } else {
     return null;
   }
 
   if (!videoId || !VIDEO_ID_PATTERN.test(videoId)) return null;
 
+  const startSeconds = parseTimestamp(url.searchParams.get("t") ?? url.searchParams.get("start"));
+  const canonical = new URL("https://www.youtube.com/watch");
+  canonical.searchParams.set("v", videoId);
+  if (startSeconds > 0) canonical.searchParams.set("t", String(startSeconds));
+  const embed = new URL(`https://www.youtube-nocookie.com/embed/${videoId}`);
+  if (startSeconds > 0) embed.searchParams.set("start", String(startSeconds));
+
   return {
     videoId,
-    canonicalUrl: `https://www.youtube.com/watch?v=${videoId}`,
-    embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
+    canonicalUrl: canonical.toString(),
+    embedUrl: embed.toString(),
+    startSeconds,
   };
 }
