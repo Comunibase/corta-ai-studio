@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { buildGeminiPilotBody, GEMINI_MAX_FRAMES, GEMINI_MAX_INLINE_BYTES } from "./gemini-pilot.server";
 import type { MultimodalAnalysisInput } from "./multimodal-input";
@@ -32,7 +32,7 @@ describe("Gemini free-tier pilot request", () => {
       input: makeInput(),
       consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" },
     });
-    const parts = body.contents[0].parts;
+    const parts = body.contents[0]!.parts;
     expect(parts.some((part) => "inlineData" in part)).toBe(true);
     expect(parts.some((part) => String(part.text ?? "").includes("Uma fala de teste."))).toBe(true);
     expect(JSON.stringify(body)).not.toContain("video/mp4");
