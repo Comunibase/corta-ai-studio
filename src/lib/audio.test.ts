@@ -1,6 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { SAMPLE_RATE, chunkPcm, encodeWav } from "./audio";
+import { SAMPLE_RATE, audioBufferToMono16k, chunkPcm, encodeWav } from "./audio";
+
+
+describe("audioBufferToMono16k", () => {
+  function fakeAudio(channels: Float32Array[], sampleRate: number) {
+    return {
+      length: channels[0]?.length ?? 0,
+      numberOfChannels: channels.length,
+      sampleRate,
+      getChannelData: (channel: number) => channels[channel]!,
+    };
+  }
+
+  it("mixes stereo channels to mono at the existing 16 kHz rate", () => {
+    const audio = fakeAudio([new Float32Array([1, 0]), new Float32Array([0, 1])], SAMPLE_RATE);
+    expect(Array.from(audioBufferToMono16k(audio))).toEqual([0.5, 0.5]);
+  });
+
+  it("resamples while mixing without requiring an intermediate mono array", () => {
+    const audio = fakeAudio([new Float32Array([0, 1, 0, -1])], 32000);
+    expect(Array.from(audioBufferToMono16k(audio))).toEqual([0, 0, 0]);
+  });
+
+  it("rejects invalid decoded audio metadata", () => {
+    const audio = fakeAudio([new Float32Array([1])], 0);
+    expect(() => audioBufferToMono16k(audio)).toThrow(RangeError);
+  });
+});
 
 describe("chunkPcm", () => {
   it("splits PCM into windows with stable indexes and timestamps", () => {
