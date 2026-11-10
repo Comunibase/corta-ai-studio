@@ -59,6 +59,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Para um projeto YouTube sem duração local, conferir que a resposta da IA informa `sourceDuration` e que o servidor valida a duração antes de aceitar os timestamps dos cortes.
 - [ ] Se houver metadado de duração confiável, confirmar rejeição quando o modelo informar duração divergente por mais de 2 segundos.
 - [ ] Após autenticação e chave autorizadas, testar somente um vídeo público autorizado e conferir timestamps/qualidade; nunca enviar URL privada ou não listada.
+- [ ] Confirmar que a chamada do piloto YouTube limita saída a 3.500 tokens, usa thinking baixo e rejeita `status` diferente de `completed`.
 - [ ] Não enviar mídia local real ao Gemini até revisar consentimento, autenticação e credencial.
 
 ## 5. Editor e exportação
