@@ -2,6 +2,7 @@ import { createParser } from "eventsource-parser";
 
 import { chunkPcm, decodeToMono, encodeWav } from "./audio";
 import type { Segment } from "./clips";
+import { getRetryDelayMs, MAX_TRANSIENT_RETRIES } from "./retry";
 
 export class TranscribeError extends Error {
   constructor(
@@ -25,11 +26,49 @@ async function readError(res: Response) {
   }
 }
 
+function waitForRetry(delayMs: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const finish = () => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    };
+    const timer = setTimeout(finish, delayMs);
+    const onAbort = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+
 async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Promise<string> {
   throwIfAborted(signal);
-  const form = new FormData();
-  form.append("file", blob, name);
-  const res = await fetch("/api/transcribe", { method: "POST", body: form, signal });
+  let res: Response;
+  let attempt = 0;
+  while (true) {
+    const form = new FormData();
+    form.append("file", blob, name);
+    try {
+      res = await fetch("/api/transcribe", { method: "POST", body: form, signal });
+    } catch (error) {
+      if (signal.aborted || (error as Error)?.name === "AbortError" || attempt >= MAX_TRANSIENT_RETRIES) throw error;
+      await waitForRetry(getRetryDelayMs(attempt, null), signal);
+      attempt++;
+      continue;
+    }
+    if (!RETRYABLE_STATUSES.has(res.status) || attempt >= MAX_TRANSIENT_RETRIES) break;
+    const delay = getRetryDelayMs(attempt, res.headers.get("retry-after"));
+    await res.body?.cancel().catch(() => undefined);
+    await waitForRetry(delay, signal);
+    attempt++;
+  }
   throwIfAborted(signal);
   if (!res.ok || !res.body) {
     let msg = await readError(res);
