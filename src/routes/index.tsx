@@ -389,6 +389,7 @@ function Index() {
       stage: resumeJob?.segments ? "finding" : "transcribing",
       status: "processing",
       segments: resumeJob?.segments,
+      completedChunks: resumeJob?.completedChunks ?? [],
       createdAt: resumeJob?.createdAt ?? Date.now(),
       updatedAt: Date.now(),
     };
@@ -415,15 +416,45 @@ function Index() {
       let segs = resumeJob?.segments;
       if (!segs) {
         const { transcribeVideo } = await import("@/lib/transcribe-client");
+        let checkpointQueue = Promise.resolve();
+        let checkpointWarningShown = false;
+        const completedChunks = [...(resumeJob?.completedChunks ?? [])];
         segs = await transcribeVideo(
           file,
           (p) => setPhase({ kind: "processing", stage: p.phase, done: p.done, total: p.total }),
           controller.signal,
+          {
+            completedChunks,
+            onChunkComplete: (chunk) => {
+              checkpointQueue = checkpointQueue.then(async () => {
+                const existingIndex = completedChunks.findIndex((item) => item.index === chunk.index);
+                if (existingIndex >= 0) completedChunks[existingIndex] = chunk;
+                else completedChunks.push(chunk);
+                completedChunks.sort((a, b) => a.index - b.index);
+                if (!jobSaved) return;
+                currentJob = {
+                  ...currentJob,
+                  stage: "transcribing",
+                  completedChunks: [...completedChunks],
+                  updatedAt: Date.now(),
+                };
+                try {
+                  await saveLocalJob(currentJob);
+                } catch (error) {
+                  if (!checkpointWarningShown) {
+                    checkpointWarningShown = true;
+                    toast.warning((error as Error).message || "Não foi possível salvar todos os blocos concluídos.");
+                  }
+                }
+              });
+              return checkpointQueue;
+            },
+          },
         );
       }
       if (controller.signal.aborted) return;
       if (jobSaved) {
-        currentJob = { ...jobBase, stage: "finding", segments: segs, updatedAt: Date.now() };
+        currentJob = { ...currentJob, stage: "finding", segments: segs, updatedAt: Date.now() };
         try {
           await saveLocalJob(currentJob);
         } catch (error) {
