@@ -48,7 +48,9 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que áudio e quadros permanecem locais e que nenhuma requisição ao Gemini ocorre durante a captura.
 - [ ] Cancelar captura de áudio e confirmar liberação dos recursos.
 - [ ] Preparar `MultimodalAnalysisInput` com quadros, WAV e transcrição e conferir timestamps.
-- [ ] Não enviar mídia real ao Gemini até revisar consentimento, autenticação e credencial.
+- [ ] Confirmar que o construtor da análise por URL do YouTube rejeita URLs inválidas, consentimento ausente e confirmação diferente de vídeo público.
+- [ ] Após autenticação e chave autorizadas, testar somente um vídeo público autorizado e conferir timestamps/qualidade; nunca enviar URL privada ou não listada.
+- [ ] Não enviar mídia local real ao Gemini até revisar consentimento, autenticação e credencial.
 
 ## 5. Editor e exportação
 
@@ -67,6 +69,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que valores desconhecidos de `Sec-Fetch-Site` são rejeitados.
 - [ ] Confirmar que `same-origin` e `none` são aceitos quando Origin está ausente.
 - [ ] Confirmar rejeição de Content-Length inválido e corpos acima do limite.
+- [ ] Cancelar um envio multipart durante a leitura do corpo e confirmar que o stream é cancelado e a operação termina com AbortError/499 sem continuar acumulando bytes.
 - [ ] Confirmar que o endpoint de transcrição aceita apenas um arquivo WAV não vazio no campo `file`.
 - [ ] Confirmar rejeição de dois arquivos, campos multipart adicionais, MIME diferente de `audio/wav`, arquivo vazio e tamanho acima do limite.
 - [ ] Confirmar rejeição de transcrições com segmentos fora da duração ou acima dos limites.
