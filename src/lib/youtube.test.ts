@@ -21,6 +21,9 @@ describe("parseYouTubeUrl", () => {
     "https://vimeo.com/123456",
     "https://www.youtube.com/watch?v=short",
     "https://www.youtube.com/watch",
+    "https://user:pass@youtube.com/watch?v=dQw4w9WgXcQ",
+    "https://youtube.com:8443/watch?v=dQw4w9WgXcQ",
+    `https://www.youtube.com/watch?v=${"dQw4w9WgXcQ"}${"x".repeat(2050)}`,
   ])("rejects invalid or unsupported URL: %s", (url) => {
     expect(parseYouTubeUrl(url)).toBeNull();
   });
