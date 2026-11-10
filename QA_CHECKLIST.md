@@ -60,6 +60,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Se houver metadado de duração confiável, confirmar rejeição quando o modelo informar duração divergente por mais de 2 segundos.
 - [ ] Após autenticação e chave autorizadas, testar somente um vídeo público autorizado e conferir timestamps/qualidade; nunca enviar URL privada ou não listada.
 - [ ] Confirmar que a chamada do piloto YouTube limita saída a 3.500 tokens, usa thinking baixo e rejeita `status` diferente de `completed`.
+- [ ] Confirmar que o piloto continua usando `gemini-3.5-flash-lite`, conforme a autorização existente; não trocar automaticamente para outro modelo nem ativar cobrança/nível pago sem nova aprovação.
 - [ ] Não enviar mídia local real ao Gemini até revisar consentimento, autenticação e credencial.
 
 ## 5. Editor e exportação
