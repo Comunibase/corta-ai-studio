@@ -235,6 +235,7 @@ function Index() {
         setClips([]);
         setActiveId(null);
         currentProjectId.current = project.id;
+        currentJobId.current = null;
         setPhase({ kind: "idle" });
         toast.info("Link reaberto. A análise automática do YouTube ainda está em integração.");
         return;
@@ -251,6 +252,7 @@ function Index() {
       setClips(project.clips);
       setActiveId(project.activeId ?? project.clips[0]?.id ?? null);
       currentProjectId.current = project.id;
+      currentJobId.current = null;
       setPhase({ kind: "results" });
     } catch (error) {
       toast.error((error as Error).message || "Não foi possível reabrir este projeto.");
@@ -324,6 +326,7 @@ function Index() {
     setSrc(null);
     setCurrentFile(null);
     currentProjectId.current = null;
+    currentJobId.current = null;
     setClips([]);
     setSegments([]);
     setActiveId(null);
