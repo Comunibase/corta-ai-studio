@@ -213,3 +213,14 @@ A rota mais promissora para YouTube público é testar Gemini Video Understandin
 - [x] A revisão 8d6014e8477946a9763329abdc18389ed5fda79d passou no GitHub Actions 42750404169: instalação, ESLint, testes unitários e build de produção.
 - [x] Testes do identificador da biblioteca local aprovados no pipeline.
 - [ ] Ainda falta teste de integração em navegador real, incluindo persistência de arquivos grandes e limites de quota em Android/iOS.
+
+
+## Revisão atualizada da API multimodal — 10/11/2026
+
+- [x] Confirmar na documentação oficial atual que a Gemini API aceita URLs de vídeos públicos do YouTube diretamente como entrada de vídeo; o recurso continua em prévia, gratuito no momento e sujeito a mudanças de preço/limites.
+- [x] Confirmar o limite divulgado para o nível gratuito: até 8 horas de vídeo do YouTube por dia; não aceita vídeos privados ou não listados.
+- [x] Confirmar que a análise considera streams de áudio e vídeo e que o modo estático amostra imagens a 1 quadro por segundo; isso pode perder movimentos rápidos. Modelos compatíveis também oferecem modo agêntico para explorar a linha do tempo sob demanda.
+- [x] Confirmar que a API Files documenta até 2 GB por arquivo no nível gratuito e 20 GB no pago, sendo recomendada para arquivos maiores que 100 MB; isso não significa que o uso gratuito seja apropriado para vídeos privados.
+- [x] Confirmar na tabela oficial de preços que o nível gratuito pode usar o conteúdo enviado para melhorar produtos; no nível pago, a documentação indica que o conteúdo não é usado para essa finalidade.
+- [ ] Não habilitar Gemini em produção ainda. O protótipo precisa de vídeo de teste público, medição de precisão dos timestamps, latência, consumo de tokens, quotas e consentimento/privacidade.
+- [ ] A análise de arquivos enviados precisa ser avaliada separadamente da análise por URL do YouTube, inclusive tamanho, retenção do arquivo pela API Files e exclusão após processamento.
