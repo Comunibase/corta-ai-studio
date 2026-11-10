@@ -2,7 +2,7 @@ import { createParser } from "eventsource-parser";
 
 import { encodeWav } from "./audio";
 import { decodeToMonoChunks } from "./audio-stream";
-import type { Segment } from "./clips";
+import type { Segment, TranscribedChunk } from "./clips";
 import { getRetryDelayMs, MAX_TRANSIENT_RETRIES } from "./retry";
 
 export class TranscribeError extends Error {
@@ -121,10 +121,17 @@ async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Pr
 export type TranscribeProgress = { phase: "decoding" | "transcribing"; done: number; total: number };
 
 /** Decode and transcribe incrementally, keeping at most three audio windows in flight. */
+export type TranscribeVideoOptions = {
+  completedChunks?: TranscribedChunk[];
+  onChunkComplete?: (chunk: TranscribedChunk) => Promise<void> | void;
+};
+
+/** Decode the source again on resume, but skip network transcription for persisted chunks. */
 export async function transcribeVideo(
   file: File,
   onProgress: (p: TranscribeProgress) => void,
   signal: AbortSignal,
+  options: TranscribeVideoOptions = {},
 ): Promise<Segment[]> {
   throwIfAborted(signal);
   onProgress({ phase: "decoding", done: 0, total: 1 });
@@ -139,7 +146,8 @@ export async function transcribeVideo(
   if (signal.aborted) abortAll();
 
   const iterator = decodeToMonoChunks(file, decodeAbort.signal);
-  const results: (Segment | null)[] = [];
+  const results: (TranscribedChunk | null)[] = [];
+  const completedByIndex = new Map((options.completedChunks ?? []).map((chunk) => [chunk.index, chunk]));
   let discovered = 0;
   let completed = 0;
 
@@ -153,15 +161,27 @@ export async function transcribeVideo(
       const index = discovered++;
       onProgress({ phase: "transcribing", done: completed, total: discovered });
 
-      if (!chunk.silent) {
-        const text = await transcribeBlob(
-          encodeWav(chunk.samples),
-          `chunk-${chunk.index}.wav`,
-          requestAbort.signal,
-        );
-        results[index] = text ? { start: chunk.start, end: chunk.end, text } : null;
+      const savedChunk = completedByIndex.get(chunk.index);
+      if (savedChunk) {
+        results[chunk.index] = savedChunk;
       } else {
-        results[index] = null;
+        let segment: Segment | null = null;
+        if (!chunk.silent) {
+          const text = await transcribeBlob(
+            encodeWav(chunk.samples),
+            `chunk-${chunk.index}.wav`,
+            requestAbort.signal,
+          );
+          segment = text ? { start: chunk.start, end: chunk.end, text } : null;
+        }
+        const completedChunk: TranscribedChunk = {
+          index: chunk.index,
+          start: chunk.start,
+          end: chunk.end,
+          segment,
+        };
+        results[chunk.index] = completedChunk;
+        await options.onChunkComplete?.(completedChunk);
       }
 
       completed++;
@@ -183,7 +203,10 @@ export async function transcribeVideo(
   }
 
   throwIfAborted(signal);
-  const segments = results.filter((segment): segment is Segment => !!segment);
+  const segments = results
+    .filter((chunk): chunk is TranscribedChunk => chunk !== null)
+    .sort((a, b) => a.index - b.index)
+    .flatMap((chunk) => (chunk.segment ? [chunk.segment] : []));
   if (!segments.length) throw new TranscribeError("Não encontrei fala neste vídeo.", 400);
   return segments;
 }
