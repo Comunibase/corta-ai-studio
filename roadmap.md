@@ -158,3 +158,13 @@
 ### Conclusão provisória
 
 A rota mais promissora para YouTube público é testar Gemini Video Understanding por URL, pois pode reduzir a necessidade de obter o arquivo de vídeo no servidor e atender à análise audiovisual. Isso ainda não é uma decisão de provedor: a funcionalidade está em preview, tem limites de uso e não cobre vídeos privados/não listados. Para upload de arquivos grandes e reabertura de projetos, R2 parece mais adequado que o Supabase Storage gratuito, mas exige um serviço adicional. As decisões permanecem pendentes de protótipos e autorização explícita.
+
+
+## Limite de requisição no endpoint de transcrição — 10/11/2026
+
+- [x] Adicionar limite efetivo de leitura do corpo multipart (8 MiB de áudio + 64 KiB de overhead), mesmo quando o cabeçalho Content-Length estiver ausente ou incorreto.
+- [x] Adicionar helper server-only para consumir o stream em blocos e interromper a leitura quando ultrapassar o limite.
+- [x] Adicionar testes para corpo dentro do limite, corpo excedente, corpo vazio e limite inválido.
+- [x] Corrigir compatibilidade do teste com o Blob do jsdom usando FileReader, em vez de Blob.text().
+- [x] Confirmar CI integralmente aprovado na execução 42749458884, commit 84f9badcbd99c4923974bc8f9b41e61d361c7af8: lint, testes e build passaram.
+- [ ] Ainda é necessário implementar autenticação/autorização real antes de disponibilizar os endpoints de IA publicamente; a validação de origem e o limite de corpo não substituem login, controle de usuário ou proteção contra abuso de custos.
