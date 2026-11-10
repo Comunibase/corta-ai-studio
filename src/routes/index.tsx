@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { findClips } from "@/lib/clips.functions";
 import { timeWords, type Clip, type Segment } from "@/lib/clips";
+import { parseYouTubeUrl } from "@/lib/youtube";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -52,6 +53,7 @@ function Index() {
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [goal, setGoal] = useState("");
+  const [youtubeUrl, setYoutubeUrl] = useState("");
   const [duration, setDuration] = useState(0);
   const [segments, setSegments] = useState<Segment[]>([]);
   const [clips, setClips] = useState<Clip[]>([]);
@@ -214,7 +216,17 @@ function Index() {
                     <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><UploadCloud className="size-5" /></div>
                   </div>
                   <div className="mt-6"><label className="text-xs font-semibold text-muted-foreground" htmlFor="goal">O que devemos procurar? <span className="font-normal">(opcional)</span></label><Input id="goal" value={goal} maxLength={300} onChange={(e) => setGoal(e.target.value)} placeholder="Ex.: momentos engraçados, dicas práticas, frases marcantes" className="mt-2 h-11 rounded-xl bg-background/70" /></div>
-                  <div className="mt-4"><UploadDrop onFile={handleFile} /></div>
+                  <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/[0.03] p-4">
+                    <div className="flex items-center gap-2 text-sm font-semibold"><Film className="size-4 text-primary" /> Usar link do YouTube</div>
+                    <label htmlFor="youtube-url" className="mt-3 block text-xs font-medium text-muted-foreground">Cole o endereço de um vídeo público</label>
+                    <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                      <Input id="youtube-url" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="h-11 min-w-0 rounded-xl bg-background/70" />
+                      <Button type="button" variant="outline" className="h-11 shrink-0 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => toast.info("Link reconhecido. A análise direta do YouTube será ativada após a integração segura com o provedor de IA.")}>Validar link</Button>
+                    </div>
+                    {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
+                    {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia oficial incorporada. A análise automática por link ainda está em integração.</p></div>}
+                  </div>
+                  <div className="mt-4"><div className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">ou envie um arquivo</div><UploadDrop onFile={handleFile} /></div>
                 </div>
                 <div className="studio-panel flex flex-col rounded-2xl p-5 sm:p-7">
                   <div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary"><WandSparkles className="size-5" /></div><div><h2 className="font-bold">Como funciona</h2><p className="text-xs text-muted-foreground">Do upload à publicação</p></div></div>
