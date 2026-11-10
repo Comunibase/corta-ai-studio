@@ -7,6 +7,42 @@ function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
 }
 
+/**
+ * Mix and resample an AudioBuffer without allocating an intermediate full-length
+ * mono buffer. This matters for long recordings when the browser decoded at a
+ * rate other than 16 kHz.
+ */
+export function audioBufferToMono16k(audio: Pick<AudioBuffer, "length" | "numberOfChannels" | "sampleRate" | "getChannelData">): Float32Array {
+  if (!Number.isFinite(audio.sampleRate) || audio.sampleRate <= 0 || audio.length <= 0 || audio.numberOfChannels <= 0) {
+    throw new RangeError("O áudio decodificado possui parâmetros inválidos.");
+  }
+
+  const ratio = audio.sampleRate / SAMPLE_RATE;
+  const outputLength = audio.sampleRate === SAMPLE_RATE ? audio.length : Math.floor(audio.length / ratio);
+  const output = new Float32Array(outputLength);
+  const channels = Array.from({ length: audio.numberOfChannels }, (_, channel) => audio.getChannelData(channel));
+
+  const sampleAt = (index: number) => {
+    let mixed = 0;
+    for (const channel of channels) mixed += channel[index]! / audio.numberOfChannels;
+    return mixed;
+  };
+
+  if (audio.sampleRate === SAMPLE_RATE) {
+    for (let i = 0; i < outputLength; i++) output[i] = sampleAt(i);
+    return output;
+  }
+
+  for (let i = 0; i < outputLength; i++) {
+    const position = i * ratio;
+    const left = Math.floor(position);
+    const right = Math.min(left + 1, audio.length - 1);
+    const fraction = position - left;
+    output[i] = sampleAt(left) + (sampleAt(right) - sampleAt(left)) * fraction;
+  }
+  return output;
+}
+
 /** Decode a video/audio file's soundtrack into 16 kHz mono PCM. */
 export async function decodeToMono(file: File, signal?: AbortSignal): Promise<Float32Array> {
   throwIfAborted(signal);
@@ -23,27 +59,8 @@ export async function decodeToMono(file: File, signal?: AbortSignal): Promise<Fl
     throwIfAborted(signal);
     throw new Error("Não consegui ler o áudio deste vídeo. Tente um arquivo MP4 ou WebM.");
   }
-  // decodeAudioData itself cannot be interrupted, but stop before allocating
-  // the additional PCM buffers if the user cancelled while it was decoding.
   throwIfAborted(signal);
-  const len = audio.length;
-  const mono = new Float32Array(len);
-  for (let c = 0; c < audio.numberOfChannels; c++) {
-    const data = audio.getChannelData(c);
-    for (let i = 0; i < len; i++) mono[i]! += data[i]! / audio.numberOfChannels;
-  }
-  if (audio.sampleRate === SAMPLE_RATE) return mono;
-  // Fallback resample (linear) if the browser decoded at another rate.
-  const ratio = audio.sampleRate / SAMPLE_RATE;
-  const outLen = Math.floor(len / ratio);
-  const out = new Float32Array(outLen);
-  for (let i = 0; i < outLen; i++) {
-    const x = i * ratio;
-    const i0 = Math.floor(x);
-    const i1 = Math.min(i0 + 1, len - 1);
-    out[i] = mono[i0]! + (mono[i1]! - mono[i0]!) * (x - i0);
-  }
-  return out;
+  return audioBufferToMono16k(audio);
 }
 
 export type AudioChunk = { index: number; start: number; end: number; samples: Float32Array; silent: boolean };
