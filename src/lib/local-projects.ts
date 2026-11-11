@@ -11,6 +11,9 @@ export function normalizeLocalProjectName(name: string): string {
 }
 
 export function validateLocalProject(project: LocalProject): void {
+  if (project === null || typeof project !== "object" || Array.isArray(project)) {
+    throw new TypeError("Identificação do projeto inválida.");
+  }
   if (typeof project.id !== "string" || !project.id.trim() || project.id.length > 128 || typeof project.name !== "string" || !project.name.trim() || project.name.length > 100 || typeof project.fileName !== "string" || !project.fileName.trim() || project.fileName.length > 255) {
     throw new TypeError("Identificação do projeto inválida.");
   }
@@ -54,7 +57,7 @@ export function validateLocalProject(project: LocalProject): void {
 
   let totalTranscriptChars = 0;
   for (const segment of project.segments) {
-    if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || (project.duration > 0 && segment.end > project.duration + 1) || typeof segment.text !== "string" || segment.text.length > 4000) {
+    if (segment === null || typeof segment !== "object" || Array.isArray(segment) || !Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || (project.duration > 0 && segment.end > project.duration + 1) || typeof segment.text !== "string" || segment.text.length > 4000) {
       throw new TypeError("Trecho de transcrição inválido.");
     }
     totalTranscriptChars += segment.text.length;
@@ -62,7 +65,10 @@ export function validateLocalProject(project: LocalProject): void {
   }
   const clipIds = new Set<string>();
   for (const clip of project.clips) {
-    if (clip && typeof clip.id === "string") {
+    if (clip === null || typeof clip !== "object" || Array.isArray(clip)) {
+      throw new TypeError("Resultado de corte inválido.");
+    }
+    if (typeof clip.id === "string") {
       if (clipIds.has(clip.id)) throw new TypeError("Identificadores de cortes duplicados.");
       clipIds.add(clip.id);
     }
