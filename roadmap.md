@@ -944,3 +944,9 @@ Referências consultadas:
 - A normalização agora limita o fim ao décimo inferior da duração e reajusta o início para preservar o mínimo de 10 segundos quando possível.
 - Incluídos testes para fontes com duração fracionária e cortes próximos ao limite final.
 - Aguardando CI da branch de prévia; homologação manual do editor continua pendente.
+
+
+## Correção adicional — ajuste manual do fim do corte (11/11/2026)
+- O mesmo limite fracionário também foi protegido no ajuste manual da borda final: ao arrastar o fim, o arredondamento agora usa o décimo inferior da duração real.
+- Teste de regressão cobre fonte de 10,09 s e tentativa de arrastar além do fim.
+- CI desta correção será registrada após a execução mais recente.
