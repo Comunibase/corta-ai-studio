@@ -272,3 +272,17 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Testar cancelamento durante a exportação e confirmar liberação do AudioContext, elementos de áudio e URLs temporárias.
 - [ ] Repetir no Chrome Android e desktop; conferir formato, áudio, duração e estabilidade.
 - [ ] Atualizar/fechar o editor e confirmar que a interface não promete persistência do arquivo de música ainda não implementada.
+
+
+## 5. Mixer de áudio e narração — Chrome desktop e Android
+- [ ] Exportar com áudio original ligado e conferir volume.
+- [ ] Exportar com áudio original desligado e confirmar que a faixa fica muda.
+- [ ] Adicionar música de fundo e conferir volume independente e repetição quando a música é menor que o corte.
+- [ ] Adicionar narração local, ajustar volume e definir entrada em 0 s; confirmar início junto ao corte.
+- [ ] Ajustar entrada da narração para 5–10 s; confirmar que ela não começa antes do ponto escolhido.
+- [ ] Confirmar que a narração toca uma única vez e não reinicia em loop.
+- [ ] Exportar com áudio original, música e narração juntos; conferir mistura e sincronização.
+- [ ] Remover a narração e confirmar que a exportação seguinte não contém a faixa removida.
+- [ ] Testar MP3, WAV e OGG válidos, arquivo vazio, tipo inválido e arquivo acima de 25 MB.
+- [ ] Cancelar exportação durante a reprodução da narração e confirmar que recursos de áudio são liberados.
+- [ ] Confirmar no Android que a seleção de áudio local e a exportação funcionam sem travar a interface.

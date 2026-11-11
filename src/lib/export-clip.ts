@@ -12,6 +12,9 @@ export type ExportOptions = {
   originalVolume?: number;
   backgroundMusic?: Blob | null;
   backgroundVolume?: number;
+  narration?: Blob | null;
+  narrationVolume?: number;
+  narrationStartOffset?: number;
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: (p: number) => void;
@@ -49,6 +52,10 @@ export function validateBackgroundAudio(file: Pick<Blob, "size" | "type">): void
   if (!file || file.size <= 0 || file.size > MAX_BACKGROUND_AUDIO_BYTES || !file.type.toLowerCase().startsWith("audio/")) {
     throw new Error("Escolha um áudio válido de até 25 MB.");
   }
+}
+
+export function validateNarrationOffset(offset: number): void {
+  if (!Number.isFinite(offset) || offset < 0 || offset > 60) throw new Error("O início da narração deve ficar entre 0 e 60 segundos.");
 }
 
 export function validateAudioVolume(volume: number): void {
@@ -135,10 +142,15 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   if (!validateCaptionCues(opts.captionCues)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
   if (opts.backgroundMusic) validateBackgroundAudio(opts.backgroundMusic);
+  if (opts.narration) validateBackgroundAudio(opts.narration);
   const backgroundVolume = opts.backgroundVolume ?? 20;
   const originalVolume = opts.originalVolume ?? 100;
+  const narrationVolume = opts.narrationVolume ?? 100;
+  const narrationStartOffset = opts.narrationStartOffset ?? 0;
   validateAudioVolume(backgroundVolume);
   validateAudioVolume(originalVolume);
+  validateAudioVolume(narrationVolume);
+  validateNarrationOffset(narrationStartOffset);
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
@@ -154,6 +166,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let recorder: MediaRecorder | null = null;
   let music: HTMLAudioElement | null = null;
   let musicUrl: string | null = null;
+  let narration: HTMLAudioElement | null = null;
+  let narrationUrl: string | null = null;
+  let narrationStarted = false;
   let raf = 0;
 
   const cleanup = () => {
@@ -162,6 +177,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     music?.pause();
     if (music) { music.removeAttribute("src"); music.load(); }
     if (musicUrl) URL.revokeObjectURL(musicUrl);
+    narration?.pause();
+    if (narration) { narration.removeAttribute("src"); narration.load(); }
+    if (narrationUrl) URL.revokeObjectURL(narrationUrl);
     if (stream) stream.getTracks().forEach((track) => track.stop());
     if (audioCtx && audioCtx.state !== "closed") void audioCtx.close().catch(() => undefined);
     video.removeAttribute("src");
@@ -227,9 +245,35 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         music!.load();
       });
     }
+    if (opts.narration) {
+      narrationUrl = URL.createObjectURL(opts.narration);
+      narration = document.createElement("audio");
+      narration.src = narrationUrl;
+      narration.loop = false;
+      narration.preload = "auto";
+      const narrationSource = audioCtx.createMediaElementSource(narration);
+      const narrationGain = audioCtx.createGain();
+      narrationGain.gain.value = narrationVolume / 100;
+      narrationSource.connect(narrationGain).connect(audioDestination);
+      await new Promise<void>((resolve, reject) => {
+        if (narration!.readyState >= HTMLMediaElement.HAVE_METADATA) { resolve(); return; }
+        const cleanupListeners = () => {
+          narration!.removeEventListener("canplay", onReady);
+          narration!.removeEventListener("error", onError);
+          opts.signal?.removeEventListener("abort", onAbort);
+        };
+        const onReady = () => { cleanupListeners(); resolve(); };
+        const onError = () => { cleanupListeners(); reject(new Error("Não foi possível carregar a narração.")); };
+        const onAbort = () => { cleanupListeners(); reject(new DOMException("Aborted", "AbortError")); };
+        narration!.addEventListener("canplay", onReady, { once: true });
+        narration!.addEventListener("error", onError, { once: true });
+        opts.signal?.addEventListener("abort", onAbort, { once: true });
+        narration!.load();
+      });
+    }
     stream = new MediaStream([
       ...canvas.captureStream(30).getVideoTracks(),
-      ...((opts.includeAudio || music) ? audioDestination.stream.getAudioTracks() : []),
+      ...((opts.includeAudio || music || narration) ? audioDestination.stream.getAudioTracks() : []),
     ]);
     recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: opts.resolution === 1080 ? 8_000_000 : 4_000_000 });
 
@@ -343,6 +387,10 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
             if (stopped) return;
             draw();
             const current = video.currentTime;
+            if (narration && !narrationStarted && current >= opts.start + narrationStartOffset) {
+              narrationStarted = true;
+              void narration.play().catch(() => finish(new Error("Não foi possível iniciar a narração.")));
+            }
             opts.onProgress?.(Math.min(1, Math.max(0, (current - opts.start) / (opts.end - opts.start))));
             if (current >= opts.end || video.ended) {
               finish();

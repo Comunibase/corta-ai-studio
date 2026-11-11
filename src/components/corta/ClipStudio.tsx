@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Download, Loader2, Minus, Music2, Pause, Play, Plus, Scissors, Trash2 } from "lucide-react";
+import { Copy, Download, Loader2, Mic, Minus, Music2, Pause, Play, Plus, Scissors, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,10 @@ export function ClipStudio({
   const [originalVolume, setOriginalVolume] = useState(100);
   const [backgroundMusic, setBackgroundMusic] = useState<File | null>(null);
   const [backgroundVolume, setBackgroundVolume] = useState(20);
+  const [narrationFile, setNarrationFile] = useState<File | null>(null);
+  const [narrationVolume, setNarrationVolume] = useState(100);
+  const [narrationOffset, setNarrationOffset] = useState(0);
+  const narrationInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(0);
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
@@ -134,6 +138,9 @@ export function ClipStudio({
         originalVolume,
         backgroundMusic,
         backgroundVolume,
+        narration: narrationFile,
+        narrationVolume,
+        narrationStartOffset: narrationOffset,
         captionStyle,
         resolution,
         signal: controller.signal,
@@ -286,6 +293,31 @@ export function ClipStudio({
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => musicInput.current?.click()}>Adicionar música de fundo</Button>}
             <label className="block text-xs text-muted-foreground">Volume da música <strong>{backgroundVolume}%</strong><input type="range" min="0" max="100" step="1" value={backgroundVolume} onChange={(event) => setBackgroundVolume(Number(event.target.value))} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
             <p className="text-[10px] text-muted-foreground">A música começa no início de cada corte e repete se for mais curta. A mistura é aplicada no arquivo exportado.</p>
+          </div>
+          <div className="space-y-3 rounded-xl border border-border/70 bg-background/60 p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div><p className="text-sm font-medium">Narração / voz em off</p><p className="text-[11px] text-muted-foreground">Faixa independente · arquivo local até 25 MB</p></div>
+              <Mic className="size-5 text-primary" />
+            </div>
+            <input ref={narrationInput} type="file" accept="audio/*" className="hidden" aria-label="Selecionar arquivo de narração" onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              if (file.size <= 0 || file.size > 25 * 1024 * 1024 || !file.type.toLowerCase().startsWith("audio/")) {
+                toast.error("Escolha um áudio válido de até 25 MB.");
+                event.currentTarget.value = "";
+                return;
+              }
+              setNarrationFile(file);
+            }} />
+            {narrationFile ? (
+              <div className="flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-xs text-foreground">{narrationFile.name}</span>
+                <Button type="button" size="sm" variant="ghost" onClick={() => { setNarrationFile(null); if (narrationInput.current) narrationInput.current.value = ""; }} aria-label="Remover narração"><Trash2 className="size-4" /></Button>
+              </div>
+            ) : <Button type="button" variant="outline" className="w-full" onClick={() => narrationInput.current?.click()}>Adicionar narração</Button>}
+            <label className="block text-xs text-muted-foreground">Volume da narração <strong>{narrationVolume}%</strong><input type="range" min="0" max="100" step="1" value={narrationVolume} onChange={(event) => setNarrationVolume(Number(event.target.value))} className="mt-2 w-full" disabled={!narrationFile} /></label>
+            <label className="block text-xs text-muted-foreground">Iniciar após o começo do corte <strong>{narrationOffset.toFixed(1)} s</strong><input type="range" min="0" max="60" step="0.5" value={narrationOffset} onChange={(event) => setNarrationOffset(Number(event.target.value))} className="mt-2 w-full" disabled={!narrationFile} /></label>
+            <p className="text-[10px] text-muted-foreground">A narração entra no tempo definido, toca uma vez e é misturada ao áudio original e à música de fundo durante a exportação.</p>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
             <div><p className="text-sm font-medium">Legendas</p><p className="text-[11px] text-muted-foreground">{captions ? "Gravadas no vídeo exportado" : "Ocultas na exportação"}</p></div>

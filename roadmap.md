@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 4 de 12 etapas concluídas; 5 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 11/11/2026 (proteção contra exclusão de checkpoint ativo e CI).  
+**Última atualização:** 11/11/2026 (mixer de música e faixa de narração independente implementados; CI do mixer aprovado).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -1042,3 +1042,13 @@ Referências consultadas:
 - [ ] Validar arquivos MP3/WAV/OGG reais, sincronização, clipping e mixagem em Chrome desktop/Android.
 - [ ] Persistência local da referência/arquivo de música por projeto ainda não implementada; o arquivo selecionado vale enquanto o editor permanece aberto.
 - [ ] Narração, múltiplos clipes de áudio, envelopes/automação de volume, fade in/out e timeline de áudio continuam pendentes.
+
+
+## Faixas de áudio — mixer e narração (11/11/2026)
+- [x] Música de fundo local com volume independente, repetição automática e mistura na exportação.
+- [x] Áudio original com chave liga/desliga e volume independente.
+- [x] Faixa de narração/voz em off com arquivo local, volume próprio e ponto de entrada ajustável entre 0 e 60 segundos do corte.
+- [x] Narração toca uma vez; música pode repetir; as três fontes são mixadas no mesmo fluxo de áudio da exportação.
+- [x] Validação de tipo/tamanho dos arquivos e faixa de volume/offset coberta por testes unitários.
+- [ ] Prévia sincronizada das faixas na reprodução do editor, persistência das escolhas ao reabrir o projeto e testes reais MP3/WAV/OGG em Chrome desktop/Android permanecem pendentes.
+- [ ] Fade-in/fade-out, automação de volume e múltiplos clipes de áudio por faixa continuam no próximo ciclo.
