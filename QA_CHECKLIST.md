@@ -336,3 +336,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Remover uma câmera e confirmar que as trocas relacionadas são removidas.
 - [ ] Salvar e reabrir o projeto; confirmar que os ângulos e trocas permanecem.
 - [ ] Testar limites de 3 câmeras extras, 20 trocas, formatos e tamanhos.
+
+
+## 11. Multicâmera — exportação
+- [ ] Exportar com câmera principal e uma troca para câmera B; confirmar que o arquivo alterna no ponto marcado.
+- [ ] Exportar com três ângulos extras e múltiplas trocas; confirmar ordem e timestamps.
+- [ ] Testar sincronização positiva e negativa e confirmar que o ajuste afeta o vídeo alternativo sem trocar a faixa de áudio principal.
+- [ ] Confirmar que o enquadramento vertical/cropX é aplicado a todos os ângulos.
+- [ ] Confirmar fallback para câmera principal quando um ângulo alternativo chega ao fim antes do corte.
+- [ ] Cancelar exportação durante um ângulo alternativo e confirmar liberação de vídeos e URLs locais.

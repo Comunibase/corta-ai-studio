@@ -92,7 +92,7 @@ export function ClipStudio({
   const cameraAngleIds = (clip.cameraAngles ?? []).map((angle) => angle.id).join("|");
 
   useEffect(() => {
-    const angles = clip.cameraAngles ?? [];
+    const angles = cameraAnglesRef.current;
     if (!angles.some((angle) => angle.id === cameraSwitchAngleId)) setCameraSwitchAngleId(angles[0]?.id ?? "");
   }, [cameraAngleIds, cameraSwitchAngleId]);
 
@@ -486,8 +486,10 @@ export function ClipStudio({
                 const selectedVideo = cameraAngleRefs.current.get(cameraSwitchAngleId);
                 if (selectedAngle && selectedVideo && selectedVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
                   const target = at + selectedAngle.syncOffset;
-                  if (target >= 0 && target < selectedVideo.duration) selectedVideo.currentTime = target;
-                  setActiveCameraId(cameraSwitchAngleId);
+                  if (target >= 0 && target < selectedVideo.duration) {
+                    selectedVideo.currentTime = target;
+                    setActiveCameraId(cameraSwitchAngleId);
+                  }
                 }
                 toast.success(`Troca de câmera marcada em ${formatTime(at - clip.start)}.`);
               }}>Marcar troca em {formatTime(time - clip.start)}</Button>
@@ -592,6 +594,15 @@ export function ClipStudio({
               <div className="relative h-7 overflow-hidden rounded-md bg-muted">
                 <div className="absolute inset-0 rounded-md bg-primary/45" />
                 <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground shadow-[0_0_5px_rgba(255,255,255,0.8)]" style={{ left: `${progress * 100}%` }} />
+              </div>
+            </div>
+            <div className="grid grid-cols-[68px_minmax(0,1fr)] items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase text-muted-foreground">Câmeras</span>
+              <div className="relative h-7 overflow-hidden rounded-md bg-muted">
+                {(clip.cameraSwitches ?? []).filter((item) => item.at >= clip.start && item.at <= clip.end).map((item) => (
+                  <span key={`${item.at}-${item.angleId}`} className="absolute inset-y-0 w-1.5 rounded bg-fuchsia-500" style={{ left: `${(item.at - clip.start) / clipDuration * 100}%` }} title={`Troca para ${(clip.cameraAngles ?? []).find((angle) => angle.id === item.angleId)?.name ?? "câmera"}`} />
+                ))}
+                <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground" style={{ left: `${progress * 100}%` }} />
               </div>
             </div>
             <div className="grid grid-cols-[68px_minmax(0,1fr)] items-center gap-2">
