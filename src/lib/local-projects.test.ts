@@ -173,6 +173,8 @@ describe("local project snapshot validation", () => {
     const audioSettings = {
       includeOriginal: false,
       originalVolume: 75,
+      originalFadeIn: 0.5,
+      originalFadeOut: 1.5,
       backgroundMusic: new Blob(["music"], { type: "audio/mpeg" }),
       backgroundMusicName: "trilha.mp3",
       backgroundVolume: 35,
@@ -184,10 +186,23 @@ describe("local project snapshot validation", () => {
       narrationOffset: 4.5,
       narrationFadeIn: 0.5,
       narrationFadeOut: 1,
+      duckMusicDuringNarration: true,
     };
     expect(() => validateLocalProject({
       ...validProject,
       clips: [{ ...validClip, audioSettings }],
+    })).not.toThrow();
+  });
+
+  it("accepts legacy audio settings without newer fade and ducking fields", () => {
+    const legacyAudioSettings = {
+      includeOriginal: true, originalVolume: 100, backgroundVolume: 20,
+      backgroundFadeIn: 0, backgroundFadeOut: 0, narrationVolume: 100,
+      narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 0,
+    };
+    expect(() => validateLocalProject({
+      ...validProject,
+      clips: [{ ...validClip, audioSettings: legacyAudioSettings }],
     })).not.toThrow();
   });
 

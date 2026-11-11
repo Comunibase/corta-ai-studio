@@ -149,6 +149,9 @@ export function validateLocalProject(project: LocalProject): void {
       const validAudioBlob = (value: unknown) => value === undefined || (value instanceof Blob && value.size > 0 && value.size <= 25 * 1024 * 1024 && value.type.toLowerCase().startsWith("audio/"));
       if (!audio || typeof audio !== "object" || typeof audio.includeOriginal !== "boolean" ||
           !validVolume(audio.originalVolume) || !validVolume(audio.backgroundVolume) ||
+          (audio.originalFadeIn !== undefined && !validFade(audio.originalFadeIn)) ||
+          (audio.originalFadeOut !== undefined && !validFade(audio.originalFadeOut)) ||
+          (audio.duckMusicDuringNarration !== undefined && typeof audio.duckMusicDuringNarration !== "boolean") ||
           !validFade(audio.backgroundFadeIn) || !validFade(audio.backgroundFadeOut) ||
           !validVolume(audio.narrationVolume) || !Number.isFinite(audio.narrationOffset) || audio.narrationOffset < 0 || audio.narrationOffset > 60 ||
           !validFade(audio.narrationFadeIn) || !validFade(audio.narrationFadeOut) ||
