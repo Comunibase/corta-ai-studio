@@ -1187,3 +1187,10 @@ Referências consultadas:
 - [x] Compatibilidade com projetos antigos: propriedades ausentes são interpretadas como 0 s.
 - [x] CI no HEAD `7cd1891aa8fc142aef4ec18d197abaafdfaf4693`: **30 arquivos de teste, 307 testes aprovados, lint com 0 erros (6 avisos) e build client/SSR/Nitro aprovado**.
 - [ ] Homologação auditiva em dispositivos reais permanece pendente.
+
+
+## Ducking automático da música durante narração — 11/11/2026
+- [x] Opção por corte para reduzir a música a 35% enquanto a narração está ativa.
+- [x] A opção atua na prévia e na exportação sem alterar o fade-in/fade-out ou o volume base da música.
+- [x] Desativada por padrão e compatível com projetos anteriores.
+- [ ] Ajuste auditivo do nível de ducking e homologação em fala com música permanecem pendentes.

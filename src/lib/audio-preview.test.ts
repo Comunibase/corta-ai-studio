@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getAudioTrackGain, getAudioTrackPosition } from "./audio-preview";
+import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "./audio-preview";
 
 describe("audio preview position", () => {
   it("waits until the configured narration offset", () => {
@@ -48,5 +48,16 @@ describe("original audio fade envelope", () => {
     expect(getAudioTrackGain(10, 20, 2, 3, 1)).toBe(1);
     expect(getAudioTrackGain(18.5, 20, 2, 3, 1)).toBeCloseTo(0.5);
     expect(getAudioTrackGain(20, 20, 2, 3, 1)).toBe(0);
+  });
+});
+
+describe("music ducking", () => {
+  it("reduces music to 35% only while narration is active", () => {
+    expect(getDuckedMusicVolume(0.8, true, true)).toBeCloseTo(0.28);
+    expect(getDuckedMusicVolume(0.8, true, false)).toBe(0.8);
+    expect(getDuckedMusicVolume(0.8, false, true)).toBe(0.8);
+  });
+  it("returns silence for invalid music volume", () => {
+    expect(getDuckedMusicVolume(1.1, true, true)).toBe(0);
   });
 });

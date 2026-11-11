@@ -404,3 +404,11 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que o volume principal continua respeitado e que desligar áudio original mantém silêncio.
 - [ ] Abrir projeto antigo sem configurações de fade e confirmar padrão 0 s.
 - [ ] Testar fades longos em cortes curtos e limites de 0–5 s.
+
+
+## 19. Ducking automático de música
+- [ ] Adicionar música e narração; ativar redução automática e confirmar queda da música durante a voz.
+- [ ] Confirmar retorno ao volume original ao fim da narração.
+- [ ] Confirmar que fades e volume base continuam aplicados.
+- [ ] Desativar opção e confirmar que a música não sofre redução.
+- [ ] Salvar/reabrir o projeto e confirmar persistência da opção.

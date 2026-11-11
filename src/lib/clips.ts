@@ -18,6 +18,7 @@ export type ClipAudioSettings = {
   narrationOffset: number;
   narrationFadeIn: number;
   narrationFadeOut: number;
+  duckMusicDuringNarration: boolean;
 };
 
 export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
@@ -32,6 +33,7 @@ export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
   narrationOffset: 0,
   narrationFadeIn: 0,
   narrationFadeOut: 0,
+  duckMusicDuringNarration: false,
 };
 
 export type ClipCameraAngle = { id: string; name: string; file: Blob; syncOffset: number };

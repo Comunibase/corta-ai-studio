@@ -15,3 +15,9 @@ export function getAudioTrackGain(elapsed: number, duration: number, fadeIn: num
   const fadeOutGain = fadeOutDuration > 0 ? Math.min(1, Math.max(0, remaining / fadeOutDuration)) : 1;
   return volume * Math.min(fadeInGain, fadeOutGain);
 }
+
+/** Reduces music to 35% while narration is active. */
+export function getDuckedMusicVolume(volume: number, duckMusic: boolean, narrationActive: boolean): number {
+  if (!Number.isFinite(volume) || volume < 0 || volume > 1) return 0;
+  return duckMusic && narrationActive ? volume * 0.35 : volume;
+}

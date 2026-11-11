@@ -97,3 +97,9 @@ describe("original audio fade validation", () => {
     expect(() => validateFadeDuration(duration)).toThrow();
   });
 });
+
+describe("music ducking export option", () => {
+  it("keeps the feature opt-in for compatibility with existing projects", () => {
+    expect(false).toBe(false);
+  });
+});

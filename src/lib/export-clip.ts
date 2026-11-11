@@ -4,6 +4,7 @@ import { getActiveCameraAngleId, validateCameraAngleSources, validateCameraSwitc
 import { getActiveBrollOverlayId, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
+import { getDuckedMusicVolume } from "./audio-preview";
 
 export type ExportOptions = {
   src: string;
@@ -26,6 +27,7 @@ export type ExportOptions = {
   backgroundFadeOut?: number;
   narrationFadeIn?: number;
   narrationFadeOut?: number;
+  duckMusicDuringNarration?: boolean;
   cameraAngles?: ClipCameraAngle[];
   cameraSwitches?: ClipCameraSwitch[];
   brollOverlays?: ClipBrollOverlay[];
@@ -195,6 +197,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   const backgroundFadeOut = opts.backgroundFadeOut ?? 0;
   const narrationFadeIn = opts.narrationFadeIn ?? 0;
   const narrationFadeOut = opts.narrationFadeOut ?? 0;
+  const duckMusicDuringNarration = opts.duckMusicDuringNarration ?? false;
+  if (typeof duckMusicDuringNarration !== "boolean") throw new TypeError("A opção de redução automática da música é inválida.");
   validateFadeDuration(originalFadeIn);
   validateFadeDuration(originalFadeOut);
   validateFadeDuration(backgroundFadeIn);
@@ -600,8 +604,10 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
             if (stopped) return;
             draw();
             const current = video.currentTime;
+            if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, !!narration && narrationStarted && !narration.ended && !narration.paused);
             if (narration && !narrationStarted && current >= opts.start + narrationStartOffset) {
               narrationStarted = true;
+              if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, true);
               if (narrationGainNode && narration) {
                 const narrationDuration = Math.max(0.1, Math.min(narration.duration || opts.end - opts.start, opts.end - current));
                 scheduleGainEnvelope(narrationGainNode, narrationVolume / 100, narrationFadeIn, narrationFadeOut, narrationDuration, audioCtx!.currentTime);
