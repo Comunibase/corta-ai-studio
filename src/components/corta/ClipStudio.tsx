@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Download, Loader2, Minus, Pause, Play, Plus, Scissors } from "lucide-react";
+import { Copy, Download, Loader2, Minus, Music2, Pause, Play, Plus, Scissors, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,9 @@ export function ClipStudio({
   const [cropX, setCropX] = useState(50);
   const [captions, setCaptions] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
+  const [backgroundMusic, setBackgroundMusic] = useState<File | null>(null);
+  const [backgroundVolume, setBackgroundVolume] = useState(20);
+  const musicInput = useRef<HTMLInputElement>(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(0);
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
@@ -127,6 +130,8 @@ export function ClipStudio({
         captionCues,
         captions,
         includeAudio: audioEnabled,
+        backgroundMusic,
+        backgroundVolume,
         captionStyle,
         resolution,
         signal: controller.signal,
@@ -254,6 +259,30 @@ export function ClipStudio({
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
             <div><p className="text-sm font-medium">Áudio original</p><p className="text-[11px] text-muted-foreground">{audioEnabled ? "Incluído na exportação" : "Silenciado na exportação"}</p></div>
             <Switch checked={audioEnabled} onCheckedChange={setAudioEnabled} aria-label="Incluir áudio original na exportação" />
+          </div>
+          <div className="space-y-3 rounded-xl border border-border/70 bg-background/60 p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div><p className="text-sm font-medium">Música de fundo</p><p className="text-[11px] text-muted-foreground">Arquivo local · até 25 MB · MP3, WAV, OGG ou outro áudio compatível</p></div>
+              <Music2 className="size-5 text-primary" />
+            </div>
+            <input ref={musicInput} type="file" accept="audio/*" className="hidden" aria-label="Selecionar música de fundo" onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              if (file.size <= 0 || file.size > 25 * 1024 * 1024 || !file.type.toLowerCase().startsWith("audio/")) {
+                toast.error("Escolha um áudio válido de até 25 MB.");
+                event.currentTarget.value = "";
+                return;
+              }
+              setBackgroundMusic(file);
+            }} />
+            {backgroundMusic ? (
+              <div className="flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-xs text-foreground">{backgroundMusic.name}</span>
+                <Button type="button" size="sm" variant="ghost" onClick={() => { setBackgroundMusic(null); if (musicInput.current) musicInput.current.value = ""; }} aria-label="Remover música de fundo"><Trash2 className="size-4" /></Button>
+              </div>
+            ) : <Button type="button" variant="outline" className="w-full" onClick={() => musicInput.current?.click()}>Adicionar música de fundo</Button>}
+            <label className="block text-xs text-muted-foreground">Volume da música <strong>{backgroundVolume}%</strong><input type="range" min="0" max="100" step="1" value={backgroundVolume} onChange={(event) => setBackgroundVolume(Number(event.target.value))} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
+            <p className="text-[10px] text-muted-foreground">A música começa no início de cada corte e repete se for mais curta. A mistura é aplicada no arquivo exportado.</p>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
             <div><p className="text-sm font-medium">Legendas</p><p className="text-[11px] text-muted-foreground">{captions ? "Gravadas no vídeo exportado" : "Ocultas na exportação"}</p></div>
