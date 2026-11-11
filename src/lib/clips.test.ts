@@ -270,7 +270,7 @@ describe("word timing while trimming and splitting", () => {
     };
     const startTrim = adjustClipEdge(clip, "start", 5, 120);
     expect(startTrim.wordTimings).toEqual([{ word: "Olá", start: 15, end: 18 }]);
-    const endTrim = adjustClipEdge(clip, "end", -5, 120);
+    const endTrim = adjustClipEdge(clip, "end", -15, 120);
     expect(endTrim.wordTimings).toEqual([{ word: "Olá", start: 12, end: 15 }]);
   });
 });
