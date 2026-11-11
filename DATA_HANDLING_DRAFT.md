@@ -89,3 +89,7 @@ O contrato agora inclui `completeCloudVideoRecord`, que só aceita concluir apó
 O helper `assertStorageQuota` valida somente a aritmética de uma fotografia da cota. Ele não reserva bytes nem evita que duas requisições concorrentes ultrapassem o limite. A implementação remota deverá usar uma operação atômica no banco para reservar `pendingBytes`, associada a uma chave de idempotência única por usuário/upload. Repetir a mesma iniciação deverá retornar o mesmo registro sem criar uma segunda reserva ou multipart. A reserva deverá ser liberada apenas depois de confirmar a limpeza do objeto/upload incompleto; após conclusão verificada no provedor, deverá ser convertida em bytes usados. Essas regras ainda não estão implementadas e exigem autenticação, banco e provedor autorizados.
 
 A validação dos metadados também verifica tipos em runtime, pois dados recebidos por JSON não herdam a segurança dos tipos TypeScript.
+
+
+## Autorização e isolamento por proprietário
+O contrato agora oferece `validateCloudVideoMetadataForOwner` para comparar o proprietário dos metadados com a identidade autenticada resolvida no servidor. A rota de upload deverá fornecer a esse helper o UUID da sessão validada, nunca o valor informado pelo navegador. A função não autentica usuários e não substitui autorização no banco/provedor; isolamento de objetos e operações deverá ser imposto também pelas credenciais/controles server-side.
