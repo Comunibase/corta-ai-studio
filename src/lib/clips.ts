@@ -32,10 +32,12 @@ export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
 
 export type ClipCameraAngle = { id: string; name: string; file: Blob; syncOffset: number };
 export type ClipCameraSwitch = { at: number; angleId: string };
+export type ClipBrollOverlay = { id: string; name: string; file: Blob; start: number; end: number; sourceOffset: number; layout: "pip" | "full"; scale: number };
 
 export type Clip = {
   cameraAngles?: ClipCameraAngle[];
   cameraSwitches?: ClipCameraSwitch[];
+  brollOverlays?: ClipBrollOverlay[];
   audioSettings?: ClipAudioSettings;
   id: string;
   title: string;
@@ -259,9 +261,18 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
     if (cue.end <= boundary || cue.start >= clip.end) return [];
     return [{ ...cue, start: Math.max(boundary, cue.start), end: Math.min(clip.end, cue.end) }];
   });
+  const leftBroll = clip.brollOverlays?.flatMap((overlay) => {
+    if (overlay.end <= clip.start || overlay.start >= boundary) return [];
+    return [{ ...overlay, start: Math.max(clip.start, overlay.start), end: Math.min(boundary, overlay.end) }];
+  });
+  const rightBroll = clip.brollOverlays?.flatMap((overlay) => {
+    if (overlay.end <= boundary || overlay.start >= clip.end) return [];
+    const nextStart = Math.max(boundary, overlay.start);
+    return [{ ...overlay, start: nextStart, end: Math.min(clip.end, overlay.end), sourceOffset: overlay.sourceOffset + (nextStart - overlay.start) }];
+  });
   const suffix = Math.round(boundary * 10);
   return [
-    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions },
-    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions },
+    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions, brollOverlays: leftBroll },
+    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll },
   ];
 }

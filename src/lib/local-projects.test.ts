@@ -118,6 +118,23 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject(youtubeProject)).not.toThrow();
   });
 
+  it("accepts persisted B-roll overlays with valid intervals and layout", () => {
+    const overlay = { id: "broll-1", name: "Detalhe", file: new Blob(["broll"], { type: "video/mp4" }), start: 8, end: 14, sourceOffset: 1, layout: "pip" as const, scale: 35 };
+    expect(() => validateLocalProject({
+      id: "broll-project", name: "Projeto B-roll", fileName: "video.mp4",
+      file: new Blob(["main"], { type: "video/mp4" }), duration: 60, goal: "",
+      segments: [], clips: [{ ...validClip, brollOverlays: [overlay] }], activeId: "clip-1", updatedAt: Date.now(),
+    })).not.toThrow();
+  });
+
+  it("rejects B-roll overlays outside the clip and invalid media", () => {
+    const base = { id: "broll-project", name: "Projeto B-roll", fileName: "video.mp4",
+      file: new Blob(["main"], { type: "video/mp4" }), duration: 60, goal: "", segments: [], activeId: "clip-1", updatedAt: Date.now() };
+    const overlay = { id: "broll-1", name: "Detalhe", file: new Blob(["broll"], { type: "video/mp4" }), start: 8, end: 31, sourceOffset: 0, layout: "full" as const, scale: 35 };
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, brollOverlays: [overlay] }] })).toThrow("Inserção de B-roll inválida.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, brollOverlays: [{ ...overlay, file: new Blob(["x"], { type: "video/avi" }), end: 20 }] }] })).toThrow("Inserção de B-roll inválida.");
+  });
+
   it("accepts persisted additional camera angles and switching points", () => {
     const angle = { id: "angle-b", name: "Câmera B", file: new Blob(["camera"], { type: "video/webm" }), syncOffset: -1.5 };
     expect(() => validateLocalProject({

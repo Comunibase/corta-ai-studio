@@ -66,6 +66,7 @@ export function validateLocalProject(project: LocalProject): void {
   const clipIds = new Set<string>();
   let totalAudioBytes = 0;
   let totalCameraBytes = 0;
+  let totalBrollBytes = 0;
   for (const clip of project.clips) {
     if (clip === null || typeof clip !== "object" || Array.isArray(clip)) {
       throw new TypeError("Resultado de corte inválido.");
@@ -73,6 +74,24 @@ export function validateLocalProject(project: LocalProject): void {
     if (typeof clip.id === "string") {
       if (clipIds.has(clip.id)) throw new TypeError("Identificadores de cortes duplicados.");
       clipIds.add(clip.id);
+    }
+    if (clip.brollOverlays !== undefined) {
+      if (!Array.isArray(clip.brollOverlays) || clip.brollOverlays.length > 3) throw new RangeError("Cada corte pode ter até 3 inserções de B-roll.");
+      const brollIds = new Set<string>();
+      for (const overlay of clip.brollOverlays) {
+        if (!overlay || typeof overlay !== "object" || typeof overlay.id !== "string" || !overlay.id.trim() || brollIds.has(overlay.id) ||
+            typeof overlay.name !== "string" || !overlay.name.trim() || overlay.name.length > 255 ||
+            !(overlay.file instanceof Blob) || overlay.file.size <= 0 || overlay.file.size > 100 * 1024 * 1024 ||
+            !["video/mp4", "video/webm", "video/quicktime"].includes(overlay.file.type.toLowerCase()) ||
+            !Number.isFinite(overlay.start) || !Number.isFinite(overlay.end) || overlay.start < clip.start || overlay.end > clip.end || overlay.end <= overlay.start ||
+            !Number.isFinite(overlay.sourceOffset) || overlay.sourceOffset < 0 || overlay.sourceOffset > 60 ||
+            (overlay.layout !== "pip" && overlay.layout !== "full") || !Number.isFinite(overlay.scale) || overlay.scale < 20 || overlay.scale > 60) {
+          throw new TypeError("Inserção de B-roll inválida.");
+        }
+        brollIds.add(overlay.id);
+        totalBrollBytes += overlay.file.size;
+        if (totalBrollBytes > 300 * 1024 * 1024) throw new RangeError("As inserções de B-roll excedem 300 MB por projeto.");
+      }
     }
     if (clip.cameraAngles !== undefined) {
       if (!Array.isArray(clip.cameraAngles) || clip.cameraAngles.length > 3) throw new RangeError("Cada corte pode ter até 3 câmeras adicionais.");
