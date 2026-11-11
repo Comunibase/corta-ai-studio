@@ -235,7 +235,7 @@ describe("B-roll splitting", () => {
     const clip = {
       id: "broll-split", title: "Corte", hook: "Hook", start: 0, end: 20, score: 90,
       reason: "Teste", hashtags: ["#corte", "#video", "#broll"],
-      brollOverlays: [{ id: "overlay", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }), start: 5, end: 15, sourceOffset: 2, layout: "pip" as const, scale: 35 }],
+      brollOverlays: [{ id: "overlay", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }), start: 5, end: 15, sourceOffset: 2, layout: "pip" as const, scale: 35, transitionIn: 0.3, transitionOut: 0.3 }],
     };
     const [first, second] = splitClipAt(clip, 10);
     expect(first?.brollOverlays?.[0]).toMatchObject({ start: 5, end: 10, sourceOffset: 2 });

@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition } from "@/lib/audio-preview";
 import { getActiveCameraAngleId } from "@/lib/camera-edit";
-import { getActiveBrollOverlayId } from "@/lib/broll-edit";
+import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
@@ -414,7 +414,7 @@ export function ClipStudio({
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
           <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => setNarrationDuration(event.currentTarget.duration)} />
           {(clip.brollOverlays ?? []).map((overlay) => (
-            <video key={overlay.id} ref={(element) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); }} playsInline muted preload="metadata" className={overlay.layout === "full" ? "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" : "pointer-events-none absolute bottom-4 right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity"} style={{ objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", opacity: activeBrollId === overlay.id ? 1 : 0, zIndex: 20 }} aria-hidden="true" />
+            <video key={overlay.id} ref={(element) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); }} playsInline muted preload="metadata" className={overlay.layout === "full" ? "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" : "pointer-events-none absolute bottom-4 right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity"} style={{ objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", opacity: activeBrollId === overlay.id ? getBrollOpacity(overlay, time) : 0, zIndex: 20 }} aria-hidden="true" />
           ))}
           {(clip.cameraAngles ?? []).map((angle) => (
             <video key={angle.id} ref={(element) => { if (element) cameraAngleRefs.current.set(angle.id, element); else cameraAngleRefs.current.delete(angle.id); }} playsInline muted preload="metadata" className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" style={{ objectPosition: `${cropX}% 50%`, opacity: activeCameraId === angle.id ? 1 : 0 }} aria-hidden="true" />
@@ -516,7 +516,7 @@ export function ClipStudio({
             if (total > 300 * 1024 * 1024) { toast.error("As inserções B-roll podem ocupar até 300 MB por corte."); event.currentTarget.value = ""; return; }
             const added = accepted.map((file) => {
               const start = Math.max(clip.start, Math.min(clip.end - 1, Math.round(time * 10) / 10));
-              return { id: crypto.randomUUID(), name: file.name, file, start, end: Math.min(clip.end, start + 5), sourceOffset: 0, layout: "pip" as const, scale: 35 };
+              return { id: crypto.randomUUID(), name: file.name, file, start, end: Math.min(clip.end, start + 5), sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 0.3, transitionOut: 0.3 };
             });
             if (added.length) onChange({ ...clip, brollOverlays: [...existing, ...added] });
             event.currentTarget.value = "";
@@ -534,6 +534,10 @@ export function ClipStudio({
                   <div className="grid grid-cols-2 gap-3">
                     <label className="text-xs text-muted-foreground">Exibir como<select value={overlay.layout} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, layout: event.target.value as "pip" | "full" } : item) })} className="mt-2 h-9 w-full rounded-lg border border-border bg-background px-2"><option value="pip">Picture-in-picture</option><option value="full">Tela cheia</option></select></label>
                     <label className="text-xs text-muted-foreground">Escala <strong>{overlay.scale}%</strong><input type="range" min="20" max="60" value={overlay.scale} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, scale: Number(event.target.value) } : item) })} className="mt-2 w-full" disabled={overlay.layout === "full"} /></label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="text-xs text-muted-foreground">Fade-in <strong>{overlay.transitionIn.toFixed(1)} s</strong><input type="range" min="0" max="2" step="0.1" value={overlay.transitionIn} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, transitionIn: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
+                    <label className="text-xs text-muted-foreground">Fade-out <strong>{overlay.transitionOut.toFixed(1)} s</strong><input type="range" min="0" max="2" step="0.1" value={overlay.transitionOut} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, transitionOut: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
                   </div>
                   <label className="block text-xs text-muted-foreground">Início dentro do arquivo <strong>{overlay.sourceOffset.toFixed(1)} s</strong><input type="range" min="0" max="60" step="0.5" value={overlay.sourceOffset} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, sourceOffset: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
                 </div>

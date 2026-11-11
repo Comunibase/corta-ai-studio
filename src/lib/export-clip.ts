@@ -1,7 +1,7 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
 import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
-import { getActiveBrollOverlayId, validateBrollOverlays } from "./broll-edit";
+import { getActiveBrollOverlayId, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
 
 export type ExportOptions = {
   src: string;
@@ -411,6 +411,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           if (Math.abs(element.currentTime - target) > 0.35) element.currentTime = target;
           if (!video.paused && element.paused) void element.play().catch(() => undefined);
           if (element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            ctx.save();
+            ctx.globalAlpha = getBrollOpacity(overlay, video.currentTime);
             if (overlay.layout === "full") {
               const bw = element.videoWidth;
               const bh = element.videoHeight;
@@ -434,8 +436,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
               ctx.lineWidth = Math.max(3, W * 0.004);
               ctx.strokeRect(boxX, boxY, boxW, boxH);
               ctx.drawImage(element, boxX, boxY, boxW, boxH);
-              ctx.restore();
             }
+            ctx.restore();
           }
         } else element.pause();
       }

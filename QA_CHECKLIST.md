@@ -356,3 +356,10 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Dividir um corte que tenha B-roll atravessando o ponto de divisão; confirmar recorte e continuidade do offset.
 - [ ] Exportar com multicâmera e B-roll juntos; confirmar a prioridade do B-roll e o áudio da câmera principal.
 - [ ] Salvar/reabrir projeto e confirmar persistência das inserções.
+
+
+## 13. Transições B-roll
+- [ ] Definir fade-in de 1 s e confirmar entrada gradual na prévia e no arquivo exportado.
+- [ ] Definir fade-out de 1 s e confirmar saída gradual sem quadro preto ou estalo visual.
+- [ ] Testar fade-in/out de 2 s em inserção curta de 3 s; confirmar que as transições não se sobrepõem.
+- [ ] Usar várias inserções em sequência e confirmar que cada uma respeita sua própria transição.

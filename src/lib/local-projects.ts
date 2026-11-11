@@ -85,7 +85,9 @@ export function validateLocalProject(project: LocalProject): void {
             !["video/mp4", "video/webm", "video/quicktime"].includes(overlay.file.type.toLowerCase()) ||
             !Number.isFinite(overlay.start) || !Number.isFinite(overlay.end) || overlay.start < clip.start || overlay.end > clip.end || overlay.end <= overlay.start ||
             !Number.isFinite(overlay.sourceOffset) || overlay.sourceOffset < 0 || overlay.sourceOffset > 60 ||
-            (overlay.layout !== "pip" && overlay.layout !== "full") || !Number.isFinite(overlay.scale) || overlay.scale < 20 || overlay.scale > 60) {
+            (overlay.layout !== "pip" && overlay.layout !== "full") || !Number.isFinite(overlay.scale) || overlay.scale < 20 || overlay.scale > 60 ||
+            !Number.isFinite(overlay.transitionIn) || overlay.transitionIn < 0 || overlay.transitionIn > 2 ||
+            !Number.isFinite(overlay.transitionOut) || overlay.transitionOut < 0 || overlay.transitionOut > 2) {
           throw new TypeError("Inserção de B-roll inválida.");
         }
         brollIds.add(overlay.id);

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getActiveBrollOverlayId, validateBrollOverlays } from "./broll-edit";
+import { getActiveBrollOverlayId, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
 
 describe("B-roll overlay selection", () => {
   const overlays = [
-    { id: "broll-a", name: "A", file: new Blob(["a"], { type: "video/mp4" }), start: 10, end: 16, sourceOffset: 0, layout: "pip" as const, scale: 35 },
-    { id: "broll-b", name: "B", file: new Blob(["b"], { type: "video/mp4" }), start: 20, end: 25, sourceOffset: 2, layout: "full" as const, scale: 40 },
+    { id: "broll-a", name: "A", file: new Blob(["a"], { type: "video/mp4" }), start: 10, end: 16, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 0.5, transitionOut: 0.5 },
+    { id: "broll-b", name: "B", file: new Blob(["b"], { type: "video/mp4" }), start: 20, end: 25, sourceOffset: 2, layout: "full" as const, scale: 40, transitionIn: 0, transitionOut: 0 },
   ];
   it("returns the overlay active at the source timestamp", () => {
     expect(getActiveBrollOverlayId(overlays, 9.9)).toBeNull();
@@ -26,5 +26,16 @@ describe("B-roll validation edge cases", () => {
     expect(() => validateBrollOverlays([base, base], 0, 10)).toThrow();
     expect(() => validateBrollOverlays([{ ...base, sourceOffset: 61 }], 0, 10)).toThrow();
     expect(() => validateBrollOverlays([{ ...base, scale: 70 }], 0, 10)).toThrow();
+  });
+});
+
+describe("B-roll transitions", () => {
+  const overlay = { id: "fade", name: "Fade", file: new Blob(["x"], { type: "video/mp4" }), start: 10, end: 20, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 2, transitionOut: 2 };
+  it("ramps opacity at the start and end of an overlay", () => {
+    expect(getBrollOpacity(overlay, 10)).toBe(0);
+    expect(getBrollOpacity(overlay, 11)).toBeCloseTo(0.5);
+    expect(getBrollOpacity(overlay, 15)).toBe(1);
+    expect(getBrollOpacity(overlay, 19)).toBeCloseTo(0.5);
+    expect(getBrollOpacity(overlay, 20)).toBe(0);
   });
 });

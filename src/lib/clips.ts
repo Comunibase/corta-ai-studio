@@ -32,7 +32,7 @@ export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
 
 export type ClipCameraAngle = { id: string; name: string; file: Blob; syncOffset: number };
 export type ClipCameraSwitch = { at: number; angleId: string };
-export type ClipBrollOverlay = { id: string; name: string; file: Blob; start: number; end: number; sourceOffset: number; layout: "pip" | "full"; scale: number };
+export type ClipBrollOverlay = { id: string; name: string; file: Blob; start: number; end: number; sourceOffset: number; layout: "pip" | "full"; scale: number; transitionIn: number; transitionOut: number };
 
 export type Clip = {
   cameraAngles?: ClipCameraAngle[];

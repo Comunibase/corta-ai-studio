@@ -1096,7 +1096,7 @@ Referências consultadas:
 ## B-roll / vídeos de apoio (11/11/2026)
 - [x] Até 3 inserções de vídeo por corte, com intervalos ajustáveis, offset interno da fonte e layout picture-in-picture ou tela cheia.
 - [x] Prévia sincronizada com o playhead; exportação desenha B-roll sobre a câmera ativa e mantém legendas por cima.
-- [x] Blobs e metadados são persistidos no projeto local; validação de formato, intervalo e tamanho (100 MB por arquivo; 300 MB por corte).
+- [x] Blobs e metadados são persistidos no projeto local; validação de formato, intervalo e tamanho (100 MB por arquivo; 300 MB por projeto).
 - [x] Dividir um corte recorta os intervalos de B-roll e ajusta o offset da fonte na segunda parte.
 - [ ] Homologação real de inserções em MP4/WebM/MOV, proporções variadas e dispositivos móveis permanece pendente.
 
@@ -1106,3 +1106,9 @@ Referências consultadas:
 - [x] Intervalos, fonte e layout persistem no projeto local; limites por corte e por projeto validados.
 - [x] Ajuste de início/fim do corte mantém os intervalos B-roll válidos; divisão recorta o overlay e avança o offset de origem na segunda parte.
 - [ ] Teste manual com arquivos reais, várias proporções e combinação com multicâmera permanece pendente.
+
+
+## Transições B-roll (11/11/2026)
+- [x] Fade-in e fade-out independentes por inserção B-roll, de 0 a 2 segundos, aplicados na prévia e no canvas de exportação.
+- [x] Curva de opacidade limitada à metade da duração quando o intervalo é curto, evitando transições que se sobrepõem.
+- [ ] Homologação visual/auditiva com cortes curtos e várias inserções permanece pendente.
