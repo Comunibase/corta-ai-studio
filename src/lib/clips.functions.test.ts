@@ -45,9 +45,15 @@ describe("find clips request limits", () => {
     })).success).toBe(false);
   });
 
-  it("rejects reversed or invalid segment times", () => {
+  it("rejects reversed, invalid or out-of-order segment times", () => {
     expect(findClipsInputSchema.safeParse(makeRequest({
       segments: [{ start: 12, end: 10, text: "Tempo invertido" }],
+    })).success).toBe(false);
+    expect(findClipsInputSchema.safeParse(makeRequest({
+      segments: [
+        { start: 12, end: 15, text: "Segundo trecho" },
+        { start: 8, end: 11, text: "Primeiro trecho fora de ordem" },
+      ],
     })).success).toBe(false);
   });
 
