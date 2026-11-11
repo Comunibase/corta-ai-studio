@@ -140,3 +140,9 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Simular falha após reserva e antes da criação multipart; confirmar recuperação/expiração e liberação única da reserva.
 - [ ] Confirmar que bytes pendentes só são liberados após limpeza verificada e que bytes usados só são contabilizados após HEAD/complete validado.
 - [ ] Enviar metadados JSON com tipos incorretos (objeto nulo, filename/MIME não string, UUID inválido) e confirmar rejeição controlada.
+
+
+## Etapa 6 — validação de casos-limite
+- [ ] Confirmar rejeição de cota com valores fracionários, negativos, acima de `Number.MAX_SAFE_INTEGER` ou soma que cause overflow.
+- [ ] Confirmar rejeição de fatos do provedor com tamanho/MIME de tipo incorreto e timestamp de conclusão inválido.
+- [ ] Confirmar rejeição controlada de registro de lifecycle nulo ou estado desconhecido.
