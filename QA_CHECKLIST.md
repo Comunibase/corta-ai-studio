@@ -152,3 +152,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que a rota deriva o proprietário exclusivamente da sessão autenticada, e não do corpo JSON.
 - [ ] Confirmar que `validateCloudVideoMetadataForOwner` rejeita metadados cujo ownerId não corresponde à sessão.
 - [ ] Com dois usuários reais, tentar iniciar, consultar, concluir e excluir objetos cruzados; todas as operações devem ser negadas no servidor/provedor.
+
+## Etapa 10 — autenticação e abuso dos endpoints de IA (após etapa 9)
+- [ ] Sem sessão, `POST /api/transcribe` deve ser rejeitado antes de ler o corpo multipart ou chamar o gateway.
+- [ ] Sem sessão, a server function `findClips` deve ser rejeitada antes de chamar o gateway.
+- [ ] Com sessão válida, confirmar que a identidade é derivada exclusivamente da sessão verificada no servidor.
+- [ ] Confirmar que requisições com Origin/Fetch Metadata ausentes não são consideradas autenticadas; clientes não-browser também precisam apresentar credencial válida.
+- [ ] Testar rate limiting distribuído por usuário e proteção adicional por IP, com respostas 429 e `Retry-After`.
+- [ ] Testar cotas de transcrição/IA por usuário e impedir que alterar campos do payload contorne limites.
+- [ ] Confirmar que chamadas recusadas por falta de sessão/cota não consomem créditos nem enviam áudio/transcrição ao provedor.
