@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 4 de 12 etapas concluídas; 5 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 11/11/2026 (detecção local de possíveis mudanças de cena adicionada; CI com 328 testes aprovado no HEAD `90eff4a6fb9ed28d565ef1932f63590c2855d303`).  
+**Última atualização:** 11/11/2026 (defesa CSRF reforçada: requisições sem Origin e sem Fetch Metadata agora são rejeitadas; CI desta alteração pendente).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -19,7 +19,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL, MÍDIA E BACKUP PORTÁTIL** | Biblioteca local preserva mídia e configurações; backup portátil exporta/importa arquivos e metadados; nuvem, sincronização automática e homologação real permanecem pendentes |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
-| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
+| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF estrita (Origin exato ou Fetch Metadata same-origin/none; ausência de ambos rejeitada), máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
 | 11 | Testes completos e homologação | **EM ANDAMENTO — 323 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI no HEAD `89b706b`; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
@@ -1227,3 +1227,12 @@ Referências consultadas:
 - [x] Filtragem por intensidade e distância temporal mínima, com testes para buffers inválidos, normalização e supressão de sugestões próximas.
 - [ ] Validar em vídeos reais com cortes rápidos, movimentos de câmera, flashes, transições graduais e cenas com pouca iluminação; ajustar limiares somente com evidência.
 - [ ] Conectar análise semântica/identificação de pessoas e rastreamento de sujeito somente após escolher e autorizar mecanismo de IA/modelo compatível com privacidade e custos.
+
+
+## Etapa 10 — endurecimento da defesa CSRF (11/11/2026)
+
+- [x] O endpoint de transcrição exige Origin exato da própria origem ou, quando Origin não está presente, Fetch Metadata explicitamente `same-origin` ou `none`.
+- [x] Requisições sem Origin e sem Fetch Metadata agora são rejeitadas; também são rejeitados valores `same-site`, `cross-site`, desconhecidos e Origin malformado/externo.
+- [x] Testes automatizados adicionados para ausência simultânea dos cabeçalhos e para os casos permitidos/rejeitados.
+- [ ] Aguardar CI do HEAD `4a1d4bbbe5717e61d32bc5426f66791adb496706` antes de registrar validação aprovada.
+- **Limite mantido:** a defesa CSRF não autentica clientes nem substitui sessão, autorização, rate limiting distribuído ou cotas; essas pendências continuam bloqueando a publicação.

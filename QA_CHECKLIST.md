@@ -82,11 +82,11 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 
 ## 6. Segurança e limites
 
-- [ ] Confirmar que requisições com Origin externo são rejeitadas.
+- [x] Teste automatizado: requisições com Origin externo são rejeitadas (CI desta revisão pendente).
 - [ ] Confirmar que `Sec-Fetch-Site: cross-site` é rejeitado.
-- [ ] Confirmar que `Sec-Fetch-Site: same-site` também é rejeitado quando Origin está ausente.
+- [x] Teste automatizado: `Sec-Fetch-Site: same-site` é rejeitado quando Origin está ausente.
 - [ ] Confirmar que valores desconhecidos de `Sec-Fetch-Site` são rejeitados.
-- [ ] Confirmar que `same-origin` e `none` são aceitos quando Origin está ausente.
+- [x] Teste automatizado: `same-origin` e `none` são aceitos quando Origin está ausente (CI desta revisão pendente).
 - [ ] Confirmar rejeição de Content-Length inválido e corpos acima do limite.
 - [ ] Cancelar um envio multipart durante a leitura do corpo e confirmar que o stream é cancelado e a operação termina com AbortError/499 sem continuar acumulando bytes.
 - [ ] Confirmar que o endpoint de transcrição aceita apenas um arquivo WAV não vazio no campo `file`.
@@ -157,7 +157,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Sem sessão, `POST /api/transcribe` deve ser rejeitado antes de ler o corpo multipart ou chamar o gateway.
 - [ ] Sem sessão, a server function `findClips` deve ser rejeitada antes de chamar o gateway.
 - [ ] Com sessão válida, confirmar que a identidade é derivada exclusivamente da sessão verificada no servidor.
-- [ ] Confirmar que requisições com Origin/Fetch Metadata ausentes não são consideradas autenticadas; clientes não-browser também precisam apresentar credencial válida.
+- [x] Teste automatizado: requisições sem Origin e sem Fetch Metadata são rejeitadas pelo controle CSRF (isso não autentica clientes não-browser; credencial/sessão continua obrigatória).
 - [ ] Testar rate limiting distribuído por usuário e proteção adicional por IP, com respostas 429 e `Retry-After`.
 - [ ] Testar cotas de transcrição/IA por usuário e impedir que alterar campos do payload contorne limites.
 - [ ] Confirmar que chamadas recusadas por falta de sessão/cota não consomem créditos nem enviam áudio/transcrição ao provedor.
