@@ -72,7 +72,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - [x] Contrato de armazenamento privado: metadados, chaves sem nome de arquivo, validação de formatos/tamanho, multipart, cotas e máquina de estados.
 - [x] Endpoints defensivos: limite de corpo, validação estrita de WAV, cancelamento, checagem de origem e limites de entrada/saída de IA.
 - [x] Rascunho interno de tratamento de dados em `DATA_HANDLING_DRAFT.md`; não é política de privacidade publicada.
-- [x] CI no HEAD `e586ed0c1a24e030546d282078b508aa48bbed29`: 25 arquivos de teste, 201 testes aprovados, lint com 0 erros e 6 avisos, build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42929860791.
+- [x] CI no HEAD `b11339fbafe7361ada9764e05355f972a60b806e`: 25 arquivos de teste, 201 testes aprovados, lint com 0 erros e 6 avisos, build de produção aprovado. A revisão também acrescentou validação cronológica dos segmentos recebidos. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42932804023.
 - [ ] Os seis avisos atuais são de `react-refresh/only-export-components` em componentes compartilhados da interface (badge, button, form, navigation-menu, sidebar e toggle). Não foram suprimidos: a revisão não identificou benefício suficiente para alterar exports compartilhados apenas para remover avisos.
 - [ ] CI não substitui homologação manual. Nenhum teste real de navegador/dispositivo, arquivo longo ou chamada real a provedor foi declarado como concluído.
 
