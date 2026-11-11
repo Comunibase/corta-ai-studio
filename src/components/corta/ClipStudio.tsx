@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Copy, Download, Loader2, Mic, Minus, Music2, Pause, Play, Plus, Scissors, Trash2 } from "lucide-react";
+import { Camera, Clapperboard, Copy, Download, Loader2, Mic, Minus, Music2, Pause, Play, Plus, Scissors, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition } from "@/lib/audio-preview";
 import { getActiveCameraAngleId } from "@/lib/camera-edit";
+import { getActiveBrollOverlayId } from "@/lib/broll-edit";
 import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
@@ -31,6 +32,11 @@ export function ClipStudio({
   const musicPreview = useRef<HTMLAudioElement>(null);
   const narrationPreview = useRef<HTMLAudioElement>(null);
   const cameraAngleRefs = useRef(new Map<string, HTMLVideoElement>());
+  const brollRefs = useRef(new Map<string, HTMLVideoElement>());
+  const brollOverlaysRef = useRef(clip.brollOverlays ?? []);
+  brollOverlaysRef.current = clip.brollOverlays ?? [];
+  const [activeBrollId, setActiveBrollId] = useState<string | null>(null);
+  const brollInput = useRef<HTMLInputElement>(null);
   const cameraAnglesRef = useRef(clip.cameraAngles ?? []);
   cameraAnglesRef.current = clip.cameraAngles ?? [];
   const [activeCameraId, setActiveCameraId] = useState<string | null>(null);
@@ -90,6 +96,7 @@ export function ClipStudio({
   }, [originalVolume, audioEnabled]);
 
   const cameraAngleIds = (clip.cameraAngles ?? []).map((angle) => angle.id).join("|");
+  const brollIds = (clip.brollOverlays ?? []).map((overlay) => overlay.id).join("|");
 
   useEffect(() => {
     const angles = cameraAnglesRef.current;
@@ -120,6 +127,31 @@ export function ClipStudio({
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [cameraAngleIds]);
+
+  useEffect(() => {
+    const urls: string[] = [];
+    const refs = brollRefs.current;
+    const overlays = brollOverlaysRef.current;
+    for (const overlay of overlays) {
+      const element = refs.get(overlay.id);
+      if (!element) continue;
+      const url = URL.createObjectURL(overlay.file);
+      urls.push(url);
+      element.src = url;
+      element.muted = true;
+      element.playsInline = true;
+      element.preload = "metadata";
+      element.load();
+    }
+    return () => {
+      for (const overlay of overlays) {
+        const element = refs.get(overlay.id);
+        element?.pause();
+        if (element) { element.removeAttribute("src"); element.load(); }
+      }
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [brollIds]);
 
   useEffect(() => {
     const audio = musicPreview.current;
@@ -194,11 +226,33 @@ export function ClipStudio({
     music?.pause();
     narration?.pause();
     cameraAngleRefs.current.forEach((angle) => angle.pause());
+    brollRefs.current.forEach((element) => element.pause());
     if (music) music.currentTime = 0;
     if (narration) narration.currentTime = 0;
   }, [clip.id, clip.start, clip.end]);
 
   useEffect(() => () => abort.current?.abort(), []);
+
+  const syncPreviewBroll = (masterTime: number) => {
+    const master = video.current;
+    if (!master) return;
+    const overlays = brollOverlaysRef.current;
+    const requestedId = getActiveBrollOverlayId(overlays, masterTime);
+    let visibleId: string | null = null;
+    for (const overlay of overlays) {
+      const element = brollRefs.current.get(overlay.id);
+      if (!element) continue;
+      if (overlay.id !== requestedId) { element.pause(); continue; }
+      if (!Number.isFinite(element.duration) || element.duration <= 0) continue;
+      const target = overlay.sourceOffset + (masterTime - overlay.start);
+      if (target < 0 || target >= element.duration) { element.pause(); continue; }
+      if (Math.abs(element.currentTime - target) > 0.35) element.currentTime = target;
+      if (master.paused) element.pause();
+      else if (element.paused) void element.play().catch(() => undefined);
+      if (element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) visibleId = overlay.id;
+    }
+    setActiveBrollId((current) => current === visibleId ? current : visibleId);
+  };
 
   const syncPreviewCameras = (masterTime: number) => {
     const master = video.current;
@@ -234,6 +288,7 @@ export function ClipStudio({
     }
     syncPreviewAudio(v.currentTime);
     syncPreviewCameras(v.currentTime);
+    syncPreviewBroll(v.currentTime);
   };
 
   const toggle = async () => {
@@ -246,6 +301,7 @@ export function ClipStudio({
         setPlaying(true);
         syncPreviewAudio(v.currentTime);
         syncPreviewCameras(v.currentTime);
+        syncPreviewBroll(v.currentTime);
       } catch {
         setPlaying(false);
         toast.error("Não foi possível reproduzir este vídeo neste navegador.");
@@ -255,6 +311,7 @@ export function ClipStudio({
       musicPreview.current?.pause();
       narrationPreview.current?.pause();
       cameraAngleRefs.current.forEach((angle) => angle.pause());
+      brollRefs.current.forEach((element) => element.pause());
       setPlaying(false);
     }
   };
@@ -269,6 +326,7 @@ export function ClipStudio({
     setTime(next);
     syncPreviewAudio(next);
     syncPreviewCameras(next);
+    syncPreviewBroll(next);
   };
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
@@ -319,6 +377,7 @@ export function ClipStudio({
         narrationFadeOut,
         cameraAngles: clip.cameraAngles,
         cameraSwitches: clip.cameraSwitches,
+        brollOverlays: clip.brollOverlays,
         captionStyle,
         resolution,
         signal: controller.signal,
@@ -354,6 +413,9 @@ export function ClipStudio({
         <div className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card">
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
           <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => setNarrationDuration(event.currentTarget.duration)} />
+          {(clip.brollOverlays ?? []).map((overlay) => (
+            <video key={overlay.id} ref={(element) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); }} playsInline muted preload="metadata" className={overlay.layout === "full" ? "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" : "pointer-events-none absolute bottom-4 right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity"} style={{ objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", opacity: activeBrollId === overlay.id ? 1 : 0, zIndex: 20 }} aria-hidden="true" />
+          ))}
           {(clip.cameraAngles ?? []).map((angle) => (
             <video key={angle.id} ref={(element) => { if (element) cameraAngleRefs.current.set(angle.id, element); else cameraAngleRefs.current.delete(angle.id); }} playsInline muted preload="metadata" className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" style={{ objectPosition: `${cropX}% 50%`, opacity: activeCameraId === angle.id ? 1 : 0 }} aria-hidden="true" />
           ))}
@@ -438,6 +500,48 @@ export function ClipStudio({
             ))}
           </div>
         </div>
+
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Inserções B-roll">
+          <div className="flex items-center justify-between gap-3">
+            <div><h3 className="font-semibold">B-roll / imagens de apoio</h3><p className="text-xs text-muted-foreground">Insira até 3 vídeos em pontos específicos, em tela cheia ou picture-in-picture.</p></div>
+            <Clapperboard className="size-5 text-primary" />
+          </div>
+          <input ref={brollInput} type="file" multiple accept="video/mp4,video/webm,video/quicktime" className="hidden" aria-label="Adicionar vídeos B-roll" onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            const existing = clip.brollOverlays ?? [];
+            if (existing.length + files.length > 3) { toast.error("Você pode adicionar até 3 inserções B-roll por corte."); event.currentTarget.value = ""; return; }
+            const accepted = files.filter((file) => file.size > 0 && file.size <= 100 * 1024 * 1024 && ["video/mp4", "video/webm", "video/quicktime"].includes(file.type.toLowerCase()));
+            if (accepted.length !== files.length) toast.error("Use vídeos MP4, WebM ou MOV de até 100 MB cada.");
+            const total = existing.reduce((sum, item) => sum + item.file.size, 0) + accepted.reduce((sum, file) => sum + file.size, 0);
+            if (total > 300 * 1024 * 1024) { toast.error("As inserções B-roll podem ocupar até 300 MB por corte."); event.currentTarget.value = ""; return; }
+            const added = accepted.map((file) => {
+              const start = Math.max(clip.start, Math.min(clip.end - 1, Math.round(time * 10) / 10));
+              return { id: crypto.randomUUID(), name: file.name, file, start, end: Math.min(clip.end, start + 5), sourceOffset: 0, layout: "pip" as const, scale: 35 };
+            });
+            if (added.length) onChange({ ...clip, brollOverlays: [...existing, ...added] });
+            event.currentTarget.value = "";
+          }} />
+          {(clip.brollOverlays ?? []).length > 0 ? (
+            <div className="space-y-3">
+              {(clip.brollOverlays ?? []).map((overlay) => (
+                <div key={overlay.id} className="space-y-2 rounded-xl border border-border/70 bg-background/60 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-xs font-medium">{overlay.name}</span>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).filter((item) => item.id !== overlay.id) })} aria-label={"Remover " + overlay.name}><Trash2 className="size-4" /></Button>
+                  </div>
+                  <label className="block text-xs text-muted-foreground">Início <strong>{formatTime(overlay.start - clip.start)}</strong><input type="range" min={clip.start} max={Math.max(clip.start, overlay.end - 1)} step="0.1" value={overlay.start} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, start: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
+                  <label className="block text-xs text-muted-foreground">Fim <strong>{formatTime(overlay.end - clip.start)}</strong><input type="range" min={Math.min(clip.end, overlay.start + 1)} max={clip.end} step="0.1" value={overlay.end} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, end: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="text-xs text-muted-foreground">Exibir como<select value={overlay.layout} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, layout: event.target.value as "pip" | "full" } : item) })} className="mt-2 h-9 w-full rounded-lg border border-border bg-background px-2"><option value="pip">Picture-in-picture</option><option value="full">Tela cheia</option></select></label>
+                    <label className="text-xs text-muted-foreground">Escala <strong>{overlay.scale}%</strong><input type="range" min="20" max="60" value={overlay.scale} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, scale: Number(event.target.value) } : item) })} className="mt-2 w-full" disabled={overlay.layout === "full"} /></label>
+                  </div>
+                  <label className="block text-xs text-muted-foreground">Início dentro do arquivo <strong>{overlay.sourceOffset.toFixed(1)} s</strong><input type="range" min="0" max="60" step="0.5" value={overlay.sourceOffset} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, sourceOffset: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
+                </div>
+              ))}
+            </div>
+          ) : <p className="text-xs text-muted-foreground">Nenhuma inserção B-roll carregada.</p>}
+          <Button type="button" variant="outline" className="w-full" onClick={() => brollInput.current?.click()} disabled={(clip.brollOverlays ?? []).length >= 3}>Adicionar B-roll</Button>
+        </section>
 
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Câmeras adicionais">
           <div className="flex items-center justify-between gap-3">
@@ -603,6 +707,13 @@ export function ClipStudio({
                   <span key={`${item.at}-${item.angleId}`} className="absolute inset-y-0 w-1.5 rounded bg-fuchsia-500" style={{ left: `${(item.at - clip.start) / clipDuration * 100}%` }} title={`Troca para ${(clip.cameraAngles ?? []).find((angle) => angle.id === item.angleId)?.name ?? "câmera"}`} />
                 ))}
                 <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground" style={{ left: `${progress * 100}%` }} />
+              </div>
+            </div>
+            <div className="grid grid-cols-[68px_minmax(0,1fr)] items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase text-muted-foreground">B-roll</span>
+              <div className="relative h-7 overflow-hidden rounded-md bg-muted">
+                {(clip.brollOverlays ?? []).map((overlay) => <span key={overlay.id} className="absolute inset-y-1 rounded-sm bg-orange-500/65" style={{ left: ((overlay.start - clip.start) / clipDuration * 100) + "%", width: ((overlay.end - overlay.start) / clipDuration * 100) + "%" }} title={overlay.name} />)}
+                <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground" style={{ left: (progress * 100) + "%" }} />
               </div>
             </div>
             <div className="grid grid-cols-[68px_minmax(0,1fr)] items-center gap-2">

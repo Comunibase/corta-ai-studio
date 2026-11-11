@@ -345,3 +345,14 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que o enquadramento vertical/cropX é aplicado a todos os ângulos.
 - [ ] Confirmar fallback para câmera principal quando um ângulo alternativo chega ao fim antes do corte.
 - [ ] Cancelar exportação durante um ângulo alternativo e confirmar liberação de vídeos e URLs locais.
+
+
+## 12. B-roll / vídeos de apoio
+- [ ] Adicionar um vídeo B-roll e definir início/fim dentro do corte.
+- [ ] Testar picture-in-picture e escala; confirmar posição no canto inferior direito.
+- [ ] Testar tela cheia; confirmar que o B-roll substitui a imagem principal apenas no intervalo definido.
+- [ ] Confirmar que as legendas permanecem sobre o B-roll.
+- [ ] Ajustar offset da fonte e confirmar o trecho correto do arquivo.
+- [ ] Dividir um corte que tenha B-roll atravessando o ponto de divisão; confirmar recorte e continuidade do offset.
+- [ ] Exportar com multicâmera e B-roll juntos; confirmar a prioridade do B-roll e o áudio da câmera principal.
+- [ ] Salvar/reabrir projeto e confirmar persistência das inserções.

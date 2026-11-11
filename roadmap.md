@@ -1091,3 +1091,11 @@ Referências consultadas:
 - [x] Arquivos e trocas ficam no corte e podem ser preservados no snapshot local; validação por fonte e limite agregado.
 - [x] Exportação 720p/1080p usa as fontes adicionais e aplica as trocas de câmera no timestamp correto; mantém o áudio original da câmera principal.
 - [ ] Homologação com gravações reais de duas ou mais câmeras e sincronização labial permanece pendente.
+
+
+## B-roll / vídeos de apoio (11/11/2026)
+- [x] Até 3 inserções de vídeo por corte, com intervalos ajustáveis, offset interno da fonte e layout picture-in-picture ou tela cheia.
+- [x] Prévia sincronizada com o playhead; exportação desenha B-roll sobre a câmera ativa e mantém legendas por cima.
+- [x] Blobs e metadados são persistidos no projeto local; validação de formato, intervalo e tamanho (100 MB por arquivo; 300 MB por corte).
+- [x] Dividir um corte recorta os intervalos de B-roll e ajusta o offset da fonte na segunda parte.
+- [ ] Homologação real de inserções em MP4/WebM/MOV, proporções variadas e dispositivos móveis permanece pendente.
