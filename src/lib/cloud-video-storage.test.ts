@@ -6,6 +6,7 @@ import {
   SINGLE_PUT_LIMIT_BYTES,
   assertStorageQuota,
   buildPrivateVideoObjectKey,
+  completeCloudVideoRecord,
   planMultipartPartRanges,
   planVideoUpload,
   transitionCloudVideoRecord,
@@ -102,6 +103,19 @@ describe("private cloud video storage contract", () => {
     expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: 40, pendingBytes: 20 }, 40)).not.toThrow();
     expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: 40, pendingBytes: 20 }, 41)).toThrow(/Limite/);
     expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: -1, pendingBytes: 0 }, 1)).toThrow(/inválidos/);
+  });
+
+  it("requires server-observed object facts before completing an upload", () => {
+    const initial = record();
+    const stored = { objectKey: initial.objectKey, size: initial.size, contentType: initial.contentType };
+    expect(completeCloudVideoRecord(initial, stored, 2_000)).toMatchObject({
+      state: "completed",
+      completedAt: 2_000,
+    });
+    expect(() => completeCloudVideoRecord(initial, { ...stored, objectKey: "other-key" }, 2_000)).toThrow(/chave/);
+    expect(() => completeCloudVideoRecord(initial, { ...stored, size: stored.size + 1 }, 2_000)).toThrow(/tamanho/);
+    expect(() => completeCloudVideoRecord(initial, { ...stored, contentType: "video/webm" }, 2_000)).toThrow(/formato/);
+    expect(() => completeCloudVideoRecord(initial, { ...stored, size: Number.NaN }, 2_000)).toThrow(/tamanho/);
   });
 
   it("validates and completes an atomic single PUT", () => {
