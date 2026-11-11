@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — 298 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD d5f9602; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — 298 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD 6e33963; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1163,3 +1163,12 @@ Referências consultadas:
 - [x] Aparar/dividir o corte recorta as palavras nos novos limites; resíduos abaixo de 50 ms são descartados.
 - [x] Testes cobrem limites, duração mínima e ausência de sobreposição.
 - [ ] Homologação manual com fala rápida, pausas e exportação real permanece pendente.
+
+
+## Temporização manual por palavra — homologação automatizada (11/11/2026)
+- [x] Testes de recorte de palavras ao ajustar início/fim do corte; intervalos menores que 50 ms são descartados.
+- [x] Ajuste manual por palavra mantém 50 ms mínimos e evita cruzar os limites da palavra vizinha.
+- [x] Tempos ajustados persistem no projeto e são aplicados à prévia, ao destaque e à exportação.
+- [x] Divisão de corte recorta palavras atravessadas pelo ponto de divisão.
+- [x] CI no HEAD `6e33963770f64e0398fef556f0c06705eca210ac`: **30 arquivos de teste, 300 testes aprovados, lint com 0 erros (6 avisos) e build client/SSR/Nitro aprovado**.
+- [ ] Teste manual em Android/desktop e validação de precisão com fala rápida ainda pendentes.
