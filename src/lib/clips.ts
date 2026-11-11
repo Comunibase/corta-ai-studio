@@ -11,6 +11,7 @@ export type Clip = {
   score: number;
   reason: string;
   hashtags: string[];
+  captions?: CaptionCue[];
 };
 
 export const MIN_CLIP_SECONDS = 10;
