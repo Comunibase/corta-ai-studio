@@ -10,6 +10,7 @@ import { getAudioTrackGain, getAudioTrackPosition } from "@/lib/audio-preview";
 import { getActiveCameraAngleId } from "@/lib/camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
+import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
@@ -333,8 +334,8 @@ export function ClipStudio({
   const activeCaptionCue = captionCues.find((cue) => time >= cue.start && time < cue.end);
   const captionWordsForCue = activeCaptionCue ? words.filter((word) => word.start >= activeCaptionCue.start && word.end <= activeCaptionCue.end) : [];
   const captionWordsMatch = !!activeCaptionCue && captionWordsForCue.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCaptionCue.text.trim().replace(/\s+/g, " ").toLowerCase();
-  const activeCaptionWordIndex = captionWordsMatch ? captionWordsForCue.findIndex((word) => time >= word.start && time < word.end) : -1;
-  const captionPopScale = captionStyle.animation === "pop" && activeCaptionCue ? Math.min(1, 0.88 + Math.max(0, time - activeCaptionCue.start) / 0.18 * 0.12) : 1;
+  const activeCaptionWordIndex = captionWordsMatch ? getActiveCaptionWordIndex(captionWordsForCue, time) : -1;
+  const captionPopScale = captionStyle.animation === "pop" && activeCaptionCue ? getCaptionPopScale(activeCaptionCue.start, time) : 1;
 
   const editCaptionTiming = (index: number, edge: "start" | "end", value: number) => {
     onChange({ ...clip, captions: adjustCaptionCue(captionCues, index, edge, value, clip.start, clip.end) });
@@ -441,7 +442,7 @@ export function ClipStudio({
           />
           {caption && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>
-              <span style={{ fontSize: `${captionStyle.fontSize / 1080 * 320}px`, color: captionStyle.color, backgroundColor: captionStyle.preset === "creator" ? captionStyle.backgroundColor : "transparent", fontFamily: captionStyle.fontFamily === "serif" ? "Georgia, serif" : captionStyle.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif", transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "creator" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classic" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : caption}</span>
+              <span style={{ fontSize: `${captionStyle.fontSize / 1080 * 320}px`, color: captionStyle.color, backgroundColor: captionStyle.preset === "creator" ? captionStyle.backgroundColor : "transparent", fontFamily: captionStyle.fontFamily === "serif" ? "Georgia, serif" : captionStyle.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif", transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "creator" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classic" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : caption}</span>
             </div>
           )}
           {!playing && (

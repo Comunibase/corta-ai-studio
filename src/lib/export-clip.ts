@@ -3,6 +3,7 @@ import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type
 import { getActiveCameraAngleId, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
+import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
 
 export type ExportOptions = {
   src: string;
@@ -454,7 +455,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           const activeCue = (opts.captionCues ?? []).find((cue) => video.currentTime >= cue.start && video.currentTime < cue.end);
           const timedWords = activeCue ? (opts.timedWords ?? []).filter((word) => word.start >= activeCue.start && word.end <= activeCue.end) : [];
           const wordsMatch = !!activeCue && timedWords.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCue.text.trim().replace(/\s+/g, " ").toLowerCase();
-          const popScale = style.animation === "pop" && activeCue ? Math.min(1, 0.88 + Math.max(0, video.currentTime - activeCue.start) / 0.18 * 0.12) : 1;
+          const popScale = style.animation === "pop" && activeCue ? getCaptionPopScale(activeCue.start, video.currentTime) : 1;
           const fontSize = style.fontSize * scaleFactor * popScale;
           ctx.font = "800 " + fontSize + "px " + (style.fontFamily === "serif" ? "Georgia, serif" : style.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif");
           ctx.textAlign = "center";
@@ -488,12 +489,12 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
                 const wordWidth = ctx.measureText(word.word).width;
                 const active = video.currentTime >= word.start && video.currentTime < word.end;
                 if (active) {
-                  ctx.fillStyle = style.backgroundColor + "d1";
+                  ctx.fillStyle = style.color;
                   ctx.beginPath();
                   ctx.roundRect(x - 5 * scaleFactor, y - fontSize * 0.58 - 5 * scaleFactor, wordWidth + 10 * scaleFactor, fontSize * 1.16 + 10 * scaleFactor, 8 * scaleFactor);
                   ctx.fill();
                 }
-                ctx.fillStyle = style.color;
+                ctx.fillStyle = active ? style.backgroundColor : style.color;
                 ctx.fillText(word.word, x, y);
                 x += wordWidth + spaceWidth;
               });
