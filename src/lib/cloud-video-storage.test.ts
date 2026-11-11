@@ -82,6 +82,14 @@ describe("private cloud video storage contract", () => {
     expect(() => validateCloudVideoMetadata({ ...metadata, fileName: "../private.mp4" })).toThrow(/Nome/);
   });
 
+  it("rejects malformed runtime metadata before reading string fields", () => {
+    expect(() => validateCloudVideoMetadata(null as never)).toThrow(/Metadados/);
+    expect(() => validateCloudVideoMetadata({ ...metadata, fileName: 42 } as never)).toThrow(/Nome/);
+    expect(() => validateCloudVideoMetadata({ ...metadata, contentType: 42 } as never)).toThrow(/Formato/);
+    expect(() => validateCloudVideoMetadata({ ...metadata, ownerId: 42 } as never)).toThrow(/UUID/);
+    expect(() => buildPrivateVideoObjectKey(42 as never, projectId, assetId)).toThrow(/UUID/);
+  });
+
   it("creates contiguous multipart byte ranges with exact coverage", () => {
     const size = MULTIPART_PART_BYTES * 2 + 123;
     const ranges = planMultipartPartRanges(size);
