@@ -48,6 +48,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Em ambiente de teste, inserir um registro de projeto inválido no IndexedDB; confirmar que os projetos válidos continuam listados e que a interface informa a quantidade de registros inconsistentes.
 - [ ] Confirmar que o registro inválido continua preservado no IndexedDB após atualizar a página.
 - [ ] Inserir um checkpoint inválido/pronto incompleto; confirmar que ele não aparece como opção de retomada e que a interface informa a quantidade de checkpoints inconsistentes.
+- [ ] Inserir checkpoint com `segments: []` na etapa `finding`; confirmar que ele é tratado como inconsistente e não oferece retomada sem transcrição.
 - [ ] Confirmar que checkpoints inválidos não são apagados automaticamente.
 
 ## 4. Evidências multimodais locais
