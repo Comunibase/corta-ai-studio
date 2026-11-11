@@ -32,9 +32,10 @@ describe("find clips request limits", () => {
     })).success).toBe(true);
   });
 
-  it("rejects durations beyond the 30-minute product limit", () => {
-    expect(findClipsInputSchema.safeParse(makeRequest({ duration: 1800.01 })).success).toBe(false);
-    expect(findClipsInputSchema.safeParse(makeRequest({ duration: 3600 })).success).toBe(false);
+  it("rejects non-finite, zero and over-limit durations", () => {
+    for (const duration of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 1800.01, 3600]) {
+      expect(findClipsInputSchema.safeParse(makeRequest({ duration })).success).toBe(false);
+    }
   });
 
   it("rejects transcript segments outside the source duration", () => {
@@ -43,9 +44,12 @@ describe("find clips request limits", () => {
     })).success).toBe(false);
   });
 
-  it("rejects too many segments and oversized aggregate transcripts", () => {
+  it("rejects too many segments, oversized segments and oversized aggregate transcripts", () => {
     expect(findClipsInputSchema.safeParse(makeRequest({
       segments: Array.from({ length: 401 }, (_, index) => ({ start: index, end: index + 0.5, text: "x" })),
+    })).success).toBe(false);
+    expect(findClipsInputSchema.safeParse(makeRequest({
+      segments: [{ start: 0, end: 15, text: "x".repeat(4001) }],
     })).success).toBe(false);
     expect(findClipsInputSchema.safeParse(makeRequest({
       segments: Array.from({ length: 31 }, (_, index) => ({
@@ -56,16 +60,19 @@ describe("find clips request limits", () => {
     })).success).toBe(false);
   });
 
-  it("rejects reversed, invalid or out-of-order segment times", () => {
-    expect(findClipsInputSchema.safeParse(makeRequest({
-      segments: [{ start: 12, end: 10, text: "Tempo invertido" }],
-    })).success).toBe(false);
-    expect(findClipsInputSchema.safeParse(makeRequest({
-      segments: [
+  it("rejects negative, reversed, non-finite or out-of-order segment times", () => {
+    const invalidSegments = [
+      [{ start: -1, end: 10, text: "Início negativo" }],
+      [{ start: 12, end: 10, text: "Tempo invertido" }],
+      [{ start: Number.NaN, end: 15, text: "Tempo inválido" }],
+      [
         { start: 12, end: 15, text: "Segundo trecho" },
         { start: 8, end: 11, text: "Primeiro trecho fora de ordem" },
       ],
-    })).success).toBe(false);
+    ];
+    for (const segments of invalidSegments) {
+      expect(findClipsInputSchema.safeParse(makeRequest({ segments })).success).toBe(false);
+    }
   });
 
   it("accepts at most eight generated clips", () => {
