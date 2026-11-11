@@ -49,5 +49,5 @@ Os testes automatizados incluem parser de URLs do YouTube, construtor do piloto 
 - Desenvolvimento de código na branch `preview/novo-visual-roxo`.
 - A branch `main` deve permanecer intacta até aprovação explícita.
 - O Lovable é usado somente para visualizar/testar a interface, não como agente de programação.
-- Consulte [roadmap.md](./roadmap.md) para decisões, limitações e próximas etapas. O roteiro de homologação manual está em [QA_CHECKLIST.md](./QA_CHECKLIST.md).
+- Consulte [roadmap.md](./roadmap.md) para decisões, limitações e próximas etapas. O roteiro de homologação manual está em [QA_CHECKLIST.md](./QA_CHECKLIST.md). O [rascunho interno de tratamento de dados](./DATA_HANDLING_DRAFT.md) registra os controles e decisões de privacidade ainda pendentes; não é uma política publicada.
 - [Prévia visual no Lovable](https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app).
