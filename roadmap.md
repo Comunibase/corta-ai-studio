@@ -15,7 +15,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de cortes, reenquadramento com keyframes e easing, exportação vertical 720p/1080p, legendas visuais e SRT, áudio multifaixa, multicâmera e B-roll; homologação real permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADORES GEMINI IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, trechos WAV limitados, adaptador de arquivo e de YouTube público, modo agentic, validação de saída e cancelamento; faltam rota autenticada, chave autorizada e validação real em vídeo público |
-| 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO E TESTES AUTOMATIZADOS APROVADOS; CLOUDFLARE R2 ESCOLHIDO, INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO E ETAPA 9** | Metadados/lifecycle, cotas, limites e intervalos multipart cobertos por testes; persistência remota de jobs/checkpoints, política de retenção/cotas aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real continuam pendentes |
+| 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO, TESTES E CONFIGURAÇÃO R2 SERVER-ONLY PREPARADOS; INTEGRAÇÃO REAL BLOQUEADA POR AUTENTICAÇÃO/AUTORIZAÇÃO E SERVIÇO EXTERNO** | Validação de metadados/lifecycle/cotas/multipart e leitura tipada das variáveis R2 sem conexão externa; faltam sessão da etapa 9, adaptador S3/R2 operacional, rotas privadas, reserva transacional, retenção/cotas aprovadas e testes reais de upload/download/delete/abort/expiração |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — IMPLEMENTAÇÃO LOCAL E BACKUP PORTÁTIL; HOMOLOGAÇÃO PENDENTE** | CRUD local, pesquisa sem acento, validação defensiva, reabertura de projetos, duplicação e backup versionado com mídia; faltam testes reais de quota, concorrência, transferência entre dispositivos e recuperação em navegadores diferentes; sincronização cloud pertence à etapa 6 |
 | 8 | Jobs persistentes e retomada local | **CONCLUÍDA (IMPLEMENTAÇÃO LOCAL; CI PENDENTE)** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
@@ -1321,3 +1321,15 @@ Referências consultadas:
 - A escolha do provedor **não** significa que a conta foi conectada ou que existe bucket configurado. Nenhuma chamada ou alteração externa foi realizada.
 - O plano gratuito anunciado pelo provedor é sujeito a limites e alterações; custos e franquias devem ser reconfirmados antes da ativação.
 
+
+
+### Etapa 6 — preparação de configuração Cloudflare R2 (11/11/2026)
+- [x] Cloudflare R2 definido como provedor-alvo pelo usuário; armazenamento de objetos deve permanecer privado.
+- [x] Adicionado módulo server-only `cloudflare-r2.server.ts` para validar `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` e `R2_BUCKET_NAME`; o endpoint é derivado do Account ID e não pode ser substituído por entrada do cliente.
+- [x] Sem credenciais, o módulo retorna apenas a lista de variáveis ausentes; não tenta conectar, criar bucket, assinar URL ou expor segredos.
+- [x] Testes unitários cobrem ausência de configuração, valores válidos, espaços, formatos inválidos e rejeição de endpoint controlado pelo chamador.
+- [ ] Instalar/selecionar SDK S3 compatível e implementar operações R2 server-side somente após confirmar estratégia de dependência e ambiente de execução.
+- [ ] Criar rotas privadas depois da autenticação da etapa 9; identidade do proprietário deve vir exclusivamente da sessão validada.
+- [ ] Implementar reserva atômica de cota/idempotência, upload simples/multipart, HEAD de verificação, download assinado de curta duração, delete, abort multipart e limpeza de uploads expirados.
+- [ ] Configurar bucket privado e credenciais somente com autorização explícita; nunca registrar ou enviar segredos ao cliente.
+- [ ] Homologar com objetos reais e testar isolamento entre contas, corridas de cota, recuperação e ausência de acesso público.
