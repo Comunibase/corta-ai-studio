@@ -91,6 +91,8 @@ function Index() {
   const [visualFrames, setVisualFrames] = useState<CapturedVideoFrame[]>([]);
   const [sceneChanges, setSceneChanges] = useState<SceneChange[]>([]);
   const [detectingScenes, setDetectingScenes] = useState(false);
+  const [sceneDetectionProgress, setSceneDetectionProgress] = useState<{ done: number; total: number } | null>(null);
+  const sceneDetectionAbort = useRef<AbortController | null>(null);
   const [audioEvidence, setAudioEvidence] = useState<CapturedAudioEvidence[]>([]);
   const [multimodalInput, setMultimodalInput] = useState<MultimodalAnalysisInput | null>(null);
   const [visualCaptureProgress, setVisualCaptureProgress] = useState<{ done: number; total: number } | null>(null);
@@ -142,6 +144,8 @@ function Index() {
     visualCaptureAbort.current = controller;
     setVisualCaptureProgress({ done: 0, total: 60 });
     setVisualFrames([]);
+    setSceneChanges([]);
+    sceneDetectionAbort.current?.abort();
     setMultimodalInput(null);
     try {
       const frames = await captureVideoFrames(currentFile, duration, {
@@ -167,17 +171,29 @@ function Index() {
 
   const handleDetectSceneChanges = async () => {
     if (visualFrames.length < 2 || detectingScenes) return;
+    const controller = new AbortController();
+    sceneDetectionAbort.current?.abort();
+    sceneDetectionAbort.current = controller;
     setDetectingScenes(true);
+    setSceneDetectionProgress({ done: 0, total: visualFrames.length });
     try {
-      const changes = await detectSceneChanges(visualFrames, { threshold: 0.22, minimumGapSeconds: 1.5 });
+      const changes = await detectSceneChanges(visualFrames, {
+        threshold: 0.22,
+        minimumGapSeconds: 1.5,
+        signal: controller.signal,
+        onProgress: (done, total) => setSceneDetectionProgress({ done, total }),
+      });
+      if (controller.signal.aborted) return;
       setSceneChanges(changes);
       toast.success(changes.length
         ? `${changes.length} possíveis mudanças de cena encontradas.`
         : "Nenhuma mudança de cena forte foi identificada nesta amostragem.");
     } catch (error) {
-      toast.error((error as Error).message || "Não foi possível detectar mudanças de cena.");
+      if ((error as Error).name !== "AbortError") toast.error((error as Error).message || "Não foi possível detectar mudanças de cena.");
     } finally {
+      if (sceneDetectionAbort.current === controller) sceneDetectionAbort.current = null;
       setDetectingScenes(false);
+      setSceneDetectionProgress(null);
     }
   };
 
@@ -922,9 +938,18 @@ function Index() {
                     <p className="text-sm font-semibold">Mudanças de cena</p>
                     <p className="text-xs text-muted-foreground">Compara os quadros capturados localmente para sugerir possíveis trocas de plano. É uma heurística visual, não reconhecimento por IA.</p>
                   </div>
-                  <Button variant="outline" className="rounded-xl" onClick={() => void handleDetectSceneChanges()} disabled={detectingScenes}>
-                    <Film className="mr-2 size-4" /> {detectingScenes ? "Analisando quadros…" : "Detectar cenas"}
-                  </Button>
+                  {detectingScenes ? (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs tabular-nums text-muted-foreground">{sceneDetectionProgress?.done ?? 0}/{sceneDetectionProgress?.total ?? visualFrames.length}</span>
+                      <Button variant="outline" className="rounded-xl" onClick={() => sceneDetectionAbort.current?.abort()}>
+                        Cancelar análise
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button variant="outline" className="rounded-xl" onClick={() => void handleDetectSceneChanges()}>
+                      <Film className="mr-2 size-4" /> Detectar cenas
+                    </Button>
+                  )}
                 </div>
               )}
               {sceneChanges.length > 0 && (

@@ -47,9 +47,9 @@ export function selectSceneChanges(
  */
 export async function detectSceneChanges(
   frames: SceneFrame[],
-  options: { threshold?: number; minimumGapSeconds?: number; signal?: AbortSignal } = {},
+  options: { threshold?: number; minimumGapSeconds?: number; signal?: AbortSignal; onProgress?: (completed: number, total: number) => void } = {},
 ): Promise<SceneChange[]> {
-  const { threshold = 0.22, minimumGapSeconds = 1.5, signal } = options;
+  const { threshold = 0.22, minimumGapSeconds = 1.5, signal, onProgress } = options;
   if (frames.length < 2) return [];
   if (frames.length > 180) throw new RangeError("A detecção aceita no máximo 180 quadros.");
   if (typeof createImageBitmap !== "function") throw new Error("Este navegador não oferece suporte à leitura local dos quadros.");
@@ -61,7 +61,8 @@ export async function detectSceneChanges(
   const candidates: SceneChange[] = [];
   let previous: Uint8ClampedArray | null = null;
   try {
-    for (const frame of frames) {
+    for (let frameIndex = 0; frameIndex < frames.length; frameIndex++) {
+      const frame = frames[frameIndex];
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       const bitmap = await createImageBitmap(frame.blob);
       try {
@@ -73,6 +74,7 @@ export async function detectSceneChanges(
           candidates.push({ index: frame.index, time: frame.time, score });
         }
         previous = new Uint8ClampedArray(current);
+        onProgress?.(frameIndex + 1, frames.length);
       } finally {
         bitmap.close();
       }
