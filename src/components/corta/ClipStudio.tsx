@@ -31,6 +31,7 @@ export function ClipStudio({
   const [cropX, setCropX] = useState(50);
   const [captions, setCaptions] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
+  const [originalVolume, setOriginalVolume] = useState(100);
   const [backgroundMusic, setBackgroundMusic] = useState<File | null>(null);
   const [backgroundVolume, setBackgroundVolume] = useState(20);
   const musicInput = useRef<HTMLInputElement>(null);
@@ -130,6 +131,7 @@ export function ClipStudio({
         captionCues,
         captions,
         includeAudio: audioEnabled,
+        originalVolume,
         backgroundMusic,
         backgroundVolume,
         captionStyle,
@@ -260,6 +262,7 @@ export function ClipStudio({
             <div><p className="text-sm font-medium">Áudio original</p><p className="text-[11px] text-muted-foreground">{audioEnabled ? "Incluído na exportação" : "Silenciado na exportação"}</p></div>
             <Switch checked={audioEnabled} onCheckedChange={setAudioEnabled} aria-label="Incluir áudio original na exportação" />
           </div>
+          <label className="block rounded-xl border border-border/70 bg-background/60 p-3 text-xs text-muted-foreground">Volume do áudio original <strong>{originalVolume}%</strong><input type="range" min="0" max="100" step="1" value={originalVolume} onChange={(event) => setOriginalVolume(Number(event.target.value))} className="mt-2 w-full" disabled={!audioEnabled} /></label>
           <div className="space-y-3 rounded-xl border border-border/70 bg-background/60 p-3">
             <div className="flex items-center justify-between gap-3">
               <div><p className="text-sm font-medium">Música de fundo</p><p className="text-[11px] text-muted-foreground">Arquivo local · até 25 MB · MP3, WAV, OGG ou outro áudio compatível</p></div>
