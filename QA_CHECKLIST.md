@@ -186,3 +186,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 ## Etapa 8 — gravação de checkpoint concorrente
 - [ ] Em vídeo com pelo menos quatro blocos, interromper/fechar a aba enquanto os três primeiros callbacks de checkpoint estão gravando; após reabrir, confirmar que apenas blocos efetivamente persistidos são reaproveitados.
 - [ ] Confirmar que o resultado final só é marcado como pronto depois de todos os callbacks de checkpoint concluírem.
+
+## Integridade de snapshots locais — 11/11/2026
+- [x] Testes automatizados cobrem projeto/trabalho nulos e entradas nulas em transcrições, checkpoints e cortes.
+- [ ] Validar manualmente no navegador a preservação de registros antigos/corrompidos e a mensagem apresentada ao usuário.
