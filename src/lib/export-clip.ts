@@ -39,7 +39,11 @@ export function createExportFileName(title: string, ext: string): string {
   return `corta-${slug || "video"}.${safeExtension}`;
 }
 
-export function validateExportResolution(resolution: number): asserts resolution is 720 | 1080 {\n  if (resolution !== 720 && resolution !== 1080) throw new Error("Escolha uma resolução de 720p ou 1080p.");\n}\n\nexport function validateExportRange(start: number, end: number, cropX: number): void {
+export function validateExportResolution(resolution: number): asserts resolution is 720 | 1080 {
+  if (resolution !== 720 && resolution !== 1080) throw new Error("Escolha uma resolução de 720p ou 1080p.");
+}
+
+export function validateExportRange(start: number, end: number, cropX: number): void {
   if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end - start < MIN_CLIP_SECONDS || end - start > MAX_CLIP_SECONDS) {
     throw new Error("O intervalo do corte deve ter entre 10 e 90 segundos.");
   }
