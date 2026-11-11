@@ -66,8 +66,8 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 
 - [x] Ampliada a suíte do contrato de armazenamento para validar faixas multipart contíguas, cobertura exata de bytes e tamanho da última parte.
 - [x] Adicionada cobertura para cotas, valores negativos e soma acima do limite numérico seguro.
-- [x] Adicionada cobertura das transições de upload simples/multipart, conclusão, cancelamento, expiração e estados terminais.
-- [x] CI no HEAD `040f27e269af37e6c48f1beb387aa71ee47f039d`: lint aprovado, **207 testes aprovados** e build de produção aprovado (execução GitHub Actions 42942570909).
+- [x] Adicionada cobertura das transições de upload simples/multipart, conclusão, cancelamento, expiração e estados terminais; registros inconsistentes que indiquem conclusão no instante ou após a expiração também são rejeitados.
+- [x] CI no HEAD `63cef37e4c7d630bca2e4bd335278fa318259101`: lint aprovado, **25 arquivos e 207 testes aprovados** e build de produção aprovado (execução GitHub Actions 42942752024).
 - [ ] Implementar e testar adaptador real de armazenamento, URLs assinadas, upload/download e limpeza multipart após autorização do provedor/conta.
 - [ ] Aprovar política de retenção, expiração, recuperação/exclusão definitiva e cota por usuário; não inventar valores padrão.
 - [ ] Integrar com sessão autenticada e isolamento por proprietário após a etapa 9.
