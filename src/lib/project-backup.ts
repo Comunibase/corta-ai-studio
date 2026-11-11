@@ -1,5 +1,16 @@
 import { validateLocalProject, type LocalProject } from "./local-projects";
 const MAGIC = "CORT";
+const PREFIX_BYTES = 12;
+
+async function readBlobText(blob: Blob): Promise<string> {
+  if (typeof blob.text === "function") return blob.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error ?? new Error("Não foi possível ler o backup."));
+    reader.readAsText(blob);
+  });
+}
 const MAX_HEADER_BYTES = 4 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES = 1_700 * 1024 * 1024;
 const MAX_BLOBS = 128;
@@ -19,9 +30,7 @@ export function exportLocalProjectBackup(project: LocalProject): Blob {
   const header: BackupHeader = { format: "CORTA_PROJECT", version: 1, project: serializedProject, blobs: media.map((blob) => ({ size: blob.size, type: blob.type })) };
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));
   if (!headerBytes.byteLength || headerBytes.byteLength > MAX_HEADER_BYTES) throw new RangeError("Os metadados do projeto são grandes demais para o backup.");
-  const prefix = new Uint8Array(8);
-  prefix.set(new TextEncoder().encode(MAGIC), 0);
-  new DataView(prefix.buffer).setUint32(4, headerBytes.byteLength, true);
+  const prefix = new TextEncoder().encode(`${MAGIC}${headerBytes.byteLength.toString(16).padStart(8, "0")}`);
   return new Blob([prefix, headerBytes, ...media], { type: "application/x-corta-project" });
 }
 
@@ -43,13 +52,13 @@ function restoreBlobReferences(value: unknown, blobs: Blob[], depth = 0): unknow
 }
 
 export async function importLocalProjectBackup(file: Blob): Promise<LocalProject> {
-  if (!(file instanceof Blob) || file.size < 8 || file.size > MAX_ARCHIVE_BYTES + MAX_HEADER_BYTES + 8) throw new RangeError("Arquivo de backup inválido ou acima de 1,7 GB.");
-  const prefix = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  if (new TextDecoder().decode(prefix.subarray(0, 4)) !== MAGIC) throw new TypeError("Este arquivo não é um backup do Corta AI Studio.");
-  const headerLength = new DataView(prefix.buffer, prefix.byteOffset, prefix.byteLength).getUint32(4, true);
-  if (headerLength <= 0 || headerLength > MAX_HEADER_BYTES || 8 + headerLength > file.size) throw new RangeError("Cabeçalho do backup inválido.");
+  if (!(file instanceof Blob) || file.size < 8 || file.size > MAX_ARCHIVE_BYTES + MAX_HEADER_BYTES + PREFIX_BYTES) throw new RangeError("Arquivo de backup inválido ou acima de 1,7 GB.");
+  const prefix = await readBlobText(file.slice(0, PREFIX_BYTES));
+  if (prefix.length !== PREFIX_BYTES || prefix.slice(0, 4) !== MAGIC || !/^[0-9a-f]{8}$/i.test(prefix.slice(4))) throw new TypeError("Este arquivo não é um backup do Corta AI Studio.");
+  const headerLength = Number.parseInt(prefix.slice(4), 16);
+  if (headerLength <= 0 || headerLength > MAX_HEADER_BYTES || PREFIX_BYTES + headerLength > file.size) throw new RangeError("Cabeçalho do backup inválido.");
   let header: unknown;
-  try { header = JSON.parse(await file.slice(8, 8 + headerLength).text()) as unknown; }
+  try { header = JSON.parse(await readBlobText(file.slice(PREFIX_BYTES, PREFIX_BYTES + headerLength))) as unknown; }
   catch { throw new TypeError("Não foi possível ler os metadados do backup."); }
   if (!isRecord(header) || header.format !== "CORTA_PROJECT" || header.version !== 1 || !Array.isArray(header.blobs) || header.blobs.length > MAX_BLOBS || !("project" in header)) throw new TypeError("Formato ou versão do backup não reconhecidos.");
   let totalBytes = 0;
@@ -58,7 +67,7 @@ export async function importLocalProjectBackup(file: Blob): Promise<LocalProject
     totalBytes += descriptor.size as number;
     if (totalBytes > MAX_ARCHIVE_BYTES) throw new RangeError("O backup ultrapassa o limite de 1,7 GB.");
   }
-  const payloadStart = 8 + headerLength;
+  const payloadStart = PREFIX_BYTES + headerLength;
   if (payloadStart + totalBytes !== file.size) throw new TypeError("O tamanho dos arquivos não corresponde ao índice do backup.");
   let offset = payloadStart;
   const blobs = header.blobs.map((descriptor) => {
