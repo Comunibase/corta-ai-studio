@@ -248,3 +248,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que textos, timestamps e intervalos das legendas não foram alterados.
 - [ ] Salvar, atualizar/reabrir o projeto e confirmar que os estilos globais permanecem.
 - [ ] Exportar pelo menos dois cortes e comparar o resultado com a prévia.
+
+
+## Faixas independentes — áudio original
+- [ ] Confirmar que a faixa “Áudio original” inicia ligada e que a prévia continua reproduzindo normalmente.
+- [ ] Desligar o áudio original, exportar um corte e confirmar que o arquivo final não contém trilha de áudio.
+- [ ] Ligar novamente o áudio, exportar e confirmar sincronização e nível de áudio preservados.
+- [ ] Ocultar legendas e confirmar que isso não altera o áudio.
+- [ ] Alternar áudio e legendas separadamente; cada controle deve afetar somente sua própria faixa na exportação.
+- [ ] Repetir no Chrome Android e desktop e conferir duração, reprodução e compatibilidade do arquivo.
