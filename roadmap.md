@@ -1194,3 +1194,10 @@ Referências consultadas:
 - [x] A opção atua na prévia e na exportação sem alterar o fade-in/fade-out ou o volume base da música.
 - [x] Desativada por padrão e compatível com projetos anteriores.
 - [ ] Ajuste auditivo do nível de ducking e homologação em fala com música permanecem pendentes.
+
+
+## Ducking e compatibilidade de projetos — CI (11/11/2026)
+- [x] Configuração de ducking é opt-in e reduz a música a 35% apenas durante a narração ativa.
+- [x] Projetos antigos sem os novos campos de fade/ducking continuam válidos e recebem os valores padrão.
+- [x] CI no HEAD `e2e0ff7586bdd1d5fc330ffe3c7f52a00986bcd3`: **30 arquivos de teste, 311 testes aprovados, lint com 0 erros (6 avisos) e builds client/SSR/Nitro aprovados**.
+- [ ] Teste auditivo em Android/desktop permanece pendente.
