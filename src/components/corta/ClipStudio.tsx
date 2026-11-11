@@ -28,9 +28,8 @@ export function ClipStudio({
   const [captions, setCaptions] = useState(true);
   const [captionPreset, setCaptionPreset] = useState<CaptionPreset>("creator");
   const [resolution, setResolution] = useState<720 | 1080>(1080);
-  const [captionEdits, setCaptionEdits] = useState<Record<string, CaptionCue[]>>({});
   const generatedCues = useMemo(() => buildCaptionCues(words).filter((cue) => cue.end > clip.start && cue.start < clip.end), [words, clip.start, clip.end]);
-  const captionCues = captionEdits[clip.id] ?? generatedCues;
+  const captionCues = clip.captions ?? generatedCues;
   const [exporting, setExporting] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
 
