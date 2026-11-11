@@ -284,3 +284,8 @@ export async function deleteLocalJob(id: string): Promise<void> {
     db.close();
   }
 }
+
+/** Prevent deleting a checkpoint while this tab can still write to it. */
+export function canDeleteLocalJob(jobId: string, activeJobId: string | null, isProcessing: boolean): boolean {
+  return !(isProcessing && activeJobId === jobId);
+}
