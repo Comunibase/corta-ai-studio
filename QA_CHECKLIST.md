@@ -222,3 +222,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Testar combinações de cores e verificar contraste/legibilidade em cenas claras e escuras.
 - [ ] Confirmar que estilos inválidos em snapshots são rejeitados sem apagar projetos válidos.
 
+
+
+## Timeline de legendas — desktop e Android
+- [ ] Selecionar cada bloco da timeline deve posicionar o player no início do trecho correto.
+- [ ] Ajustar início/fim em passos de 0,1 s deve atualizar a prévia e preservar a duração mínima.
+- [ ] Confirmar que trechos vizinhos não se sobrepõem após ajuste e que nenhum trecho sai dos limites do corte.
+- [ ] Editar texto e temporização, salvar/reabrir o projeto e confirmar persistência.
+- [ ] Testar seleção por toque, teclado, leitor de tela e rolagem da lista em telas pequenas.
+- [ ] Exportar e confirmar que o arquivo respeita os novos tempos de legenda.
