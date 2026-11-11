@@ -1295,3 +1295,10 @@ Referências consultadas:
 - [x] Instruções de sistema reforçadas contra comandos que tentem se passar por mensagens de sistema/desenvolvedor ou solicitar dados internos.
 - [x] Teste de regressão cobre objetivo e transcrição com conteúdo adversarial.
 - [ ] CI do HEAD desta atualização ainda precisa concluir.
+
+
+## Etapa 6 — precisão de lifecycle e validação de cota — 11/11/2026
+- [x] Timestamps de criação, atualização, expiração, conclusão e exclusão exigem milissegundos inteiros seguros; frações e valores acima de Number.MAX_SAFE_INTEGER são rejeitados.
+- [x] Validação runtime de objeto de cota nulo/array antes de acessar campos.
+- [x] Testes de regressão adicionados para timestamps fracionários/inseguros e cotas malformadas.
+- [ ] CI deve executar os novos testes antes de considerar esta revisão aprovada.

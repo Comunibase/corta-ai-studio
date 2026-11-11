@@ -121,6 +121,11 @@ describe("private cloud video storage contract", () => {
     expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: -1, pendingBytes: 0 }, 1)).toThrow(/inválidos/);
   });
 
+  it("rejects malformed quota objects before reading their fields", () => {
+    expect(() => assertStorageQuota(null as never, 1)).toThrow(/dados da cota/);
+    expect(() => assertStorageQuota([] as never, 1)).toThrow(/dados da cota/);
+  });
+
   it("rejects fractional, unsafe and overflowing quota accounting", () => {
     expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: 1.5, pendingBytes: 0 }, 1)).toThrow(/inválidos/);
     expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: 0, pendingBytes: 0 }, -1)).toThrow(/inválidos/);
@@ -177,6 +182,25 @@ describe("private cloud video storage contract", () => {
     expect(() => transitionCloudVideoRecord(expired, "uploading", 11_000)).toThrow(/final/);
     expect(() => transitionCloudVideoRecord(initial, "uploading", 10_000)).toThrow(/upload expirado/);
     expect(() => transitionCloudVideoRecord(initial, "initiated", 2_000)).toThrow(/nesse estado/);
+  });
+
+  it("rejects fractional and unsafe lifecycle timestamps", () => {
+    const initial = record();
+    expect(() => validateCloudVideoRecord({ ...initial, createdAt: 1_000.5 } as never)).toThrow(/Datas/);
+    expect(() => validateCloudVideoRecord({ ...initial, updatedAt: Number.MAX_SAFE_INTEGER + 1 } as never)).toThrow(/Datas/);
+    expect(() => validateCloudVideoRecord({ ...initial, expiresAt: 1_000.5 } as never)).toThrow(/Expiração/);
+    expect(() => validateCloudVideoRecord({
+      ...initial,
+      state: "completed",
+      completedAt: 2_000.5,
+      updatedAt: 2_001,
+    } as never)).toThrow(/Conclusão/);
+    expect(() => validateCloudVideoRecord({
+      ...initial,
+      state: "aborted",
+      updatedAt: 2_000,
+      deletedAt: 1_999.5,
+    } as never)).toThrow(/Exclusão/);
   });
 
   it("rejects inconsistent terminal timestamps and deleted completed records", () => {

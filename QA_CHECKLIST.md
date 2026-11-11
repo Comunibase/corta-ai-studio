@@ -488,3 +488,8 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 ## Seleção de cortes — prompt injection
 - [ ] Executar teste que verifica objetivo do criador e transcrição serializados como JSON não confiável.
 - [ ] Homologar com transcrição de teste contendo frases que tentem substituir as instruções do sistema; confirmar que o modelo apenas avalia a fala.
+
+
+## Etapa 6 — integridade de lifecycle/cota
+- [ ] Executar testes automatizados de rejeição de timestamps fracionários e fora do intervalo inteiro seguro.
+- [ ] Executar testes automatizados para cota nula e array, garantindo erro controlado.

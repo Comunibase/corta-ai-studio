@@ -144,6 +144,9 @@ export function planMultipartPartRanges(size: number, partSize = MULTIPART_PART_
 
 /** Check a quota without allowing negative, unsafe, or non-finite accounting. */
 export function assertStorageQuota(quota: StorageQuota, incomingBytes: number): void {
+  if (quota === null || typeof quota !== "object" || Array.isArray(quota)) {
+    throw new TypeError("Os dados da cota de armazenamento são inválidos.");
+  }
   const values = [quota.maxBytesPerUser, quota.usedBytes, quota.pendingBytes, incomingBytes];
   if (values.some(value => !Number.isSafeInteger(value) || value < 0)) {
     throw new RangeError("Os valores da cota de armazenamento são inválidos.");
@@ -165,17 +168,21 @@ export function validateCloudVideoRecord(record: CloudVideoRecord): void {
     throw new TypeError("Estado do upload inválido.");
   }
   if (record.objectKey !== objectKey) throw new TypeError("Chave do objeto não corresponde aos metadados.");
-  if (!Number.isFinite(record.createdAt) || record.createdAt <= 0 ||
-      !Number.isFinite(record.updatedAt) || record.updatedAt < record.createdAt) {
+  const isValidTimestamp = (value: number): boolean => Number.isSafeInteger(value) && value > 0;
+  if (!isValidTimestamp(record.createdAt) || !isValidTimestamp(record.updatedAt) ||
+      record.updatedAt < record.createdAt) {
     throw new RangeError("Datas do projeto inválidas.");
   }
-  if (record.expiresAt !== null && (!Number.isFinite(record.expiresAt) || record.expiresAt < record.createdAt)) {
+  if (record.expiresAt !== null &&
+      (!isValidTimestamp(record.expiresAt) || record.expiresAt < record.createdAt)) {
     throw new RangeError("Expiração inválida.");
   }
-  if (record.completedAt !== null && (!Number.isFinite(record.completedAt) || record.completedAt < record.createdAt)) {
+  if (record.completedAt !== null &&
+      (!isValidTimestamp(record.completedAt) || record.completedAt < record.createdAt)) {
     throw new RangeError("Conclusão inválida.");
   }
-  if (record.deletedAt !== null && (!Number.isFinite(record.deletedAt) || record.deletedAt < record.createdAt || record.deletedAt > record.updatedAt)) {
+  if (record.deletedAt !== null &&
+      (!isValidTimestamp(record.deletedAt) || record.deletedAt < record.createdAt || record.deletedAt > record.updatedAt)) {
     throw new RangeError("Exclusão inválida.");
   }
   if (record.state === "completed" && record.completedAt === null) {
