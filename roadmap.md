@@ -915,3 +915,10 @@ Referências consultadas:
 - [x] GitHub Actions execução `42954980654`: **25 arquivos de teste e 215 testes aprovados**, ESLint com 0 erros e 6 avisos preexistentes; build client/SSR/Nitro de produção aprovado.
 - [x] Confirmados os testes de metadados malformados, fatos do objeto, limites aritméticos de cota, lifecycle e vínculo do proprietário.
 - [ ] Homologação manual e integração com provedor real continuam pendentes; CI não comprova upload remoto nem isolamento real entre contas.
+
+## Etapa 10 — auditoria de superfície de IA e bloqueio pré-publicação (11/11/2026)
+- [x] Inspecionada a superfície server-side: `POST /api/transcribe` aplica limite de corpo, validação WAV e defesa CSRF por Origin/Fetch Metadata, mas ainda não valida sessão autenticada.
+- [x] Inspecionada a server function `findClips`: valida o payload e limita saída/tentativas, porém ainda não exige identidade autenticada nem cota por usuário.
+- [x] Registrado explicitamente que Origin/Fetch Metadata não autentica clientes e pode ser omitido por clientes não-browser; não tratar essa defesa como barreira contra abuso/custo.
+- [x] Documentado bloqueio de lançamento público até login/autorização server-side, rate limiting distribuído e cotas por conta.
+- [ ] Implementar autenticação/autorização real na etapa 9 (mantida por último conforme decisão do usuário), e só então repetir testes de acesso anônimo, usuário autenticado e abuso de custo.
