@@ -181,3 +181,8 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] No desktop, clicar em "Meus projetos" na lateral deve rolar até a biblioteca local.
 - [ ] No Android, clicar em "Biblioteca" no cabeçalho deve rolar até a mesma seção sem sair da visão geral.
 - [ ] Em telas de resultado/análise, confirmar que o atalho não causa navegação para uma seção que não está montada e informa como voltar.
+
+
+## Etapa 8 — gravação de checkpoint concorrente
+- [ ] Em vídeo com pelo menos quatro blocos, interromper/fechar a aba enquanto os três primeiros callbacks de checkpoint estão gravando; após reabrir, confirmar que apenas blocos efetivamente persistidos são reaproveitados.
+- [ ] Confirmar que o resultado final só é marcado como pronto depois de todos os callbacks de checkpoint concluírem.
