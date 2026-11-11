@@ -52,7 +52,12 @@ Inclua no JSON o campo sourceDuration com a duração total do vídeo em segundo
     input: [
       { type: "text", text },
       // Analyze the complete source; a t= playback offset belongs to the player, not the AI input.
-      { type: "video", uri: `https://www.youtube.com/watch?v=${youtube.videoId}` },
+      {
+        type: "video",
+        uri: `https://www.youtube.com/watch?v=${youtube.videoId}`,
+        // Let supported Flash-Lite models inspect the timeline adaptively instead of fixed 1 FPS sampling.
+        processing: "agentic",
+      },
     ],
     // Avoid storing this pilot interaction in Gemini's server-side history.
     store: false,
