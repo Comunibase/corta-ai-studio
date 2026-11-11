@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { adjustClipEdge, captionAt, formatTime, type Clip, type TimedWord } from "@/lib/clips";
+import { adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, type CaptionCue, type CaptionPreset, type Clip, type TimedWord } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -25,7 +25,7 @@ export function ClipStudio({
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(clip.start);
   const [cropX, setCropX] = useState(50);
-  const [captions, setCaptions] = useState(true);
+  const [captions, setCaptions] = useState(true);\n  const [captionPreset, setCaptionPreset] = useState<CaptionPreset>("creator");\n  const [resolution, setResolution] = useState<720 | 1080>(1080);\n  const [captionEdits, setCaptionEdits] = useState<Record<string, CaptionCue[]>>({});\n  const generatedCues = useMemo(() => buildCaptionCues(words), [words]);\n  const captionCues = captionEdits[clip.id] ?? generatedCues;
   const [exporting, setExporting] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
 
@@ -86,7 +86,7 @@ export function ClipStudio({
     setTime(next);
   };
 
-  const caption = useMemo(() => (captions ? captionAt(words, time) : ""), [captions, words, time]);
+  const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);\n\n  const editCaption = (index: number, text: string) => {\n    setCaptionEdits((current) => {\n      const next = [...(current[clip.id] ?? generatedCues)];\n      const cue = next[index];\n      if (cue) next[index] = { ...cue, text };\n      return { ...current, [clip.id]: next };\n    });\n  };
   const progress = Math.min(1, Math.max(0, (time - clip.start) / (clip.end - clip.start)));
 
   const runExport = async () => {
@@ -147,7 +147,7 @@ export function ClipStudio({
           />
           {caption && (
             <div className="pointer-events-none absolute inset-x-4 top-[66%] text-center">
-              <span className="caption-text text-2xl leading-tight">{caption}</span>
+              <span className={captionPreset === "creator" ? "inline-block rounded-xl bg-[#0c0c12]/85 px-3 py-2 text-xl font-extrabold text-[#d7f75b] shadow-lg" : captionPreset === "classic" ? "text-xl font-extrabold text-white [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "text-lg font-bold text-white [text-shadow:0_2px_5px_#000]"}>{caption}</span>
             </div>
           )}
           {!playing && (
@@ -211,6 +211,39 @@ export function ClipStudio({
           </div>
         </div>
 
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+          <div>
+            <h3 className="font-semibold">Legendas · editor</h3>
+            <p className="text-xs text-muted-foreground">Corrija o texto de cada trecho. As alterações aparecem na prévia e serão gravadas no vídeo.</p>
+          </div>
+          <label className="block text-xs font-medium text-muted-foreground" htmlFor="caption-style">Estilo visual</label>
+          <select id="caption-style" value={captionPreset} onChange={(event) => setCaptionPreset(event.target.value as CaptionPreset)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
+            <option value="creator">Creator · caixa neon</option>
+            <option value="classic">Clássica · branca com contorno</option>
+            <option value="minimal">Minimalista · discreta</option>
+          </select>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium">Mostrar legendas</span>
+            <Switch checked={captions} onCheckedChange={setCaptions} />
+          </div>
+          <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+            {captionCues.length ? captionCues.map((cue, index) => (
+              <label key={index} className="block rounded-xl border border-border/70 p-2">
+                <span className="mb-1 block font-mono text-[10px] text-muted-foreground">{formatTime(cue.start)} – {formatTime(cue.end)}</span>
+                <textarea
+                  value={cue.text}
+                  maxLength={240}
+                  rows={2}
+                  onChange={(event) => editCaption(index, event.target.value)}
+                  aria-label={`Editar legenda em ${formatTime(cue.start)}`}
+                  className="w-full resize-y rounded-lg bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
+                />
+              </label>
+            )) : <p className="text-sm text-muted-foreground">Nenhuma fala reconhecida neste corte.</p>}
+          </div>
+          <p className="text-[11px] text-muted-foreground">Os tempos são aproximados a partir da transcrição. Você pode corrigir o texto antes de exportar.</p>
+        </section>
+
         <div className="space-y-4 rounded-2xl border border-border bg-surface p-4">
           <div className="grid grid-cols-2 gap-3">
             {(["start", "end"] as const).map((edge) => (
@@ -248,6 +281,13 @@ export function ClipStudio({
           </label>
         </div>
 
+        <div className="rounded-2xl border border-border bg-surface p-4">
+          <label htmlFor="export-resolution" className="mb-2 block text-xs font-semibold text-muted-foreground">Resolução de exportação</label>
+          <select id="export-resolution" value={resolution} onChange={(event) => setResolution(Number(event.target.value) as 720 | 1080)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
+            <option value={720}>720p · 720 × 1280 · arquivo mais leve</option>
+            <option value={1080}>1080p · 1080 × 1920 · alta definição</option>
+          </select>
+        </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           {exporting === null ? (
             <Button variant="signal" size="xl" className="flex-1" onClick={runExport}>
