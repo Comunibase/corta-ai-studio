@@ -124,6 +124,8 @@ describe("private cloud video storage contract", () => {
     expect(() => completeCloudVideoRecord(initial, { ...stored, size: stored.size + 1 }, 2_000)).toThrow(/tamanho/);
     expect(() => completeCloudVideoRecord(initial, { ...stored, contentType: "video/webm" }, 2_000)).toThrow(/formato/);
     expect(() => completeCloudVideoRecord(initial, { ...stored, size: Number.NaN }, 2_000)).toThrow(/tamanho/);
+    expect(() => completeCloudVideoRecord(initial, null as never, 2_000)).toThrow(/Fatos/);
+    expect(() => completeCloudVideoRecord(initial, { ...stored, objectKey: 42 } as never, 2_000)).toThrow(/chave/);
   });
 
   it("validates and completes an atomic single PUT", () => {
