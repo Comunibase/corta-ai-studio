@@ -39,7 +39,9 @@ export type CloudVideoMetadata = {
 
 export function buildPrivateVideoObjectKey(ownerId: string, projectId: string, assetId: string): string {
   for (const [label, value] of [["ownerId", ownerId], ["projectId", projectId], ["assetId", assetId]] as const) {
-    if (!UUID_PATTERN.test(value)) throw new TypeError(`${label} precisa ser um UUID válido.`);
+    if (typeof value !== "string" || !UUID_PATTERN.test(value)) {
+      throw new TypeError(`${label} precisa ser um UUID válido.`);
+    }
   }
   // Never use a client-provided filename in the object key.
   return `users/${ownerId.toLowerCase()}/projects/${projectId.toLowerCase()}/videos/${assetId.toLowerCase()}/source`;
@@ -59,11 +61,15 @@ export function planVideoUpload(size: number): VideoUploadStrategy {
 }
 
 export function validateCloudVideoMetadata(metadata: CloudVideoMetadata): { objectKey: string; strategy: VideoUploadStrategy } {
+  if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata)) {
+    throw new TypeError("Metadados do vídeo inválidos.");
+  }
   const objectKey = buildPrivateVideoObjectKey(metadata.ownerId, metadata.projectId, metadata.assetId);
-  if (!metadata.fileName.trim() || metadata.fileName.length > 180 || hasUnsafeFileNameCharacters(metadata.fileName)) {
+  if (typeof metadata.fileName !== "string" || !metadata.fileName.trim() ||
+      metadata.fileName.length > 180 || hasUnsafeFileNameCharacters(metadata.fileName)) {
     throw new TypeError("Nome de arquivo inválido.");
   }
-  if (!ALLOWED_VIDEO_TYPES.has(metadata.contentType.toLowerCase())) {
+  if (typeof metadata.contentType !== "string" || !ALLOWED_VIDEO_TYPES.has(metadata.contentType.toLowerCase())) {
     throw new TypeError("Formato de vídeo não permitido.");
   }
   if (!Number.isFinite(metadata.duration) || metadata.duration <= 0 || metadata.duration > MAX_VIDEO_DURATION_SECONDS) {
