@@ -9,6 +9,8 @@ export type ExportOptions = {
   captionCues: CaptionCue[];
   captions: boolean;
   includeAudio: boolean;
+  backgroundMusic?: Blob | null;
+  backgroundVolume?: number;
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: (p: number) => void;
@@ -38,6 +40,20 @@ export function createExportFileName(title: string, ext: string): string {
     .slice(0, 40);
   const safeExtension = ext === "mp4" ? "mp4" : "webm";
   return `corta-${slug || "video"}.${safeExtension}`;
+}
+
+export const MAX_BACKGROUND_AUDIO_BYTES = 25 * 1024 * 1024;
+
+export function validateBackgroundAudio(file: Pick<Blob, "size" | "type">): void {
+  if (!file || file.size <= 0 || file.size > MAX_BACKGROUND_AUDIO_BYTES || !file.type.toLowerCase().startsWith("audio/")) {
+    throw new Error("Escolha um áudio válido de até 25 MB.");
+  }
+}
+
+export function validateAudioVolume(volume: number): void {
+  if (!Number.isFinite(volume) || volume < 0 || volume > 100) {
+    throw new Error("O volume do áudio deve ficar entre 0 e 100%.");
+  }
 }
 
 export function validateExportResolution(resolution: number): asserts resolution is 720 | 1080 {
@@ -117,6 +133,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   validateExportResolution(opts.resolution);
   if (!validateCaptionCues(opts.captionCues)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
+  if (opts.backgroundMusic) validateBackgroundAudio(opts.backgroundMusic);
+  const backgroundVolume = opts.backgroundVolume ?? 20;
+  validateAudioVolume(backgroundVolume);
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
@@ -130,11 +149,16 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let audioCtx: AudioContext | null = null;
   let stream: MediaStream | null = null;
   let recorder: MediaRecorder | null = null;
+  let music: HTMLAudioElement | null = null;
+  let musicUrl: string | null = null;
   let raf = 0;
 
   const cleanup = () => {
     cancelAnimationFrame(raf);
     video.pause();
+    music?.pause();
+    if (music) { music.removeAttribute("src"); music.load(); }
+    if (musicUrl) URL.revokeObjectURL(musicUrl);
     if (stream) stream.getTracks().forEach((track) => track.stop());
     if (audioCtx && audioCtx.state !== "closed") void audioCtx.close().catch(() => undefined);
     video.removeAttribute("src");
@@ -167,12 +191,42 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     if (!ctx) throw new Error("Não foi possível preparar o quadro de exportação.");
 
     audioCtx = new AudioContext();
-    const source = audioCtx.createMediaElementSource(video);
     const audioDestination = audioCtx.createMediaStreamDestination();
-    if (opts.includeAudio) source.connect(audioDestination);
+    if (opts.includeAudio) {
+      const source = audioCtx.createMediaElementSource(video);
+      const originalGain = audioCtx.createGain();
+      originalGain.gain.value = 1;
+      source.connect(originalGain).connect(audioDestination);
+    }
+    if (opts.backgroundMusic) {
+      musicUrl = URL.createObjectURL(opts.backgroundMusic);
+      music = document.createElement("audio");
+      music.src = musicUrl;
+      music.loop = true;
+      music.preload = "auto";
+      const musicSource = audioCtx.createMediaElementSource(music);
+      const musicGain = audioCtx.createGain();
+      musicGain.gain.value = backgroundVolume / 100;
+      musicSource.connect(musicGain).connect(audioDestination);
+      await new Promise<void>((resolve, reject) => {
+        if (music!.readyState >= HTMLMediaElement.HAVE_METADATA) { resolve(); return; }
+        const cleanupListeners = () => {
+          music!.removeEventListener("canplay", onReady);
+          music!.removeEventListener("error", onError);
+          opts.signal?.removeEventListener("abort", onAbort);
+        };
+        const onReady = () => { cleanupListeners(); resolve(); };
+        const onError = () => { cleanupListeners(); reject(new Error("Não foi possível carregar a música de fundo.")); };
+        const onAbort = () => { cleanupListeners(); reject(new DOMException("Aborted", "AbortError")); };
+        music!.addEventListener("canplay", onReady, { once: true });
+        music!.addEventListener("error", onError, { once: true });
+        opts.signal?.addEventListener("abort", onAbort, { once: true });
+        music!.load();
+      });
+    }
     stream = new MediaStream([
       ...canvas.captureStream(30).getVideoTracks(),
-      ...(opts.includeAudio ? audioDestination.stream.getAudioTracks() : []),
+      ...((opts.includeAudio || music) ? audioDestination.stream.getAudioTracks() : []),
     ]);
     recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: opts.resolution === 1080 ? 8_000_000 : 4_000_000 });
 
@@ -278,7 +332,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         recorder!.start(250);
         void audioCtx!.resume().then(() => {
           throwIfAborted(opts.signal);
-          return video.play();
+          const videoPlayback = video.play();
+          const musicPlayback = music ? music.play() : Promise.resolve();
+          return Promise.all([videoPlayback, musicPlayback]);
         }).then(() => {
           const loop = () => {
             if (stopped) return;
