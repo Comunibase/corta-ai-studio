@@ -379,6 +379,14 @@ function Index() {
   useEffect(() => () => visualFramePreviews.forEach((frame) => URL.revokeObjectURL(frame.url)), [visualFramePreviews]);
   const active = clips.find((c) => c.id === activeId) ?? clips[0];
 
+  const scrollToProjects = () => {
+    if (phase.kind !== "idle") {
+      toast.info("Volte à visão geral para acessar sua biblioteca.");
+      return;
+    }
+    document.getElementById("project-library")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const reset = () => {
     uploadAttempt.current += 1;
     abort.current?.abort();
@@ -672,7 +680,7 @@ function Index() {
         <div className="px-4 pt-5">
           <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Workspace</p>
           <button className="sidebar-link active"><LayoutDashboard className="size-4" /> Visão geral</button>
-          <button className="sidebar-link" onClick={() => toast.info("A biblioteca na nuvem será conectada na próxima etapa.")}><FolderOpen className="size-4" /> Meus projetos</button>
+          <button className="sidebar-link" onClick={scrollToProjects}><FolderOpen className="size-4" /> Meus projetos</button>
           <button className="sidebar-link" onClick={() => toast.info("Configurações estarão disponíveis em uma próxima etapa.")}><Settings2 className="size-4" /> Configurações</button>
         </div>
         <div className="mt-auto p-4">
@@ -696,6 +704,7 @@ function Index() {
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden rounded-full border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground sm:inline-flex">PRÉVIA DE DESIGN</span>
             <button className="flex size-9 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-foreground" aria-label="Abrir prévia de login" onClick={() => setShowLoginPreview(true)}><LogIn className="size-4" /></button>
+            {phase.kind === "idle" && <Button variant="ghost" size="sm" className="rounded-xl px-2" onClick={scrollToProjects}><FolderOpen className="mr-1 size-4" /> Biblioteca</Button>}
             {phase.kind !== "idle" && <Button variant="outline" size="sm" className="rounded-xl" onClick={reset}><ArrowLeft className="mr-1 size-4" /> Novo vídeo</Button>}
           </div>
         </header>
@@ -773,7 +782,7 @@ function Index() {
                 </section>
               )}
 
-              <section className="mt-9">
+              <section id="project-library" className="mt-9 scroll-mt-6">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Biblioteca</p><h2 className="mt-1 text-2xl font-extrabold">Meus projetos</h2><p className="mt-1 text-sm text-muted-foreground">{savedProjects.length} projeto(s) salvo(s) neste navegador.</p></div>
                   <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground"><HardDrive className="mr-1 inline size-3" /> Armazenamento local</span>
