@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — 295 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD d5f9602; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — 298 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD d5f9602; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1156,3 +1156,10 @@ Referências consultadas:
 - [x] Preview, destaque de palavra e exportação usam os tempos ajustados; divisão de corte recorta as palavras que atravessam o ponto.
 - [ ] Alinhamento automático por palavra ainda depende de timestamps reais do provedor; a estimativa inicial pode exigir correção manual.
 - [ ] Homologação com fala rápida, pausas e frases longas permanece pendente.
+
+
+## Temporização manual por palavra — validação de corte (11/11/2026)
+- [x] Início/fim de cada palavra persistidos por corte e usados pelo destaque na prévia/exportação.
+- [x] Aparar/dividir o corte recorta as palavras nos novos limites; resíduos abaixo de 50 ms são descartados.
+- [x] Testes cobrem limites, duração mínima e ausência de sobreposição.
+- [ ] Homologação manual com fala rápida, pausas e exportação real permanece pendente.

@@ -389,3 +389,10 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Salvar/reabrir e confirmar persistência dos tempos.
 - [ ] Dividir um corte no meio de uma palavra e confirmar recorte coerente nos dois cortes.
 - [ ] Testar limites de duração mínima, sobreposição e valores fora do intervalo.
+
+
+## 17. Aparar palavras temporizadas
+- [ ] Ajustar uma palavra e aparar o início do corte; confirmar que o intervalo é recortado.
+- [ ] Aparar o fim do corte; confirmar que palavras fora do novo limite são removidas.
+- [ ] Dividir um corte com palavra atravessando o ponto; confirmar recorte nas duas partes.
+- [ ] Confirmar que resíduos menores que 50 ms não são persistidos.

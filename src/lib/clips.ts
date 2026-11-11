@@ -69,6 +69,12 @@ export function adjustClipEdge(
 ): Clip {
   if (!Number.isFinite(delta) || !Number.isFinite(duration) || duration < MIN_CLIP_SECONDS) return clip;
   const minLength = Math.min(MIN_CLIP_SECONDS, duration);
+  const clampWordTimings = (nextStart: number, nextEnd: number) => clip.wordTimings?.flatMap((word) => {
+    if (word.end <= nextStart || word.start >= nextEnd) return [];
+    const start = Math.max(nextStart, word.start);
+    const end = Math.min(nextEnd, word.end);
+    return end - start >= 0.05 ? [{ ...word, start, end }] : [];
+  });
   const clampBroll = (nextStart: number, nextEnd: number) => clip.brollOverlays?.flatMap((overlay) => {
     if (overlay.end <= nextStart || overlay.start >= nextEnd) return [];
     const start = Math.max(nextStart, overlay.start);
@@ -81,7 +87,7 @@ export function adjustClipEdge(
   if (edge === "start") {
     const nextStart = Math.max(lowerStart, Math.min(upperStart, clip.start + delta));
     const roundedStart = Math.round(nextStart * 10) / 10;
-    return { ...clip, start: roundedStart, brollOverlays: clampBroll(roundedStart, clip.end) };
+    return { ...clip, start: roundedStart, brollOverlays: clampBroll(roundedStart, clip.end), wordTimings: clampWordTimings(roundedStart, clip.end) };
   }
   // Floor the source boundary to a tenth before rounding; otherwise 10.09s
   // could become 10.1s and place the trim just outside the media.
@@ -89,7 +95,7 @@ export function adjustClipEdge(
   const maxEnd = Math.min(Math.floor(duration * 10) / 10, Math.round(upperEnd * 10) / 10);
   const requestedEnd = Math.round((clip.end + delta) * 10) / 10;
   const nextEnd = Math.max(minEnd, Math.min(maxEnd, requestedEnd));
-  return { ...clip, end: nextEnd, brollOverlays: clampBroll(clip.start, nextEnd) };
+  return { ...clip, end: nextEnd, brollOverlays: clampBroll(clip.start, nextEnd), wordTimings: clampWordTimings(clip.start, nextEnd) };
 }
 
 export function formatTime(seconds: number) {

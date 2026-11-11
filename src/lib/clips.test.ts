@@ -260,3 +260,17 @@ describe("manual word timing", () => {
     expect(adjustTimedWord(words, 0, "end", 1.01, 0, 10)[0]?.end).toBe(1.05);
   });
 });
+
+describe("word timing while trimming and splitting", () => {
+  it("clips word intervals to the new boundaries and removes too-short remnants", () => {
+    const clip = {
+      id: "word-trim", title: "Corte", hook: "Hook", start: 10, end: 30, score: 90,
+      reason: "Teste", hashtags: ["#corte", "#video", "#palavras"],
+      wordTimings: [{ word: "Olá", start: 12, end: 18 }, { word: "mundo", start: 18, end: 18.04 }],
+    };
+    const startTrim = adjustClipEdge(clip, "start", 5, 120);
+    expect(startTrim.wordTimings).toEqual([{ word: "Olá", start: 15, end: 18 }]);
+    const endTrim = adjustClipEdge(clip, "end", -5, 120);
+    expect(endTrim.wordTimings).toEqual([{ word: "Olá", start: 12, end: 15 }]);
+  });
+});
