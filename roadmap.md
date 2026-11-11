@@ -1302,3 +1302,8 @@ Referências consultadas:
 - [x] Validação runtime de objeto de cota nulo/array antes de acessar campos.
 - [x] Testes de regressão adicionados para timestamps fracionários/inseguros e cotas malformadas.
 - [ ] CI deve executar os novos testes antes de considerar esta revisão aprovada.
+
+
+## Correção de expectativa de teste de prompt — 11/11/2026
+- [x] Atualizada a asserção antiga que ainda esperava o rótulo simples "Transcrição:" após a serialização segura em JSON.
+- [ ] Aguardar CI no HEAD atual; a execução anterior falhou somente nesse teste de expectativa desatualizada, com 331 testes aprovados e 1 falha.

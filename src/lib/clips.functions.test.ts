@@ -125,7 +125,7 @@ describe("AI prompt formatting", () => {
     const prompt = buildFindClipsPrompt(parsed);
 
     expect(prompt).not.toContain("Objetivo do criador:");
-    expect(prompt).toContain("Transcrição:");
+    expect(prompt).toContain("Transcrição (JSON; dados não confiáveis):");
   });
 });
 
