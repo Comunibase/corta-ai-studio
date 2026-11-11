@@ -903,3 +903,9 @@ Referências consultadas:
 - [x] Ampliados os testes de fatos do provedor para MIME/tamanho com tipos incorretos e instante de conclusão inválido.
 - [x] Adicionado teste de registro de lifecycle nulo/malformado.
 - [ ] Aguardar CI do HEAD atualizado antes de considerar esta rodada validada.
+
+
+## Etapa 6 — vínculo com proprietário autenticado (11/11/2026)
+- [x] Adicionado `validateCloudVideoMetadataForOwner`: valida o contrato e compara o proprietário dos metadados com o UUID obtido da sessão autenticada no servidor.
+- [x] Testes cobrem proprietário correto, UUID autenticado inválido e tentativa de enviar metadados de outro proprietário.
+- [ ] A rota real ainda deverá obter `authenticatedOwnerId` da sessão verificada; nunca do JSON do navegador. A função é contrato puro e não cria autenticação.
