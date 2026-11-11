@@ -12,6 +12,7 @@ export type Clip = {
   reason: string;
   hashtags: string[];
   captions?: CaptionCue[];
+  captionStyle?: CaptionStyle;
 };
 
 export const MIN_CLIP_SECONDS = 10;
@@ -141,6 +142,7 @@ export type TranscribedChunk = {
 
 export type CaptionCue = { start: number; end: number; text: string };
 export type CaptionPreset = "creator" | "classic" | "minimal";
+export type CaptionStyle = { preset: CaptionPreset; fontSize: number; color: string; backgroundColor: string; positionY: number; fontFamily: "system" | "sans" | "serif" };\n\nexport const DEFAULT_CAPTION_STYLE: CaptionStyle = { preset: "creator", fontSize: 82, color: "#d7f75b", backgroundColor: "#0c0c12", positionY: 70, fontFamily: "sans" };\n\nexport function validateCaptionStyle(style: CaptionStyle): boolean {\n  return !!style && ["creator", "classic", "minimal"].includes(style.preset) && Number.isInteger(style.fontSize) && style.fontSize >= 40 && style.fontSize <= 120 && /^#[0-9a-fA-F]{6}$/.test(style.color) && /^#[0-9a-fA-F]{6}$/.test(style.backgroundColor) && Number.isInteger(style.positionY) && style.positionY >= 45 && style.positionY <= 85 && ["system", "sans", "serif"].includes(style.fontFamily);\n}
 
 export function buildCaptionCues(words: TimedWord[], wordsPerCue = 3): CaptionCue[] {
   if (!Number.isInteger(wordsPerCue) || wordsPerCue < 1 || wordsPerCue > 8) {
