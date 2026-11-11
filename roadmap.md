@@ -866,3 +866,10 @@ Referências consultadas:
 - [ ] Ainda falta validar a política contra indisponibilidade/limitação real do provedor; não fazer teste real sem credenciais/ambiente autorizado.
 
 - [x] Adicionado teste automatizado de integração do cliente de transcrição: resposta HTTP 503 com `Retry-After: 0` é repetida uma vez e a transcrição prossegue; teste verifica cinco chamadas no cenário de quatro blocos.
+
+
+## CI — integridade dos checkpoints e retry (11/11/2026)
+- [x] HEAD validado: `eb982ab506469d63aa83ebc3280b81674e94f3e3`.
+- [x] GitHub Actions execução `42953629886`: **25 arquivos de teste, 210 testes aprovados**, ESLint com 0 erros e 6 avisos preexistentes, build client/SSR/Nitro de produção aprovado.
+- [x] Inclui rejeição de `completedChunks[].segment` ausente e teste automatizado de retry HTTP 503 com `Retry-After: 0`.
+- [ ] Testes manuais em navegador/IndexedDB/Android e simulação real de falhas de provedor continuam pendentes.
