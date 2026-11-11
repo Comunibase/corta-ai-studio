@@ -161,3 +161,9 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Testar rate limiting distribuído por usuário e proteção adicional por IP, com respostas 429 e `Retry-After`.
 - [ ] Testar cotas de transcrição/IA por usuário e impedir que alterar campos do payload contorne limites.
 - [ ] Confirmar que chamadas recusadas por falta de sessão/cota não consomem créditos nem enviam áudio/transcrição ao provedor.
+
+
+## Etapa 10 — montagem do prompt de seleção de cortes
+- [ ] Confirmar que o objetivo do criador aparece em linha separada da transcrição, sem sequência literal `\\n`.
+- [ ] Confirmar que a transcrição mantém timestamps e que a ausência de objetivo não deixa rótulo vazio.
+- [ ] Validar a chamada real somente em ambiente autorizado, após autenticação e credencial aprovadas.
