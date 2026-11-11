@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
+import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -272,5 +272,13 @@ describe("word timing while trimming and splitting", () => {
     expect(startTrim.wordTimings).toEqual([{ word: "Olá", start: 15, end: 18 }]);
     const endTrim = adjustClipEdge(clip, "end", -15, 120);
     expect(endTrim.wordTimings).toEqual([{ word: "Olá", start: 12, end: 15 }]);
+  });
+});
+
+describe("clipTimedWordsToRange", () => {
+  it("clips word intervals to both edges and drops remnants under 50 ms", () => {
+    const words = [{ word: "Olá", start: 12, end: 18 }, { word: "mundo", start: 18, end: 18.04 }];
+    expect(clipTimedWordsToRange(words, 10, 15)).toEqual([{ word: "Olá", start: 12, end: 15 }]);
+    expect(clipTimedWordsToRange(words, 15, 30)).toEqual([{ word: "Olá", start: 15, end: 18 }]);
   });
 });
