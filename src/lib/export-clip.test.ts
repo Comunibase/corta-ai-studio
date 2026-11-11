@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createExportFileName, validateExportRange } from "./export-clip";
+import { createExportFileName, validateExportRange, validateExportResolution } from "./export-clip";
 
 describe("export range validation", () => {
   it("accepts a valid time range and horizontal crop", () => {
@@ -31,5 +31,16 @@ describe("export file names", () => {
 
   it("uses a fallback for empty titles and only allows supported extensions", () => {
     expect(createExportFileName("!!!", "exe")).toBe("corta-video.webm");
+  });
+});
+
+
+describe("export resolution", () => {
+  it.each([720, 1080])("accepts %sp output", (resolution) => {
+    expect(() => validateExportResolution(resolution)).not.toThrow();
+  });
+
+  it.each([360, 1440, 0, Number.NaN])("rejects unsupported resolution %s", (resolution) => {
+    expect(() => validateExportResolution(resolution)).toThrow();
   });
 });
