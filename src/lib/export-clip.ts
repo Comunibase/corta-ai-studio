@@ -9,6 +9,7 @@ export type ExportOptions = {
   captionCues: CaptionCue[];
   captions: boolean;
   includeAudio: boolean;
+  originalVolume?: number;
   backgroundMusic?: Blob | null;
   backgroundVolume?: number;
   captionStyle: CaptionStyle;
@@ -135,7 +136,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
   if (opts.backgroundMusic) validateBackgroundAudio(opts.backgroundMusic);
   const backgroundVolume = opts.backgroundVolume ?? 20;
+  const originalVolume = opts.originalVolume ?? 100;
   validateAudioVolume(backgroundVolume);
+  validateAudioVolume(originalVolume);
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
@@ -195,7 +198,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     if (opts.includeAudio) {
       const source = audioCtx.createMediaElementSource(video);
       const originalGain = audioCtx.createGain();
-      originalGain.gain.value = 1;
+      originalGain.gain.value = originalVolume / 100;
       source.connect(originalGain).connect(audioDestination);
     }
     if (opts.backgroundMusic) {
