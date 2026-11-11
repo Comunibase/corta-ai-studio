@@ -887,3 +887,12 @@ Referências consultadas:
 - [x] GitHub Actions execução `42954085719`: **25 arquivos de teste, 211 testes aprovados**, ESLint com 0 erros e 6 avisos preexistentes; build client/SSR/Nitro concluído.
 - [x] Novos testes cobrem chave, tamanho e MIME divergentes antes da conclusão do upload.
 - [ ] Integração de provedor, bucket privado, sessão autenticada, cotas transacionais e política de retenção/exclusão continuam pendentes de autorização e decisões explícitas.
+
+
+## Etapa 6 — validação defensiva e concorrência de cotas (11/11/2026)
+- [x] Validação dos metadados agora verifica tipos em runtime antes de usar métodos de string; entradas JSON malformadas não causam falhas inesperadas ao acessar nome/MIME/UUID.
+- [x] Testes cobrem objeto nulo, nome e MIME com tipo incorreto e identificador de proprietário inválido.
+- [ ] `assertStorageQuota` é apenas uma pré-verificação aritmética: não reserva cota e não protege contra duas requisições simultâneas.
+- [ ] Na integração, reservar bytes pendentes atomicamente no banco (transação/atualização condicional), com chave de idempotência única por usuário e upload; liberar a reserva somente após limpeza confirmada e converter pendente em usado após HEAD/complete verificado.
+- [ ] Testar corrida de duas iniciações simultâneas, repetição da mesma chave de idempotência, falha entre reserva e criação multipart e compensação/limpeza.
+- [ ] Não simular atomicidade no helper local: depende de banco, sessão autenticada e integração autorizada.
