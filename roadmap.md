@@ -1179,3 +1179,11 @@ Referências consultadas:
 - [x] Prévia e exportação aplicam a mesma curva de volume, preservando a opção de silenciar o áudio original.
 - [x] Projetos antigos recebem fades em zero por padrão; validação reaproveita o limite seguro de 0–5 s.
 - [ ] Homologação auditiva em vídeos com música/fala e cortes curtos permanece pendente.
+
+
+## Fade da faixa de áudio original — homologação automatizada (11/11/2026)
+- [x] Fade-in e fade-out de 0–5 s persistidos por corte e aplicados à prévia.
+- [x] Exportação agenda a mesma curva no GainNode da faixa original, junto às faixas de música e narração.
+- [x] Compatibilidade com projetos antigos: propriedades ausentes são interpretadas como 0 s.
+- [x] CI no HEAD `7cd1891aa8fc142aef4ec18d197abaafdfaf4693`: **30 arquivos de teste, 307 testes aprovados, lint com 0 erros (6 avisos) e build client/SSR/Nitro aprovado**.
+- [ ] Homologação auditiva em dispositivos reais permanece pendente.
