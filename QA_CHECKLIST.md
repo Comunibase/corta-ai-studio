@@ -146,3 +146,9 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar rejeição de cota com valores fracionários, negativos, acima de `Number.MAX_SAFE_INTEGER` ou soma que cause overflow.
 - [ ] Confirmar rejeição de fatos do provedor com tamanho/MIME de tipo incorreto e timestamp de conclusão inválido.
 - [ ] Confirmar rejeição controlada de registro de lifecycle nulo ou estado desconhecido.
+
+
+## Etapa 6 — isolamento do proprietário
+- [ ] Confirmar que a rota deriva o proprietário exclusivamente da sessão autenticada, e não do corpo JSON.
+- [ ] Confirmar que `validateCloudVideoMetadataForOwner` rejeita metadados cujo ownerId não corresponde à sessão.
+- [ ] Com dois usuários reais, tentar iniciar, consultar, concluir e excluir objetos cruzados; todas as operações devem ser negadas no servidor/provedor.
