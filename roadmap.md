@@ -817,3 +817,11 @@ Referências consultadas:
 - [x] Teste garante que o `AbortSignal` da requisição é propagado ao Gemini, permitindo cancelamento pelo cliente.
 - [x] Workflow CI atualizado de `actions/checkout@v4` para `@v6`, alinhando o runtime Node 24 e a versão atual recomendada; aguardar CI do novo HEAD antes de marcar a atualização validada.
 - [ ] Nenhuma chave foi criada/configurada e nenhum request real ao Gemini foi executado.
+
+
+## Etapa 10 — tratamento de dados e privacidade (10/11/2026)
+- [x] Criado `DATA_HANDLING_DRAFT.md`, distinguindo processamento local, dados enviados ao gateway de IA, biblioteca/checkpoints IndexedDB e adaptadores Gemini ainda não conectados.
+- [x] Documentado que a checagem de Origin/Fetch Metadata não substitui autenticação e que as rotas/funções atuais não devem ser liberadas ao público geral.
+- [x] Listadas as decisões que não podem ser presumidas: retenção, cotas, expiração de uploads, exclusão/recuperação, região/provedor de nuvem e retenção dos provedores de IA.
+- [ ] Revisar/aprovar as decisões de retenção e cotas antes de configurar armazenamento remoto.
+- [ ] Implementar autenticação/autorização e rate limiting distribuído antes de qualquer liberação pública.
