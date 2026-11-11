@@ -167,3 +167,8 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que o objetivo do criador aparece em linha separada da transcrição, sem sequência literal `\\n`.
 - [ ] Confirmar que a transcrição mantém timestamps e que a ausência de objetivo não deixa rótulo vazio.
 - [ ] Validar a chamada real somente em ambiente autorizado, após autenticação e credencial aprovadas.
+
+
+## Etapa 3 — limites fracionários dos cortes
+- [ ] Usar fonte com duração fracionária (por exemplo, 10,06 s) e confirmar que nenhum corte normalizado termina depois da duração real.
+- [ ] Conferir que um corte próximo ao fim mantém pelo menos 10 segundos sem ultrapassar a fonte após arredondamento para décimos.
