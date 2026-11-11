@@ -211,13 +211,17 @@ export async function getLocalProject(id: string): Promise<LocalProject | undefi
   }
 }
 
+function normalizeProjectSearchText(value: string): string {
+  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase();
+}
+
 export function filterLocalProjects(projects: LocalProject[], query: string): LocalProject[] {
-  const normalized = query.trim().toLocaleLowerCase();
+  const normalized = normalizeProjectSearchText(query.trim());
   return [...projects]
     .filter((project) => {
       if (!normalized) return true;
       return [project.name, project.fileName, project.sourceUrl ?? ""]
-        .some((value) => value.toLocaleLowerCase().includes(normalized));
+        .some((value) => normalizeProjectSearchText(value).includes(normalized));
     })
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
