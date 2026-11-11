@@ -296,3 +296,14 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Repetir os testes com narração iniciando após alguns segundos.
 - [ ] Usar narração mais curta que o corte e confirmar que o fade-out não gera estalo ou volume abrupto.
 - [ ] Exportar música e narração juntas e conferir que cada faixa respeita seus próprios fades.
+
+
+## 7. Prévia sincronizada das faixas de áudio
+- [ ] Reproduzir o corte com música e conferir início, loop e volume na prévia.
+- [ ] Pausar e retomar o vídeo; confirmar que a música pausa e continua sincronizada.
+- [ ] Buscar para frente e para trás; confirmar que a música acompanha o ponto de reprodução.
+- [ ] Reproduzir com narração configurada para iniciar no segundo 0 e após 5–10 segundos.
+- [ ] Buscar para antes do ponto de entrada da narração e confirmar que ela fica pausada até o instante correto.
+- [ ] Buscar para depois do ponto de entrada e confirmar que a narração salta para o trecho correspondente.
+- [ ] Confirmar fades na prévia e comparar com o arquivo exportado.
+- [ ] Remover música/narração durante pausa e confirmar que não continuam tocando.

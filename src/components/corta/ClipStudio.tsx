@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
+import { getAudioTrackGain, getAudioTrackPosition } from "@/lib/audio-preview";
 import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type TimedWord } from "@/lib/clips";
 
 export function ClipStudio({
@@ -26,6 +27,8 @@ export function ClipStudio({
   onApplyStyleToAll: (style: CaptionStyle) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const musicPreview = useRef<HTMLAudioElement>(null);
+  const narrationPreview = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(clip.start);
   const [cropX, setCropX] = useState(50);
@@ -68,6 +71,82 @@ export function ClipStudio({
     return () => v.removeEventListener("loadedmetadata", seekToClip);
   }, [src, clip.id, clip.start, clip.end]);
 
+  useEffect(() => {
+    const audio = musicPreview.current;
+    if (!audio) return;
+    if (!backgroundMusic) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      return;
+    }
+    const url = URL.createObjectURL(backgroundMusic);
+    audio.src = url;
+    audio.load();
+    return () => {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      URL.revokeObjectURL(url);
+    };
+  }, [backgroundMusic]);
+
+  useEffect(() => {
+    const audio = narrationPreview.current;
+    if (!audio) return;
+    if (!narrationFile) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      return;
+    }
+    const url = URL.createObjectURL(narrationFile);
+    audio.src = url;
+    audio.load();
+    return () => {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      URL.revokeObjectURL(url);
+    };
+  }, [narrationFile]);
+
+  const syncPreviewAudio = (videoTime: number) => {
+    const elapsed = videoTime - clip.start;
+    const music = musicPreview.current;
+    if (music && backgroundMusic && Number.isFinite(music.duration) && music.duration > 0) {
+      const position = getAudioTrackPosition(videoTime, clip.start, 0, music.duration, true);
+      if (position !== null) {
+        if (Math.abs(music.currentTime - position) > 0.35) music.currentTime = position;
+        music.volume = getAudioTrackGain(elapsed, clip.end - clip.start, backgroundFadeIn, backgroundFadeOut, backgroundVolume / 100);
+        if (!video.current?.paused && music.paused) void music.play().catch(() => undefined);
+      } else music.pause();
+    } else music?.pause();
+
+    const narration = narrationPreview.current;
+    if (narration && narrationFile && Number.isFinite(narration.duration) && narration.duration > 0) {
+      const position = getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false);
+      if (position !== null) {
+        const availableDuration = Math.min(narration.duration, clip.end - clip.start - narrationOffset);
+        if (Math.abs(narration.currentTime - position) > 0.35) narration.currentTime = position;
+        narration.volume = getAudioTrackGain(position, availableDuration, narrationFadeIn, narrationFadeOut, narrationVolume / 100);
+        if (!video.current?.paused && narration.paused) void narration.play().catch(() => undefined);
+      } else {
+        narration.pause();
+        if (elapsed < narrationOffset && narration.currentTime !== 0) narration.currentTime = 0;
+      }
+    } else narration?.pause();
+  };
+
+  useEffect(() => {
+    const music = musicPreview.current;
+    const narration = narrationPreview.current;
+    music?.pause();
+    narration?.pause();
+    if (music) music.currentTime = 0;
+    if (narration) narration.currentTime = 0;
+  }, [clip.id, clip.start, clip.end]);
+
   useEffect(() => () => abort.current?.abort(), []);
 
   const onTime = () => {
@@ -76,9 +155,14 @@ export function ClipStudio({
     setTime(v.currentTime);
     if (v.currentTime >= clip.end) {
       v.pause();
+      musicPreview.current?.pause();
+      narrationPreview.current?.pause();
       v.currentTime = clip.start;
+      setTime(clip.start);
       setPlaying(false);
+      return;
     }
+    syncPreviewAudio(v.currentTime);
   };
 
   const toggle = async () => {
@@ -89,12 +173,15 @@ export function ClipStudio({
       try {
         await v.play();
         setPlaying(true);
+        syncPreviewAudio(v.currentTime);
       } catch {
         setPlaying(false);
         toast.error("Não foi possível reproduzir este vídeo neste navegador.");
       }
     } else {
       v.pause();
+      musicPreview.current?.pause();
+      narrationPreview.current?.pause();
       setPlaying(false);
     }
   };
@@ -107,6 +194,7 @@ export function ClipStudio({
     const next = Math.max(clip.start, Math.min(clip.end, nextTime));
     if (video.current) video.current.currentTime = next;
     setTime(next);
+    syncPreviewAudio(next);
   };
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
@@ -128,6 +216,8 @@ export function ClipStudio({
     abort.current = controller;
     setExporting(0);
     video.current?.pause();
+    musicPreview.current?.pause();
+    narrationPreview.current?.pause();
     setPlaying(false);
     try {
       const { exportClip, createExportFileName } = await import("@/lib/export-clip");
@@ -182,6 +272,8 @@ export function ClipStudio({
     <div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
       <div className="mx-auto w-full max-w-[320px]">
         <div className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card">
+          <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
+          <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" />
           <video
             ref={video}
             src={src}

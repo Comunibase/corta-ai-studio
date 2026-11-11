@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+
+import { getAudioTrackGain, getAudioTrackPosition } from "./audio-preview";
+
+describe("audio preview position", () => {
+  it("waits until the configured narration offset", () => {
+    expect(getAudioTrackPosition(14, 10, 5, 20, false)).toBeNull();
+    expect(getAudioTrackPosition(15, 10, 5, 20, false)).toBe(0);
+  });
+
+  it("maps playback time into a looping music track", () => {
+    expect(getAudioTrackPosition(26, 10, 0, 8, true)).toBe(0);
+    expect(getAudioTrackPosition(29, 10, 0, 8, true)).toBe(3);
+  });
+
+  it("stops a non-looping narration after its duration", () => {
+    expect(getAudioTrackPosition(18, 10, 3, 5, false)).toBe(5);
+    expect(getAudioTrackPosition(18.01, 10, 3, 5, false)).toBeNull();
+  });
+});
+
+describe("audio preview gain", () => {
+  it("applies fade-in and fade-out envelopes", () => {
+    expect(getAudioTrackGain(0, 10, 2, 2, 0.8)).toBe(0);
+    expect(getAudioTrackGain(1, 10, 2, 2, 0.8)).toBeCloseTo(0.4);
+    expect(getAudioTrackGain(5, 10, 2, 2, 0.8)).toBeCloseTo(0.8);
+    expect(getAudioTrackGain(9, 10, 2, 2, 0.8)).toBeCloseTo(0.4);
+    expect(getAudioTrackGain(10, 10, 2, 2, 0.8)).toBe(0);
+  });
+
+  it("returns silence for invalid gain parameters", () => {
+    expect(getAudioTrackGain(1, 0, 0, 0, 0.5)).toBe(0);
+    expect(getAudioTrackGain(1, 10, 0, 0, 2)).toBe(0);
+  });
+});

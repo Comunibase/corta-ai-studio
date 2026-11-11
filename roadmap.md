@@ -1060,3 +1060,11 @@ Referências consultadas:
 - [x] Validação e testes automatizados dos limites de duração dos fades.
 - [ ] Homologação auditiva com arquivos reais, incluindo cortes curtos e narração menor que o vídeo, permanece pendente.
 - [ ] Curvas de volume com keyframes na timeline e automação editável por trecho ficam para a etapa de timeline avançada.
+
+
+## Prévia sincronizada de áudio no editor (11/11/2026)
+- [x] Música de fundo e narração carregadas localmente para a prévia do editor, sem envio a serviços externos.
+- [x] Sincronização com play/pause, seek e limites do corte; música repete e narração respeita o ponto de entrada.
+- [x] Volume e fades configurados para a exportação também refletem na prévia.
+- [ ] Homologação prática com arquivos MP3/WAV/OGG e dispositivos reais permanece pendente.
+- [ ] Persistência dos arquivos e configurações de áudio ao reabrir o projeto continua pendente.
