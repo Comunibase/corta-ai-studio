@@ -52,8 +52,8 @@ describe("same-origin browser request guard", () => {
     expect(isSameOriginBrowserRequest(request)).toBe(false);
   });
 
-  it("allows legacy clients without browser metadata but does not authenticate them", () => {
+  it("rejects requests without Origin or Fetch Metadata", () => {
     const request = new Request("https://studio.example/api/transcribe", { method: "POST" });
-    expect(isSameOriginBrowserRequest(request)).toBe(true);
+    expect(isSameOriginBrowserRequest(request)).toBe(false);
   });
 });

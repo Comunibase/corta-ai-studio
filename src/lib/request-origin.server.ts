@@ -1,6 +1,6 @@
 /**
  * Best-effort browser CSRF check for unauthenticated endpoints.
- * This is not authentication: non-browser clients may omit both headers.
+ * This is not authentication: non-browser clients can forge headers.
  */
 export function isSameOriginBrowserRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
@@ -14,9 +14,9 @@ export function isSameOriginBrowserRequest(request: Request): boolean {
   }
 
   // "same-site" is not necessarily "same-origin" (e.g. sibling subdomains).
-  // When Fetch Metadata is present, accept only the two browser states that
-  // cannot represent a cross-origin form submission.
+  // Without Origin, require explicit Fetch Metadata from a same-origin browser
+  // request. Missing metadata is not evidence that a request is same-origin.
   const fetchSite = request.headers.get("sec-fetch-site");
-  if (fetchSite === null) return true; // Legacy/non-browser clients; not authentication.
+  if (fetchSite === null) return false;
   return fetchSite === "same-origin" || fetchSite === "none";
 }
