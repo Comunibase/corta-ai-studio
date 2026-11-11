@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionPreset } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionPreset, validateCaptionCues } from "./clips";
 
 export type ExportOptions = {
   src: string;
@@ -108,7 +108,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
 
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
   throwIfAborted(opts.signal);
-  validateExportRange(opts.start, opts.end, opts.cropX);\n  validateExportResolution(opts.resolution);
+  validateExportRange(opts.start, opts.end, opts.cropX);\n  validateExportResolution(opts.resolution);\n  if (!validateCaptionCues(opts.captionCues)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
