@@ -830,3 +830,5 @@ Referências consultadas:
 
 - [x] O adaptador multimodal de arquivo local também aceita e propaga `AbortSignal` ao Gemini; teste cobre o repasse do sinal ao `fetch` do provider.
 - [ ] Validar cancelamento durante uma chamada real somente após autenticação, credencial e autorização de teste.
+
+- [x] O piloto multimodal verifica cancelamento antes de preparar o corpo e entre cada leitura/conversão de Blob; teste confirma que uma chamada já cancelada não lê mídia nem acessa a rede.
