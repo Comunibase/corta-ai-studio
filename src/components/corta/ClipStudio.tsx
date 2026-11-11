@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition } from "@/lib/audio-preview";
-import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type TimedWord } from "@/lib/clips";
+import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -33,17 +33,21 @@ export function ClipStudio({
   const [time, setTime] = useState(clip.start);
   const [cropX, setCropX] = useState(50);
   const [captions, setCaptions] = useState(true);
-  const [audioEnabled, setAudioEnabled] = useState(true);
-  const [originalVolume, setOriginalVolume] = useState(100);
-  const [backgroundMusic, setBackgroundMusic] = useState<File | null>(null);
-  const [backgroundVolume, setBackgroundVolume] = useState(20);
-  const [backgroundFadeIn, setBackgroundFadeIn] = useState(0);
-  const [backgroundFadeOut, setBackgroundFadeOut] = useState(0);
-  const [narrationFile, setNarrationFile] = useState<File | null>(null);
-  const [narrationVolume, setNarrationVolume] = useState(100);
-  const [narrationOffset, setNarrationOffset] = useState(0);
-  const [narrationFadeIn, setNarrationFadeIn] = useState(0);
-  const [narrationFadeOut, setNarrationFadeOut] = useState(0);
+  const audioSettings = clip.audioSettings ?? DEFAULT_CLIP_AUDIO_SETTINGS;
+  const audioEnabled = audioSettings.includeOriginal;
+  const originalVolume = audioSettings.originalVolume;
+  const backgroundMusic = audioSettings.backgroundMusic ?? null;
+  const backgroundMusicName = audioSettings.backgroundMusicName ?? "";
+  const backgroundVolume = audioSettings.backgroundVolume;
+  const backgroundFadeIn = audioSettings.backgroundFadeIn;
+  const backgroundFadeOut = audioSettings.backgroundFadeOut;
+  const narrationFile = audioSettings.narration ?? null;
+  const narrationName = audioSettings.narrationName ?? "";
+  const narrationVolume = audioSettings.narrationVolume;
+  const narrationOffset = audioSettings.narrationOffset;
+  const narrationFadeIn = audioSettings.narrationFadeIn;
+  const narrationFadeOut = audioSettings.narrationFadeOut;
+  const updateAudioSettings = (patch: Partial<ClipAudioSettings>) => onChange({ ...clip, audioSettings: { ...audioSettings, ...patch } });
   const narrationInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(0);
@@ -373,9 +377,9 @@ export function ClipStudio({
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
             <div><p className="text-sm font-medium">Áudio original</p><p className="text-[11px] text-muted-foreground">{audioEnabled ? "Incluído na exportação" : "Silenciado na exportação"}</p></div>
-            <Switch checked={audioEnabled} onCheckedChange={setAudioEnabled} aria-label="Incluir áudio original na exportação" />
+            <Switch checked={audioEnabled} onCheckedChange={(checked) => updateAudioSettings({ includeOriginal: checked })} aria-label="Incluir áudio original na exportação" />
           </div>
-          <label className="block rounded-xl border border-border/70 bg-background/60 p-3 text-xs text-muted-foreground">Volume do áudio original <strong>{originalVolume}%</strong><input type="range" min="0" max="100" step="1" value={originalVolume} onChange={(event) => setOriginalVolume(Number(event.target.value))} className="mt-2 w-full" disabled={!audioEnabled} /></label>
+          <label className="block rounded-xl border border-border/70 bg-background/60 p-3 text-xs text-muted-foreground">Volume do áudio original <strong>{originalVolume}%</strong><input type="range" min="0" max="100" step="1" value={originalVolume} onChange={(event) => updateAudioSettings({ originalVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
           <div className="space-y-3 rounded-xl border border-border/70 bg-background/60 p-3">
             <div className="flex items-center justify-between gap-3">
               <div><p className="text-sm font-medium">Música de fundo</p><p className="text-[11px] text-muted-foreground">Arquivo local · até 25 MB · MP3, WAV, OGG ou outro áudio compatível</p></div>
@@ -389,18 +393,18 @@ export function ClipStudio({
                 event.currentTarget.value = "";
                 return;
               }
-              setBackgroundMusic(file);
+              updateAudioSettings({ backgroundMusic: file, backgroundMusicName: file.name });
             }} />
             {backgroundMusic ? (
               <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-xs text-foreground">{backgroundMusic.name}</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => { setBackgroundMusic(null); if (musicInput.current) musicInput.current.value = ""; }} aria-label="Remover música de fundo"><Trash2 className="size-4" /></Button>
+                <span className="min-w-0 truncate text-xs text-foreground">{backgroundMusicName}</span>
+                <Button type="button" size="sm" variant="ghost" onClick={() => { updateAudioSettings({ backgroundMusic: undefined, backgroundMusicName: undefined }); if (musicInput.current) musicInput.current.value = ""; }} aria-label="Remover música de fundo"><Trash2 className="size-4" /></Button>
               </div>
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => musicInput.current?.click()}>Adicionar música de fundo</Button>}
-            <label className="block text-xs text-muted-foreground">Volume da música <strong>{backgroundVolume}%</strong><input type="range" min="0" max="100" step="1" value={backgroundVolume} onChange={(event) => setBackgroundVolume(Number(event.target.value))} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
+            <label className="block text-xs text-muted-foreground">Volume da música <strong>{backgroundVolume}%</strong><input type="range" min="0" max="100" step="1" value={backgroundVolume} onChange={(event) => updateAudioSettings({ backgroundVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="text-xs text-muted-foreground">Fade-in <strong>{backgroundFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeIn} onChange={(event) => setBackgroundFadeIn(Number(event.target.value))} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
-              <label className="text-xs text-muted-foreground">Fade-out <strong>{backgroundFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeOut} onChange={(event) => setBackgroundFadeOut(Number(event.target.value))} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
+              <label className="text-xs text-muted-foreground">Fade-in <strong>{backgroundFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeIn} onChange={(event) => updateAudioSettings({ backgroundFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
+              <label className="text-xs text-muted-foreground">Fade-out <strong>{backgroundFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeOut} onChange={(event) => updateAudioSettings({ backgroundFadeOut: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
             </div>
             <p className="text-[10px] text-muted-foreground">A música começa no início de cada corte e repete se for mais curta. A mistura é aplicada no arquivo exportado.</p>
           </div>
@@ -417,19 +421,19 @@ export function ClipStudio({
                 event.currentTarget.value = "";
                 return;
               }
-              setNarrationFile(file);
+              updateAudioSettings({ narration: file, narrationName: file.name });
             }} />
             {narrationFile ? (
               <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-xs text-foreground">{narrationFile.name}</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => { setNarrationFile(null); if (narrationInput.current) narrationInput.current.value = ""; }} aria-label="Remover narração"><Trash2 className="size-4" /></Button>
+                <span className="min-w-0 truncate text-xs text-foreground">{narrationName}</span>
+                <Button type="button" size="sm" variant="ghost" onClick={() => { updateAudioSettings({ narration: undefined, narrationName: undefined }); if (narrationInput.current) narrationInput.current.value = ""; }} aria-label="Remover narração"><Trash2 className="size-4" /></Button>
               </div>
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => narrationInput.current?.click()}>Adicionar narração</Button>}
-            <label className="block text-xs text-muted-foreground">Volume da narração <strong>{narrationVolume}%</strong><input type="range" min="0" max="100" step="1" value={narrationVolume} onChange={(event) => setNarrationVolume(Number(event.target.value))} className="mt-2 w-full" disabled={!narrationFile} /></label>
-            <label className="block text-xs text-muted-foreground">Iniciar após o começo do corte <strong>{narrationOffset.toFixed(1)} s</strong><input type="range" min="0" max="60" step="0.5" value={narrationOffset} onChange={(event) => setNarrationOffset(Number(event.target.value))} className="mt-2 w-full" disabled={!narrationFile} /></label>
+            <label className="block text-xs text-muted-foreground">Volume da narração <strong>{narrationVolume}%</strong><input type="range" min="0" max="100" step="1" value={narrationVolume} onChange={(event) => updateAudioSettings({ narrationVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
+            <label className="block text-xs text-muted-foreground">Iniciar após o começo do corte <strong>{narrationOffset.toFixed(1)} s</strong><input type="range" min="0" max="60" step="0.5" value={narrationOffset} onChange={(event) => updateAudioSettings({ narrationOffset: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="text-xs text-muted-foreground">Fade-in <strong>{narrationFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={narrationFadeIn} onChange={(event) => setNarrationFadeIn(Number(event.target.value))} className="mt-2 w-full" disabled={!narrationFile} /></label>
-              <label className="text-xs text-muted-foreground">Fade-out <strong>{narrationFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={narrationFadeOut} onChange={(event) => setNarrationFadeOut(Number(event.target.value))} className="mt-2 w-full" disabled={!narrationFile} /></label>
+              <label className="text-xs text-muted-foreground">Fade-in <strong>{narrationFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={narrationFadeIn} onChange={(event) => updateAudioSettings({ narrationFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
+              <label className="text-xs text-muted-foreground">Fade-out <strong>{narrationFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={narrationFadeOut} onChange={(event) => updateAudioSettings({ narrationFadeOut: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
             </div>
             <p className="text-[10px] text-muted-foreground">A narração entra no tempo definido, toca uma vez e é misturada ao áudio original e à música de fundo durante a exportação.</p>
           </div>

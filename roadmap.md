@@ -1068,3 +1068,11 @@ Referências consultadas:
 - [x] Volume e fades configurados para a exportação também refletem na prévia.
 - [ ] Homologação prática com arquivos MP3/WAV/OGG e dispositivos reais permanece pendente.
 - [ ] Persistência dos arquivos e configurações de áudio ao reabrir o projeto continua pendente.
+
+
+## Persistência local das faixas de áudio (11/11/2026)
+- [x] Configurações, Blob da música e Blob da narração passam a integrar o próprio corte e são preservados no snapshot do projeto.
+- [x] Ao reabrir um projeto salvo, as faixas e ajustes de volume, fades e ponto de entrada são restaurados do IndexedDB.
+- [x] Validação de tipo, tamanho por arquivo (25 MB), nomes, volume, fades, offset e limite agregado de 100 MB por projeto.
+- [ ] O usuário precisa salvar o projeto na biblioteca para persistir as alterações; sincronização em nuvem e backup seguem pendentes.
+- [ ] Homologação real de salvar, fechar navegador e reabrir com faixas de áudio continua pendente.

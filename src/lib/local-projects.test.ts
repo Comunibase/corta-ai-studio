@@ -113,6 +113,44 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject(youtubeProject)).not.toThrow();
   });
 
+  it("accepts and validates persisted music and narration blobs in a clip", () => {
+    const audioSettings = {
+      includeOriginal: false,
+      originalVolume: 75,
+      backgroundMusic: new Blob(["music"], { type: "audio/mpeg" }),
+      backgroundMusicName: "trilha.mp3",
+      backgroundVolume: 35,
+      backgroundFadeIn: 1,
+      backgroundFadeOut: 2,
+      narration: new Blob(["voice"], { type: "audio/wav" }),
+      narrationName: "voz.wav",
+      narrationVolume: 90,
+      narrationOffset: 4.5,
+      narrationFadeIn: 0.5,
+      narrationFadeOut: 1,
+    };
+    expect(() => validateLocalProject({
+      ...validProject,
+      clips: [{ ...validClip, audioSettings }],
+    })).not.toThrow();
+  });
+
+  it("rejects invalid audio metadata and excessive audio storage", () => {
+    expect(() => validateLocalProject({
+      ...validProject,
+      clips: [{ ...validClip, audioSettings: { includeOriginal: true, originalVolume: 101 } }],
+    })).toThrow("Configuração de áudio do corte inválida.");
+    const tooLarge = new Blob([new Uint8Array(25 * 1024 * 1024 + 1)], { type: "audio/mpeg" });
+    expect(() => validateLocalProject({
+      ...validProject,
+      clips: [{ ...validClip, audioSettings: {
+        includeOriginal: true, originalVolume: 100, backgroundMusic: tooLarge,
+        backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0,
+        narrationVolume: 100, narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 0,
+      } }],
+    })).toThrow("Configuração de áudio do corte inválida.");
+  });
+
   it("accepts analyzed YouTube projects with bounded duration, transcript and cuts", () => {
     const analyzedYouTube = {
       id: "youtube-analyzed",

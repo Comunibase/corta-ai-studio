@@ -64,6 +64,7 @@ export function validateLocalProject(project: LocalProject): void {
     if (totalTranscriptChars > 120_000) throw new RangeError("Transcrição extensa demais para salvar o projeto.");
   }
   const clipIds = new Set<string>();
+  let totalAudioBytes = 0;
   for (const clip of project.clips) {
     if (clip === null || typeof clip !== "object" || Array.isArray(clip)) {
       throw new TypeError("Resultado de corte inválido.");
@@ -71,6 +72,24 @@ export function validateLocalProject(project: LocalProject): void {
     if (typeof clip.id === "string") {
       if (clipIds.has(clip.id)) throw new TypeError("Identificadores de cortes duplicados.");
       clipIds.add(clip.id);
+    }
+    if (clip.audioSettings !== undefined) {
+      const audio = clip.audioSettings;
+      const validVolume = (value: number) => Number.isFinite(value) && value >= 0 && value <= 100;
+      const validFade = (value: number) => Number.isFinite(value) && value >= 0 && value <= 5;
+      const validAudioBlob = (value: unknown) => value === undefined || (value instanceof Blob && value.size > 0 && value.size <= 25 * 1024 * 1024 && value.type.toLowerCase().startsWith("audio/"));
+      if (!audio || typeof audio !== "object" || typeof audio.includeOriginal !== "boolean" ||
+          !validVolume(audio.originalVolume) || !validVolume(audio.backgroundVolume) ||
+          !validFade(audio.backgroundFadeIn) || !validFade(audio.backgroundFadeOut) ||
+          !validVolume(audio.narrationVolume) || !Number.isFinite(audio.narrationOffset) || audio.narrationOffset < 0 || audio.narrationOffset > 60 ||
+          !validFade(audio.narrationFadeIn) || !validFade(audio.narrationFadeOut) ||
+          !validAudioBlob(audio.backgroundMusic) || !validAudioBlob(audio.narration) ||
+          (audio.backgroundMusicName !== undefined && (typeof audio.backgroundMusicName !== "string" || audio.backgroundMusicName.length > 255)) ||
+          (audio.narrationName !== undefined && (typeof audio.narrationName !== "string" || audio.narrationName.length > 255))) {
+        throw new TypeError("Configuração de áudio do corte inválida.");
+      }
+      totalAudioBytes += (audio.backgroundMusic?.size ?? 0) + (audio.narration?.size ?? 0);
+      if (totalAudioBytes > 100 * 1024 * 1024) throw new RangeError("As faixas de áudio deste projeto excedem 100 MB.");
     }
     if (typeof clip.id !== "string" || !clip.id.trim() || clip.id.length > 128 || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 60 || typeof clip.hook !== "string" || clip.hook.length > 120 || typeof clip.reason !== "string" || !clip.reason.trim() || clip.reason.length > 300 || !Array.isArray(clip.hashtags) || clip.hashtags.length < 3 || clip.hashtags.length > 5 || clip.hashtags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 40) || !Number.isFinite(clip.score) || clip.score < 0 || clip.score > 100 || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end - clip.start < 10 || clip.end - clip.start > 90 || clip.end > project.duration + 1 || (clip.captions !== undefined && !validateCaptionCues(clip.captions)) ||
         (clip.captionStyle !== undefined && !validateCaptionStyle(clip.captionStyle))) {

@@ -307,3 +307,13 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Buscar para depois do ponto de entrada e confirmar que a narração salta para o trecho correspondente.
 - [ ] Confirmar fades na prévia e comparar com o arquivo exportado.
 - [ ] Remover música/narração durante pausa e confirmar que não continuam tocando.
+
+
+## 8. Persistência das faixas de áudio na biblioteca
+- [ ] Adicionar música e narração, salvar o projeto e confirmar mensagem de sucesso.
+- [ ] Fechar completamente o navegador, reabrir a biblioteca e abrir o projeto.
+- [ ] Confirmar que os arquivos, nomes, volumes, fades e ponto de entrada da narração foram restaurados.
+- [ ] Alterar uma faixa, salvar novamente e confirmar que a versão anterior foi substituída.
+- [ ] Remover música/narração, salvar, reabrir e confirmar que a faixa removida não reaparece.
+- [ ] Tentar salvar áudio com tipo inválido, arquivo vazio, acima de 25 MB e soma de faixas acima de 100 MB; confirmar rejeição clara.
+- [ ] Confirmar que projetos antigos sem configuração de áudio continuam abrindo com valores padrão.

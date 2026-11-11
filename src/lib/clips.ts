@@ -2,7 +2,36 @@
 
 export type Segment = { start: number; end: number; text: string };
 
+export type ClipAudioSettings = {
+  includeOriginal: boolean;
+  originalVolume: number;
+  backgroundMusic?: Blob;
+  backgroundMusicName?: string;
+  backgroundVolume: number;
+  backgroundFadeIn: number;
+  backgroundFadeOut: number;
+  narration?: Blob;
+  narrationName?: string;
+  narrationVolume: number;
+  narrationOffset: number;
+  narrationFadeIn: number;
+  narrationFadeOut: number;
+};
+
+export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
+  includeOriginal: true,
+  originalVolume: 100,
+  backgroundVolume: 20,
+  backgroundFadeIn: 0,
+  backgroundFadeOut: 0,
+  narrationVolume: 100,
+  narrationOffset: 0,
+  narrationFadeIn: 0,
+  narrationFadeOut: 0,
+};
+
 export type Clip = {
+  audioSettings?: ClipAudioSettings;
   id: string;
   title: string;
   hook: string;
