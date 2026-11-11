@@ -39,95 +39,66 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 
 ---
 
-## Produto aprovado
-- [x] Interface inicial do estúdio: upload, seleção de cortes por IA, prévia e exportação vertical no navegador
-- [x] Identidade visual roxa, branca, moderna e profissional
-- [x] Branch de desenvolvimento separada da `main`
-- [ ] Login obrigatório antes de acessar projetos (adiado para a etapa final, conforme decisão do usuário)
-- [x] Campo de link do YouTube na interface, validação de URLs suportadas e prévia pelo player oficial incorporado
-- [ ] Análise direta por URL pública do YouTube pelo provedor de IA (não conectada; pertence à etapa 5 e depende de avaliação e integração)
-- [ ] Análise multimodal dos melhores momentos: conteúdo visual + áudio, tanto para arquivos enviados quanto para links compatíveis do YouTube
-- [ ] Salvar vídeos originais e projetos na nuvem para reabrir depois
-- [ ] Biblioteca de projetos do usuário
-- [ ] Processamento recuperável: jobs e progresso persistidos para não perder o trabalho ao fechar a página
-- [ ] Segurança: autenticação e autorização em todos os endpoints que consomem IA ou acessam arquivos
-- [ ] Testes automatizados, build e validação em dispositivos móveis
+## Produto e escopo atual
 
-## Decisões e limites
-- Priorizar o caminho mais simples, viável e gratuito; evitar custos recorrentes escondidos.
-- Links do YouTube devem ser aceitos como fonte de projeto; guardar o URL/ID e metadados necessários, sem copiar nem armazenar o audiovisual do YouTube. Links privados/não listados ou restritos podem não ser processáveis.
-- A documentação atual do Gemini descreve entrada direta por URL do YouTube para vídeos públicos como recurso em prévia, sem custo anunciado no momento e sujeito a limites/alterações; avaliar como candidata, não como dependência garantida.
-- Não implementar download, scraping ou cache de vídeos do YouTube. A reprodução/visualização deve usar o player incorporado oficial; a análise deve usar apenas mecanismos autorizados e compatíveis com os termos aplicáveis.
-- O usuário possui uma conta Supabase e informou que já existe um projeto diferente, usado por outro aplicativo. **Não reutilizar nem conectar esse projeto** ao Corta AI Studio; manter a integração não configurada até existir um projeto exclusivo e autorização explícita.
-- Não criar projetos externos, contratar serviços, alterar configurações de provedores ou solicitar segredos sem aprovação explícita.
-- Não escolher definitivamente o provedor de IA antes de comparar qualidade multimodal, privacidade, limites gratuitos, preço e facilidade de integração.
-- A camada gratuita do Gemini pode ter condições de uso de dados diferentes da camada paga; não enviar vídeos privados/sensíveis a um provedor sem avaliar e informar claramente essa condição.
-- Supabase Storage gratuito tem limite de tamanho de arquivo incompatível com os vídeos grandes previstos; avaliar armazenamento de objetos separado (ex.: Cloudflare R2) antes de implementar upload em nuvem.
-- A `main` permanece preservada. Alterações de código seguem somente pela branch `preview/novo-visual-roxo` e GitHub. Lovable é apenas para prévia visual.
+- [x] Interface principal do estúdio, identidade visual, upload local, prévia, edição e exportação vertical no navegador.
+- [x] Pipeline de áudio incremental, transcrição por blocos, timestamps e retomada local com checkpoints.
+- [x] Entrada por link do YouTube, validação, player oficial e salvamento/reabertura local de projetos e cortes analisados.
+- [ ] Análise multimodal real ainda não está conectada à interface; adaptadores Gemini estão preparados, sem chave e sem chamadas reais.
+- [ ] Sincronização e armazenamento em nuvem ainda não estão conectados; somente contratos, regras e testes locais foram preparados.
+- [ ] Login e contas reais permanecem para a etapa 9, deliberadamente deixada por último.
+- [ ] Homologação manual em desktop/Android e publicação continuam pendentes.
 
-## Plano técnico por etapas
-1. **Preparação e segurança — EM ANDAMENTO**
-   - [x] Mapear rotas e funções server-side, limites de upload, uso de memória e dependências.
-   - [x] Limitar o tamanho total da transcrição recebida pela seleção de cortes e validar números, ordem e duração dos segmentos.
-   - [x] Validar origem e tipo de conteúdo no endpoint de transcrição como proteção básica contra submissões cross-origin no navegador.
-   - [ ] Implementar autenticação e autorização reais antes de liberar o uso para usuários.
-   - [ ] Aplicar autorização por usuário nos endpoints de transcrição e seleção de cortes; a proteção de origem não substitui login.
-   - [ ] Executar testes e build para validar as alterações (ainda não executados neste ambiente).
-   - [x] Adicionar pontos de verificação de cancelamento antes/depois da decodificação e durante a leitura do stream de transcrição.
-   - [x] Validar duração dos blocos PCM e frequência WAV para evitar parâmetros inválidos.
-   - [x] Criar testes unitários para divisão de PCM, detecção de silêncio, cauda curta e cabeçalho WAV (executados e aprovados no CI da branch).
-2. **Projetos e persistência progressiva**
-   - [x] Criar biblioteca local com IndexedDB para salvar projetos analisados, incluindo vídeo original, transcrição, cortes e seleção atual.
-   - [x] Permitir reabrir e excluir projetos salvos no mesmo navegador.
-   - [ ] Implementar persistência na nuvem depois de definir e autorizar os serviços externos.
-   - Login real fica adiado para a etapa final, conforme decisão do usuário; até lá, não disponibilizar publicamente endpoints pagos de IA.
-3. **Armazenamento**
-   - Comparar armazenamento compatível com arquivos grandes, custos de saída, limites gratuitos, URLs assinadas e exclusão.
-   - Manter vídeos privados; não usar links públicos permanentes.
-4. **Análise inteligente e YouTube**
-   - Comparar provedores para análise de áudio e imagem/vídeo, incluindo qualidade dos timestamps, limites, privacidade e custo real.
-   - Testar a entrada direta de URL pública do YouTube no Gemini, atualmente documentada em prévia, verificando timestamps e limites antes de adotá-la.
-   - Manter alternativa de upload do arquivo original para vídeos que não possam ser analisados por URL.
-   - Fazer um protótipo pequeno antes de definir o provedor.
-5. **Processamento e retomada**
-   - Persistir jobs, etapas, erros e resultados para retomar após fechar/reabrir o projeto.
-   - Avaliar worker/fila simples e gratuita antes de adotar infraestrutura adicional.
-6. **Validação**
-   - Executar lint, testes e build; validar upload, análise, editor, exportação, login e reabertura.
-   - Testar especialmente em celular e com vídeos longos.
+## Decisões e limites que permanecem válidos
 
-## Etapas concluídas nesta branch
-- [x] Fundação do campo de link do YouTube: validação de URLs e prévia pelo player oficial incorporado.
-- [x] Preservar timestamps em segundos e formatos `1m30s`/`1h2m3s` na URL canônica e no início do player incorporado.
-- [x] Rejeitar links curtos com segmentos extras e cobrir timestamps válidos, inválidos e excessivos com testes.
-- [x] Atualizar o projeto local existente quando o mesmo vídeo for salvo novamente, evitando duplicatas.
-- [x] Testes unitários do parser de URLs do YouTube executados e aprovados no CI.
-- [x] Primeira camada de validação defensiva nos dados enviados para seleção de cortes.
-- [x] Primeira camada de validação de origem e formato no endpoint de transcrição.
-- [x] Reforçar o parser de URLs do YouTube contra credenciais embutidas e portas não padrão; ampliar os casos de teste.
-- [x] Rejeitar arquivos cuja duração de vídeo não seja um número finito e positivo antes de iniciar a decodificação.
-- [x] Adicionar verificações de cancelamento ao pipeline de transcrição para não iniciar novas etapas após o usuário cancelar; a decodificação nativa do navegador ainda não pode ser interrompida no meio.
-- [x] Adicionar validações defensivas e testes unitários escritos para os helpers de PCM/WAV.
+- Priorizar solução simples e gratuita/baixo custo; não ativar serviços pagos nem assumir custos recorrentes.
+- Não reutilizar o projeto Supabase existente do outro aplicativo. Não conectar nem alterar serviços externos sem autorização explícita.
+- Não criar/alterar projetos externos, buckets, Workers, CORS, credenciais, chaves ou planos sem aprovação explícita.
+- Não implementar download, scraping ou cache de vídeos do YouTube. Usar o player oficial; analisar URL apenas por mecanismo permitido e para vídeos públicos.
+- O piloto Gemini preparado usa exclusivamente `gemini-3.5-flash-lite`, com consentimento explícito para o nível gratuito, vídeo público, `store: false`, limites de saída e cancelamento. Não há chave configurada nem chamada real.
+- Não enviar mídia privada/sensível a serviços externos sem decisão informada sobre privacidade e autorização.
+- A biblioteca e os checkpoints atuais são locais ao navegador; não são backup e podem ser removidos pelo usuário ao limpar dados do site.
+- A integração de nuvem depende de política aprovada de retenção, cotas, expiração, exclusão/recuperação, autenticação e autorização para configurar o serviço.
+- A branch `main` permanece intocada. Todo código continua somente em `preview/novo-visual-roxo`, via GitHub. Lovable é apenas para prévia visual.
+- Não mesclar o PR nem publicar sem autorização explícita.
 
-## Situação técnica conhecida
-- O fluxo atual transcreve o áudio do vídeo enviado e escolhe cortes a partir da transcrição; ainda não faz análise visual do conteúdo.
-- A entrada do YouTube reconhece URLs padrão, Shorts, lives e links curtos, preserva timestamps compartilhados, abre o player oficial em modo de privacidade aprimorada e salva/reabre links na biblioteca local. A análise automática por URL não está ativa: será avaliada na etapa 5 por provedor autorizado.
-- A seleção de cortes usa o Lovable AI Gateway e a transcrição usa o endpoint `/api/transcribe`.
-- Os endpoints de transcrição e seleção de cortes ainda não têm autenticação/autorização. Foram adicionadas validações de origem/conteúdo e limites de entrada como defesa básica, mas elas não substituem login nem impedem chamadas diretas automatizadas.
-- O vídeo e o estado do projeto permanecem no navegador; não há persistência em nuvem implementada.
-- O exportador atual usa Canvas + MediaRecorder no navegador.
-- Upload atual: até 600 MB e até 30 minutos; validar compatibilidade e memória em celulares.
-- A interface de login e biblioteca exibida nesta branch é uma prévia visual; não representa autenticação nem armazenamento conectados.
-- A decodificação atual ainda carrega o áudio completo em memória no navegador; vídeos longos podem consumir muita RAM, especialmente em celulares. O fluxo precisa ser redesenhado para processamento em blocos/worker antes de ser considerado robusto para arquivos grandes.
-- O cancelamento agora é verificado antes e depois da decodificação e entre leituras do stream; `decodeAudioData` não oferece cancelamento intermediário, então o navegador pode continuar decodificando até a operação nativa terminar.
-- Foram adicionados testes de unidade para PCM/WAV e o CI da branch confirmou lint, testes e build aprovados. Verificar sempre o resultado do CI da revisão mais recente antes de declarar novas alterações aprovadas.
+## Entregas implementadas nesta branch
 
-## Fora de escopo até autorização
-- Não mesclar o PR na `main`.
-- Não usar o agente de código do Lovable nem publicar pelo Lovable.
-- Não criar/alterar serviços externos ou planos pagos.
-- Integrações MCP/WebMCP permanecem adiadas; login obrigatório é a direção aprovada, portanto não assumir acesso público sem login.
+- [x] Biblioteca local IndexedDB: criar, listar, pesquisar, renomear, duplicar e excluir projetos; validação defensiva e preservação de registros inconsistentes.
+- [x] Projetos YouTube: salvar link, guardar snapshots de análise, reabrir cortes e pré-visualizar intervalos pelo player oficial sem baixar o vídeo.
+- [x] Jobs locais: salvar blocos de transcrição, recuperar resultados prontos e reutilizar checkpoints válidos sem reenviar blocos concluídos.
+- [x] Pipeline de áudio: decodificação em blocos, tratamento de lacunas nos checkpoints, cancelamento e testes de regressão.
+- [x] Preparação multimodal: captura local de quadros/áudio, contrato de análise e adaptadores Gemini para arquivo e YouTube, sem integração ativa.
+- [x] Contrato de armazenamento privado: metadados, chaves sem nome de arquivo, validação de formatos/tamanho, multipart, cotas e máquina de estados.
+- [x] Endpoints defensivos: limite de corpo, validação estrita de WAV, cancelamento, checagem de origem e limites de entrada/saída de IA.
+- [x] Rascunho interno de tratamento de dados em `DATA_HANDLING_DRAFT.md`; não é política de privacidade publicada.
+- [x] CI no HEAD `e586ed0c1a24e030546d282078b508aa48bbed29`: 25 arquivos de teste, 201 testes aprovados, lint com 0 erros e 6 avisos, build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42929860791.
+- [ ] Os seis avisos atuais são de `react-refresh/only-export-components` em componentes compartilhados da interface (badge, button, form, navigation-menu, sidebar e toggle). Não foram suprimidos: a revisão não identificou benefício suficiente para alterar exports compartilhados apenas para remover avisos.
+- [ ] CI não substitui homologação manual. Nenhum teste real de navegador/dispositivo, arquivo longo ou chamada real a provedor foi declarado como concluído.
 
+## Situação técnica conhecida e limitações
+
+- O fluxo de produto ainda usa transcrição de áudio e seleção de cortes a partir do texto; análise visual/multimodal real não está ligada à tela.
+- O YouTube oferece entrada, player oficial, salvamento e reabertura de snapshots; a análise automática por URL não está ativa.
+- A exportação final de projeto YouTube exige o arquivo original autorizado, pois o app não baixa o audiovisual do YouTube.
+- O gateway de transcrição e a seleção de cortes ainda não possuem autenticação/autorização por usuário. A checagem Origin/Fetch Metadata é defesa CSRF limitada, não autenticação; chamadas diretas automatizadas ainda exigem proteção adicional.
+- A biblioteca e os checkpoints persistem no IndexedDB do mesmo navegador. Não há sincronização, backup ou armazenamento remoto.
+- O contrato de nuvem não cria bucket, URLs assinadas, endpoints nem credenciais; a integração real depende das decisões e autorizações pendentes.
+- O adaptador Gemini não está conectado a rota/UI, não tem chave configurada e não fez requests reais.
+- O pipeline incremental reduz a necessidade de manter o áudio completo em memória, mas a decodificação nativa, codecs e desempenho ainda precisam de validação em aparelhos reais, especialmente Android e vídeos longos.
+- O cancelamento é propagado pelos trechos controláveis; operações nativas do navegador que não oferecem cancelamento intermediário podem terminar antes da liberação.
+- A tela de login é apenas prévia visual; não representa autenticação funcional.
+- Não liberar o aplicativo publicamente antes de autenticação, autorização, rate limiting, cotas e decisões de privacidade/retensão.
+
+## Próximas ações autônomas permitidas
+
+1. Continuar auditoria e melhorias puramente locais de código/testes na branch de trabalho.
+2. Corrigir inconsistências documentais e manter o checklist de homologação atualizado.
+3. Rodar CI após mudanças de código e registrar o resultado exato.
+4. Manter integração Gemini, nuvem e autenticação desconectadas até as autorizações necessárias.
+5. Deixar a etapa 9 (login) para o final, conforme decisão do usuário.
+
+---
 
 ## Avaliação preliminar de autenticação (10/11/2026)
 
