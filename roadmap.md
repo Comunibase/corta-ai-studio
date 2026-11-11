@@ -828,3 +828,5 @@ Referências consultadas:
 - [x] Checklist manual atualizado para validar a proteção em navegador.
 - [ ] Homologação manual desktop/Android, encerramento forçado, quota cheia e concorrência entre abas continuam pendentes; a CI automatizada não substitui esses testes.
 - [ ] Sincronização em nuvem permanece fora da etapa local e depende da etapa 6, autenticação da etapa 9 e autorizações explícitas.
+
+- CI do HEAD `084c4c9c7c4d40130a74f57356784463945181a5` aprovado após a proteção contra exclusão de checkpoint ativo: **25 arquivos de teste, 208 testes aprovados**, ESLint com 0 erros e 6 avisos, build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42944715190.
