@@ -909,3 +909,9 @@ Referências consultadas:
 - [x] Adicionado `validateCloudVideoMetadataForOwner`: valida o contrato e compara o proprietário dos metadados com o UUID obtido da sessão autenticada no servidor.
 - [x] Testes cobrem proprietário correto, UUID autenticado inválido e tentativa de enviar metadados de outro proprietário.
 - [ ] A rota real ainda deverá obter `authenticatedOwnerId` da sessão verificada; nunca do JSON do navegador. A função é contrato puro e não cria autenticação.
+
+## CI — validação defensiva final da etapa 6 (11/11/2026)
+- [x] HEAD validado: `52390486dfe2a3dd3c83ff81f51200877c0230af`.
+- [x] GitHub Actions execução `42954980654`: **25 arquivos de teste e 215 testes aprovados**, ESLint com 0 erros e 6 avisos preexistentes; build client/SSR/Nitro de produção aprovado.
+- [x] Confirmados os testes de metadados malformados, fatos do objeto, limites aritméticos de cota, lifecycle e vínculo do proprietário.
+- [ ] Homologação manual e integração com provedor real continuam pendentes; CI não comprova upload remoto nem isolamento real entre contas.
