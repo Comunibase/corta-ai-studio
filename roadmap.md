@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 11/11/2026 (etapa 8 — implementação local de jobs e retomada concluída; teste de regressão para fallback OfflineAudioContext adicionado; CI desta revisão pendente).  
+**Última atualização:** 11/11/2026 (revisão da etapa 11: CI aprovado em commit anterior com 328 testes; HEAD atual ainda aguarda execução; PR e main preservados).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada local | **CONCLUÍDA (IMPLEMENTAÇÃO LOCAL; CI PENDENTE)** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF estrita (Origin exato ou Fetch Metadata same-origin/none; ausência de ambos rejeitada), máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — 323 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI no HEAD `89b706b`; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — ÚLTIMO CI CONFIRMADO: 328 TESTES; REVISÕES POSTERIORES NA FILA; MANUAL PENDENTE** | CI aprovado no commit `90eff4a6` (328 testes, lint e build); o HEAD atual `d3d0a530` ainda não tem CI executado, com runs queued sem jobs; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1246,3 +1246,11 @@ Referências consultadas:
 - [x] Testes automatizados cobrem movimento positivo/negativo, limites, duração e entradas inválidas.
 - [ ] Homologar uso por toque/teclado em Android e desktop e comparar sincronização no preview e na exportação.
 - [ ] Arraste direto dos blocos e múltiplos segmentos independentes por faixa permanecem pendentes.
+
+
+## Auditoria de validação e status atual — 11/11/2026
+- Última CI confirmada com sucesso: commit `90eff4a6fb9ed28d565ef1932f63590c2855d303`, workflow run [43092144988](https://github.com/Comunibase/corta-ai-studio/actions/runs/43092144988). As etapas de instalação, lint, testes unitários e build de produção concluíram com sucesso; o roadmap registra 33 arquivos de teste e 328 testes aprovados.
+- Essa execução não valida os commits posteriores. O HEAD atual da branch é `d3d0a5305e216949cb01ab7453cc5ad572b4f9f7`; as execuções 43098126789 e 43098120709 estão `queued`, sem jobs iniciados. Não atribuir o resultado do commit anterior ao HEAD atual.
+- A etapa 8 está concluída quanto à implementação local, mas o teste de regressão do fallback OfflineAudioContext adicionado depois da última CI ainda não foi executado por CI. Mantê-lo pendente no checklist até uma execução verde.
+- A homologação de navegador/dispositivo, arquivos longos, retomada após fechamento forçado, exportação audiovisual, áudio, multicâmera e B-roll exige execução real; nenhuma dessas verificações foi simulada ou marcada como concluída.
+- A análise estática documental não autoriza ativar Gemini, nuvem, autenticação ou publicar. Etapas 5, 6 e 9 continuam condicionadas às credenciais, decisões e autorizações já registradas.

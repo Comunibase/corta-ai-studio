@@ -449,3 +449,10 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Tentar mover até o limite do corte e até os trechos vizinhos; confirmar que não há sobreposição.
 - [ ] Salvar/reabrir o projeto e conferir que os novos tempos persistem.
 - [ ] Exportar em 720p e 1080p e comparar o momento da legenda com a prévia em desktop/Android.
+
+
+## 7. Estado da CI — revisão de 11/11/2026
+- [x] Último commit com CI confirmada: `90eff4a6fb9ed28d565ef1932f63590c2855d303`; workflow 43092144988 executou instalação, lint, testes unitários e build de produção com sucesso (328 testes registrados no roadmap).
+- [ ] Não considerar essa CI como validação do HEAD atual `d3d0a5305e216949cb01ab7453cc5ad572b4f9f7); os runs 43098126789 e 43098120709 permanecem na fila sem jobs iniciados.
+- [ ] Reexecutar/verificar CI no HEAD atual; somente marcar os testes novos de retomada do fallback OfflineAudioContext como aprovados após a execução real.
+- [ ] Não substituir testes manuais em Chrome desktop/Android por CI, revisão de código ou prévia não testada.
