@@ -35,6 +35,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Reabrir o app, abrir os resultados prontos e confirmar que a transcrição/IA não é executada novamente.
 - [ ] Salvar o projeto e confirmar que o checkpoint correspondente desaparece.
 - [ ] Excluir manualmente um checkpoint e confirmar que ele deixa de aparecer.
+- [ ] Durante uma análise ativa, confirmar que o botão de exclusão do checkpoint atual fica desabilitado; checkpoints de outras análises ou análises já finalizadas continuam podendo ser excluídos.
 - [ ] Cancelar uma análise e confirmar que o ponto de retomada permanece disponível.
 
 ## 3. Falhas de armazenamento local
