@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — 293 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD 51c1646; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — 295 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD d5f9602; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1141,3 +1141,10 @@ Referências consultadas:
 - [x] Palavra em destaque usa os tempos da transcrição; se o texto da legenda foi editado e não corresponde às palavras temporizadas, o editor retorna ao texto completo sem destaque incorreto.
 - [x] Preview e exportação aplicam o mesmo modo; estilos antigos sem campo de animação permanecem válidos.
 - [ ] Testes visuais em frases longas, duas linhas e palavras rápidas permanecem pendentes.
+
+
+## Animações de legenda — 11/11/2026
+- [x] Modos sem animação, destaque da palavra ativa e entrada pop; estilos antigos continuam compatíveis.
+- [x] Preview e exportação compartilham os mesmos helpers de tempo; testes para palavra ativa e curva pop.
+- [ ] O tempo por palavra é estimado a partir da duração do segmento, não é alinhamento fonético/forçado; precisão maior depende de timestamps por palavra.
+- [ ] Homologação visual com legendas longas e duas linhas permanece pendente.
