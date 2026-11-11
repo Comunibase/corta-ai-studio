@@ -136,3 +136,36 @@ export type TranscribedChunk = {
   end: number;
   segment: Segment | null;
 };
+
+
+export type CaptionCue = { start: number; end: number; text: string };
+export type CaptionPreset = "creator" | "classic" | "minimal";
+
+export function buildCaptionCues(words: TimedWord[], wordsPerCue = 3): CaptionCue[] {
+  if (!Number.isInteger(wordsPerCue) || wordsPerCue < 1 || wordsPerCue > 8) {
+    throw new Error("A quantidade de palavras por legenda é inválida.");
+  }
+  const cues: CaptionCue[] = [];
+  for (let index = 0; index < words.length; index += wordsPerCue) {
+    const group = words.slice(index, index + wordsPerCue);
+    const first = group[0];
+    const last = group[group.length - 1];
+    if (!first || !last || !Number.isFinite(first.start) || !Number.isFinite(last.end) || last.end < first.start) continue;
+    const text = group.map((item) => item.word).join(" ").trim();
+    if (text) cues.push({ start: first.start, end: last.end, text });
+  }
+  return cues;
+}
+
+export function captionCueAt(cues: CaptionCue[], time: number): string {
+  const cue = cues.find((item) => time >= item.start && time < item.end);
+  return cue?.text ?? "";
+}
+
+export function validateCaptionCues(cues: CaptionCue[]): boolean {
+  return Array.isArray(cues) && cues.length <= 3600 && cues.every((cue) =>
+    cue && Number.isFinite(cue.start) && Number.isFinite(cue.end) &&
+    cue.start >= 0 && cue.end >= cue.start &&
+    typeof cue.text === "string" && cue.text.length <= 240
+  );
+}
