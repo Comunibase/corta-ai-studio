@@ -372,3 +372,11 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Alternar câmera e B-roll full-screen; confirmar que o crop acompanha o playhead.
 - [ ] Dividir um corte com keyframes e confirmar que os pontos permanecem no timestamp original.
 - [ ] Testar até 20 keyframes e rejeição de valores fora de 0–100%.
+
+
+## 15. Animações de legenda
+- [ ] Selecionar palavra em destaque; confirmar que a palavra ativa muda no tempo.
+- [ ] Editar o texto de uma legenda; confirmar fallback sem destaque temporal incorreto.
+- [ ] Selecionar entrada pop e confirmar escala na prévia e exportação.
+- [ ] Testar legendas de duas linhas e palavras curtas.
+- [ ] Salvar/reabrir e confirmar que o modo de animação permanece.

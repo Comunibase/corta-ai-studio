@@ -451,13 +451,57 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         if (text) {
           const scaleFactor = W / 1080;
           const style = opts.captionStyle ?? DEFAULT_CAPTION_STYLE;
-          const fontSize = style.fontSize * scaleFactor;
+          const activeCue = (opts.captionCues ?? []).find((cue) => video.currentTime >= cue.start && video.currentTime < cue.end);
+          const timedWords = activeCue ? (opts.timedWords ?? []).filter((word) => word.start >= activeCue.start && word.end <= activeCue.end) : [];
+          const wordsMatch = !!activeCue && timedWords.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCue.text.trim().replace(/\s+/g, " ").toLowerCase();
+          const popScale = style.animation === "pop" && activeCue ? Math.min(1, 0.88 + Math.max(0, video.currentTime - activeCue.start) / 0.18 * 0.12) : 1;
+          const fontSize = style.fontSize * scaleFactor * popScale;
           ctx.font = "800 " + fontSize + "px " + (style.fontFamily === "serif" ? "Georgia, serif" : style.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif");
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.lineJoin = "round";
-          const lines = wrap(ctx, text, W - 150 * scaleFactor);
-          const lineHeight = fontSize * 1.16;
+          if (style.animation === "word-highlight" && wordsMatch && timedWords.length > 0) {
+            const maxWidth = W - 150 * scaleFactor;
+            const spaceWidth = ctx.measureText(" ").width;
+            const wordLines: TimedWord[][] = [];
+            let currentLine: TimedWord[] = [];
+            let currentWidth = 0;
+            for (const word of timedWords) {
+              const wordWidth = ctx.measureText(word.word).width + (currentLine.length ? spaceWidth : 0);
+              if (currentLine.length && currentWidth + wordWidth > maxWidth) {
+                wordLines.push(currentLine);
+                currentLine = [];
+                currentWidth = 0;
+              }
+              currentWidth += ctx.measureText(word.word).width + (currentLine.length ? spaceWidth : 0);
+              currentLine.push(word);
+            }
+            if (currentLine.length) wordLines.push(currentLine);
+            const lineHeight = fontSize * 1.16;
+            const firstY = H * (style.positionY / 100) - ((wordLines.length - 1) * lineHeight) / 2;
+            ctx.textAlign = "left";
+            wordLines.forEach((line, lineIndex) => {
+              const lineWidth = line.reduce((sum, word) => sum + ctx.measureText(word.word).width, 0) + spaceWidth * Math.max(0, line.length - 1);
+              let x = (W - lineWidth) / 2;
+              const y = firstY + lineIndex * lineHeight;
+              line.forEach((word) => {
+                const wordWidth = ctx.measureText(word.word).width;
+                const active = video.currentTime >= word.start && video.currentTime < word.end;
+                if (active) {
+                  ctx.fillStyle = style.backgroundColor + "d1";
+                  ctx.beginPath();
+                  ctx.roundRect(x - 5 * scaleFactor, y - fontSize * 0.58 - 5 * scaleFactor, wordWidth + 10 * scaleFactor, fontSize * 1.16 + 10 * scaleFactor, 8 * scaleFactor);
+                  ctx.fill();
+                }
+                ctx.fillStyle = style.color;
+                ctx.fillText(word.word, x, y);
+                x += wordWidth + spaceWidth;
+              });
+            });
+            ctx.textAlign = "center";
+          } else {
+            const lines = wrap(ctx, text, W - 150 * scaleFactor);
+            const lineHeight = fontSize * 1.16;
           const firstY = H * (style.positionY / 100) - ((lines.length - 1) * lineHeight) / 2;
           lines.forEach((line, index) => {
             const y = firstY + index * lineHeight;
@@ -486,6 +530,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
               ctx.fillText(line, W / 2, y);
             }
           });
+          }
         }
       }
     };

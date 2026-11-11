@@ -172,6 +172,11 @@ describe("advanced caption style", () => {
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, positionY: 10 })).toBe(false);
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, color: "red" })).toBe(false);
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, fontFamily: "comic" as never })).toBe(false);
+    expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, animation: "word-highlight" })).toBe(true);
+    expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, animation: "bounce" as never })).toBe(false);
+    const legacyStyle = { ...DEFAULT_CAPTION_STYLE } as Partial<typeof DEFAULT_CAPTION_STYLE>;
+    delete legacyStyle.animation;
+    expect(validateCaptionStyle(legacyStyle as typeof DEFAULT_CAPTION_STYLE)).toBe(true);
   });
 });
 

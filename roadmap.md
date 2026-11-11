@@ -1134,3 +1134,10 @@ Referências consultadas:
 - [x] Validação de posições, timestamps e limites coberta por testes.
 - [ ] Detecção automática de rostos/assuntos por IA ainda não foi integrada; keyframes são manuais.
 - [ ] Testes com movimento rápido e proporções diferentes permanecem pendentes.
+
+
+## Animações de legenda (11/11/2026)
+- [x] Três modos: sem animação, palavra em destaque (karaokê) e entrada pop.
+- [x] Palavra em destaque usa os tempos da transcrição; se o texto da legenda foi editado e não corresponde às palavras temporizadas, o editor retorna ao texto completo sem destaque incorreto.
+- [x] Preview e exportação aplicam o mesmo modo; estilos antigos sem campo de animação permanecem válidos.
+- [ ] Testes visuais em frases longas, duas linhas e palavras rápidas permanecem pendentes.
