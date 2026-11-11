@@ -922,3 +922,10 @@ Referências consultadas:
 - [x] Registrado explicitamente que Origin/Fetch Metadata não autentica clientes e pode ser omitido por clientes não-browser; não tratar essa defesa como barreira contra abuso/custo.
 - [x] Documentado bloqueio de lançamento público até login/autorização server-side, rate limiting distribuído e cotas por conta.
 - [ ] Implementar autenticação/autorização real na etapa 9 (mantida por último conforme decisão do usuário), e só então repetir testes de acesso anônimo, usuário autenticado e abuso de custo.
+
+
+## Etapa 10 — correção de formatação do prompt de seleção de cortes (11/11/2026)
+- [x] Auditoria encontrou que o objetivo opcional do criador era concatenado com a sequência literal `\\n`, em vez de uma quebra de linha real, o que podia misturar o objetivo com a transcrição enviada ao modelo.
+- [x] Extraída a função pura `buildFindClipsPrompt`, que centraliza a montagem do prompt validado e produz quebras de linha reais.
+- [x] Acrescentados testes para objetivo presente/ausente, separação entre objetivo e transcrição e ausência de sequência escapada literal.
+- [ ] Aguardar CI do novo HEAD; teste de integração real com gateway continua pendente de credencial/autorização.
