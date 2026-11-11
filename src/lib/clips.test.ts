@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adjustClipEdge, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips } from "./clips";
+import { adjustCaptionCue, adjustClipEdge, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -161,5 +161,31 @@ describe("advanced caption style", () => {
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, positionY: 10 })).toBe(false);
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, color: "red" })).toBe(false);
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, fontFamily: "comic" as never })).toBe(false);
+  });
+});
+
+
+describe("caption timeline timing", () => {
+  const cues = [
+    { start: 10, end: 11, text: "Primeiro" },
+    { start: 11.2, end: 12.4, text: "Segundo" },
+    { start: 12.5, end: 13.5, text: "Terceiro" },
+  ];
+
+  it("moves cue boundaries with tenth-second precision", () => {
+    expect(adjustCaptionCue(cues, 1, "start", 11.4, 10, 20)[1]?.start).toBe(11.4);
+    expect(adjustCaptionCue(cues, 1, "end", 12.2, 10, 20)[1]?.end).toBe(12.2);
+  });
+
+  it("prevents overlap with neighboring cues and preserves a minimum duration", () => {
+    expect(adjustCaptionCue(cues, 1, "start", 9, 10, 20)[1]?.start).toBe(11);
+    expect(adjustCaptionCue(cues, 1, "end", 19, 10, 20)[1]?.end).toBe(12.5);
+    const shortened = adjustCaptionCue(cues, 1, "end", 11.21, 10, 20);
+    expect(shortened[1]!.end - shortened[1]!.start).toBeGreaterThanOrEqual(0.1);
+  });
+
+  it("leaves the cue list unchanged for invalid indices or non-finite input", () => {
+    expect(adjustCaptionCue(cues, -1, "start", 11, 10, 20)).toBe(cues);
+    expect(adjustCaptionCue(cues, 1, "end", Number.NaN, 10, 20)).toBe(cues);
   });
 });
