@@ -937,3 +937,10 @@ Referências consultadas:
 - [ ] Aguardar CI do novo HEAD; prompt hardening reduz risco de prompt injection, mas não substitui validação server-side da saída nem autenticação.
 
 - [x] Extraídas as instruções de sistema para `buildFindClipsInstructions`, mantendo-as separadas do prompt que contém transcrição/objetivo; teste unitário garante que a proteção contra prompt injection e os limites de duração permaneçam presentes.
+
+
+## Atualização etapa 3/10 — precisão dos limites de corte (11/11/2026)
+- Corrigido um caso-limite em que o arredondamento dos timestamps para décimos podia colocar o fim do corte alguns centésimos além da duração real da fonte.
+- A normalização agora limita o fim ao décimo inferior da duração e reajusta o início para preservar o mínimo de 10 segundos quando possível.
+- Incluídos testes para fontes com duração fracionária e cortes próximos ao limite final.
+- Aguardando CI da branch de prévia; homologação manual do editor continua pendente.
