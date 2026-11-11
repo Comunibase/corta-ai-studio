@@ -240,3 +240,11 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que não é possível dividir criando partes abaixo de 10 segundos.
 - [ ] Confirmar que o limite de 8 cortes é respeitado e que o corte original não desaparece em caso de falha.
 - [ ] Reproduzir e exportar as duas partes e conferir sincronização de áudio/legendas.
+
+
+## Aplicar estilo a todos os cortes — desktop e Android
+- [ ] Em um corte, alterar preset, fonte, tamanho, cor, fundo e posição; aplicar a todos os cortes.
+- [ ] Selecionar outros cortes e confirmar que todos receberam as mesmas preferências visuais.
+- [ ] Confirmar que textos, timestamps e intervalos das legendas não foram alterados.
+- [ ] Salvar, atualizar/reabrir o projeto e confirmar que os estilos globais permanecem.
+- [ ] Exportar pelo menos dois cortes e comparar o resultado com a prévia.
