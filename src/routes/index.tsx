@@ -14,7 +14,7 @@ import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { findClips } from "@/lib/clips.functions";
-import { timeWords, type Clip, type Segment } from "@/lib/clips";
+import { splitClipAt, timeWords, type Clip, type Segment } from "@/lib/clips";
 import { buildYouTubeClipEmbedUrl, parseYouTubeUrl } from "@/lib/youtube";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
 import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-evidence";
