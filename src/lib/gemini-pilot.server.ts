@@ -32,8 +32,16 @@ function evenlySelectFrames<T extends { time: number }>(frames: T[], maxFrames: 
   });
 }
 
-async function blobToBase64(blob: Blob): Promise<string> {
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw signal.reason ?? new DOMException("A análise foi cancelada.", "AbortError");
+  }
+}
+
+async function blobToBase64(blob: Blob, signal?: AbortSignal): Promise<string> {
+  throwIfAborted(signal);
   const bytes = new Uint8Array(await blob.arrayBuffer());
+  throwIfAborted(signal);
   let binary = "";
   const chunkSize = 0x8000;
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
@@ -48,7 +56,8 @@ async function blobToBase64(blob: Blob): Promise<string> {
  * or confidential media. Only selected JPEG frames, bounded WAV excerpts and transcript text are sent;
  * the original local video file is not uploaded by this adapter.
  */
-export async function buildGeminiPilotBody(request: GeminiPilotRequest) {
+export async function buildGeminiPilotBody(request: GeminiPilotRequest, signal?: AbortSignal) {
+  throwIfAborted(signal);
   consentSchema.parse(request.consent);
   const { input } = request;
   if (!Number.isFinite(input.duration) || input.duration <= 0 || input.duration > 60 * 60) {
@@ -142,6 +151,7 @@ QUADROS VISUAIS: ${selectedFrames.length}. Cada imagem é precedida por seu time
 
   let totalInlineBytes = totalAudioBytes;
   for (const frame of selectedFrames) {
+    throwIfAborted(signal);
     if (frame.mimeType !== "image/jpeg") {
       throw new TypeError("O piloto Gemini aceita somente quadros JPEG.");
     }
@@ -150,12 +160,13 @@ QUADROS VISUAIS: ${selectedFrames.length}. Cada imagem é precedida por seu time
       throw new RangeError("Os quadros selecionados excedem o limite de envio do piloto.");
     }
     parts.push({ text: `Quadro em ${frame.time.toFixed(1)} segundos:` });
-    parts.push({ inlineData: { mimeType: "image/jpeg", data: await blobToBase64(frame.blob) } });
+    parts.push({ inlineData: { mimeType: "image/jpeg", data: await blobToBase64(frame.blob, signal) } });
   }
 
   for (const audio of [...audioEvidence].sort((a, b) => a.start - b.start)) {
+    throwIfAborted(signal);
     parts.push({ text: `Áudio entre ${audio.start.toFixed(1)}s e ${audio.end.toFixed(1)}s:` });
-    parts.push({ inlineData: { mimeType: "audio/wav", data: await blobToBase64(audio.blob) } });
+    parts.push({ inlineData: { mimeType: "audio/wav", data: await blobToBase64(audio.blob, signal) } });
   }
 
   return {
@@ -172,7 +183,8 @@ export async function analyzeWithGeminiPilot(
   signal?: AbortSignal,
 ): Promise<MultimodalResult> {
   if (!apiKey.trim()) throw new Error("GEMINI_API_KEY não configurada.");
-  const body = await buildGeminiPilotBody(request);
+  throwIfAborted(signal);
+  const body = await buildGeminiPilotBody(request, signal);
   const url = new URL(
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_PILOT_MODEL}:generateContent`,
   );
