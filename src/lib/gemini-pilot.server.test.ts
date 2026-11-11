@@ -209,25 +209,28 @@ describe("Gemini provider failure handling", () => {
 
   it("forwards request cancellation to the Gemini multimodal call", async () => {
     const controller = new AbortController();
-    const fetcher = vi.fn(async () => Response.json({
-      candidates: [{ content: { parts: [{ text: JSON.stringify({
-        clips: [{
-          title: "Momento de teste",
-          hook: "Preste atenção!",
-          start: 1,
-          end: 21,
-          score: 90,
-          reason: "A fala combina com a imagem.",
-          hashtags: ["#teste", "#video", "#corte"],
-          audioEvidence: [{ start: 2, end: 5, description: "A fala chama a atenção." }],
-          visualEvidence: [{ time: 3, description: "A pessoa aparece em primeiro plano." }],
-        }],
-      }) }] } }],
-    })) as unknown as typeof fetch;
+    let capturedSignal: AbortSignal | null | undefined;
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      capturedSignal = init?.signal;
+      return Response.json({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({
+          clips: [{
+            title: "Momento de teste",
+            hook: "Preste atenção!",
+            start: 1,
+            end: 21,
+            score: 90,
+            reason: "A fala combina com a imagem.",
+            hashtags: ["#teste", "#video", "#corte"],
+            audioEvidence: [{ start: 2, end: 5, description: "A fala chama a atenção." }],
+            visualEvidence: [{ time: 3, description: "A pessoa aparece em primeiro plano." }],
+          }],
+        }) }] } }],
+      });
+    }) as unknown as typeof fetch;
 
     await analyzeWithGeminiPilot(request, "test-key", fetcher, controller.signal);
-    const call = (fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(call?.[1]?.signal).toBe(controller.signal);
+    expect(capturedSignal).toBe(controller.signal);
   });
 
   it("does not expose the upstream response body on provider errors", async () => {
