@@ -208,7 +208,10 @@ export function completeCloudVideoRecord(
   at: number,
 ): CloudVideoRecord {
   validateCloudVideoRecord(record);
-  if (stored.objectKey !== record.objectKey) {
+  if (stored === null || typeof stored !== "object" || Array.isArray(stored)) {
+    throw new TypeError("Fatos do objeto armazenado inválidos.");
+  }
+  if (typeof stored.objectKey !== "string" || stored.objectKey !== record.objectKey) {
     throw new TypeError("O objeto armazenado não corresponde à chave do upload.");
   }
   if (!Number.isSafeInteger(stored.size) || stored.size !== record.size) {
