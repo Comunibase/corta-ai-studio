@@ -79,6 +79,24 @@ export function validateCloudVideoMetadata(metadata: CloudVideoMetadata): { obje
 }
 
 
+/**
+ * Bind upload metadata to the authenticated owner resolved by the server.
+ * The request body must never be used as the source of authenticatedOwnerId.
+ */
+export function validateCloudVideoMetadataForOwner(
+  metadata: CloudVideoMetadata,
+  authenticatedOwnerId: string,
+): { objectKey: string; strategy: VideoUploadStrategy } {
+  if (typeof authenticatedOwnerId !== "string" || !UUID_PATTERN.test(authenticatedOwnerId)) {
+    throw new TypeError("Identidade autenticada inválida.");
+  }
+  const validated = validateCloudVideoMetadata(metadata);
+  if (metadata.ownerId.toLowerCase() !== authenticatedOwnerId.toLowerCase()) {
+    throw new TypeError("O vídeo não pertence à conta autenticada.");
+  }
+  return validated;
+}
+
 export type CloudUploadState = "initiated" | "uploading" | "completed" | "aborted" | "expired";
 
 export type CloudVideoRecord = CloudVideoMetadata & {
