@@ -30,6 +30,7 @@ export function ClipStudio({
   const [time, setTime] = useState(clip.start);
   const [cropX, setCropX] = useState(50);
   const [captions, setCaptions] = useState(true);
+  const [audioEnabled, setAudioEnabled] = useState(true);
   const [selectedCueIndex, setSelectedCueIndex] = useState(0);
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
@@ -125,6 +126,7 @@ export function ClipStudio({
         cropX,
         captionCues,
         captions,
+        includeAudio: audioEnabled,
         captionStyle,
         resolution,
         signal: controller.signal,
@@ -240,6 +242,25 @@ export function ClipStudio({
           </div>
         </div>
 
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Faixas da edição">
+          <div>
+            <h3 className="font-semibold">Faixas da edição</h3>
+            <p className="text-xs text-muted-foreground">Controles independentes para o áudio original e as legendas. O vídeo permanece como fonte principal.</p>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
+            <div><p className="text-sm font-medium">Vídeo original</p><p className="text-[11px] text-muted-foreground">Faixa principal · sempre ativa</p></div>
+            <span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">VÍDEO</span>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
+            <div><p className="text-sm font-medium">Áudio original</p><p className="text-[11px] text-muted-foreground">{audioEnabled ? "Incluído na exportação" : "Silenciado na exportação"}</p></div>
+            <Switch checked={audioEnabled} onCheckedChange={setAudioEnabled} aria-label="Incluir áudio original na exportação" />
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
+            <div><p className="text-sm font-medium">Legendas</p><p className="text-[11px] text-muted-foreground">{captions ? "Gravadas no vídeo exportado" : "Ocultas na exportação"}</p></div>
+            <Switch checked={captions} onCheckedChange={setCaptions} aria-label="Incluir legendas na exportação" />
+          </div>
+        </section>
+
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
           <div>
             <h3 className="font-semibold">Legendas · editor</h3>
@@ -327,10 +348,6 @@ export function ClipStudio({
               aria-label="Enquadramento horizontal"
             />
           </div>
-          <label className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium">Legendas automáticas</span>
-            <Switch checked={captions} onCheckedChange={setCaptions} />
-          </label>
         </div>
 
         <div className="rounded-2xl border border-border bg-surface p-4">
