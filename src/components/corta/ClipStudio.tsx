@@ -901,9 +901,9 @@ export function ClipStudio({
                 const x = value ?? 50;
                 const at = Math.round(time * 10) / 10;
                 if (cropKeyframes.length > 0) {
-                  const exists = cropKeyframes.some((frame) => Math.abs(frame.at - at) < 0.15);
-                  if (!exists && cropKeyframes.length >= 20) { toast.error("O limite é de 20 keyframes por corte."); return; }
-                  const next = [...cropKeyframes.filter((frame) => Math.abs(frame.at - at) >= 0.15), { at, x }].sort((a, b) => a.at - b.at);
+                  const existing = cropKeyframes.find((frame) => Math.abs(frame.at - at) < 0.15);
+                  if (!existing && cropKeyframes.length >= 20) { toast.error("O limite é de 20 keyframes por corte."); return; }
+                  const next = [...cropKeyframes.filter((frame) => Math.abs(frame.at - at) >= 0.15), { ...(existing ?? {}), at, x }].sort((a, b) => a.at - b.at);
                   onChange({ ...clip, cropKeyframes: next });
                 } else onChange({ ...clip, cropX: x });
               }}
@@ -913,9 +913,9 @@ export function ClipStudio({
               <span className="text-[10px] text-muted-foreground">Posição atual: {Math.round(cropX)}%</span>
               <Button type="button" size="sm" variant="outline" onClick={() => {
                 const at = Math.round(time * 10) / 10;
-                const exists = cropKeyframes.some((frame) => Math.abs(frame.at - at) < 0.15);
-                if (!exists && cropKeyframes.length >= 20) { toast.error("O limite é de 20 keyframes por corte."); return; }
-                const next = [...cropKeyframes.filter((frame) => Math.abs(frame.at - at) >= 0.15), { at, x: cropX }].sort((a, b) => a.at - b.at);
+                const existing = cropKeyframes.find((frame) => Math.abs(frame.at - at) < 0.15);
+                if (!existing && cropKeyframes.length >= 20) { toast.error("O limite é de 20 keyframes por corte."); return; }
+                const next = [...cropKeyframes.filter((frame) => Math.abs(frame.at - at) >= 0.15), { ...(existing ?? {}), at, x: cropX }].sort((a, b) => a.at - b.at);
                 onChange({ ...clip, cropKeyframes: next });
                 toast.success("Keyframe de enquadramento adicionado.");
               }}>Adicionar keyframe</Button>
