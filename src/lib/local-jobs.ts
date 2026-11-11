@@ -163,7 +163,8 @@ export function validateLocalJob(job: LocalJob): void {
         clip.start < 0 ||
         clip.end - clip.start < 10 ||
         clip.end - clip.start > 90 ||
-        clip.end > job.duration + 1
+        clip.end > job.duration + 1 ||
+        (clip.captions !== undefined && !validateCaptionCues(clip.captions))
       ) {
         throw new TypeError("Resultado de corte inválido.");
       }
