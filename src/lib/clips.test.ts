@@ -150,3 +150,16 @@ describe("editable caption cues", () => {
     expect(validateCaptionCues([{ start: 0, end: 1, text: "x".repeat(241) }])).toBe(false);
   });
 });
+
+
+describe("advanced caption style", () => {
+  it("accepts supported customization and rejects unsafe values", async () => {
+    const { DEFAULT_CAPTION_STYLE, validateCaptionStyle } = await import("./clips");
+    expect(validateCaptionStyle(DEFAULT_CAPTION_STYLE)).toBe(true);
+    expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, fontSize: 120, positionY: 85, color: "#ffffff" })).toBe(true);
+    expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, fontSize: 500 })).toBe(false);
+    expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, positionY: 10 })).toBe(false);
+    expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, color: "red" })).toBe(false);
+    expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, fontFamily: "comic" as never })).toBe(false);
+  });
+});
