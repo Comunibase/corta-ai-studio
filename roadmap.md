@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 4 de 12 etapas concluídas; 5 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 11/11/2026 (revisão do contrato de armazenamento e CI).  
+**Última atualização:** 11/11/2026 (proteção contra exclusão de checkpoint ativo e CI).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -818,3 +818,13 @@ Referências consultadas:
 - CI do HEAD `8b3e84081103299846d9cd51f3774ff098832c74` aprovado após as proteções de cancelamento antes da leitura/conversão de mídia: 25 arquivos de teste, 201 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; `actions/checkout@v6` sem aviso de runtime Node 20. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42929584299.
 
 - CI do HEAD `ee55facdf4dc7d8a83b2115e7706dbe2475648fa` aprovado após a última atualização documental: 25 arquivos de teste, 201 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; `actions/checkout@v6` sem aviso de runtime Node 20. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42929713853.
+
+
+## Etapas 7 e 8 — proteção de checkpoint ativo (11/11/2026)
+- [x] Auditoria identificou uma condição de corrida: a interface permitia excluir o checkpoint da análise que ainda estava escrevendo blocos em IndexedDB; os workers poderiam recriar o registro após a exclusão.
+- [x] Adicionada regra pura e testada para impedir a exclusão do checkpoint ativo enquanto o processamento está em andamento.
+- [x] Interface desabilita o botão de exclusão do checkpoint ativo e o handler também valida a regra, protegendo contra acionamento fora do botão.
+- [x] Checkpoints de outras análises e análises já concluídas continuam podendo ser excluídos.
+- [x] Checklist manual atualizado para validar a proteção em navegador.
+- [ ] Homologação manual desktop/Android, encerramento forçado, quota cheia e concorrência entre abas continuam pendentes; a CI automatizada não substitui esses testes.
+- [ ] Sincronização em nuvem permanece fora da etapa local e depende da etapa 6, autenticação da etapa 9 e autorizações explícitas.
