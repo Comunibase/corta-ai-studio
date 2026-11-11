@@ -156,6 +156,8 @@ describe("local project snapshot validation", () => {
       clips: [validClip],
     })).toThrow("Link do YouTube inválido para salvar como projeto.");
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, end: 200 }] })).toThrow("Resultado de corte inválido");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, captions: [{ start: 6, end: 7, text: "Legenda editada" }] }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, captions: [{ start: -1, end: 7, text: "Legenda inválida" }] }] })).toThrow("Resultado de corte inválido");
     expect(() => validateLocalProject({ ...base, segments: undefined as never })).toThrow("Quantidade de trechos inválida");
     expect(() => validateLocalProject({ ...base, sourceUrl: 42 as never })).toThrow("URL de origem inválida");
     expect(() => validateLocalProject({ ...base, activeId: "" })).toThrow("Corte ativo inválido.");
