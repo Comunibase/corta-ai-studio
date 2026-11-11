@@ -1,5 +1,5 @@
 import { validateLocalProject, type LocalProject } from "./local-projects";
-const MAGIC = "CORTA001";
+const MAGIC = "CORT";
 const MAX_HEADER_BYTES = 4 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES = 1_700 * 1024 * 1024;
 const MAX_BLOBS = 128;
@@ -20,7 +20,7 @@ export function exportLocalProjectBackup(project: LocalProject): Blob {
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));
   if (!headerBytes.byteLength || headerBytes.byteLength > MAX_HEADER_BYTES) throw new RangeError("Os metadados do projeto são grandes demais para o backup.");
   const prefix = new Uint8Array(8);
-  prefix.set(new TextEncoder().encode(MAGIC));
+  prefix.set(new TextEncoder().encode(MAGIC), 0);
   new DataView(prefix.buffer).setUint32(4, headerBytes.byteLength, true);
   return new Blob([prefix, headerBytes, ...media], { type: "application/x-corta-project" });
 }
@@ -45,7 +45,7 @@ function restoreBlobReferences(value: unknown, blobs: Blob[], depth = 0): unknow
 export async function importLocalProjectBackup(file: Blob): Promise<LocalProject> {
   if (!(file instanceof Blob) || file.size < 8 || file.size > MAX_ARCHIVE_BYTES + MAX_HEADER_BYTES + 8) throw new RangeError("Arquivo de backup inválido ou acima de 1,7 GB.");
   const prefix = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  if (new TextDecoder().decode(prefix.subarray(0, 4)) !== "CORT" || new TextDecoder().decode(prefix.subarray(4, 8)) !== "A001") throw new TypeError("Este arquivo não é um backup do Corta AI Studio.");
+  if (new TextDecoder().decode(prefix.subarray(0, 4)) !== MAGIC) throw new TypeError("Este arquivo não é um backup do Corta AI Studio.");
   const headerLength = new DataView(prefix.buffer, prefix.byteOffset, prefix.byteLength).getUint32(4, true);
   if (headerLength <= 0 || headerLength > MAX_HEADER_BYTES || 8 + headerLength > file.size) throw new RangeError("Cabeçalho do backup inválido.");
   let header: unknown;
