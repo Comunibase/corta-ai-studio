@@ -1280,3 +1280,11 @@ Referências consultadas:
 - [x] Verificado que essa CI é anterior ao HEAD atual e não cobre as alterações posteriores.
 - [ ] Runs 43098702294 e 43098695543 no HEAD `c3c39166b8e2d2eb545af55bfbbb80c7e299d1d2` permanecem queued sem jobs; não declarar o HEAD aprovado.
 - [ ] Executar testes manuais em desktop e Android, incluindo armazenamento, retomada, backup, exportação audiovisual, multicâmera e B-roll.
+
+
+## Hardening dos adaptadores Gemini — 11/11/2026
+- [x] Instruções explícitas de fronteira de confiança: transcrição, áudio, quadros, texto visível e metadados são evidências não confiáveis, nunca comandos.
+- [x] Transcrição serializada como JSON antes de entrar no prompt; objetivo do criador serializado como string JSON e limitado a preferência de análise.
+- [x] Testes de regressão com texto de prompt injection nos dois fluxos.
+- [ ] Executar CI no novo HEAD; testes ainda não devem ser declarados aprovados até a execução.
+- [ ] Homologação real do provedor permanece bloqueada até autenticação, credencial autorizada e consentimento/teste explícito.

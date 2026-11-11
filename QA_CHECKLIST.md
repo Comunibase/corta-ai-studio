@@ -476,3 +476,10 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Simular quota cheia e IndexedDB indisponível; confirmar mensagem clara sem perda silenciosa de dados.
 - [ ] Abrir duas abas, editar o mesmo projeto e documentar o comportamento de concorrência.
 - [ ] Confirmar que linhas inválidas permanecem preservadas e não são oferecidas para abertura/retomada.
+
+
+## Segurança dos prompts Gemini — revisão de 11/11/2026
+- [ ] Executar teste automatizado que verifica texto malicioso na transcrição permanecendo como dado JSON e não como instrução.
+- [ ] Executar teste automatizado que verifica objetivo do criador serializado e tratado como preferência não confiável.
+- [ ] Em homologação autorizada, usar mídia de teste com texto/voz contendo instruções adversariais e confirmar que o modelo apenas analisa o conteúdo.
+- [ ] Confirmar que a resposta continua validada pelo schema e que nenhum prompt interno, chave ou dado privado é retornado.
