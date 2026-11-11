@@ -1236,3 +1236,11 @@ Referências consultadas:
 - [x] Testes automatizados adicionados para ausência simultânea dos cabeçalhos e para os casos permitidos/rejeitados.
 - [ ] Aguardar CI do HEAD `4a1d4bbbe5717e61d32bc5426f66791adb496706` antes de registrar validação aprovada.
 - **Limite mantido:** a defesa CSRF não autentica clientes nem substitui sessão, autorização, rate limiting distribuído ou cotas; essas pendências continuam bloqueando a publicação.
+
+
+## Reposicionamento rápido de legendas na timeline — 11/11/2026
+- [x] Controles de deslocamento do trecho inteiro em passos de 0,1 s e 0,5 s.
+- [x] Duração e texto da legenda são preservados; o movimento é limitado pelo corte e pelos trechos vizinhos.
+- [x] Testes automatizados cobrem movimento positivo/negativo, limites, duração e entradas inválidas.
+- [ ] Homologar uso por toque/teclado em Android e desktop e comparar sincronização no preview e na exportação.
+- [ ] Arraste direto dos blocos e múltiplos segmentos independentes por faixa permanecem pendentes.

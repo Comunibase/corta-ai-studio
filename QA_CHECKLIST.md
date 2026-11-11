@@ -440,3 +440,11 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Testar movimentos bruscos, zoom, flashes, transições graduais e mudanças de iluminação para observar falsos positivos/negativos.
 - [ ] Confirmar que a interface identifica o resultado como heurística visual, sem prometer reconhecimento por IA ou rastreamento facial.
 - [ ] Testar em Android com vídeo longo e verificar uso de memória/tempo; não marcar como homologado antes da execução real.
+
+
+## Reposicionamento de legendas na timeline
+- [ ] Selecionar uma legenda e deslocá-la em -0,5 s, -0,1 s, +0,1 s e +0,5 s.
+- [ ] Confirmar que o texto e a duração permanecem iguais e que o playhead/prévia acompanham o novo início.
+- [ ] Tentar mover até o limite do corte e até os trechos vizinhos; confirmar que não há sobreposição.
+- [ ] Salvar/reabrir o projeto e conferir que os novos tempos persistem.
+- [ ] Exportar em 720p e 1080p e comparar o momento da legenda com a prévia em desktop/Android.

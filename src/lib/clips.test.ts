@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
+import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, moveCaptionCue, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -280,5 +280,30 @@ describe("clipTimedWordsToRange", () => {
     const words = [{ word: "Olá", start: 12, end: 18 }, { word: "mundo", start: 18, end: 18.04 }];
     expect(clipTimedWordsToRange(words, 10, 15)).toEqual([{ word: "Olá", start: 12, end: 15 }]);
     expect(clipTimedWordsToRange(words, 15, 30)).toEqual([{ word: "Olá", start: 15, end: 18 }]);
+  });
+});
+
+
+describe("moving caption phrases", () => {
+  const cues = [
+    { start: 10, end: 11, text: "Primeiro" },
+    { start: 11.5, end: 12.5, text: "Segundo" },
+    { start: 13, end: 14, text: "Terceiro" },
+  ];
+
+  it("moves a complete phrase and preserves its duration", () => {
+    const moved = moveCaptionCue(cues, 1, 0.3, 10, 20);
+    expect(moved[1]).toEqual({ start: 11.8, end: 12.8, text: "Segundo" });
+    expect(moved[1]!.end - moved[1]!.start).toBe(1);
+  });
+
+  it("clamps movement before the previous and after the next phrase", () => {
+    expect(moveCaptionCue(cues, 1, -10, 10, 20)[1]?.start).toBe(11);
+    expect(moveCaptionCue(cues, 1, 10, 10, 20)[1]?.end).toBe(13);
+  });
+
+  it("leaves cues unchanged for invalid input or an invalid index", () => {
+    expect(moveCaptionCue(cues, 1, Number.NaN, 10, 20)).toBe(cues);
+    expect(moveCaptionCue(cues, 8, 0.1, 10, 20)).toBe(cues);
   });
 });
