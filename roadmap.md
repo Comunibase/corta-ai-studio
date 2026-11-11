@@ -825,3 +825,5 @@ Referências consultadas:
 - [x] Listadas as decisões que não podem ser presumidas: retenção, cotas, expiração de uploads, exclusão/recuperação, região/provedor de nuvem e retenção dos provedores de IA.
 - [ ] Revisar/aprovar as decisões de retenção e cotas antes de configurar armazenamento remoto.
 - [ ] Implementar autenticação/autorização e rate limiting distribuído antes de qualquer liberação pública.
+
+- CI do HEAD `a297d9de6a08bafb19ea5cb236d0b2af3675a5d8` aprovado após as melhorias de processamento agentic, cancelamento, guarda de chave e rascunho de tratamento de dados: 25 arquivos de teste, 199 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado. `actions/checkout@v6` executou sem aviso de runtime Node 20. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42929089965.
