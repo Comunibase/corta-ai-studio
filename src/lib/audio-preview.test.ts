@@ -14,8 +14,8 @@ describe("audio preview position", () => {
   });
 
   it("stops a non-looping narration after its duration", () => {
-    expect(getAudioTrackPosition(18, 10, 3, 5, false)).toBe(5);
-    expect(getAudioTrackPosition(18.01, 10, 3, 5, false)).toBeNull();
+    expect(getAudioTrackPosition(17.99, 10, 3, 5, false)).toBeCloseTo(4.99);
+    expect(getAudioTrackPosition(18, 10, 3, 5, false)).toBeNull();
   });
 });
 
