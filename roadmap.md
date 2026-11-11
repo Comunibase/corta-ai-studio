@@ -842,3 +842,11 @@ Referências consultadas:
 - HEAD validado: `5a9c0457b8ea4780f2d807704556c983e56485bb`.
 - Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42951699113.
 - Resultado: 25 arquivos de teste e 208 testes aprovados; lint sem erros (6 avisos já existentes); build de produção aprovado.
+
+
+## Etapa 8 — validação de checkpoint sem transcrição (11/11/2026)
+- [x] Auditoria identificou que um checkpoint com `segments: []` podia passar pela validação, embora a retomada o interpretasse como transcrição já concluída e pulasse o envio dos blocos de áudio.
+- [x] A validação agora exige pelo menos um segmento sempre que `segments` estiver presente; checkpoints vazios são classificados como inconsistentes e preservados, sem serem oferecidos para retomada.
+- [x] Teste unitário cobre checkpoint na etapa `finding` com transcrição vazia.
+- [x] Checklist manual atualizado para verificar que o registro inconsistente é preservado.
+- [ ] Homologação real em navegador/IndexedDB continua pendente.
