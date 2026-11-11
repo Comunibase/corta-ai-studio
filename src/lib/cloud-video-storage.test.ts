@@ -128,7 +128,7 @@ describe("private cloud video storage contract", () => {
     const expired = transitionCloudVideoRecord(initial, "expired", 10_000);
     expect(expired).toMatchObject({ state: "expired", deletedAt: 10_000 });
     expect(() => transitionCloudVideoRecord(expired, "uploading", 11_000)).toThrow(/final/);
-    expect(() => transitionCloudVideoRecord(initial, "uploading", 1_000)).toThrow(/expiração/);
+    expect(() => transitionCloudVideoRecord(initial, "uploading", 10_000)).toThrow(/expiração/);
     expect(() => transitionCloudVideoRecord(initial, "initiated", 2_000)).toThrow(/inicial/);
   });
 
