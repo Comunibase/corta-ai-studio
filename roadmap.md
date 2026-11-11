@@ -810,3 +810,10 @@ Referências consultadas:
 - [x] A documentação oficial confirma suporte do Gemini 3.5 Flash-Lite ao modo agentic, que explora dinamicamente a linha do tempo em vez da amostragem estática fixa de 1 FPS.
 - [x] Mantidos consentimento de uso do nível gratuito, vídeo estritamente público, `store:false`, modelo autorizado e limite de saída.
 - [ ] Testar em vídeo público autorizado após configuração de autenticação e credencial; ainda não foi feita chamada real.
+
+
+## Etapa 5 e CI — proteções adicionais (10/11/2026)
+- [x] Teste garante que a ausência de `GEMINI_API_KEY` bloqueia o provider antes de qualquer chamada de rede.
+- [x] Teste garante que o `AbortSignal` da requisição é propagado ao Gemini, permitindo cancelamento pelo cliente.
+- [x] Workflow CI atualizado de `actions/checkout@v4` para `@v6`, alinhando o runtime Node 24 e a versão atual recomendada; aguardar CI do novo HEAD antes de marcar a atualização validada.
+- [ ] Nenhuma chave foi criada/configurada e nenhum request real ao Gemini foi executado.
