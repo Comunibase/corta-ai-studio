@@ -8,7 +8,7 @@ export const MAX_CLIP_OUTPUT_TOKENS = 2_500;
 export const MAX_CLIP_AI_RETRIES = 0;
 
 export const findClipsInputSchema = z.object({
-  duration: z.number().finite().positive().max(30 * 60),
+  duration: z.number().finite().min(MIN_CLIP_SECONDS).max(30 * 60),
   goal: z.string().trim().max(300).optional(),
   segments: z
     .array(
@@ -91,7 +91,7 @@ Regras:
 Responda no idioma falado no vídeo.`;
 
     const prompt = `Duração total: ${formatTime(data.duration)} (${data.duration.toFixed(1)}s).
-${data.goal ? `Objetivo do criador: ${data.goal}\n` : ""}
+${data.goal ? `Objetivo do criador: ${data.goal}\\n` : ""}
 Transcrição:
 ${transcript}`;
 
