@@ -9,6 +9,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Fechar completamente o navegador, reabrir e confirmar que o projeto ainda aparece.
 - [ ] Abrir o projeto e conferir vídeo, duração, transcrição, cortes e corte ativo.
 - [ ] Pesquisar por nome, nome do arquivo e URL.
+- [ ] Pesquisar sem acentos (por exemplo, `video`) e confirmar que encontra nomes com acentos (por exemplo, `Vídeo`).
 - [ ] Renomear com espaços extras, confirmar normalização e persistência.
 - [ ] Duplicar e confirmar novo item independente.
 - [ ] Excluir a cópia e confirmar que o original permanece.
