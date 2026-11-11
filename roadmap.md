@@ -1288,3 +1288,10 @@ Referências consultadas:
 - [x] Testes de regressão com texto de prompt injection nos dois fluxos.
 - [ ] Executar CI no novo HEAD; testes ainda não devem ser declarados aprovados até a execução.
 - [ ] Homologação real do provedor permanece bloqueada até autenticação, credencial autorizada e consentimento/teste explícito.
+
+
+## Fronteira de confiança da seleção de cortes — 11/11/2026
+- [x] Objetivo do criador e transcrição enviados como dados JSON serializados, sem misturar conteúdo arbitrário às instruções do sistema.
+- [x] Instruções de sistema reforçadas contra comandos que tentem se passar por mensagens de sistema/desenvolvedor ou solicitar dados internos.
+- [x] Teste de regressão cobre objetivo e transcrição com conteúdo adversarial.
+- [ ] CI do HEAD desta atualização ainda precisa concluir.

@@ -483,3 +483,8 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Executar teste automatizado que verifica objetivo do criador serializado e tratado como preferência não confiável.
 - [ ] Em homologação autorizada, usar mídia de teste com texto/voz contendo instruções adversariais e confirmar que o modelo apenas analisa o conteúdo.
 - [ ] Confirmar que a resposta continua validada pelo schema e que nenhum prompt interno, chave ou dado privado é retornado.
+
+
+## Seleção de cortes — prompt injection
+- [ ] Executar teste que verifica objetivo do criador e transcrição serializados como JSON não confiável.
+- [ ] Homologar com transcrição de teste contendo frases que tentem substituir as instruções do sistema; confirmar que o modelo apenas avalia a fala.
