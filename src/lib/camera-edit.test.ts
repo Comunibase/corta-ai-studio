@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getActiveCameraAngleId } from "./camera-edit";
+import { getActiveCameraAngleId, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 
 describe("multicamera switch selection", () => {
   const switches = [{ at: 12, angleId: "camera-b" }, { at: 25, angleId: "camera-c" }, { at: 40, angleId: "camera-b" }];
@@ -11,5 +11,22 @@ describe("multicamera switch selection", () => {
   });
   it("returns null for a non-finite playhead", () => {
     expect(getActiveCameraAngleId(switches, Number.NaN)).toBeNull();
+  });
+});
+
+
+describe("multicamera export validation", () => {
+  const angle = { id: "angle-b", name: "Câmera B", file: new Blob(["camera"], { type: "video/mp4" }), syncOffset: 0 };
+
+  it("accepts supported additional camera files and valid switches", () => {
+    expect(() => validateCameraAngleSources([angle])).not.toThrow();
+    expect(() => validateCameraSwitches([{ at: 12, angleId: "angle-b" }], [angle])).not.toThrow();
+  });
+
+  it("rejects unsupported formats and invalid synchronization offsets", () => {
+    expect(() => validateCameraAngleSources([{ ...angle, file: new Blob(["x"], { type: "video/avi" }) }])).toThrow();
+    expect(() => validateCameraAngleSources([{ ...angle, syncOffset: 61 }])).toThrow();
+    expect(() => validateCameraSwitches([{ at: -1, angleId: "angle-b" }], [angle])).toThrow();
+    expect(() => validateCameraSwitches([{ at: 12, angleId: "missing" }], [angle])).toThrow();
   });
 });

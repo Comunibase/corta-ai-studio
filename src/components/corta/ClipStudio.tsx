@@ -87,8 +87,11 @@ export function ClipStudio({
     video.current.muted = !audioEnabled;
   }, [originalVolume, audioEnabled]);
 
+  const cameraAngleIds = (clip.cameraAngles ?? []).map((angle) => angle.id).join("|");
+
   useEffect(() => {
     const urls: string[] = [];
+    const refs = cameraAngleRefs.current;
     for (const angle of clip.cameraAngles ?? []) {
       const element = cameraAngleRefs.current.get(angle.id);
       if (!element) continue;
@@ -102,13 +105,13 @@ export function ClipStudio({
     }
     return () => {
       for (const angle of clip.cameraAngles ?? []) {
-        const element = cameraAngleRefs.current.get(angle.id);
+        const element = refs.get(angle.id);
         element?.pause();
         if (element) { element.removeAttribute("src"); element.load(); }
       }
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [clip.cameraAngles]);
+  }, [cameraAngleIds]);
 
   useEffect(() => {
     const audio = musicPreview.current;
@@ -305,6 +308,8 @@ export function ClipStudio({
         backgroundFadeOut,
         narrationFadeIn,
         narrationFadeOut,
+        cameraAngles: clip.cameraAngles,
+        cameraSwitches: clip.cameraSwitches,
         captionStyle,
         resolution,
         signal: controller.signal,

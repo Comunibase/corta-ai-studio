@@ -1,5 +1,6 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { getActiveCameraAngleId, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 
 export type ExportOptions = {
   src: string;
@@ -19,6 +20,8 @@ export type ExportOptions = {
   backgroundFadeOut?: number;
   narrationFadeIn?: number;
   narrationFadeOut?: number;
+  cameraAngles?: ClipCameraAngle[];
+  cameraSwitches?: ClipCameraSwitch[];
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: (p: number) => void;
@@ -165,6 +168,10 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
   if (opts.backgroundMusic) validateBackgroundAudio(opts.backgroundMusic);
   if (opts.narration) validateBackgroundAudio(opts.narration);
+  const cameraAngles = opts.cameraAngles ?? [];
+  const cameraSwitches = opts.cameraSwitches ?? [];
+  validateCameraAngleSources(cameraAngles);
+  validateCameraSwitches(cameraSwitches, cameraAngles);
   const backgroundVolume = opts.backgroundVolume ?? 20;
   const originalVolume = opts.originalVolume ?? 100;
   const narrationVolume = opts.narrationVolume ?? 100;
@@ -201,6 +208,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let narrationStarted = false;
   let musicGainNode: GainNode | null = null;
   let narrationGainNode: GainNode | null = null;
+  let cameraVideos: Array<{ id: string; syncOffset: number; element: HTMLVideoElement }> = [];
+  const cameraUrls: string[] = [];
   let raf = 0;
 
   const cleanup = () => {
@@ -212,6 +221,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     narration?.pause();
     if (narration) { narration.removeAttribute("src"); narration.load(); }
     if (narrationUrl) URL.revokeObjectURL(narrationUrl);
+    cameraVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
+    cameraUrls.forEach((url) => URL.revokeObjectURL(url));
     if (stream) stream.getTracks().forEach((track) => track.stop());
     if (audioCtx && audioCtx.state !== "closed") void audioCtx.close().catch(() => undefined);
     video.removeAttribute("src");
@@ -234,6 +245,32 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       await seeked;
     }
     throwIfAborted(opts.signal);
+
+    cameraVideos = [];
+    for (const angle of cameraAngles) {
+      throwIfAborted(opts.signal);
+      const element = document.createElement("video");
+      element.preload = "auto";
+      element.playsInline = true;
+      element.muted = true;
+      const url = URL.createObjectURL(angle.file);
+      cameraUrls.push(url);
+      const metadata = waitForMediaEvent(element, "loadedmetadata", opts.signal);
+      element.src = url;
+      element.load();
+      await metadata;
+      if (!Number.isFinite(element.duration) || element.duration <= 0 || element.videoWidth <= 0 || element.videoHeight <= 0) {
+        throw new Error(`O arquivo da ${angle.name} não possui vídeo válido.`);
+      }
+      const requestedStart = opts.start + angle.syncOffset;
+      const seekTarget = Math.max(0, Math.min(Math.max(0, element.duration - 0.05), requestedStart));
+      if (Math.abs(element.currentTime - seekTarget) > 0.01) {
+        const seeked = waitForMediaEvent(element, "seeked", opts.signal);
+        element.currentTime = seekTarget;
+        await seeked;
+      }
+      cameraVideos.push({ id: angle.id, syncOffset: angle.syncOffset, element });
+    }
 
     const canvas = document.createElement("canvas");
     const W = opts.resolution;
@@ -309,18 +346,29 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     ]);
     recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: opts.resolution === 1080 ? 8_000_000 : 4_000_000 });
 
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    const scale = Math.max(W / vw, H / vh);
-    const dw = vw * scale;
-    const dh = vh * scale;
     const cropX = opts.cropX;
-    const dx = -(dw - W) * (cropX / 100);
-    const dy = -(dh - H) / 2;
     const draw = () => {
+      const activeId = getActiveCameraAngleId(cameraSwitches, video.currentTime);
+      let frameVideo = video;
+      const activeCamera = cameraVideos.find((camera) => camera.id === activeId);
+      if (activeCamera) {
+        const target = video.currentTime + activeCamera.syncOffset;
+        if (target >= 0 && target < activeCamera.element.duration) {
+          if (Math.abs(activeCamera.element.currentTime - target) > 0.35) activeCamera.element.currentTime = target;
+          if (!video.paused && activeCamera.element.paused) void activeCamera.element.play().catch(() => undefined);
+          if (activeCamera.element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) frameVideo = activeCamera.element;
+        } else activeCamera.element.pause();
+      }
+      const vw = frameVideo.videoWidth || video.videoWidth;
+      const vh = frameVideo.videoHeight || video.videoHeight;
+      const scale = Math.max(W / vw, H / vh);
+      const dw = vw * scale;
+      const dh = vh * scale;
+      const dx = -(dw - W) * (cropX / 100);
+      const dy = -(dh - H) / 2;
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, W, H);
-      ctx.drawImage(video, dx, dy, dw, dh);
+      ctx.drawImage(frameVideo, dx, dy, dw, dh);
       if (opts.captions) {
         const text = captionCueAt(opts.captionCues, video.currentTime);
         if (text) {
@@ -415,7 +463,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           if (musicGainNode) scheduleGainEnvelope(musicGainNode, backgroundVolume / 100, backgroundFadeIn, backgroundFadeOut, opts.end - opts.start, audioStart);
           const videoPlayback = video.play();
           const musicPlayback = music ? music.play() : Promise.resolve();
-          return Promise.all([videoPlayback, musicPlayback]);
+          const cameraPlayback = cameraVideos.map(({ element }) => element.play().catch(() => undefined));
+          return Promise.all([videoPlayback, musicPlayback, ...cameraPlayback]);
         }).then(() => {
           const loop = () => {
             if (stopped) return;

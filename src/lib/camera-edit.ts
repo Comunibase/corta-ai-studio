@@ -1,4 +1,4 @@
-import type { ClipCameraSwitch } from "./clips";
+import type { ClipCameraAngle, ClipCameraSwitch } from "./clips";
 
 export function getActiveCameraAngleId(switches: ClipCameraSwitch[], sourceTime: number): string | null {
   if (!Number.isFinite(sourceTime)) return null;
@@ -7,4 +7,33 @@ export function getActiveCameraAngleId(switches: ClipCameraSwitch[], sourceTime:
     if (item.at <= sourceTime && (!active || item.at >= active.at)) active = item;
   }
   return active?.angleId ?? null;
+}
+
+export function validateCameraAngleSources(angles: ClipCameraAngle[]): void {
+  if (!Array.isArray(angles) || angles.length > 3) throw new RangeError("Cada corte pode ter até 3 câmeras adicionais.");
+  const ids = new Set<string>();
+  let totalBytes = 0;
+  for (const angle of angles) {
+    if (!angle || typeof angle !== "object" || typeof angle.id !== "string" || !angle.id.trim() || angle.id.length > 128 ||
+        ids.has(angle.id) || typeof angle.name !== "string" || !angle.name.trim() || angle.name.length > 255 ||
+        !(angle.file instanceof Blob) || angle.file.size <= 0 || angle.file.size > 300 * 1024 * 1024 ||
+        !["video/mp4", "video/webm", "video/quicktime"].includes(angle.file.type.toLowerCase()) ||
+        !Number.isFinite(angle.syncOffset) || angle.syncOffset < -60 || angle.syncOffset > 60) {
+      throw new TypeError("Ângulo de câmera adicional inválido.");
+    }
+    ids.add(angle.id);
+    totalBytes += angle.file.size;
+    if (totalBytes > 600 * 1024 * 1024) throw new RangeError("Os ângulos adicionais excedem 600 MB por projeto.");
+  }
+}
+
+export function validateCameraSwitches(switches: ClipCameraSwitch[], angles: ClipCameraAngle[]): void {
+  if (!Array.isArray(switches) || switches.length > 20) throw new RangeError("Cada corte pode ter até 20 trocas de câmera.");
+  const ids = new Set(angles.map((angle) => angle.id));
+  for (const item of switches) {
+    if (!item || typeof item !== "object" || !Number.isFinite(item.at) || item.at < 0 ||
+        typeof item.angleId !== "string" || !ids.has(item.angleId)) {
+      throw new TypeError("Troca de câmera inválida.");
+    }
+  }
 }
