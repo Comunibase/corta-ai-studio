@@ -620,6 +620,12 @@ function Index() {
   };
 
   const handleDeleteJob = async (id: string) => {
+    // Do not let the current tab delete a checkpoint while its workers may
+    // still be writing completed audio blocks back into IndexedDB.
+    if (currentJobId.current === id && phase.kind === "processing") {
+      toast.warning("Esta análise ainda está em andamento. Aguarde ou interrompa o processamento antes de remover o ponto de retomada.");
+      return;
+    }
     try {
       await deleteLocalJob(id);
       await refreshSavedJobs();
@@ -760,7 +766,7 @@ function Index() {
                           {job.error && <span className="mt-1 block truncate text-xs text-destructive">{job.error}</span>}
                         </div>
                         <Button size="sm" className="rounded-lg" onClick={() => void handleResumeJob(job)}>{job.status === "ready" ? "Abrir resultados" : "Retomar"}</Button>
-                        <button aria-label={`Excluir análise de ${job.fileName}`} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteJob(job.id)}><Trash2 className="size-4" /></button>
+                        <button aria-label={`Excluir análise de ${job.fileName}`} title={currentJobId.current === job.id && phase.kind === "processing" ? "A análise está em andamento" : "Excluir ponto de retomada"} disabled={currentJobId.current === job.id && phase.kind === "processing"} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40" onClick={() => void handleDeleteJob(job.id)}><Trash2 className="size-4" /></button>
                       </div>
                     ))}
                   </div>
