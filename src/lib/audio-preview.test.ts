@@ -28,6 +28,13 @@ describe("audio preview gain", () => {
     expect(getAudioTrackGain(10, 10, 2, 2, 0.8)).toBe(0);
   });
 
+  it("clamps fades to half of a short narration so preview matches export", () => {
+    expect(getAudioTrackGain(0, 3, 0, 5, 1)).toBe(1);
+    expect(getAudioTrackGain(1.5, 3, 0, 5, 1)).toBe(1);
+    expect(getAudioTrackGain(2.25, 3, 0, 5, 1)).toBeCloseTo(0.5);
+    expect(getAudioTrackGain(3, 3, 0, 5, 1)).toBe(0);
+  });
+
   it("returns silence for invalid gain parameters", () => {
     expect(getAudioTrackGain(1, 0, 0, 0, 0.5)).toBe(0);
     expect(getAudioTrackGain(1, 10, 0, 0, 2)).toBe(0);

@@ -8,8 +8,10 @@ export function getAudioTrackPosition(videoTime: number, clipStart: number, trac
 export function getAudioTrackGain(elapsed: number, duration: number, fadeIn: number, fadeOut: number, volume: number): number {
   if (![elapsed, duration, fadeIn, fadeOut, volume].every(Number.isFinite) || duration <= 0 || volume < 0 || volume > 1) return 0;
   const boundedElapsed = Math.max(0, Math.min(duration, elapsed));
-  const fadeInGain = fadeIn > 0 ? Math.min(1, boundedElapsed / fadeIn) : 1;
+  const fadeInDuration = Math.min(fadeIn, duration / 2);
+  const fadeOutDuration = Math.min(fadeOut, duration / 2);
+  const fadeInGain = fadeInDuration > 0 ? Math.min(1, boundedElapsed / fadeInDuration) : 1;
   const remaining = duration - boundedElapsed;
-  const fadeOutGain = fadeOut > 0 ? Math.min(1, Math.max(0, remaining / fadeOut)) : 1;
+  const fadeOutGain = fadeOutDuration > 0 ? Math.min(1, Math.max(0, remaining / fadeOutDuration)) : 1;
   return volume * Math.min(fadeInGain, fadeOutGain);
 }

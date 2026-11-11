@@ -72,6 +72,12 @@ export function ClipStudio({
   }, [src, clip.id, clip.start, clip.end]);
 
   useEffect(() => {
+    if (!video.current) return;
+    video.current.volume = originalVolume / 100;
+    video.current.muted = !audioEnabled;
+  }, [originalVolume, audioEnabled]);
+
+  useEffect(() => {
     const audio = musicPreview.current;
     if (!audio) return;
     if (!backgroundMusic) {
