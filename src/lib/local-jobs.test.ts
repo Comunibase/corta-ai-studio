@@ -61,6 +61,10 @@ describe("local resumable jobs", () => {
     expect(() => validateLocalJob({ ...makeJob(), completedChunks: oversizedChunks })).toThrow("Transcrição extensa demais para salvar.");
   });
 
+  it("rejects an empty saved transcript so it cannot be resumed as a completed transcription", () => {
+    expect(() => validateLocalJob(makeJob({ stage: "finding", segments: [] }))).toThrow("Transcrição ausente ou extensa demais para salvar.");
+  });
+
   it("rejects invalid duration, empty files and excessive transcript size", async () => {
     vi.stubGlobal("indexedDB", undefined);
     await expect(saveLocalJob(makeJob({ duration: Number.NaN }))).rejects.toThrow("Duração inválida");
