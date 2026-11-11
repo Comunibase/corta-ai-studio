@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 4 de 12 etapas concluídas; 5 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 11/11/2026 (mixer de música e faixa de narração independente implementados; CI do mixer aprovado).  
+**Última atualização:** 11/11/2026 (mixer multifaixa, fades e ducking de música implementados; CI aprovado).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -16,11 +16,11 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADORES GEMINI IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, trechos WAV limitados, adaptador de arquivo e de YouTube público, modo agentic, validação de saída e cancelamento; faltam rota autenticada, chave autorizada e validação real em vídeo público |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO E TESTES AUTOMATIZADOS APROVADOS; INTEGRAÇÃO EXTERNA BLOQUEADA POR DECISÕES/AUTORIZAÇÃO** | Metadados/lifecycle, cotas, limites e intervalos multipart cobertos por testes; falta política de retenção/cotas aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
-| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL, REABERTURA YOUTUBE, FAIXAS DE ÁUDIO E ÂNGULOS DE CÂMERA PERSISTIDOS** | Biblioteca local preserva Blobs de música/narração, fontes de câmera, pontos de troca e inserções B-roll no corte; nuvem, sincronização entre dispositivos, backup e homologação real permanecem pendentes |
+| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL, REABERTURA YOUTUBE, FAIXAS DE ÁUDIO E ÂNGULOS DE CÂMERA PERSISTIDOS** | Biblioteca local preserva Blobs de música/narração, configurações de fade/ducking, fontes de câmera, pontos de troca e inserções B-roll no corte; nuvem, sincronização entre dispositivos, backup e homologação real permanecem pendentes |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — 298 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD 6e33963; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — 311 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD e2e0ff7; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
