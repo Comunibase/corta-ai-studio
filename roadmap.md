@@ -935,3 +935,5 @@ Referências consultadas:
 - [x] O prompt de seleção de cortes agora classifica explicitamente objetivo e transcrição como dados não confiáveis e orienta o modelo a ignorar instruções embutidas que tentem substituir as regras do editor.
 - [x] Mantidas as regras de saída, duração, quantidade, idioma e seleção de trechos no bloco de instruções separado do conteúdo fornecido pelo usuário.
 - [ ] Aguardar CI do novo HEAD; prompt hardening reduz risco de prompt injection, mas não substitui validação server-side da saída nem autenticação.
+
+- [x] Extraídas as instruções de sistema para `buildFindClipsInstructions`, mantendo-as separadas do prompt que contém transcrição/objetivo; teste unitário garante que a proteção contra prompt injection e os limites de duração permaneçam presentes.
