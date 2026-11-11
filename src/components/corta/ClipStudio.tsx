@@ -51,6 +51,7 @@ export function ClipStudio({
   const narrationInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(0);
+  const [narrationDuration, setNarrationDuration] = useState(0);
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
   const [resolution, setResolution] = useState<720 | 1080>(1080);
@@ -219,7 +220,11 @@ export function ClipStudio({
     if (cue) next[index] = { ...cue, text };
     onChange({ ...clip, captions: next });
   };
-  const progress = Math.min(1, Math.max(0, (time - clip.start) / (clip.end - clip.start)));
+  const clipDuration = Math.max(0.1, clip.end - clip.start);
+  const progress = Math.min(1, Math.max(0, (time - clip.start) / clipDuration));
+  const narrationTimelineStart = Math.min(100, Math.max(0, narrationOffset / clipDuration * 100));
+  const narrationTimelineEnd = Math.min(clipDuration, narrationOffset + (narrationDuration > 0 ? narrationDuration : clipDuration - narrationOffset));
+  const narrationTimelineWidth = Math.max(0, narrationTimelineEnd - narrationOffset) / clipDuration * 100;
 
   const runExport = async () => {
     const controller = new AbortController();
@@ -283,7 +288,7 @@ export function ClipStudio({
       <div className="mx-auto w-full max-w-[320px]">
         <div className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card">
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
-          <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" />
+          <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => setNarrationDuration(event.currentTarget.duration)} />
           <video
             ref={video}
             src={src}
@@ -441,6 +446,63 @@ export function ClipStudio({
             <div><p className="text-sm font-medium">Legendas</p><p className="text-[11px] text-muted-foreground">{captions ? "Gravadas no vídeo exportado" : "Ocultas na exportação"}</p></div>
             <Switch checked={captions} onCheckedChange={setCaptions} aria-label="Incluir legendas na exportação" />
           </div>
+        </section>
+
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Timeline multifaixas">
+          <div className="flex items-start justify-between gap-3">
+            <div><h3 className="font-semibold">Timeline multifaixas</h3><p className="text-xs text-muted-foreground">Visualize vídeo, áudio, música, narração e legendas alinhados ao mesmo playhead.</p></div>
+            <span className="rounded-full bg-primary/10 px-2 py-1 font-mono text-[10px] text-primary">{formatTime(time - clip.start)}</span>
+          </div>
+          <div className="ml-[76px] flex justify-between font-mono text-[10px] text-muted-foreground">
+            <span>00:00</span><span>{formatTime(clipDuration / 2)}</span><span>{formatTime(clipDuration)}</span>
+          </div>
+          <div className="space-y-2">
+            <div className="grid grid-cols-[68px_minmax(0,1fr)] items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase text-muted-foreground">Vídeo</span>
+              <div className="relative h-7 overflow-hidden rounded-md bg-muted">
+                <div className="absolute inset-0 rounded-md bg-primary/45" />
+                <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground shadow-[0_0_5px_rgba(255,255,255,0.8)]" style={{ left: `${progress * 100}%` }} />
+              </div>
+            </div>
+            <div className="grid grid-cols-[68px_minmax(0,1fr)] items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase text-muted-foreground">Original</span>
+              <div className="relative h-7 overflow-hidden rounded-md bg-muted">
+                <div className={`absolute inset-0 rounded-md ${audioEnabled ? "bg-sky-500/40" : "bg-muted-foreground/15"}`} />
+                <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground" style={{ left: `${progress * 100}%` }} />
+              </div>
+            </div>
+            <div className="grid grid-cols-[68px_minmax(0,1fr)] items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase text-muted-foreground">Música</span>
+              <div className="relative h-7 overflow-hidden rounded-md bg-muted">
+                {backgroundMusic && <div className="absolute inset-y-0 left-0 rounded-md bg-emerald-500/45" style={{ width: "100%" }} />}
+                {backgroundMusic && backgroundFadeIn > 0 && <div className="absolute inset-y-0 left-0 bg-background/35" style={{ width: `${backgroundFadeIn / clipDuration * 100}%` }} />}
+                {backgroundMusic && backgroundFadeOut > 0 && <div className="absolute inset-y-0 right-0 bg-background/35" style={{ width: `${backgroundFadeOut / clipDuration * 100}%` }} />}
+                <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground" style={{ left: `${progress * 100}%` }} />
+              </div>
+            </div>
+            <div className="grid grid-cols-[68px_minmax(0,1fr)] items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase text-muted-foreground">Narração</span>
+              <div className="relative h-7 overflow-hidden rounded-md bg-muted">
+                {narrationFile && narrationTimelineWidth > 0 && <div className="absolute inset-y-0 rounded-md bg-violet-500/45" style={{ left: `${narrationTimelineStart}%`, width: `${narrationTimelineWidth}%` }} />}
+                {narrationFile && narrationFadeIn > 0 && <div className="absolute inset-y-0 bg-background/35" style={{ left: `${narrationTimelineStart}%`, width: `${Math.min(narrationFadeIn, narrationTimelineEnd - narrationOffset) / clipDuration * 100}%` }} />}
+                {narrationFile && narrationFadeOut > 0 && <div className="absolute inset-y-0 bg-background/35" style={{ left: `${Math.max(narrationTimelineStart, narrationTimelineEnd / clipDuration * 100 - narrationFadeOut / clipDuration * 100)}%`, right: 0 }} />}
+                <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground" style={{ left: `${progress * 100}%` }} />
+              </div>
+            </div>
+            <div className="grid grid-cols-[68px_minmax(0,1fr)] items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase text-muted-foreground">Legendas</span>
+              <div className="relative h-7 overflow-hidden rounded-md bg-muted">
+                {captions && captionCues.map((cue, index) => {
+                  const left = Math.max(0, (cue.start - clip.start) / clipDuration * 100);
+                  const right = Math.min(100, (cue.end - clip.start) / clipDuration * 100);
+                  if (right <= left) return null;
+                  return <div key={`${cue.start}-${index}`} className="absolute inset-y-1 rounded-sm bg-amber-500/65" style={{ left: `${left}%`, width: `${right - left}%` }} />;
+                })}
+                <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground" style={{ left: `${progress * 100}%` }} />
+              </div>
+            </div>
+          </div>
+          <p className="text-[10px] text-muted-foreground">Ajuste os tempos nas ferramentas de cada faixa e use o controle de reprodução acima para navegar. As faixas são salvas junto ao projeto.</p>
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">

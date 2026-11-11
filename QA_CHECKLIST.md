@@ -317,3 +317,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Remover música/narração, salvar, reabrir e confirmar que a faixa removida não reaparece.
 - [ ] Tentar salvar áudio com tipo inválido, arquivo vazio, acima de 25 MB e soma de faixas acima de 100 MB; confirmar rejeição clara.
 - [ ] Confirmar que projetos antigos sem configuração de áudio continuam abrindo com valores padrão.
+
+
+## 9. Timeline multifaixas
+- [ ] Confirmar que a timeline apresenta vídeo, áudio original, música, narração e legendas.
+- [ ] Reproduzir e buscar o vídeo; confirmar que o playhead se move sincronizado.
+- [ ] Alterar início da narração e confirmar posição correta na faixa.
+- [ ] Alterar fades e confirmar que as regiões de transição aparecem nas faixas.
+- [ ] Desativar áudio original e legendas; confirmar que as faixas indicam estado desativado.
+- [ ] Verificar leitura e usabilidade da timeline em largura mobile.

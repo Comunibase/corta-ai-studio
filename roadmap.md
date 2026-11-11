@@ -1076,3 +1076,10 @@ Referências consultadas:
 - [x] Validação de tipo, tamanho por arquivo (25 MB), nomes, volume, fades, offset e limite agregado de 100 MB por projeto.
 - [ ] O usuário precisa salvar o projeto na biblioteca para persistir as alterações; sincronização em nuvem e backup seguem pendentes.
 - [ ] Homologação real de salvar, fechar navegador e reabrir com faixas de áudio continua pendente.
+
+
+## Timeline multifaixas visual (11/11/2026)
+- [x] Timeline do corte apresenta faixas alinhadas para vídeo, áudio original, música, narração e legendas.
+- [x] Playhead acompanha a prévia; barras refletem faixa ativa, ponto de entrada da narração e fades configurados.
+- [ ] Arrastar clipes, múltiplos segmentos por faixa, keyframes e edição granular de sobreposição permanecem no roadmap.
+- [ ] Homologação visual em desktop/mobile permanece pendente.
