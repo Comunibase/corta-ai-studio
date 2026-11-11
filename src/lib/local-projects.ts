@@ -92,7 +92,7 @@ export function validateLocalProject(project: LocalProject): void {
       if (!Array.isArray(clip.cropKeyframes) || clip.cropKeyframes.length > 20) throw new RangeError("Cada corte pode ter até 20 keyframes de enquadramento.");
       const frameTimes = new Set<number>();
       for (const frame of clip.cropKeyframes) {
-        if (!frame || !Number.isFinite(frame.at) || frame.at < 0 || frame.at > project.duration || !Number.isFinite(frame.x) || frame.x < 0 || frame.x > 100 || frameTimes.has(frame.at)) throw new TypeError("Keyframe de enquadramento inválido.");
+        if (!frame || !Number.isFinite(frame.at) || frame.at < 0 || frame.at > project.duration || !Number.isFinite(frame.x) || frame.x < 0 || frame.x > 100 || frameTimes.has(frame.at) || (frame.easing !== undefined && !["linear", "ease-in-out", "hold"].includes(frame.easing))) throw new TypeError("Keyframe de enquadramento inválido.");
         frameTimes.add(frame.at);
       }
     }

@@ -371,6 +371,8 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 
 
 ## 14. Reenquadramento com keyframes
+- [ ] Selecionar movimento linear, suave e manter posição; confirmar comportamento no intervalo até o keyframe.
+- [ ] Ajustar movimento de um ponto e confirmar que os demais keyframes não mudam.
 - [ ] Ajustar enquadramento base e confirmar persistência ao salvar/reabrir.
 - [ ] Adicionar keyframes em pontos diferentes e confirmar interpolação gradual na prévia.
 - [ ] Exportar em 720p e 1080p e confirmar que a câmera ativa respeita os keyframes.

@@ -1,5 +1,14 @@
 import type { CropKeyframe } from "./clips";
 
+type CropEasing = NonNullable<CropKeyframe["easing"]>;
+
+function applyCropEasing(progress: number, easing: CropEasing = "linear"): number {
+  const t = Math.max(0, Math.min(1, progress));
+  if (easing === "hold") return t >= 1 ? 1 : 0;
+  if (easing === "ease-in-out") return t * t * (3 - 2 * t);
+  return t;
+}
+
 export function getCropXAtTime(keyframes: CropKeyframe[], time: number, fallback = 50, clipStart = 0): number {
   const base = Number.isFinite(fallback) ? Math.min(100, Math.max(0, fallback)) : 50;
   if (!Number.isFinite(time) || keyframes.length === 0) return base;
@@ -7,7 +16,7 @@ export function getCropXAtTime(keyframes: CropKeyframe[], time: number, fallback
   const first = sorted[0]!;
   if (time <= first.at) {
     if (first.at <= clipStart) return first.x;
-    const progress = Math.max(0, Math.min(1, (time - clipStart) / (first.at - clipStart)));
+    const progress = applyCropEasing((time - clipStart) / (first.at - clipStart), first.easing);
     return base + (first.x - base) * progress;
   }
   const last = sorted[sorted.length - 1]!;
@@ -16,7 +25,7 @@ export function getCropXAtTime(keyframes: CropKeyframe[], time: number, fallback
     const right = sorted[index]!;
     const left = sorted[index - 1]!;
     if (time <= right.at) {
-      const progress = (time - left.at) / (right.at - left.at);
+      const progress = applyCropEasing((time - left.at) / (right.at - left.at), right.easing);
       return left.x + (right.x - left.x) * progress;
     }
   }
@@ -29,7 +38,8 @@ export function validateCropKeyframes(keyframes: CropKeyframe[], maxTime?: numbe
   for (const frame of keyframes) {
     if (!frame || !Number.isFinite(frame.at) || frame.at < 0 ||
         (maxTime !== undefined && frame.at > maxTime) ||
-        !Number.isFinite(frame.x) || frame.x < 0 || frame.x > 100 || times.has(frame.at)) {
+        !Number.isFinite(frame.x) || frame.x < 0 || frame.x > 100 || times.has(frame.at) ||
+        (frame.easing !== undefined && !["linear", "ease-in-out", "hold"].includes(frame.easing))) {
       throw new TypeError("Keyframe de enquadramento inválido.");
     }
     times.add(frame.at);

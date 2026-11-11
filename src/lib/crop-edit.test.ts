@@ -12,6 +12,17 @@ describe("crop keyframe interpolation", () => {
     expect(getCropXAtTime(frames, 5, 50, 0)).toBe(35);
     expect(getCropXAtTime(frames, 30, 50, 0)).toBe(80);
   });
+  it("supports smooth ease-in-out and hold-until-next-keyframe motion", () => {
+    const smooth = [{ at: 10, x: 20 }, { at: 20, x: 80, easing: "ease-in-out" as const }];
+    expect(getCropXAtTime(smooth, 12.5, 50, 0)).toBeCloseTo(29.375);
+    const hold = [{ at: 10, x: 20 }, { at: 20, x: 80, easing: "hold" as const }];
+    expect(getCropXAtTime(hold, 15, 50, 0)).toBe(20);
+    expect(getCropXAtTime(hold, 20, 50, 0)).toBe(80);
+  });
+  it("keeps legacy keyframes linear and validates easing values", () => {
+    expect(getCropXAtTime(frames, 15, 50, 0)).toBe(50);
+    expect(() => validateCropKeyframes([{ at: 1, x: 50, easing: "bounce" as never }])).toThrow();
+  });
   it("validates frame bounds, unique timestamps and count", () => {
     expect(() => validateCropKeyframes(frames, 30)).not.toThrow();
     expect(() => validateCropKeyframes([{ at: -1, x: 50 }])).toThrow();

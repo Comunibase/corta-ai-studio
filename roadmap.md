@@ -1123,15 +1123,16 @@ Referências consultadas:
 
 ## Reenquadramento com keyframes (11/11/2026)
 - [x] Posição horizontal base persistida por corte.
-- [x] Até 20 keyframes com interpolação linear suave; o usuário pode ajustar o enquadramento no playhead e adicionar/remover pontos.
-- [x] Preview e exportação aplicam o mesmo enquadramento animado à câmera ativa e aos B-roll em tela cheia.
+- [x] Até 20 keyframes por corte; cada ponto pode usar movimento linear, suave (ease-in-out) ou manter a posição até o ponto seguinte.
+- [x] Preview e exportação aplicam a mesma curva de movimento à câmera ativa e aos B-roll em tela cheia.
+- [x] Projetos antigos sem configuração de movimento preservam interpolação linear.
 - [ ] Rastreamento automático de rosto/assunto por IA continua como etapa futura; keyframes atuais são controles manuais.
 - [ ] Homologação visual em vídeos com movimento rápido e diferentes proporções permanece pendente.
 
 
 ## Reenquadramento por keyframes — 11/11/2026
-- [x] Crop horizontal base persistido e até 20 keyframes por corte, com interpolação linear entre posições.
-- [x] Prévia e exportação aplicam a mesma trajetória de enquadramento à câmera ativa e aos overlays B-roll em tela cheia.
+- [x] Crop horizontal base persistido e até 20 keyframes por corte, com modos linear, suave e manter posição.
+- [x] Prévia e exportação aplicam a mesma trajetória de enquadramento à câmera ativa e aos overlays B-roll em tela cheia; compatibilidade linear para projetos antigos.
 - [x] Validação de posições, timestamps e limites coberta por testes.
 - [ ] Detecção automática de rostos/assuntos por IA ainda não foi integrada; keyframes são manuais.
 - [ ] Testes com movimento rápido e proporções diferentes permanecem pendentes.

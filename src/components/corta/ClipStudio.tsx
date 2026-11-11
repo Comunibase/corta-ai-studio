@@ -921,9 +921,16 @@ export function ClipStudio({
               }}>Adicionar keyframe</Button>
             </div>
             {cropKeyframes.filter((frame) => frame.at >= clip.start && frame.at <= clip.end).map((frame) => (
-              <div key={frame.at} className="mt-2 flex items-center justify-between gap-2 text-xs">
+              <div key={frame.at} className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span>{formatTime(frame.at - clip.start)} · {Math.round(frame.x)}%</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, cropKeyframes: cropKeyframes.filter((item) => item !== frame) })} aria-label="Remover keyframe"><Trash2 className="size-3.5" /></Button>
+                <div className="flex items-center gap-2">
+                  <select aria-label={`Movimento até ${formatTime(frame.at - clip.start)}`} value={frame.easing ?? "linear"} onChange={(event) => onChange({ ...clip, cropKeyframes: cropKeyframes.map((item) => item === frame ? { ...item, easing: event.target.value as NonNullable<typeof item.easing> } : item) })} className="h-8 rounded-md border border-border bg-background px-2 text-[11px]">
+                    <option value="linear">Linear</option>
+                    <option value="ease-in-out">Suave</option>
+                    <option value="hold">Parar até o ponto</option>
+                  </select>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, cropKeyframes: cropKeyframes.filter((item) => item !== frame) })} aria-label="Remover keyframe"><Trash2 className="size-3.5" /></Button>
+                </div>
               </div>
             ))}
           </div>
