@@ -11,6 +11,7 @@ import {
   planVideoUpload,
   transitionCloudVideoRecord,
   validateCloudVideoMetadata,
+  validateCloudVideoMetadataForOwner,
   validateCloudVideoRecord,
 } from "./cloud-video-storage";
 
@@ -80,6 +81,13 @@ describe("private cloud video storage contract", () => {
     expect(() => validateCloudVideoMetadata({ ...metadata, contentType: "application/octet-stream" })).toThrow(/Formato/);
     expect(() => validateCloudVideoMetadata({ ...metadata, duration: 1801 })).toThrow(/30 minutos/);
     expect(() => validateCloudVideoMetadata({ ...metadata, fileName: "../private.mp4" })).toThrow(/Nome/);
+  });
+
+  it("binds object ownership to the authenticated server identity", () => {
+    expect(validateCloudVideoMetadataForOwner(metadata, ownerId).objectKey).toContain(ownerId);
+    expect(() => validateCloudVideoMetadataForOwner(metadata, projectId)).toThrow(/não pertence/);
+    expect(() => validateCloudVideoMetadataForOwner(metadata, "not-a-uuid")).toThrow(/autenticada/);
+    expect(() => validateCloudVideoMetadataForOwner({ ...metadata, ownerId: projectId }, ownerId)).toThrow(/não pertence/);
   });
 
   it("rejects malformed runtime metadata before reading string fields", () => {
