@@ -463,8 +463,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           if (musicGainNode) scheduleGainEnvelope(musicGainNode, backgroundVolume / 100, backgroundFadeIn, backgroundFadeOut, opts.end - opts.start, audioStart);
           const videoPlayback = video.play();
           const musicPlayback = music ? music.play() : Promise.resolve();
-          const cameraPlayback = cameraVideos.map(({ element }) => element.play().catch(() => undefined));
-          return Promise.all([videoPlayback, musicPlayback, ...cameraPlayback]);
+          return Promise.all([videoPlayback, musicPlayback]);
         }).then(() => {
           const loop = () => {
             if (stopped) return;

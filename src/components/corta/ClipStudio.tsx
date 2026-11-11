@@ -31,6 +31,8 @@ export function ClipStudio({
   const musicPreview = useRef<HTMLAudioElement>(null);
   const narrationPreview = useRef<HTMLAudioElement>(null);
   const cameraAngleRefs = useRef(new Map<string, HTMLVideoElement>());
+  const cameraAnglesRef = useRef(clip.cameraAngles ?? []);
+  cameraAnglesRef.current = clip.cameraAngles ?? [];
   const [activeCameraId, setActiveCameraId] = useState<string | null>(null);
   const [cameraSwitchAngleId, setCameraSwitchAngleId] = useState("");
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -90,9 +92,15 @@ export function ClipStudio({
   const cameraAngleIds = (clip.cameraAngles ?? []).map((angle) => angle.id).join("|");
 
   useEffect(() => {
+    const angles = clip.cameraAngles ?? [];
+    if (!angles.some((angle) => angle.id === cameraSwitchAngleId)) setCameraSwitchAngleId(angles[0]?.id ?? "");
+  }, [cameraAngleIds, cameraSwitchAngleId]);
+
+  useEffect(() => {
     const urls: string[] = [];
     const refs = cameraAngleRefs.current;
-    for (const angle of clip.cameraAngles ?? []) {
+    const angles = cameraAnglesRef.current;
+    for (const angle of angles) {
       const element = cameraAngleRefs.current.get(angle.id);
       if (!element) continue;
       const url = URL.createObjectURL(angle.file);
@@ -104,7 +112,7 @@ export function ClipStudio({
       element.load();
     }
     return () => {
-      for (const angle of clip.cameraAngles ?? []) {
+      for (const angle of angles) {
         const element = refs.get(angle.id);
         element?.pause();
         if (element) { element.removeAttribute("src"); element.load(); }
@@ -199,6 +207,7 @@ export function ClipStudio({
     let visibleId: string | null = null;
     for (const angle of clip.cameraAngles ?? []) {
       const alternate = cameraAngleRefs.current.get(angle.id);
+      if (angle.id !== requestedId) { alternate?.pause(); continue; }
       if (!alternate || !Number.isFinite(alternate.duration) || alternate.duration <= 0) continue;
       const target = masterTime + angle.syncOffset;
       if (target < 0 || target >= alternate.duration) { alternate.pause(); continue; }
@@ -473,6 +482,13 @@ export function ClipStudio({
                 const switches = [...(clip.cameraSwitches ?? []).filter((item) => Math.abs(item.at - at) > 0.2), { at, angleId: cameraSwitchAngleId }].sort((a, b) => a.at - b.at);
                 if (switches.length > 20) { toast.error("O limite é de 20 trocas de câmera por corte."); return; }
                 onChange({ ...clip, cameraSwitches: switches });
+                const selectedAngle = (clip.cameraAngles ?? []).find((angle) => angle.id === cameraSwitchAngleId);
+                const selectedVideo = cameraAngleRefs.current.get(cameraSwitchAngleId);
+                if (selectedAngle && selectedVideo && selectedVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+                  const target = at + selectedAngle.syncOffset;
+                  if (target >= 0 && target < selectedVideo.duration) selectedVideo.currentTime = target;
+                  setActiveCameraId(cameraSwitchAngleId);
+                }
                 toast.success(`Troca de câmera marcada em ${formatTime(at - clip.start)}.`);
               }}>Marcar troca em {formatTime(time - clip.start)}</Button>
               {(clip.cameraSwitches ?? []).filter((item) => item.at >= clip.start && item.at <= clip.end).map((item) => (
