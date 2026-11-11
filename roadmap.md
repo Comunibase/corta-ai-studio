@@ -832,3 +832,5 @@ Referências consultadas:
 - [ ] Validar cancelamento durante uma chamada real somente após autenticação, credencial e autorização de teste.
 
 - [x] O piloto multimodal verifica cancelamento antes de preparar o corpo e entre cada leitura/conversão de Blob; teste confirma que uma chamada já cancelada não lê mídia nem acessa a rede.
+
+- CI do HEAD `8b3e84081103299846d9cd51f3774ff098832c74` aprovado após as proteções de cancelamento antes da leitura/conversão de mídia: 25 arquivos de teste, 201 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; `actions/checkout@v6` sem aviso de runtime Node 20. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42929584299.
