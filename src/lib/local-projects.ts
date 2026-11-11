@@ -212,7 +212,7 @@ export async function getLocalProject(id: string): Promise<LocalProject | undefi
 }
 
 function normalizeProjectSearchText(value: string): string {
-  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase();
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 }
 
 export function filterLocalProjects(projects: LocalProject[], query: string): LocalProject[] {
