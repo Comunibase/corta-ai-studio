@@ -22,6 +22,7 @@ import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/li
 import { createLocalProjectId, deleteLocalProject, filterLocalProjects, listLocalProjectsWithIssues, renameLocalProject, saveLocalProject, type LocalProject } from "@/lib/local-projects";
 import { canDeleteLocalJob, deleteLocalJob, listLocalJobsWithIssues, saveLocalJob, type LocalJob } from "@/lib/local-jobs";
 import { exportLocalProjectBackup, importLocalProjectBackup } from "@/lib/project-backup";
+import { detectSceneChanges, type SceneChange } from "@/lib/scene-detection";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -88,6 +89,8 @@ function Index() {
   const [showLoginPreview, setShowLoginPreview] = useState(false);
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [visualFrames, setVisualFrames] = useState<CapturedVideoFrame[]>([]);
+  const [sceneChanges, setSceneChanges] = useState<SceneChange[]>([]);
+  const [detectingScenes, setDetectingScenes] = useState(false);
   const [audioEvidence, setAudioEvidence] = useState<CapturedAudioEvidence[]>([]);
   const [multimodalInput, setMultimodalInput] = useState<MultimodalAnalysisInput | null>(null);
   const [visualCaptureProgress, setVisualCaptureProgress] = useState<{ done: number; total: number } | null>(null);
@@ -159,6 +162,22 @@ function Index() {
     } finally {
       if (visualCaptureAbort.current === controller) visualCaptureAbort.current = null;
       setVisualCaptureProgress(null);
+    }
+  };
+
+  const handleDetectSceneChanges = async () => {
+    if (visualFrames.length < 2 || detectingScenes) return;
+    setDetectingScenes(true);
+    try {
+      const changes = await detectSceneChanges(visualFrames, { threshold: 0.22, minimumGapSeconds: 1.5 });
+      setSceneChanges(changes);
+      toast.success(changes.length
+        ? `${changes.length} possíveis mudanças de cena encontradas.`
+        : "Nenhuma mudança de cena forte foi identificada nesta amostragem.");
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível detectar mudanças de cena.");
+    } finally {
+      setDetectingScenes(false);
     }
   };
 
@@ -897,6 +916,29 @@ function Index() {
                   </Button>
                 )}
               </div>
+              {visualFrames.length > 1 && (
+                <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">Mudanças de cena</p>
+                    <p className="text-xs text-muted-foreground">Compara os quadros capturados localmente para sugerir possíveis trocas de plano. É uma heurística visual, não reconhecimento por IA.</p>
+                  </div>
+                  <Button variant="outline" className="rounded-xl" onClick={() => void handleDetectSceneChanges()} disabled={detectingScenes}>
+                    <Film className="mr-2 size-4" /> {detectingScenes ? "Analisando quadros…" : "Detectar cenas"}
+                  </Button>
+                </div>
+              )}
+              {sceneChanges.length > 0 && (
+                <div className="mt-3 rounded-xl border border-border bg-muted/30 p-3">
+                  <p className="text-xs font-semibold">{sceneChanges.length} possíveis transições encontradas</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {sceneChanges.map((change) => (
+                      <span key={change.index} className="rounded-lg border border-border bg-background px-2 py-1 font-mono text-xs">
+                        {Math.floor(change.time / 60)}:{String(Math.floor(change.time % 60)).padStart(2, "0")} · {Math.round(change.score * 100)}%
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
               {visualFrames.length > 0 && (
                 <div className="mt-4">
                   <p className="mb-2 text-xs text-muted-foreground">{visualFrames.length} quadros capturados localmente · prévia das imagens:</p>
