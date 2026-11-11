@@ -864,3 +864,5 @@ Referências consultadas:
 - [x] Confirmado no código e no histórico do roadmap: o endpoint de transcrição já usa até duas repetições limitadas para falhas de rede e HTTP 429/500/502/503/504, com backoff curto e `Retry-After` limitado a 5 segundos.
 - [x] A política não foi alterada nesta revisão; a documentação antiga sobre não repetir automaticamente refere-se à seleção de cortes por IA, não à transcrição.
 - [ ] Ainda falta validar a política contra indisponibilidade/limitação real do provedor; não fazer teste real sem credenciais/ambiente autorizado.
+
+- [x] Adicionado teste automatizado de integração do cliente de transcrição: resposta HTTP 503 com `Retry-After: 0` é repetida uma vez e a transcrição prossegue; teste verifica cinco chamadas no cenário de quatro blocos.
