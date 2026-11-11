@@ -15,6 +15,7 @@ export function ClipStudio({
   duration,
   onChange,
   onSplit,
+  onApplyStyleToAll,
 }: {
   src: string;
   clip: Clip;
@@ -22,6 +23,7 @@ export function ClipStudio({
   duration: number;
   onChange: (clip: Clip) => void;
   onSplit: (at: number) => void;
+  onApplyStyleToAll: (style: CaptionStyle) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -254,6 +256,9 @@ export function ClipStudio({
             <label className="text-xs">Fundo da legenda<input aria-label="Cor do fundo" type="color" value={captionStyle.backgroundColor} onChange={(event) => updateCaptionStyle({ backgroundColor: event.target.value })} className="mt-2 h-10 w-full rounded-lg" /></label>
           </div>
           <label className="block text-xs">Fonte<select aria-label="Família da fonte" value={captionStyle.fontFamily} onChange={(event) => updateCaptionStyle({ fontFamily: event.target.value as CaptionStyle["fontFamily"] })} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3"><option value="sans">Sans-serif</option><option value="system">Sistema</option><option value="serif">Serifada</option></select></label>
+          <Button type="button" variant="outline" className="w-full rounded-xl" onClick={() => onApplyStyleToAll(captionStyle)}>
+            Aplicar este estilo a todos os cortes
+          </Button>
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-medium">Mostrar legendas</span>
             <Switch checked={captions} onCheckedChange={setCaptions} />
