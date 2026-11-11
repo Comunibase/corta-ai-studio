@@ -79,6 +79,20 @@ describe("local project library helpers", () => {
   });
 });
 
+describe("defensive handling of malformed local project rows", () => {
+  const validProject = {
+    id: "safe-project", name: "Projeto", fileName: "video.mp4",
+    file: new Blob(["video"], { type: "video/mp4" }), duration: 60, goal: "",
+    segments: [], clips: [], activeId: null, updatedAt: Date.now(),
+  };
+
+  it("rejects null records and null nested transcript/cut entries with domain errors", () => {
+    expect(() => validateLocalProject(null as never)).toThrow("Identificação do projeto inválida.");
+    expect(() => validateLocalProject({ ...validProject, segments: [null] as never })).toThrow("Trecho de transcrição inválido.");
+    expect(() => validateLocalProject({ ...validProject, clips: [null] as never })).toThrow("Resultado de corte inválido.");
+  });
+});
+
 describe("local project snapshot validation", () => {
   const validClip = { id: "clip-1", title: "Momento marcante", hook: "Preste atenção", start: 5, end: 25, score: 90, reason: "Trecho completo", hashtags: ["#corte", "#video", "#dica"] };
 
