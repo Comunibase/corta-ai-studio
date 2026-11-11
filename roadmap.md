@@ -1118,3 +1118,11 @@ Referências consultadas:
 - [x] Fade-in/fade-out de 0 a 2 segundos aplicados no preview e na exportação.
 - [x] Testes de opacidade, validação e casos de intervalos curtos aprovados.
 - [ ] Verificação visual com vídeos reais permanece pendente.
+
+
+## Reenquadramento com keyframes (11/11/2026)
+- [x] Posição horizontal base persistida por corte.
+- [x] Até 20 keyframes com interpolação linear suave; o usuário pode ajustar o enquadramento no playhead e adicionar/remover pontos.
+- [x] Preview e exportação aplicam o mesmo enquadramento animado à câmera ativa e aos B-roll em tela cheia.
+- [ ] Rastreamento automático de rosto/assunto por IA continua como etapa futura; keyframes atuais são controles manuais.
+- [ ] Homologação visual em vídeos com movimento rápido e diferentes proporções permanece pendente.

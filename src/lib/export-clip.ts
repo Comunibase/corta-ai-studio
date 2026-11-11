@@ -1,7 +1,8 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
+import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 
 export type ExportOptions = {
   src: string;
@@ -24,6 +25,8 @@ export type ExportOptions = {
   cameraAngles?: ClipCameraAngle[];
   cameraSwitches?: ClipCameraSwitch[];
   brollOverlays?: ClipBrollOverlay[];
+  cropX?: number;
+  cropKeyframes?: CropKeyframe[];
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: (p: number) => void;
@@ -176,6 +179,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   validateCameraSwitches(cameraSwitches, cameraAngles);
   const brollOverlays = opts.brollOverlays ?? [];
   validateBrollOverlays(brollOverlays, opts.start, opts.end);
+  if (opts.cropX !== undefined && (!Number.isFinite(opts.cropX) || opts.cropX < 0 || opts.cropX > 100)) throw new TypeError("Enquadramento base inválido.");
+  const cropKeyframes = opts.cropKeyframes ?? [];
+  validateCropKeyframes(cropKeyframes);
   const backgroundVolume = opts.backgroundVolume ?? 20;
   const originalVolume = opts.originalVolume ?? 100;
   const narrationVolume = opts.narrationVolume ?? 100;
@@ -379,8 +385,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     ]);
     recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: opts.resolution === 1080 ? 8_000_000 : 4_000_000 });
 
-    const cropX = opts.cropX;
     const draw = () => {
+      const cropX = getCropXAtTime(cropKeyframes, video.currentTime, opts.cropX ?? 50, opts.start);
       const activeId = getActiveCameraAngleId(cameraSwitches, video.currentTime);
       let frameVideo = video;
       const activeCamera = cameraVideos.find((camera) => camera.id === activeId);

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition } from "@/lib/audio-preview";
 import { getActiveCameraAngleId } from "@/lib/camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
+import { getCropXAtTime } from "@/lib/crop-edit";
 import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
@@ -44,7 +45,6 @@ export function ClipStudio({
   const cameraInput = useRef<HTMLInputElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(clip.start);
-  const [cropX, setCropX] = useState(50);
   const [captions, setCaptions] = useState(true);
   const audioSettings = clip.audioSettings ?? DEFAULT_CLIP_AUDIO_SETTINGS;
   const audioEnabled = audioSettings.includeOriginal;
@@ -341,6 +341,9 @@ export function ClipStudio({
     if (cue) next[index] = { ...cue, text };
     onChange({ ...clip, captions: next });
   };
+  const cropKeyframes = clip.cropKeyframes ?? [];
+  const cropBase = clip.cropX ?? 50;
+  const cropX = getCropXAtTime(cropKeyframes, time, cropBase, clip.start);
   const clipDuration = Math.max(0.1, clip.end - clip.start);
   const progress = Math.min(1, Math.max(0, (time - clip.start) / clipDuration));
   const narrationTimelineStart = Math.min(100, Math.max(0, narrationOffset / clipDuration * 100));
@@ -378,6 +381,8 @@ export function ClipStudio({
         cameraAngles: clip.cameraAngles,
         cameraSwitches: clip.cameraSwitches,
         brollOverlays: clip.brollOverlays,
+        cropX: cropBase,
+        cropKeyframes,
         captionStyle,
         resolution,
         signal: controller.signal,
@@ -844,9 +849,35 @@ export function ClipStudio({
               min={0}
               max={100}
               step={1}
-              onValueChange={([v]) => setCropX(v ?? 50)}
+              onValueChange={([value]) => {
+                const x = value ?? 50;
+                const at = Math.round(time * 10) / 10;
+                if (cropKeyframes.length > 0) {
+                  const exists = cropKeyframes.some((frame) => Math.abs(frame.at - at) < 0.15);
+                  if (!exists && cropKeyframes.length >= 20) { toast.error("O limite é de 20 keyframes por corte."); return; }
+                  const next = [...cropKeyframes.filter((frame) => Math.abs(frame.at - at) >= 0.15), { at, x }].sort((a, b) => a.at - b.at);
+                  onChange({ ...clip, cropKeyframes: next });
+                } else onChange({ ...clip, cropX: x });
+              }}
               aria-label="Enquadramento horizontal"
             />
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] text-muted-foreground">Posição atual: {Math.round(cropX)}%</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => {
+                const at = Math.round(time * 10) / 10;
+                const exists = cropKeyframes.some((frame) => Math.abs(frame.at - at) < 0.15);
+                if (!exists && cropKeyframes.length >= 20) { toast.error("O limite é de 20 keyframes por corte."); return; }
+                const next = [...cropKeyframes.filter((frame) => Math.abs(frame.at - at) >= 0.15), { at, x: cropX }].sort((a, b) => a.at - b.at);
+                onChange({ ...clip, cropKeyframes: next });
+                toast.success("Keyframe de enquadramento adicionado.");
+              }}>Adicionar keyframe</Button>
+            </div>
+            {cropKeyframes.filter((frame) => frame.at >= clip.start && frame.at <= clip.end).map((frame) => (
+              <div key={frame.at} className="mt-2 flex items-center justify-between gap-2 text-xs">
+                <span>{formatTime(frame.at - clip.start)} · {Math.round(frame.x)}%</span>
+                <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, cropKeyframes: cropKeyframes.filter((item) => item !== frame) })} aria-label="Remover keyframe"><Trash2 className="size-3.5" /></Button>
+              </div>
+            ))}
           </div>
         </div>
 

@@ -118,6 +118,14 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject(youtubeProject)).not.toThrow();
   });
 
+  it("accepts persisted crop keyframes and rejects out-of-range positions", () => {
+    const base = { id: "crop-project", name: "Projeto crop", fileName: "video.mp4",
+      file: new Blob(["main"], { type: "video/mp4" }), duration: 60, goal: "", segments: [], activeId: "clip-1", updatedAt: Date.now() };
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropX: 45, cropKeyframes: [{ at: 5, x: 20 }, { at: 15, x: 80 }] }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropX: 101 }] })).toThrow("Enquadramento base inválido.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropKeyframes: [{ at: 5, x: 120 }] }] })).toThrow("Keyframe de enquadramento inválido.");
+  });
+
   it("accepts persisted B-roll overlays with valid intervals and layout", () => {
     const overlay = { id: "broll-1", name: "Detalhe", file: new Blob(["broll"], { type: "video/mp4" }), start: 8, end: 14, sourceOffset: 1, layout: "pip" as const, scale: 35, transitionIn: 0.3, transitionOut: 0.3 };
     expect(() => validateLocalProject({

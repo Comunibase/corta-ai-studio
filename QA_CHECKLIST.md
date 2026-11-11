@@ -363,3 +363,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Definir fade-out de 1 s e confirmar saída gradual sem quadro preto ou estalo visual.
 - [ ] Testar fade-in/out de 2 s em inserção curta de 3 s; confirmar que as transições não se sobrepõem.
 - [ ] Usar várias inserções em sequência e confirmar que cada uma respeita sua própria transição.
+
+
+## 14. Reenquadramento com keyframes
+- [ ] Ajustar enquadramento base e confirmar persistência ao salvar/reabrir.
+- [ ] Adicionar keyframes em pontos diferentes e confirmar interpolação gradual na prévia.
+- [ ] Exportar em 720p e 1080p e confirmar que a câmera ativa respeita os keyframes.
+- [ ] Alternar câmera e B-roll full-screen; confirmar que o crop acompanha o playhead.
+- [ ] Dividir um corte com keyframes e confirmar que os pontos permanecem no timestamp original.
+- [ ] Testar até 20 keyframes e rejeição de valores fora de 0–100%.
