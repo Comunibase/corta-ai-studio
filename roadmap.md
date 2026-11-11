@@ -999,3 +999,13 @@ Referências consultadas:
 - [x] Testes unitários de estilo padrão, limites e valores inválidos.
 - [ ] Homologar visualmente Android/desktop e ajustar acessibilidade/contraste; opções adicionais e aplicação global continuam futuras.
 
+
+
+### Timeline de legendas — primeira implementação (11/11/2026)
+- [x] Linha do tempo visual proporcional à duração do corte, com blocos selecionáveis.
+- [x] Selecionar um bloco posiciona a prévia no início da legenda correspondente.
+- [x] Ajuste individual de início/fim em décimos de segundo, limitado à duração do corte e aos trechos vizinhos para impedir sobreposição.
+- [x] Alterações de texto e temporização continuam vinculadas ao corte e persistem nos snapshots locais.
+- [x] Testes automatizados para precisão, limites, duração mínima e entradas inválidas.
+- [ ] Homologar a interação da timeline em Chrome desktop/Android, incluindo teclado, toque e acessibilidade.
+- [ ] Expandir para trilhas independentes de vídeo/áudio, divisão/união de cortes e edição multipista; não implementado nesta primeira entrega.
