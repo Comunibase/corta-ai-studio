@@ -1,4 +1,4 @@
-import type { Clip, Segment, TranscribedChunk } from "./clips";
+import { validateCaptionCues, type Clip, type Segment, type TranscribedChunk } from "./clips";
 
 const DB_NAME = "corta-ai-studio-jobs";
 const DB_VERSION = 1;
