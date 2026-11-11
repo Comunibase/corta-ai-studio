@@ -233,6 +233,28 @@ describe("Gemini provider failure handling", () => {
     expect(capturedSignal).toBe(controller.signal);
   });
 
+  it("stops before reading media when the analysis was already cancelled", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const input = makeInput();
+    const readBlob = vi.fn(async () => new Uint8Array([1, 2, 3]).buffer);
+    const unreadableBlob = Object.create(Blob.prototype) as Blob;
+    Object.defineProperties(unreadableBlob, {
+      size: { value: 3 },
+      type: { value: "image/jpeg" },
+      arrayBuffer: { value: readBlob },
+    });
+    input.frames[0]!.blob = unreadableBlob;
+    const fetcher = vi.fn() as unknown as typeof fetch;
+
+    await expect(analyzeWithGeminiPilot({
+      input,
+      consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+    }, "test-key", fetcher, controller.signal)).rejects.toThrow();
+    expect(readBlob).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("does not expose the upstream response body on provider errors", async () => {
     const fetcher = vi.fn(async () => new Response("sensitive upstream details", { status: 429 })) as unknown as typeof fetch;
     await expect(analyzeWithGeminiPilot(request, "test-key", fetcher))
