@@ -175,3 +175,9 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 
 
 - [ ] Arrastar manualmente o fim de um corte em uma fonte com duração fracionária (por exemplo, 10,09 s) e confirmar que o limite não ultrapassa a mídia.
+
+
+## Etapa 7 — navegação da biblioteca
+- [ ] No desktop, clicar em "Meus projetos" na lateral deve rolar até a biblioteca local.
+- [ ] No Android, clicar em "Biblioteca" no cabeçalho deve rolar até a mesma seção sem sair da visão geral.
+- [ ] Em telas de resultado/análise, confirmar que o atalho não causa navegação para uma seção que não está montada e informa como voltar.
