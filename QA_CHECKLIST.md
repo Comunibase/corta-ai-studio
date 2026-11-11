@@ -131,3 +131,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Rejeitar conclusão se a chave não for a esperada, o tamanho diferir do declarado ou o MIME divergir.
 - [ ] Testar tanto PUT simples quanto multipart completo, incluindo objeto ausente e metadados inconsistentes.
 - [ ] Confirmar que os objetos e uploads multipart permanecem privados e que nenhuma URL pública é criada.
+
+
+## Etapa 6 — cotas concorrentes e idempotência (quando integração for autorizada)
+- [ ] Disparar duas iniciações simultâneas que, isoladamente, caberiam na cota, mas juntas a excederiam; somente uma reserva deve ser aceita.
+- [ ] Repetir a mesma chave de idempotência para o mesmo usuário/upload e confirmar que não há segundo registro, reserva ou multipart.
+- [ ] Reutilizar a chave de idempotência com payload incompatível e confirmar rejeição.
+- [ ] Simular falha após reserva e antes da criação multipart; confirmar recuperação/expiração e liberação única da reserva.
+- [ ] Confirmar que bytes pendentes só são liberados após limpeza verificada e que bytes usados só são contabilizados após HEAD/complete validado.
+- [ ] Enviar metadados JSON com tipos incorretos (objeto nulo, filename/MIME não string, UUID inválido) e confirmar rejeição controlada.
