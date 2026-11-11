@@ -973,3 +973,20 @@ Referências consultadas:
 - [x] Validadores de projetos e trabalhos locais agora rejeitam registros nulos/arrays e entradas nulas ou não-objeto em transcrições, blocos e cortes com erros de domínio previsíveis.
 - [x] Testes de regressão adicionados para snapshots corrompidos; inspeção da biblioteca continua preservando registros inválidos em vez de apagá-los.
 - [ ] Aguardar CI do HEAD com a validação defensiva.
+
+
+## Editor profissional — escopo aprovado pelo usuário (11/11/2026)
+- [x] Separar as legendas em trechos editáveis a partir das palavras temporizadas; permitir correção do texto por trecho.
+- [x] Disponibilizar presets visuais Creator, Clássica e Minimalista na prévia e na renderização exportada.
+- [x] Adicionar seleção real de resolução vertical: 720 × 1280 e 1080 × 1920, com bitrate proporcional.
+- [x] Validar a estrutura das legendas antes da renderização e cobrir as resoluções suportadas por testes.
+- [ ] Homologar no Chrome Android e desktop se as alterações de texto/estilo coincidem entre prévia e arquivo exportado.
+- [ ] Ampliar personalização: família/tamanho de fonte, cor, contorno/fundo, posição e aplicar estilo a todos os cortes.
+- [ ] Construir timeline de edição com controle preciso de cada legenda, cortes e áudio.
+- [ ] Implementar reenquadramento inteligente com detecção/seguimento de rosto e opções de layout.
+- [ ] Multicâmera real somente quando a fonte possuir múltiplas trilhas/ângulos de câmera; para fontes monocâmera, oferecer cortes, zooms e reenquadramento sem simular ângulos inexistentes.
+- [ ] Recursos visuais avançados: B-roll, sobreposições, split-screen, vídeo de reação e transições, sujeitos a capacidade técnica/licenças e validação.
+- [ ] Exportar e validar codecs/formatos compatíveis em dispositivos móveis; não prometer MP4 quando o navegador só oferecer WebM.
+- [ ] Qualidade e desempenho de exportação 720p/1080p em Android de memória limitada.
+
+**Nota de produto:** a implementação inicial entrega edição de texto por trecho, três estilos e duas resoluções; não representa ainda um editor multicâmera completo nem paridade funcional com Opus Clip/Submagic. Esses recursos permanecem no roadmap e só serão marcados como concluídos após implementação e testes reais.
