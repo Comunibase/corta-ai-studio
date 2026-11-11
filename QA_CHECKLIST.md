@@ -124,3 +124,10 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que `segment: null` continua válido para blocos silenciosos/sem fala.
 - [ ] Simular falhas transitórias de rede e HTTP 429/5xx em ambiente de teste e confirmar limite de duas repetições, cancelamento durante espera e respeito ao `Retry-After` (máximo de 5 segundos). Não usar provedor real sem autorização.
 - [ ] O teste automatizado cobre uma resposta 503 transitória com retry imediato; ainda validar manualmente 429, falhas de rede, limite de tentativas e cancelamento durante espera.
+
+
+## Etapa 6 — conclusão segura de upload remoto (quando integração for autorizada)
+- [ ] Confirmar no servidor/provedor a chave do objeto, tamanho real e Content-Type armazenado antes de marcar o registro como concluído.
+- [ ] Rejeitar conclusão se a chave não for a esperada, o tamanho diferir do declarado ou o MIME divergir.
+- [ ] Testar tanto PUT simples quanto multipart completo, incluindo objeto ausente e metadados inconsistentes.
+- [ ] Confirmar que os objetos e uploads multipart permanecem privados e que nenhuma URL pública é criada.
