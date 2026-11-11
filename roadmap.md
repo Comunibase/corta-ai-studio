@@ -957,3 +957,9 @@ Referências consultadas:
 - [x] Adicionado atalho "Biblioteca" no cabeçalho móvel quando a visão geral está aberta.
 - [x] Mantida a distinção entre biblioteca local já funcional e sincronização em nuvem ainda pendente; nenhum botão promete nuvem inexistente.
 - [ ] Validar navegação/rolagem no Chrome desktop e Android.
+
+
+## Etapa 8 — confirmação de gravação antes de concluir a transcrição (11/11/2026)
+- [x] Adicionado teste de concorrência que mantém as gravações dos checkpoints pendentes enquanto a transcrição trabalha com até três blocos simultâneos.
+- [x] O teste comprova que a transcrição não resolve antes de todas as callbacks de persistência dos blocos concluídos terminarem.
+- [ ] Testar em navegador real a interrupção abrupta durante gravação IndexedDB e a retomada em Android/desktop.
