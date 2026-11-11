@@ -83,3 +83,9 @@ Não inventar valores padrão para as decisões acima. O contrato técnico de nu
 
 ## Etapa 6 — verificação de objeto armazenado
 O contrato agora inclui `completeCloudVideoRecord`, que só aceita concluir após receber fatos observados no servidor/provedor: chave exata, tamanho exato e Content-Type correspondente. A futura integração deve obter esses fatos por API server-side do provedor (por exemplo, HEAD após PUT ou resposta verificada após completar multipart). Não usar metadados enviados pelo navegador como prova de que o objeto foi armazenado corretamente. A privacidade do bucket e a autorização continuam pendentes.
+
+
+## Etapa 6 — cotas e idempotência de upload
+O helper `assertStorageQuota` valida somente a aritmética de uma fotografia da cota. Ele não reserva bytes nem evita que duas requisições concorrentes ultrapassem o limite. A implementação remota deverá usar uma operação atômica no banco para reservar `pendingBytes`, associada a uma chave de idempotência única por usuário/upload. Repetir a mesma iniciação deverá retornar o mesmo registro sem criar uma segunda reserva ou multipart. A reserva deverá ser liberada apenas depois de confirmar a limpeza do objeto/upload incompleto; após conclusão verificada no provedor, deverá ser convertida em bytes usados. Essas regras ainda não estão implementadas e exigem autenticação, banco e provedor autorizados.
+
+A validação dos metadados também verifica tipos em runtime, pois dados recebidos por JSON não herdam a segurança dos tipos TypeScript.
