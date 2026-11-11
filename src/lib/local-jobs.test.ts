@@ -57,6 +57,7 @@ describe("local resumable jobs", () => {
     expect(() => validateLocalJob({ ...makeJob(), completedChunks: [chunk, chunk] })).toThrow("Bloco de transcrição concluído inválido.");
     expect(() => validateLocalJob({ ...makeJob(), completedChunks: [{ ...chunk, index: 3600 }] })).toThrow("Bloco de transcrição concluído inválido.");
     expect(() => validateLocalJob({ ...makeJob(), completedChunks: [{ ...chunk, segment: { start: 0, end: 20, text: "fora do bloco" } }] })).toThrow("Resultado do bloco de transcrição inválido.");
+    expect(() => validateLocalJob({ ...makeJob(), completedChunks: [{ ...chunk, segment: undefined as never }] })).toThrow("Resultado do bloco de transcrição inválido.");
     const oversizedChunks = Array.from({ length: 25 }, (_, index) => ({ index, start: 0, end: 60, segment: { start: 0, end: 60, text: "x".repeat(5000) } }));
     expect(() => validateLocalJob({ ...makeJob(), completedChunks: oversizedChunks })).toThrow("Transcrição extensa demais para salvar.");
   });
