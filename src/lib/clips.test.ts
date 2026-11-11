@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adjustCaptionCue, adjustClipEdge, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips } from "./clips";
+import { adjustCaptionCue, adjustClipEdge, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
