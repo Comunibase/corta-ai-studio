@@ -257,3 +257,18 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Ocultar legendas e confirmar que isso não altera o áudio.
 - [ ] Alternar áudio e legendas separadamente; cada controle deve afetar somente sua própria faixa na exportação.
 - [ ] Repetir no Chrome Android e desktop e conferir duração, reprodução e compatibilidade do arquivo.
+
+
+## Faixa de música de fundo e mixer básico — desktop e Android
+- [ ] Selecionar MP3 e confirmar nome do arquivo, remoção e seleção de outro áudio.
+- [ ] Tentar arquivo vazio, MIME não áudio e áudio acima de 25 MiB; confirmar rejeição com mensagem clara.
+- [ ] Exportar com áudio original e música ligados; conferir mistura e sincronização.
+- [ ] Desligar áudio original e confirmar que somente a música permanece.
+- [ ] Ligar áudio original e reduzir seu volume para 0%; confirmar que a música permanece audível.
+- [ ] Ajustar música para 0% e confirmar que somente o áudio original permanece.
+- [ ] Exportar com ambos os volumes em 100%; verificar distorção/clipping e ajustar os níveis se necessário.
+- [ ] Exportar música mais curta que o corte e confirmar repetição sem interrupções.
+- [ ] Exportar música mais longa que o corte e confirmar que ela termina junto com o corte.
+- [ ] Testar cancelamento durante a exportação e confirmar liberação do AudioContext, elementos de áudio e URLs temporárias.
+- [ ] Repetir no Chrome Android e desktop; conferir formato, áudio, duração e estabilidade.
+- [ ] Atualizar/fechar o editor e confirmar que a interface não promete persistência do arquivo de música ainda não implementada.
