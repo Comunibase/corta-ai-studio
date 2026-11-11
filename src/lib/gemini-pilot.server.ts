@@ -169,6 +169,7 @@ export async function analyzeWithGeminiPilot(
   request: GeminiPilotRequest,
   apiKey: string,
   fetcher: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<MultimodalResult> {
   if (!apiKey.trim()) throw new Error("GEMINI_API_KEY não configurada.");
   const body = await buildGeminiPilotBody(request);
@@ -179,6 +180,7 @@ export async function analyzeWithGeminiPilot(
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify(body),
+    signal,
   });
   if (!response.ok) {
     // Do not return upstream response bodies: they may contain sensitive request details.
