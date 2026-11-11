@@ -850,3 +850,5 @@ Referências consultadas:
 - [x] Teste unitário cobre checkpoint na etapa `finding` com transcrição vazia.
 - [x] Checklist manual atualizado para verificar que o registro inconsistente é preservado.
 - [ ] Homologação real em navegador/IndexedDB continua pendente.
+
+- [x] CI validada após a correção: 25 arquivos de teste e 209 testes aprovados; ESLint sem erros (6 avisos preexistentes); build de produção concluído no commit `f5111ca4c5b0b15bb15eaa0fedd70453262d28d9`.
