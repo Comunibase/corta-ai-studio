@@ -25,7 +25,8 @@ export function ClipStudio({
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(clip.start);
   const [cropX, setCropX] = useState(50);
-  const [captions, setCaptions] = useState(true);\n  const [selectedCueIndex, setSelectedCueIndex] = useState(0);
+  const [captions, setCaptions] = useState(true);
+  const [selectedCueIndex, setSelectedCueIndex] = useState(0);
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
   const [resolution, setResolution] = useState<720 | 1080>(1080);
