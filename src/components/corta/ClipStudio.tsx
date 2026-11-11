@@ -94,7 +94,11 @@ export function ClipStudio({
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
 
-  const editCaptionTiming = (index: number, edge: "start" | "end", value: number) => {\n    onChange({ ...clip, captions: adjustCaptionCue(captionCues, index, edge, value, clip.start, clip.end) });\n  };\n\n  const editCaption = (index: number, text: string) => {
+  const editCaptionTiming = (index: number, edge: "start" | "end", value: number) => {
+    onChange({ ...clip, captions: adjustCaptionCue(captionCues, index, edge, value, clip.start, clip.end) });
+  };
+
+  const editCaption = (index: number, text: string) => {
     const next = [...captionCues];
     const cue = next[index];
     if (cue) next[index] = { ...cue, text };
