@@ -11,7 +11,7 @@ import { getActiveCameraAngleId } from "@/lib/camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
-import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
+import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -69,7 +69,8 @@ export function ClipStudio({
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
   const [resolution, setResolution] = useState<720 | 1080>(1080);
-  const generatedCues = useMemo(() => buildCaptionCues(words).filter((cue) => cue.end > clip.start && cue.start < clip.end), [words, clip.start, clip.end]);
+  const effectiveWords = clip.wordTimings ?? words;
+  const generatedCues = useMemo(() => buildCaptionCues(effectiveWords).filter((cue) => cue.end > clip.start && cue.start < clip.end), [effectiveWords, clip.start, clip.end]);
   const captionCues = clip.captions ?? generatedCues;
   const [exporting, setExporting] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -332,7 +333,7 @@ export function ClipStudio({
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
   const activeCaptionCue = captionCues.find((cue) => time >= cue.start && time < cue.end);
-  const captionWordsForCue = activeCaptionCue ? words.filter((word) => word.start >= activeCaptionCue.start && word.end <= activeCaptionCue.end) : [];
+  const captionWordsForCue = activeCaptionCue ? effectiveWords.filter((word) => word.start >= activeCaptionCue.start && word.end <= activeCaptionCue.end) : [];
   const captionWordsMatch = !!activeCaptionCue && captionWordsForCue.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCaptionCue.text.trim().replace(/\s+/g, " ").toLowerCase();
   const activeCaptionWordIndex = captionWordsMatch ? getActiveCaptionWordIndex(captionWordsForCue, time) : -1;
   const captionPopScale = captionStyle.animation === "pop" && activeCaptionCue ? getCaptionPopScale(activeCaptionCue.start, time) : 1;
@@ -372,7 +373,7 @@ export function ClipStudio({
         end: clip.end,
         cropX: cropBase,
         captionCues,
-        timedWords: words,
+        timedWords: effectiveWords,
         captions,
         includeAudio: audioEnabled,
         originalVolume,
@@ -822,7 +823,17 @@ export function ClipStudio({
                   <label className="text-[10px] text-muted-foreground">Início (s)<input type="number" min={clip.start} max={cue.end - 0.1} step="0.1" value={cue.start} onChange={(event) => editCaptionTiming(index, "start", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
                   <label className="text-[10px] text-muted-foreground">Fim (s)<input type="number" min={cue.start + 0.1} max={clip.end} step="0.1" value={cue.end} onChange={(event) => editCaptionTiming(index, "end", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
                 </div>
-                <textarea value={cue.text} maxLength={240} rows={2} onFocus={() => setSelectedCueIndex(index)} onChange={(event) => editCaption(index, event.target.value)} aria-label={`Editar legenda em ${formatTime(cue.start)}`} className="w-full resize-y rounded-lg bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary" />
+                <textarea value={cue.text} maxLength={240} rows={2} onFocus={() => setSelectedCueIndex(index)} onChange={(event) => editCaption(index, event.target.value)} aria-label={\`Editar legenda em \${formatTime(cue.start)}\`} className="w-full resize-y rounded-lg bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary" />
+                <div className="mt-3 space-y-2 rounded-lg bg-muted/40 p-2">
+                  <p className="text-[10px] font-semibold text-muted-foreground">Sincronização por palavra · ajuste manual</p>
+                  {effectiveWords.map((word, wordIndex) => ({ word, wordIndex })).filter(({ word }) => word.start >= cue.start && word.end <= cue.end).map(({ word, wordIndex }) => (
+                    <div key={wordIndex} className="grid grid-cols-[minmax(0,1fr)_76px_76px] items-center gap-2">
+                      <span className="truncate text-xs">{word.word}</span>
+                      <label className="text-[9px] text-muted-foreground">Início<input type="number" step="0.01" value={word.start} onChange={(event) => onChange({ ...clip, wordTimings: adjustTimedWord(effectiveWords, wordIndex, "start", Number(event.target.value), clip.start, clip.end) })} className="mt-1 h-8 w-full rounded-md border border-border bg-background px-1 text-xs text-foreground" /></label>
+                      <label className="text-[9px] text-muted-foreground">Fim<input type="number" step="0.01" value={word.end} onChange={(event) => onChange({ ...clip, wordTimings: adjustTimedWord(effectiveWords, wordIndex, "end", Number(event.target.value), clip.start, clip.end) })} className="mt-1 h-8 w-full rounded-md border border-border bg-background px-1 text-xs text-foreground" /></label>
+                    </div>
+                  ))}
+                </div>
               </div>
             )) : <p className="text-sm text-muted-foreground">Nenhuma fala reconhecida neste corte.</p>}
           </div>

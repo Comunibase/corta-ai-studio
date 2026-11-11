@@ -380,3 +380,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Selecionar entrada pop e confirmar escala na prévia e exportação.
 - [ ] Testar legendas de duas linhas e palavras curtas.
 - [ ] Salvar/reabrir e confirmar que o modo de animação permanece.
+
+
+## 16. Temporização manual por palavra
+- [ ] Selecionar um trecho de legenda e confirmar a lista de palavras.
+- [ ] Ajustar início/fim de uma palavra e confirmar que a próxima não se sobrepõe.
+- [ ] Selecionar animação palavra em destaque; confirmar sincronização com os novos tempos.
+- [ ] Salvar/reabrir e confirmar persistência dos tempos.
+- [ ] Dividir um corte no meio de uma palavra e confirmar recorte coerente nos dois cortes.
+- [ ] Testar limites de duração mínima, sobreposição e valores fora do intervalo.

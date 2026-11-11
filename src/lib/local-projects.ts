@@ -75,6 +75,18 @@ export function validateLocalProject(project: LocalProject): void {
       if (clipIds.has(clip.id)) throw new TypeError("Identificadores de cortes duplicados.");
       clipIds.add(clip.id);
     }
+    if (clip.wordTimings !== undefined) {
+      if (!Array.isArray(clip.wordTimings) || clip.wordTimings.length > 20000) throw new RangeError("O projeto excede o limite de palavras temporizadas por corte.");
+      let previousEnd = clip.start;
+      for (const word of clip.wordTimings) {
+        if (!word || typeof word.word !== "string" || !word.word.trim() || word.word.length > 80 ||
+            !Number.isFinite(word.start) || !Number.isFinite(word.end) || word.start < clip.start || word.end > clip.end ||
+            word.end - word.start < 0.05 || word.start < previousEnd - 0.01) {
+          throw new TypeError("Temporização de palavra inválida.");
+        }
+        previousEnd = word.end;
+      }
+    }
     if (clip.cropX !== undefined && (!Number.isFinite(clip.cropX) || clip.cropX < 0 || clip.cropX > 100)) throw new TypeError("Enquadramento base inválido.");
     if (clip.cropKeyframes !== undefined) {
       if (!Array.isArray(clip.cropKeyframes) || clip.cropKeyframes.length > 20) throw new RangeError("Cada corte pode ter até 20 keyframes de enquadramento.");

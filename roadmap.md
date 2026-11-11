@@ -1148,3 +1148,11 @@ Referências consultadas:
 - [x] Preview e exportação compartilham os mesmos helpers de tempo; testes para palavra ativa e curva pop.
 - [ ] O tempo por palavra é estimado a partir da duração do segmento, não é alinhamento fonético/forçado; precisão maior depende de timestamps por palavra.
 - [ ] Homologação visual com legendas longas e duas linhas permanece pendente.
+
+
+## Ajuste manual de temporização por palavra (11/11/2026)
+- [x] Palavras temporizadas passam a ser persistidas por corte; início/fim podem ser ajustados manualmente com precisão de centésimos.
+- [x] Ajustes mantêm duração mínima de 50 ms e não permitem sobreposição com a palavra vizinha.
+- [x] Preview, destaque de palavra e exportação usam os tempos ajustados; divisão de corte recorta as palavras que atravessam o ponto.
+- [ ] Alinhamento automático por palavra ainda depende de timestamps reais do provedor; a estimativa inicial pode exigir correção manual.
+- [ ] Homologação com fala rápida, pausas e frases longas permanece pendente.

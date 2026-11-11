@@ -118,6 +118,13 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject(youtubeProject)).not.toThrow();
   });
 
+  it("accepts persisted word timings and rejects overlapping or out-of-range words", () => {
+    const base = { id: "word-project", name: "Projeto palavras", fileName: "video.mp4",
+      file: new Blob(["main"], { type: "video/mp4" }), duration: 60, goal: "", segments: [], activeId: "clip-1", updatedAt: Date.now() };
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, wordTimings: [{ word: "Olá", start: 5, end: 5.4 }, { word: "mundo", start: 5.4, end: 6 }] }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, wordTimings: [{ word: "Olá", start: 5, end: 6 }, { word: "mundo", start: 5.8, end: 6.5 }] }] })).toThrow("Temporização de palavra inválida.");
+  });
+
   it("accepts persisted crop keyframes and rejects out-of-range positions", () => {
     const base = { id: "crop-project", name: "Projeto crop", fileName: "video.mp4",
       file: new Blob(["main"], { type: "video/mp4" }), duration: 60, goal: "", segments: [], activeId: "clip-1", updatedAt: Date.now() };

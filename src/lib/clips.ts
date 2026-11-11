@@ -33,6 +33,7 @@ export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
 export type ClipCameraAngle = { id: string; name: string; file: Blob; syncOffset: number };
 export type ClipCameraSwitch = { at: number; angleId: string };
 export type CropKeyframe = { at: number; x: number };
+
 export type ClipBrollOverlay = { id: string; name: string; file: Blob; start: number; end: number; sourceOffset: number; layout: "pip" | "full"; scale: number; transitionIn: number; transitionOut: number };
 
 export type Clip = {
@@ -41,6 +42,7 @@ export type Clip = {
   brollOverlays?: ClipBrollOverlay[];
   cropX?: number;
   cropKeyframes?: CropKeyframe[];
+  wordTimings?: TimedWord[];
   audioSettings?: ClipAudioSettings;
   id: string;
   title: string;
@@ -195,6 +197,34 @@ export function validateCaptionStyle(style: CaptionStyle): boolean {
   return !!style && ["creator", "classic", "minimal"].includes(style.preset) && Number.isInteger(style.fontSize) && style.fontSize >= 40 && style.fontSize <= 120 && /^#[0-9a-fA-F]{6}$/.test(style.color) && /^#[0-9a-fA-F]{6}$/.test(style.backgroundColor) && Number.isInteger(style.positionY) && style.positionY >= 45 && style.positionY <= 85 && ["system", "sans", "serif"].includes(style.fontFamily) && (style.animation === undefined || ["none", "word-highlight", "pop"].includes(style.animation));
 }
 
+export function adjustTimedWord(
+  words: TimedWord[],
+  index: number,
+  edge: "start" | "end",
+  value: number,
+  clipStart: number,
+  clipEnd: number,
+): TimedWord[] {
+  if (!Array.isArray(words) || !Number.isInteger(index) || index < 0 || index >= words.length ||
+      !Number.isFinite(value) || !Number.isFinite(clipStart) || !Number.isFinite(clipEnd) || clipEnd <= clipStart) return words;
+  const word = words[index];
+  if (!word || !Number.isFinite(word.start) || !Number.isFinite(word.end) || word.end - word.start < 0.05) return words;
+  const previous = words[index - 1];
+  const next = words[index + 1];
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const updated = [...words];
+  if (edge === "start") {
+    const lower = Math.max(clipStart, previous?.end ?? clipStart);
+    const start = round(Math.max(lower, Math.min(word.end - 0.05, value)));
+    updated[index] = { ...word, start };
+  } else {
+    const upper = Math.min(clipEnd, next?.start ?? clipEnd);
+    const end = round(Math.min(upper, Math.max(word.start + 0.05, value)));
+    updated[index] = { ...word, end };
+  }
+  return updated;
+}
+
 export function buildCaptionCues(words: TimedWord[], wordsPerCue = 3): CaptionCue[] {
   if (!Number.isInteger(wordsPerCue) || wordsPerCue < 1 || wordsPerCue > 8) {
     throw new Error("A quantidade de palavras por legenda é inválida.");
@@ -270,6 +300,14 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
     if (cue.end <= boundary || cue.start >= clip.end) return [];
     return [{ ...cue, start: Math.max(boundary, cue.start), end: Math.min(clip.end, cue.end) }];
   });
+  const leftWordTimings = clip.wordTimings?.flatMap((word) => {
+    if (word.end <= clip.start || word.start >= boundary) return [];
+    return [{ ...word, start: Math.max(clip.start, word.start), end: Math.min(boundary, word.end) }];
+  });
+  const rightWordTimings = clip.wordTimings?.flatMap((word) => {
+    if (word.end <= boundary || word.start >= clip.end) return [];
+    return [{ ...word, start: Math.max(boundary, word.start), end: Math.min(clip.end, word.end) }];
+  });
   const leftBroll = clip.brollOverlays?.flatMap((overlay) => {
     if (overlay.end <= clip.start || overlay.start >= boundary) return [];
     return [{ ...overlay, start: Math.max(clip.start, overlay.start), end: Math.min(boundary, overlay.end) }];
@@ -281,7 +319,7 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
   });
   const suffix = Math.round(boundary * 10);
   return [
-    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions, brollOverlays: leftBroll },
-    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll },
+    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions, brollOverlays: leftBroll, wordTimings: leftWordTimings },
+    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll, wordTimings: rightWordTimings },
   ];
 }
