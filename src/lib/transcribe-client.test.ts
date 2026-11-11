@@ -76,6 +76,36 @@ describe("transcribeVideo cancellation", () => {
 });
 
 
+describe("transcribeVideo transient retries", () => {
+  it("retries a transient HTTP 503 once and continues transcription", async () => {
+    let firstRequest = true;
+    const fetchMock = vi.fn(async () => {
+      if (firstRequest) {
+        firstRequest = false;
+        return new Response(JSON.stringify({ error: { message: "temporarily unavailable" } }), {
+          status: 503,
+          headers: { "content-type": "application/json", "retry-after": "0" },
+        });
+      }
+      return new Response(JSON.stringify({ text: "fala recuperada" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const segments = await transcribeVideo(
+      new File(["video"], "video.mp4", { type: "video/mp4" }),
+      vi.fn(),
+      new AbortController().signal,
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(segments).toHaveLength(4);
+    expect(segments.every((segment) => segment.text === "fala recuperada")).toBe(true);
+  });
+});
+
 describe("transcribeVideo chunk resume", () => {
   it("reuses completed chunks and only sends unfinished audio windows", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "fala recuperada" }), {
