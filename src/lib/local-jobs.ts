@@ -102,8 +102,9 @@ export function validateLocalJob(job: LocalJob): void {
       }
       seenIndexes.add(chunk.index);
       if (
-        chunk.segment &&
-        (!Number.isFinite(chunk.segment.start) ||
+        chunk.segment !== null &&
+        (typeof chunk.segment !== "object" ||
+          !Number.isFinite(chunk.segment.start) ||
           !Number.isFinite(chunk.segment.end) ||
           chunk.segment.start < chunk.start - 0.05 ||
           chunk.segment.end > chunk.end + 0.05 ||
