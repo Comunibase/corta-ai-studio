@@ -1,19 +1,20 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type TimedWord } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionPreset } from "./clips";
 
 export type ExportOptions = {
   src: string;
   start: number;
   end: number;
   cropX: number; // 0..100 horizontal focus
-  words: TimedWord[];
+  captionCues: CaptionCue[];
   captions: boolean;
+  captionPreset: CaptionPreset;
+  resolution: 720 | 1080;
   onProgress?: (p: number) => void;
   signal?: AbortSignal;
 };
 
-const W = 1080;
-const H = 1920;
+
 
 function pickMime() {
   const options = [
@@ -38,7 +39,7 @@ export function createExportFileName(title: string, ext: string): string {
   return `corta-${slug || "video"}.${safeExtension}`;
 }
 
-export function validateExportRange(start: number, end: number, cropX: number): void {
+export function validateExportResolution(resolution: number): asserts resolution is 720 | 1080 {\n  if (resolution !== 720 && resolution !== 1080) throw new Error("Escolha uma resolução de 720p ou 1080p.");\n}\n\nexport function validateExportRange(start: number, end: number, cropX: number): void {
   if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end - start < MIN_CLIP_SECONDS || end - start > MAX_CLIP_SECONDS) {
     throw new Error("O intervalo do corte deve ter entre 10 e 90 segundos.");
   }
@@ -107,7 +108,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
 
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
   throwIfAborted(opts.signal);
-  validateExportRange(opts.start, opts.end, opts.cropX);
+  validateExportRange(opts.start, opts.end, opts.cropX);\n  validateExportResolution(opts.resolution);
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
@@ -149,9 +150,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     }
     throwIfAborted(opts.signal);
 
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
+    const canvas = document.createElement("canvas");\n    const W = opts.resolution;\n    const H = Math.round(W * 16 / 9);\n    canvas.width = W;\n    canvas.height = H;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Não foi possível preparar o quadro de exportação.");
 
@@ -163,7 +162,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       ...canvas.captureStream(30).getVideoTracks(),
       ...audioDestination.stream.getAudioTracks(),
     ]);
-    recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+    recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: opts.resolution === 1080 ? 8_000_000 : 4_000_000 });
 
     const vw = video.videoWidth;
     const vh = video.videoHeight;
@@ -178,22 +177,43 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       ctx.fillRect(0, 0, W, H);
       ctx.drawImage(video, dx, dy, dw, dh);
       if (opts.captions) {
-        const text = captionAt(opts.words, video.currentTime).toUpperCase();
+        const text = captionCueAt(opts.captionCues, video.currentTime);
         if (text) {
-          ctx.font = "800 92px 'Bricolage Grotesque', system-ui, sans-serif";
+          const scaleFactor = W / 1080;
+          const fontSize = (opts.captionPreset === "minimal" ? 70 : 82) * scaleFactor;
+          ctx.font = "800 " + fontSize + "px 'Bricolage Grotesque', system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.lineJoin = "round";
-          const lines = wrap(ctx, text, W - 160);
-          const lineHeight = 104;
+          const lines = wrap(ctx, text, W - 150 * scaleFactor);
+          const lineHeight = fontSize * 1.16;
           const firstY = H * 0.7 - ((lines.length - 1) * lineHeight) / 2;
           lines.forEach((line, index) => {
             const y = firstY + index * lineHeight;
-            ctx.lineWidth = 16;
-            ctx.strokeStyle = "rgba(0,0,0,0.9)";
-            ctx.strokeText(line, W / 2, y);
-            ctx.fillStyle = index === 0 ? "#d7f75b" : "#ffffff";
-            ctx.fillText(line, W / 2, y);
+            if (opts.captionPreset === "classic") {
+              ctx.lineWidth = 10 * scaleFactor;
+              ctx.strokeStyle = "rgba(0,0,0,0.92)";
+              ctx.strokeText(line, W / 2, y);
+              ctx.fillStyle = "#ffffff";
+              ctx.fillText(line, W / 2, y);
+            } else if (opts.captionPreset === "minimal") {
+              ctx.lineWidth = 5 * scaleFactor;
+              ctx.strokeStyle = "rgba(0,0,0,0.75)";
+              ctx.strokeText(line, W / 2, y);
+              ctx.fillStyle = "#ffffff";
+              ctx.fillText(line, W / 2, y);
+            } else {
+              const metrics = ctx.measureText(line);
+              const padX = 22 * scaleFactor;
+              const padY = 12 * scaleFactor;
+              const boxW = Math.min(W - 48 * scaleFactor, metrics.width + padX * 2);
+              ctx.fillStyle = "rgba(12,12,18,0.82)";
+              ctx.beginPath();
+              ctx.roundRect((W - boxW) / 2, y - fontSize * 0.58 - padY, boxW, fontSize * 1.16 + padY * 2, 16 * scaleFactor);
+              ctx.fill();
+              ctx.fillStyle = "#d7f75b";
+              ctx.fillText(line, W / 2, y);
+            }
           });
         }
       }
