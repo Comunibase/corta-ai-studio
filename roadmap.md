@@ -1018,3 +1018,9 @@ Referências consultadas:
 - [x] Testes automatizados para divisão, partição das legendas e limites inválidos.
 - [ ] Testar manualmente divisão, reprodução e exportação das duas partes em desktop/Android.
 - [ ] Edição multipista de áudio/vídeo, união de cortes e múltiplas fontes/ângulos continuam fora desta entrega.
+
+
+### Aplicar estilo de legenda em todos os cortes — primeira entrega (11/11/2026)
+- [x] Adicionado comando no editor para aplicar ao projeto inteiro o preset, fonte, tamanho, cores e posição atualmente selecionados.
+- [x] A ação atualiza os estilos persistidos de todos os cortes, sem alterar texto, timestamps ou intervalos de legenda.
+- [ ] Validar manualmente em desktop/Android, salvar/reabrir o projeto e comparar a exportação de cortes diferentes.
