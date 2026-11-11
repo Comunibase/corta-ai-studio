@@ -204,6 +204,10 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que o navegador informa erro claro quando não suporta o formato de gravação.
 - [ ] Testar edição de legendas em cortes diferentes e confirmar que os textos não vazam de um corte para outro.
 
+
+- [ ] Corrigir legendas de um corte, salvar o projeto, atualizar/fechar a página e confirmar que o texto editado reaparece ao reabrir.
+- [ ] Confirmar que a edição de legendas de um corte não altera os demais cortes nem checkpoints prontos de outros projetos.
+
 ## Etapa avançada — multicâmera e edição inteligente (futura)
 - [ ] Com arquivo de múltiplas câmeras/trilhas, identificar e selecionar ângulos disponíveis sem inventar fontes.
 - [ ] Com fonte monocâmera, validar reenquadramento, rastreamento de rosto e zooms como efeitos de edição, não como multicâmera real.
