@@ -135,6 +135,35 @@ describe("Gemini YouTube pilot request", () => {
     }, "test-api-key", fetcher)).rejects.toThrow(/não corresponde/);
   });
 
+  it("does not call Gemini when the server API key is missing", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 10,
+      consent,
+    }, "   ", fetcher)).rejects.toThrow(/GEMINI_API_KEY não configurada/);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("forwards request cancellation to the Gemini provider call", async () => {
+    const controller = new AbortController();
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({
+        status: "completed",
+        steps: [{
+          type: "model_output",
+          content: [{ type: "text", text: JSON.stringify(validResult) }],
+        }],
+      }), { status: 200 }),
+    );
+    await analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 10,
+      consent,
+    }, "test-api-key", fetcher, controller.signal);
+    expect(fetcher.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
+  });
+
   it("does not expose the upstream response body on provider errors", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       new Response("sensitive provider details", { status: 403 }),
