@@ -990,3 +990,12 @@ Referências consultadas:
 - [ ] Qualidade e desempenho de exportação 720p/1080p em Android de memória limitada.
 
 **Nota de produto:** a implementação inicial entrega edição de texto por trecho, três estilos e duas resoluções; não representa ainda um editor multicâmera completo nem paridade funcional com Opus Clip/Submagic. Esses recursos permanecem no roadmap e só serão marcados como concluídos após implementação e testes reais.
+
+
+### Personalização avançada de legendas — implementação inicial
+- [x] Preferências por corte persistidas no projeto: preset, tamanho, cor do texto, cor do fundo, posição vertical e família tipográfica.
+- [x] Prévia usa as preferências persistidas e exportação Canvas aplica os mesmos parâmetros.
+- [x] Validação de faixa e formato para impedir estilos malformados nos snapshots locais.
+- [x] Testes unitários de estilo padrão, limites e valores inválidos.
+- [ ] Homologar visualmente Android/desktop e ajustar acessibilidade/contraste; opções adicionais e aplicação global continuam futuras.
+
