@@ -332,7 +332,7 @@ export function ClipStudio({
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
   const activeCaptionCue = captionCues.find((cue) => time >= cue.start && time < cue.end);
   const captionWordsForCue = activeCaptionCue ? words.filter((word) => word.start >= activeCaptionCue.start && word.end <= activeCaptionCue.end) : [];
-  const captionWordsMatch = !!activeCaptionCue && captionWordsForCue.map((word) => word.word).join(" ").trim().replace(/\\s+/g, " ").toLowerCase() === activeCaptionCue.text.trim().replace(/\\s+/g, " ").toLowerCase();
+  const captionWordsMatch = !!activeCaptionCue && captionWordsForCue.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCaptionCue.text.trim().replace(/\s+/g, " ").toLowerCase();
   const activeCaptionWordIndex = captionWordsMatch ? captionWordsForCue.findIndex((word) => time >= word.start && time < word.end) : -1;
   const captionPopScale = captionStyle.animation === "pop" && activeCaptionCue ? Math.min(1, 0.88 + Math.max(0, time - activeCaptionCue.start) / 0.18 * 0.12) : 1;
 
