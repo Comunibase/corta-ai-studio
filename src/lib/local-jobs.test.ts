@@ -62,7 +62,7 @@ describe("local resumable jobs", () => {
   });
 
   it("rejects an empty saved transcript so it cannot be resumed as a completed transcription", () => {
-    expect(() => validateLocalJob(makeJob({ stage: "finding", segments: [] }))).toThrow("Transcrição ausente ou extensa demais para salvar.");
+    expect(() => validateLocalJob(makeJob({ stage: "finding", segments: [] }))).toThrow("Transcrição ausente para retomar o trabalho.");
   });
 
   it("rejects invalid duration, empty files and excessive transcript size", async () => {
