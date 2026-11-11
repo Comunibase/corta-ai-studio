@@ -114,6 +114,17 @@ describe("adjustClipEdge", () => {
     expect(adjusted.end - adjusted.start).toBeGreaterThanOrEqual(MIN_CLIP_SECONDS);
   });
 
+  it("keeps B-roll intervals inside a trimmed clip and advances the source offset", () => {
+    const withBroll = { ...base, brollOverlays: [{
+      id: "overlay", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }),
+      start: 12, end: 30, sourceOffset: 3, layout: "pip" as const, scale: 35,
+    }] };
+    const trimmedStart = adjustClipEdge(withBroll, "start", 5, 120);
+    expect(trimmedStart.brollOverlays?.[0]).toMatchObject({ start: 15, end: 30, sourceOffset: 6 });
+    const trimmedEnd = adjustClipEdge(withBroll, "end", -15, 120);
+    expect(trimmedEnd.brollOverlays?.[0]).toMatchObject({ start: 12, end: 25, sourceOffset: 3 });
+  });
+
   it("ignores non-finite adjustments and invalid source durations", () => {
     expect(adjustClipEdge(base, "start", Number.NaN, 120)).toEqual(base);
     expect(adjustClipEdge(base, "end", 1, 5)).toEqual(base);
