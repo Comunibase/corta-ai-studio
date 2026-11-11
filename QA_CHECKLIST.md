@@ -453,6 +453,26 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 
 ## 7. Estado da CI — revisão de 11/11/2026
 - [x] Último commit com CI confirmada: `90eff4a6fb9ed28d565ef1932f63590c2855d303`; workflow 43092144988 executou instalação, lint, testes unitários e build de produção com sucesso (328 testes registrados no roadmap).
-- [ ] Não considerar essa CI como validação do HEAD atual `d3d0a5305e216949cb01ab7453cc5ad572b4f9f7); os runs 43098126789 e 43098120709 permanecem na fila sem jobs iniciados.
+- [ ] Não considerar essa CI como validação do HEAD atual `c3c39166b8e2d2eb545af55bfbbb80c7e299d1d2`; os runs 43098126789 e 43098120709 permanecem na fila sem jobs iniciados.
 - [ ] Reexecutar/verificar CI no HEAD atual; somente marcar os testes novos de retomada do fallback OfflineAudioContext como aprovados após a execução real.
 - [ ] Não substituir testes manuais em Chrome desktop/Android por CI, revisão de código ou prévia não testada.
+
+
+## 22. Auditoria de segurança e privacidade — etapa 10
+- [ ] Confirmar que chamadas anônimas para `POST /api/transcribe` são bloqueadas após implementação de sessão na etapa 9.
+- [ ] Confirmar que `findClips` exige sessão autenticada e aplica autorização por usuário.
+- [ ] Confirmar que nenhuma rota aceita `ownerId` fornecido pelo cliente como identidade confiável.
+- [ ] Testar rate limiting distribuído e cotas por conta, incluindo requisições concorrentes e repetidas.
+- [ ] Testar que cancelamento do cliente interrompe a leitura do corpo e a chamada ao provedor.
+- [ ] Revisar logs para garantir que não incluam chave, mídia, transcrição integral ou payload sensível.
+- [ ] Aprovar retenção, exclusão definitiva, recuperação, exportação e política dos provedores antes de ativar cloud/Gemini ou publicar.
+- [ ] Não considerar Origin/Fetch Metadata como autenticação; testar clientes não-browser e requisições sem cabeçalhos.
+- [ ] Confirmar que preview permanece controlado até autenticação, autorização, limites distribuídos e cotas estarem concluídos.
+
+## 23. Auditoria da biblioteca e backup — etapa 7
+- [ ] Testar duplicação e importação como novo UUID e confirmar que projeto original permanece intacto.
+- [ ] Testar backup com arquivos próximos dos limites de tamanho e com número máximo de mídias.
+- [ ] Testar backup transferido para outro navegador/dispositivo e conferir mídia, configurações e cortes.
+- [ ] Simular quota cheia e IndexedDB indisponível; confirmar mensagem clara sem perda silenciosa de dados.
+- [ ] Abrir duas abas, editar o mesmo projeto e documentar o comportamento de concorrência.
+- [ ] Confirmar que linhas inválidas permanecem preservadas e não são oferecidas para abertura/retomada.

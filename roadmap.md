@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 11/11/2026 (revisão da etapa 11: CI aprovado em commit anterior com 328 testes; HEAD atual ainda aguarda execução; PR e main preservados).  
+**Última atualização:** 11/11/2026 (auditoria das etapas 7, 10 e 11: biblioteca local/backup e superfícies de IA revisadas; riscos e homologação pendente explicitados; CI do HEAD atual continua queued).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -16,11 +16,11 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADORES GEMINI IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, trechos WAV limitados, adaptador de arquivo e de YouTube público, modo agentic, validação de saída e cancelamento; faltam rota autenticada, chave autorizada e validação real em vídeo público |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO E TESTES AUTOMATIZADOS APROVADOS; INTEGRAÇÃO EXTERNA BLOQUEADA POR DECISÕES/AUTORIZAÇÃO** | Metadados/lifecycle, cotas, limites e intervalos multipart cobertos por testes; persistência remota de jobs/checkpoints, política de retenção/cotas aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real continuam pendentes |
-| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL, MÍDIA E BACKUP PORTÁTIL** | Biblioteca local preserva mídia e configurações; backup portátil exporta/importa arquivos e metadados; nuvem, sincronização automática e homologação real permanecem pendentes |
+| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — IMPLEMENTAÇÃO LOCAL E BACKUP PORTÁTIL; HOMOLOGAÇÃO PENDENTE** | CRUD local, pesquisa sem acento, validação defensiva, reabertura de projetos, duplicação e backup versionado com mídia; faltam testes reais de quota, concorrência, transferência entre dispositivos e recuperação em navegadores diferentes; sincronização cloud pertence à etapa 6 |
 | 8 | Jobs persistentes e retomada local | **CONCLUÍDA (IMPLEMENTAÇÃO LOCAL; CI PENDENTE)** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
-| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF estrita (Origin exato ou Fetch Metadata same-origin/none; ausência de ambos rejeitada), máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — ÚLTIMO CI CONFIRMADO: 328 TESTES; REVISÕES POSTERIORES NA FILA; MANUAL PENDENTE** | CI aprovado no commit `90eff4a6` (328 testes, lint e build); o HEAD de código `d3d0a530` e a revisão documental atual `3f80d039` ainda não têm CI executada, com runs queued sem jobs; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING PARCIAL; LANÇAMENTO PÚBLICO BLOQUEADO** | Limites de entrada, cancelamento, validação de payload, defesa CSRF best-effort, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; `POST /api/transcribe` e `findClips` não exigem sessão e podem consumir gateway sem cota por usuário; faltam autenticação/autorização (etapa 9), rate limiting distribuído, cotas e decisões aprovadas de retenção/exclusão |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — ÚLTIMO CI CONFIRMADO: 328 TESTES; HEAD ATUAL NA FILA; MANUAL PENDENTE** | CI aprovado no commit `90eff4a6` (328 testes, lint e build); HEAD atual `c3c39166` tem execuções queued sem jobs; o teste novo de retomada do fallback e revisões posteriores aguardam CI; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1254,3 +1254,29 @@ Referências consultadas:
 - A etapa 8 está concluída quanto à implementação local, mas o teste de regressão do fallback OfflineAudioContext adicionado depois da última CI ainda não foi executado por CI. Mantê-lo pendente no checklist até uma execução verde.
 - A homologação de navegador/dispositivo, arquivos longos, retomada após fechamento forçado, exportação audiovisual, áudio, multicâmera e B-roll exige execução real; nenhuma dessas verificações foi simulada ou marcada como concluída.
 - A análise estática documental não autoriza ativar Gemini, nuvem, autenticação ou publicar. Etapas 5, 6 e 9 continuam condicionadas às credenciais, decisões e autorizações já registradas.
+
+
+## Auditoria das etapas 7, 10 e 11 — 11/11/2026
+
+### Etapa 7 — biblioteca e gestão de projetos
+- [x] Revisados os fluxos de reabrir projeto local e YouTube, duplicar com novo UUID, renomear, excluir, pesquisar e filtrar sem acentos.
+- [x] Confirmado que o backup `.corta` importa como novo projeto com novo UUID; o fluxo de importação não sobrescreve o original.
+- [x] Revisadas as validações de snapshots e referências Blob; linhas inválidas do IndexedDB são contadas e preservadas, não removidas automaticamente.
+- [x] Confirmado que a interface informa armazenamento somente neste navegador e ausência de sincronização cloud.
+- [ ] Executar em navegadores reais a restauração de backup grande, transferência para outro dispositivo, concorrência entre abas, IndexedDB indisponível e quota cheia.
+- [ ] Sincronização entre dispositivos permanece dependente da etapa 6 e autenticação da etapa 9.
+
+### Etapa 10 — segurança, privacidade e custos
+- [x] Revisados o limite do corpo de requisição em streaming, abort/cancelamento, validação estrita de multipart e arquivo WAV e propagação do AbortSignal ao gateway.
+- [x] Revisada a defesa CSRF: Origin precisa corresponder exatamente à origem da requisição; sem Origin, somente Fetch Metadata `same-origin` ou `none` é aceito. Isso não autentica o cliente.
+- [x] Revisado o rascunho de tratamento de dados: explicita processamento local, dados enviados ao gateway, adaptadores Gemini ainda inativos, decisões pendentes e bloqueio de publicação.
+- [!] Risco confirmado: `POST /api/transcribe` e a server function `findClips` não validam sessão. A checagem Origin/Fetch Metadata pode ser forjada por clientes não-browser; não impede consumo anônimo do gateway. Manter preview controlado e lançamento público bloqueado.
+- [ ] Autenticação/autorização server-side em todas as superfícies de IA depende da etapa 9.
+- [ ] Rate limiting distribuído, cotas por conta, reserva atômica de quota e política de retenção/exclusão precisam ser implementados e aprovados antes da publicação.
+- [ ] Revisão jurídica/operacional dos termos de provedores e consentimentos permanece pendente; este rascunho não é política publicada.
+
+### Etapa 11 — validação
+- [x] Confirmada última CI verde disponível: commit `90eff4a6fb9ed28d565ef1932f63590c2855d303`, run 43092144988, com 328 testes, lint e build registrados.
+- [x] Verificado que essa CI é anterior ao HEAD atual e não cobre as alterações posteriores.
+- [ ] Runs 43098702294 e 43098695543 no HEAD `c3c39166b8e2d2eb545af55bfbbb80c7e299d1d2` permanecem queued sem jobs; não declarar o HEAD aprovado.
+- [ ] Executar testes manuais em desktop e Android, incluindo armazenamento, retomada, backup, exportação audiovisual, multicâmera e B-roll.
