@@ -61,6 +61,20 @@ export const findClipsOutputSchema = z.object({
   ).max(8),
 });
 
+export type FindClipsInput = z.infer<typeof findClipsInputSchema>;
+
+/** Build a readable, consistently line-broken prompt from validated transcript data. */
+export function buildFindClipsPrompt(data: FindClipsInput): string {
+  const transcript = data.segments
+    .map((segment) => `[${segment.start.toFixed(1)}s–${segment.end.toFixed(1)}s] ${segment.text}`)
+    .join("\n");
+
+  return `Duração total: ${formatTime(data.duration)} (${data.duration.toFixed(1)}s).
+${data.goal ? `Objetivo do criador: ${data.goal}\n` : ""}
+Transcrição:
+${transcript}`;
+}
+
 export const findClips = createServerFn({ method: "POST" })
   .validator((input: unknown) => findClipsInputSchema.parse(input))
   .handler(async ({ data }) => {
@@ -69,12 +83,6 @@ export const findClips = createServerFn({ method: "POST" })
 
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) return { ok: false as const, message: "IA não configurada." };
-
-    const transcript = data.segments
-      .map((s) => `[${s.start.toFixed(1)}s–${s.end.toFixed(1)}s] ${s.text}`)
-      .join("\n");
-
-
 
     const instructions = `Você é um editor de vídeos curtos virais (TikTok, Reels, Shorts).
 Recebe a transcrição de um vídeo com marcações de tempo aproximadas, em segundos.
@@ -90,10 +98,7 @@ Regras:
 - hashtags: 3 a 5 hashtags relevantes.
 Responda no idioma falado no vídeo.`;
 
-    const prompt = `Duração total: ${formatTime(data.duration)} (${data.duration.toFixed(1)}s).
-${data.goal ? `Objetivo do criador: ${data.goal}\\n` : ""}
-Transcrição:
-${transcript}`;
+    const prompt = buildFindClipsPrompt(data);
 
     try {
       const provider = createResponsesProvider(apiKey);
