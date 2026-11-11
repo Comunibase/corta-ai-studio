@@ -8,6 +8,7 @@ export type ExportOptions = {
   cropX: number; // 0..100 horizontal focus
   captionCues: CaptionCue[];
   captions: boolean;
+  includeAudio: boolean;
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: (p: number) => void;
@@ -168,10 +169,10 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     audioCtx = new AudioContext();
     const source = audioCtx.createMediaElementSource(video);
     const audioDestination = audioCtx.createMediaStreamDestination();
-    source.connect(audioDestination);
+    if (opts.includeAudio) source.connect(audioDestination);
     stream = new MediaStream([
       ...canvas.captureStream(30).getVideoTracks(),
-      ...audioDestination.stream.getAudioTracks(),
+      ...(opts.includeAudio ? audioDestination.stream.getAudioTracks() : []),
     ]);
     recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: opts.resolution === 1080 ? 8_000_000 : 4_000_000 });
 
