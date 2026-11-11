@@ -69,7 +69,13 @@ export function normalizeClips(raw: RawClip[], duration: number): Clip[] {
       end = Math.min(duration, start + MIN_CLIP_SECONDS);
       if (end - start < MIN_CLIP_SECONDS) start = Math.max(0, end - MIN_CLIP_SECONDS);
     }
-    if (end - start < Math.min(MIN_CLIP_SECONDS, duration) - 0.01) continue;
+    // Quantize to tenths without rounding the end beyond the actual source duration.
+    end = Math.min(Math.round(end * 10) / 10, Math.floor(duration * 10) / 10);
+    start = Math.round(start * 10) / 10;
+    if (end - start < MIN_CLIP_SECONDS) {
+      start = Math.max(0, Math.round((end - MIN_CLIP_SECONDS) * 10) / 10);
+    }
+    if (end - start < Math.min(MIN_CLIP_SECONDS, duration) - 0.001) continue;
     const overlapsHeavily = out.some((o) => {
       const overlap = Math.min(o.end, end) - Math.max(o.start, start);
       return overlap > 0.6 * Math.min(o.end - o.start, end - start);
