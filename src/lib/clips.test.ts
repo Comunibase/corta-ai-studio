@@ -268,7 +268,7 @@ describe("word timing while trimming and splitting", () => {
       reason: "Teste", hashtags: ["#corte", "#video", "#palavras"],
       wordTimings: [{ word: "Olá", start: 12, end: 18 }, { word: "mundo", start: 18, end: 18.04 }],
     };
-    const startTrim = adjustClipEdge(clip, "start", 5, 120);
+    const startTrim = adjustClipEdge({ ...clip, start: 10 }, "start", 5, 120);
     expect(startTrim.wordTimings).toEqual([{ word: "Olá", start: 15, end: 18 }]);
     const endTrim = adjustClipEdge(clip, "end", -15, 120);
     expect(endTrim.wordTimings).toEqual([{ word: "Olá", start: 12, end: 15 }]);
