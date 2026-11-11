@@ -147,5 +147,11 @@ describe("private cloud video storage contract", () => {
       deletedAt: 2_000,
     })).toThrow(/excluído/);
     expect(() => validateCloudVideoRecord({ ...initial, updatedAt: 999 })).toThrow(/Datas/);
+    expect(() => validateCloudVideoRecord({
+      ...initial,
+      state: "completed",
+      completedAt: 10_000,
+      updatedAt: 10_000,
+    })).toThrow(/após a expiração/);
   });
 });
