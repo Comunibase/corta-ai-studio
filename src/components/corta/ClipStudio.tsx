@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Download, Loader2, Minus, Pause, Play, Plus } from "lucide-react";
+import { Copy, Download, Loader2, Minus, Pause, Play, Plus, Scissors } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -14,12 +14,14 @@ export function ClipStudio({
   words,
   duration,
   onChange,
+  onSplit,
 }: {
   src: string;
   clip: Clip;
   words: TimedWord[];
   duration: number;
   onChange: (clip: Clip) => void;
+  onSplit: (at: number) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -193,6 +195,12 @@ export function ClipStudio({
           <span>
             {formatTime(Math.max(0, time - clip.start))} / {formatTime(clip.end - clip.start)}
           </span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
+          <span className="text-[11px] text-muted-foreground">Posicione o cursor para dividir o corte</span>
+          <Button type="button" size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => onSplit(time)} disabled={time - clip.start < 10 || clip.end - time < 10}>
+            <Scissors className="mr-1.5 size-3.5" /> Dividir neste ponto
+          </Button>
         </div>
         <div className="mt-2 px-1">
           <Slider
