@@ -636,9 +636,12 @@ export function ClipStudio({
                 toast.success(`Troca de câmera marcada em ${formatTime(at - clip.start)}.`);
               }}>Marcar troca em {formatTime(time - clip.start)}</Button>
               {(clip.cameraSwitches ?? []).filter((item) => item.at >= clip.start && item.at <= clip.end).map((item) => (
-                <div key={`${item.at}-${item.angleId}`} className="flex items-center justify-between gap-2 text-xs">
-                  <span>{formatTime(item.at - clip.start)} · {(clip.cameraAngles ?? []).find((angle) => angle.id === item.angleId)?.name ?? "Câmera"}</span>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, cameraSwitches: (clip.cameraSwitches ?? []).filter((candidate) => candidate !== item) })} aria-label="Remover troca de câmera"><Trash2 className="size-3.5" /></Button>
+                <div key={`${item.at}-${item.angleId}`} className="space-y-1 rounded-lg border border-border/60 p-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span>{formatTime(item.at - clip.start)} · {(clip.cameraAngles ?? []).find((angle) => angle.id === item.angleId)?.name ?? "Câmera"}</span>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, cameraSwitches: (clip.cameraSwitches ?? []).filter((candidate) => candidate !== item) })} aria-label="Remover troca de câmera"><Trash2 className="size-3.5" /></Button>
+                  </div>
+                  <label className="block text-[11px] text-muted-foreground">{(item.transitionDuration ?? 0) === 0 ? "Corte seco" : `Dissolução · ${(item.transitionDuration ?? 0).toFixed(1)} s`}<input type="range" min="0" max="2" step="0.1" value={item.transitionDuration ?? 0} onChange={(event) => onChange({ ...clip, cameraSwitches: (clip.cameraSwitches ?? []).map((candidate) => candidate === item ? { ...candidate, transitionDuration: Number(event.target.value) } : candidate) })} className="mt-1 w-full" aria-label={`Duração da transição em ${formatTime(item.at - clip.start)}`} /></label>
                 </div>
               ))}
             </div>
