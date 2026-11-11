@@ -63,6 +63,8 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que a chamada do piloto YouTube envia `processing: "agentic"` no item de vídeo, usa Gemini 3.5 Flash-Lite e rejeita `status` diferente de `completed`.
 - [ ] Confirmar que a análise agentic não remove a exigência de vídeo público, consentimento e limites da camada gratuita.
 - [ ] Confirmar que o piloto continua usando `gemini-3.5-flash-lite`, conforme a autorização existente; não trocar automaticamente para outro modelo nem ativar cobrança/nível pago sem nova aprovação.
+- [ ] Confirmar que a ausência de `GEMINI_API_KEY` bloqueia a chamada antes de acessar a rede.
+- [ ] Confirmar que o cancelamento da requisição do usuário é propagado ao `fetch` do Gemini.
 - [ ] Não enviar mídia local real ao Gemini até revisar consentimento, autenticação e credencial.
 
 ## 5. Editor e exportação
