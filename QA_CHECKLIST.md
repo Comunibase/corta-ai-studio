@@ -60,7 +60,8 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Para um projeto YouTube sem duração local, conferir que a resposta da IA informa `sourceDuration` e que o servidor valida a duração antes de aceitar os timestamps dos cortes.
 - [ ] Se houver metadado de duração confiável, confirmar rejeição quando o modelo informar duração divergente por mais de 2 segundos.
 - [ ] Após autenticação e chave autorizadas, testar somente um vídeo público autorizado e conferir timestamps/qualidade; nunca enviar URL privada ou não listada.
-- [ ] Confirmar que a chamada do piloto YouTube limita saída a 3.500 tokens, usa thinking baixo e rejeita `status` diferente de `completed`.
+- [ ] Confirmar que a chamada do piloto YouTube envia `processing: "agentic"` no item de vídeo, usa Gemini 3.5 Flash-Lite e rejeita `status` diferente de `completed`.
+- [ ] Confirmar que a análise agentic não remove a exigência de vídeo público, consentimento e limites da camada gratuita.
 - [ ] Confirmar que o piloto continua usando `gemini-3.5-flash-lite`, conforme a autorização existente; não trocar automaticamente para outro modelo nem ativar cobrança/nível pago sem nova aprovação.
 - [ ] Não enviar mídia local real ao Gemini até revisar consentimento, autenticação e credencial.
 
