@@ -118,6 +118,25 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject(youtubeProject)).not.toThrow();
   });
 
+  it("accepts persisted additional camera angles and switching points", () => {
+    const angle = { id: "angle-b", name: "Câmera B", file: new Blob(["camera"], { type: "video/webm" }), syncOffset: -1.5 };
+    expect(() => validateLocalProject({
+      id: "camera-project", name: "Projeto multicâmera", fileName: "video.mp4",
+      file: new Blob(["main"], { type: "video/mp4" }), duration: 60, goal: "",
+      segments: [], clips: [{ ...validClip, cameraAngles: [angle], cameraSwitches: [{ at: 12, angleId: "angle-b" }] }],
+      activeId: "clip-1", updatedAt: Date.now(),
+    })).not.toThrow();
+  });
+
+  it("rejects invalid camera MIME types, sync offsets and unknown switch angles", () => {
+    const base = { id: "camera-project", name: "Projeto multicâmera", fileName: "video.mp4",
+      file: new Blob(["main"], { type: "video/mp4" }), duration: 60, goal: "", segments: [], activeId: "clip-1", updatedAt: Date.now() };
+    const angle = { id: "angle-b", name: "Câmera B", file: new Blob(["camera"], { type: "video/avi" }), syncOffset: 0 };
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles: [angle] }] })).toThrow("Ângulo de câmera adicional inválido.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles: [{ ...angle, file: new Blob(["camera"], { type: "video/mp4" }), syncOffset: 61 }] }] })).toThrow("Ângulo de câmera adicional inválido.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraSwitches: [{ at: 12, angleId: "missing" }] }] })).toThrow("Troca de câmera inválida.");
+  });
+
   it("accepts and validates persisted music and narration blobs in a clip", () => {
     const audioSettings = {
       includeOriginal: false,

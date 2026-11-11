@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Download, Loader2, Mic, Minus, Music2, Pause, Play, Plus, Scissors, Trash2 } from "lucide-react";
+import { Camera, Copy, Download, Loader2, Mic, Minus, Music2, Pause, Play, Plus, Scissors, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition } from "@/lib/audio-preview";
+import { getActiveCameraAngleId } from "@/lib/camera-edit";
 import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
@@ -29,6 +30,10 @@ export function ClipStudio({
   const video = useRef<HTMLVideoElement>(null);
   const musicPreview = useRef<HTMLAudioElement>(null);
   const narrationPreview = useRef<HTMLAudioElement>(null);
+  const cameraAngleRefs = useRef(new Map<string, HTMLVideoElement>());
+  const [activeCameraId, setActiveCameraId] = useState<string | null>(null);
+  const [cameraSwitchAngleId, setCameraSwitchAngleId] = useState("");
+  const cameraInput = useRef<HTMLInputElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(clip.start);
   const [cropX, setCropX] = useState(50);
@@ -81,6 +86,29 @@ export function ClipStudio({
     video.current.volume = originalVolume / 100;
     video.current.muted = !audioEnabled;
   }, [originalVolume, audioEnabled]);
+
+  useEffect(() => {
+    const urls: string[] = [];
+    for (const angle of clip.cameraAngles ?? []) {
+      const element = cameraAngleRefs.current.get(angle.id);
+      if (!element) continue;
+      const url = URL.createObjectURL(angle.file);
+      urls.push(url);
+      element.src = url;
+      element.muted = true;
+      element.playsInline = true;
+      element.preload = "metadata";
+      element.load();
+    }
+    return () => {
+      for (const angle of clip.cameraAngles ?? []) {
+        const element = cameraAngleRefs.current.get(angle.id);
+        element?.pause();
+        if (element) { element.removeAttribute("src"); element.load(); }
+      }
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [clip.cameraAngles]);
 
   useEffect(() => {
     const audio = musicPreview.current;
@@ -154,11 +182,30 @@ export function ClipStudio({
     const narration = narrationPreview.current;
     music?.pause();
     narration?.pause();
+    cameraAngleRefs.current.forEach((angle) => angle.pause());
     if (music) music.currentTime = 0;
     if (narration) narration.currentTime = 0;
   }, [clip.id, clip.start, clip.end]);
 
   useEffect(() => () => abort.current?.abort(), []);
+
+  const syncPreviewCameras = (masterTime: number) => {
+    const master = video.current;
+    if (!master) return;
+    const requestedId = getActiveCameraAngleId(clip.cameraSwitches ?? [], masterTime);
+    let visibleId: string | null = null;
+    for (const angle of clip.cameraAngles ?? []) {
+      const alternate = cameraAngleRefs.current.get(angle.id);
+      if (!alternate || !Number.isFinite(alternate.duration) || alternate.duration <= 0) continue;
+      const target = masterTime + angle.syncOffset;
+      if (target < 0 || target >= alternate.duration) { alternate.pause(); continue; }
+      if (Math.abs(alternate.currentTime - target) > 0.35) alternate.currentTime = target;
+      if (master.paused) alternate.pause();
+      else if (alternate.paused) void alternate.play().catch(() => undefined);
+      if (angle.id === requestedId && alternate.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) visibleId = angle.id;
+    }
+    setActiveCameraId((current) => current === visibleId ? current : visibleId);
+  };
 
   const onTime = () => {
     const v = video.current;
@@ -174,6 +221,7 @@ export function ClipStudio({
       return;
     }
     syncPreviewAudio(v.currentTime);
+    syncPreviewCameras(v.currentTime);
   };
 
   const toggle = async () => {
@@ -185,6 +233,7 @@ export function ClipStudio({
         await v.play();
         setPlaying(true);
         syncPreviewAudio(v.currentTime);
+        syncPreviewCameras(v.currentTime);
       } catch {
         setPlaying(false);
         toast.error("Não foi possível reproduzir este vídeo neste navegador.");
@@ -193,6 +242,7 @@ export function ClipStudio({
       v.pause();
       musicPreview.current?.pause();
       narrationPreview.current?.pause();
+      cameraAngleRefs.current.forEach((angle) => angle.pause());
       setPlaying(false);
     }
   };
@@ -206,6 +256,7 @@ export function ClipStudio({
     if (video.current) video.current.currentTime = next;
     setTime(next);
     syncPreviewAudio(next);
+    syncPreviewCameras(next);
   };
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
@@ -289,6 +340,9 @@ export function ClipStudio({
         <div className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card">
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
           <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => setNarrationDuration(event.currentTarget.duration)} />
+          {(clip.cameraAngles ?? []).map((angle) => (
+            <video key={angle.id} ref={(element) => { if (element) cameraAngleRefs.current.set(angle.id, element); else cameraAngleRefs.current.delete(angle.id); }} playsInline muted preload="metadata" className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" style={{ objectPosition: `${cropX}% 50%`, opacity: activeCameraId === angle.id ? 1 : 0 }} aria-hidden="true" />
+          ))}
           <video
             ref={video}
             src={src}
@@ -296,8 +350,8 @@ export function ClipStudio({
             preload="metadata"
             onTimeUpdate={onTime}
             onClick={toggle}
-            className="h-full w-full object-cover"
-            style={{ objectPosition: `${cropX}% 50%` }}
+            className="h-full w-full object-cover transition-opacity"
+            style={{ objectPosition: `${cropX}% 50%`, opacity: activeCameraId ? 0 : 1 }}
           />
           {caption && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>
@@ -370,6 +424,61 @@ export function ClipStudio({
             ))}
           </div>
         </div>
+
+        <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Câmeras adicionais">
+          <div className="flex items-center justify-between gap-3">
+            <div><h3 className="font-semibold">Multicâmera</h3><p className="text-xs text-muted-foreground">Adicione até 3 ângulos extras e sincronize cada fonte com o vídeo principal.</p></div>
+            <Camera className="size-5 text-primary" />
+          </div>
+          <input ref={cameraInput} type="file" multiple accept="video/mp4,video/webm,video/quicktime" className="hidden" aria-label="Adicionar ângulos de câmera" onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            const existing = clip.cameraAngles ?? [];
+            if (existing.length + files.length > 3) { toast.error("Você pode adicionar até 3 câmeras extras por corte."); event.currentTarget.value = ""; return; }
+            const accepted = files.filter((file) => file.size > 0 && file.size <= 300 * 1024 * 1024 && ["video/mp4", "video/webm", "video/quicktime"].includes(file.type.toLowerCase()));
+            if (accepted.length !== files.length) toast.error("Use vídeos MP4, WebM ou MOV de até 300 MB cada.");
+            const total = existing.reduce((sum, angle) => sum + angle.file.size, 0) + accepted.reduce((sum, file) => sum + file.size, 0);
+            if (total > 600 * 1024 * 1024) { toast.error("Os ângulos extras podem ocupar até 600 MB por corte."); event.currentTarget.value = ""; return; }
+            const added = accepted.map((file) => ({ id: crypto.randomUUID(), name: file.name, file, syncOffset: 0 }));
+            if (added.length) { onChange({ ...clip, cameraAngles: [...existing, ...added] }); setCameraSwitchAngleId(added[0]?.id ?? ""); }
+            event.currentTarget.value = "";
+          }} />
+          {(clip.cameraAngles ?? []).length > 0 ? (
+            <div className="space-y-3">
+              {(clip.cameraAngles ?? []).map((angle) => (
+                <div key={angle.id} className="space-y-2 rounded-xl border border-border/70 bg-background/60 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-xs font-medium">{angle.name}</span>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, cameraAngles: (clip.cameraAngles ?? []).filter((item) => item.id !== angle.id), cameraSwitches: (clip.cameraSwitches ?? []).filter((item) => item.angleId !== angle.id) })} aria-label={`Remover ${angle.name}`}><Trash2 className="size-4" /></Button>
+                  </div>
+                  <label className="block text-xs text-muted-foreground">Sincronização da fonte <strong>{angle.syncOffset.toFixed(1)} s</strong><input type="range" min="-60" max="60" step="0.1" value={angle.syncOffset} onChange={(event) => onChange({ ...clip, cameraAngles: (clip.cameraAngles ?? []).map((item) => item.id === angle.id ? { ...item, syncOffset: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
+                </div>
+              ))}
+            </div>
+          ) : <p className="text-xs text-muted-foreground">Nenhuma câmera adicional carregada.</p>}
+          <Button type="button" variant="outline" className="w-full" onClick={() => cameraInput.current?.click()} disabled={(clip.cameraAngles ?? []).length >= 3}>Adicionar ângulo de câmera</Button>
+          {(clip.cameraAngles ?? []).length > 0 && (
+            <div className="space-y-2 rounded-xl border border-border/70 bg-background/60 p-3">
+              <p className="text-xs font-medium">Trocar câmera no playhead</p>
+              <select value={cameraSwitchAngleId} onChange={(event) => setCameraSwitchAngleId(event.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm">
+                {(clip.cameraAngles ?? []).map((angle) => <option key={angle.id} value={angle.id}>{angle.name}</option>)}
+              </select>
+              <Button type="button" size="sm" className="w-full" onClick={() => {
+                if (!cameraSwitchAngleId) return;
+                const at = Math.max(clip.start, Math.min(clip.end, Math.round(time * 10) / 10));
+                const switches = [...(clip.cameraSwitches ?? []).filter((item) => Math.abs(item.at - at) > 0.2), { at, angleId: cameraSwitchAngleId }].sort((a, b) => a.at - b.at);
+                if (switches.length > 20) { toast.error("O limite é de 20 trocas de câmera por corte."); return; }
+                onChange({ ...clip, cameraSwitches: switches });
+                toast.success(`Troca de câmera marcada em ${formatTime(at - clip.start)}.`);
+              }}>Marcar troca em {formatTime(time - clip.start)}</Button>
+              {(clip.cameraSwitches ?? []).filter((item) => item.at >= clip.start && item.at <= clip.end).map((item) => (
+                <div key={`${item.at}-${item.angleId}`} className="flex items-center justify-between gap-2 text-xs">
+                  <span>{formatTime(item.at - clip.start)} · {(clip.cameraAngles ?? []).find((angle) => angle.id === item.angleId)?.name ?? "Câmera"}</span>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, cameraSwitches: (clip.cameraSwitches ?? []).filter((candidate) => candidate !== item) })} aria-label="Remover troca de câmera"><Trash2 className="size-3.5" /></Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Faixas da edição">
           <div>

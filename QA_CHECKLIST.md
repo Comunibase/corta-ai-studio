@@ -326,3 +326,13 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Alterar fades e confirmar que as regiões de transição aparecem nas faixas.
 - [ ] Desativar áudio original e legendas; confirmar que as faixas indicam estado desativado.
 - [ ] Verificar leitura e usabilidade da timeline em largura mobile.
+
+
+## 10. Multicâmera — fontes e prévia
+- [ ] Adicionar um segundo ângulo MP4 e confirmar que a prévia carrega a fonte.
+- [ ] Ajustar sincronização positiva e negativa e confirmar alinhamento labial/temporal.
+- [ ] Marcar troca de câmera em diferentes pontos do corte e confirmar que a prévia alterna.
+- [ ] Pausar, retomar e buscar; confirmar que todos os ângulos seguem o playhead.
+- [ ] Remover uma câmera e confirmar que as trocas relacionadas são removidas.
+- [ ] Salvar e reabrir o projeto; confirmar que os ângulos e trocas permanecem.
+- [ ] Testar limites de 3 câmeras extras, 20 trocas, formatos e tamanhos.

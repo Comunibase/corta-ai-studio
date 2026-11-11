@@ -1083,3 +1083,11 @@ Referências consultadas:
 - [x] Playhead acompanha a prévia; barras refletem faixa ativa, ponto de entrada da narração e fades configurados.
 - [ ] Arrastar clipes, múltiplos segmentos por faixa, keyframes e edição granular de sobreposição permanecem no roadmap.
 - [ ] Homologação visual em desktop/mobile permanece pendente.
+
+
+## Multicâmera — gerenciamento de fontes e prévia (11/11/2026)
+- [x] Modelo por corte para até 3 ângulos adicionais, arquivos locais MP4/WebM/MOV e sincronização ajustável de -60 a +60 segundos.
+- [x] Marcação de até 20 trocas no playhead; prévia alterna entre a câmera principal e as fontes adicionais.
+- [x] Arquivos e trocas ficam no corte e podem ser preservados no snapshot local; validação por fonte e limite agregado.
+- [ ] Comutação multicâmera ainda precisa ser ligada ao pipeline de exportação; não declarar exportação multicâmera pronta até concluir a etapa seguinte.
+- [ ] Homologação com gravações reais de duas ou mais câmeras permanece pendente.

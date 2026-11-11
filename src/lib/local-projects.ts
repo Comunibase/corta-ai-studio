@@ -65,6 +65,7 @@ export function validateLocalProject(project: LocalProject): void {
   }
   const clipIds = new Set<string>();
   let totalAudioBytes = 0;
+  let totalCameraBytes = 0;
   for (const clip of project.clips) {
     if (clip === null || typeof clip !== "object" || Array.isArray(clip)) {
       throw new TypeError("Resultado de corte inválido.");
@@ -72,6 +73,32 @@ export function validateLocalProject(project: LocalProject): void {
     if (typeof clip.id === "string") {
       if (clipIds.has(clip.id)) throw new TypeError("Identificadores de cortes duplicados.");
       clipIds.add(clip.id);
+    }
+    if (clip.cameraAngles !== undefined) {
+      if (!Array.isArray(clip.cameraAngles) || clip.cameraAngles.length > 3) throw new RangeError("Cada corte pode ter até 3 câmeras adicionais.");
+      const angleIds = new Set<string>();
+      for (const angle of clip.cameraAngles) {
+        if (!angle || typeof angle !== "object" || typeof angle.id !== "string" || !angle.id.trim() || angle.id.length > 128 ||
+            angleIds.has(angle.id) || typeof angle.name !== "string" || !angle.name.trim() || angle.name.length > 255 ||
+            !(angle.file instanceof Blob) || angle.file.size <= 0 || angle.file.size > 300 * 1024 * 1024 ||
+            !["video/mp4", "video/webm", "video/quicktime"].includes(angle.file.type.toLowerCase()) ||
+            !Number.isFinite(angle.syncOffset) || angle.syncOffset < -60 || angle.syncOffset > 60) {
+          throw new TypeError("Ângulo de câmera adicional inválido.");
+        }
+        angleIds.add(angle.id);
+        totalCameraBytes += angle.file.size;
+        if (totalCameraBytes > 600 * 1024 * 1024) throw new RangeError("Os ângulos adicionais excedem 600 MB por projeto.");
+      }
+    }
+    if (clip.cameraSwitches !== undefined) {
+      if (!Array.isArray(clip.cameraSwitches) || clip.cameraSwitches.length > 20) throw new RangeError("Cada corte pode ter até 20 trocas de câmera.");
+      const angleIds = new Set((clip.cameraAngles ?? []).map((angle) => angle.id));
+      for (const cameraSwitch of clip.cameraSwitches) {
+        if (!cameraSwitch || typeof cameraSwitch !== "object" || !Number.isFinite(cameraSwitch.at) || cameraSwitch.at < 0 || cameraSwitch.at > project.duration ||
+            typeof cameraSwitch.angleId !== "string" || !angleIds.has(cameraSwitch.angleId)) {
+          throw new TypeError("Troca de câmera inválida.");
+        }
+      }
     }
     if (clip.audioSettings !== undefined) {
       const audio = clip.audioSettings;

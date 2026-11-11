@@ -30,7 +30,12 @@ export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
   narrationFadeOut: 0,
 };
 
+export type ClipCameraAngle = { id: string; name: string; file: Blob; syncOffset: number };
+export type ClipCameraSwitch = { at: number; angleId: string };
+
 export type Clip = {
+  cameraAngles?: ClipCameraAngle[];
+  cameraSwitches?: ClipCameraSwitch[];
   audioSettings?: ClipAudioSettings;
   id: string;
   title: string;
