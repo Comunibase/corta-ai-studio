@@ -420,6 +420,13 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 
 
 ## 20. Ducking automático de música
+
+## 21. Backup portátil da biblioteca
+- [ ] Baixar backup de projeto com vídeo original e reimportar; confirmar que aparece como novo projeto.
+- [ ] Exportar/importar projeto com música, narração, câmeras extras e B-roll; conferir que todos os Blobs e metadados são restaurados.
+- [ ] Exportar/importar projeto de link do YouTube sem arquivo local.
+- [ ] Tentar importar arquivo aleatório, cabeçalho inválido, arquivo truncado e snapshot malformado; confirmar rejeição sem alterar projetos existentes.
+- [ ] Transferir backup para outro navegador/dispositivo e abrir o projeto usando o arquivo original incluído no backup.
 - [ ] Adicionar música e narração; ativar redução automática e confirmar queda da música durante a voz.
 - [ ] Confirmar retorno ao volume original ao fim da narração.
 - [ ] Confirmar que fades e volume base continuam aplicados.

@@ -16,7 +16,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADORES GEMINI IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, trechos WAV limitados, adaptador de arquivo e de YouTube público, modo agentic, validação de saída e cancelamento; faltam rota autenticada, chave autorizada e validação real em vídeo público |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO E TESTES AUTOMATIZADOS APROVADOS; INTEGRAÇÃO EXTERNA BLOQUEADA POR DECISÕES/AUTORIZAÇÃO** | Metadados/lifecycle, cotas, limites e intervalos multipart cobertos por testes; falta política de retenção/cotas aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
-| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL E MÍDIA DE EDIÇÃO PERSISTIDOS** | Biblioteca local preserva mídia, configurações de áudio, câmeras, B-roll e keyframes; exportação/importação de backup, nuvem, sincronização entre dispositivos e homologação real permanecem pendentes |
+| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL, MÍDIA E BACKUP PORTÁTIL** | Biblioteca local preserva mídia e configurações; backup portátil exporta/importa arquivos e metadados; nuvem, sincronização automática e homologação real permanecem pendentes |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
@@ -1145,6 +1145,12 @@ Referências consultadas:
 - [x] Exporta as legendas do corte em arquivo .srt independente do vídeo.
 - [x] Timestamps são convertidos para o tempo relativo do arquivo exportado, com recorte de entradas que cruzam os limites do corte.
 - [x] Preserva quebras de linha, ordena e renumera entradas; testes cobrem milissegundos, horas e intervalos inválidos.
+
+## Backup portátil da biblioteca local — 11/11/2026
+- [x] Exportar um projeto completo em arquivo `.corta`, incluindo vídeo original, ângulos de câmera, B-roll, música, narração e metadados sem converter mídia para base64.
+- [x] Importar e validar o arquivo, restaurar os Blobs e salvar como novo projeto para evitar sobrescrever IDs existentes.
+- [x] Formato versionado, limites de tamanho/cabeçalho/quantidade de arquivos e rejeição de arquivos truncados ou malformados.
+- [ ] Testar arquivos grandes e transferência real entre dispositivos/navegadores; backup não substitui sincronização em nuvem.
 
 ## Animações de legenda (11/11/2026)
 - [x] Três modos: sem animação, palavra em destaque (karaokê) e entrada pop.

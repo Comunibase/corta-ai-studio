@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  ArrowLeft, ArrowRight, Clock3, Copy, Film, FolderOpen, LayoutDashboard, LockKeyhole, Pencil,
+  ArrowLeft, ArrowRight, Clock3, Copy, Download, Film, FolderOpen, LayoutDashboard, LockKeyhole, Pencil,
   LogIn, Scissors, Settings2, Sparkles, UploadCloud, WandSparkles, Save, Trash2, HardDrive,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-ev
 import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/lib/multimodal-input";
 import { createLocalProjectId, deleteLocalProject, filterLocalProjects, listLocalProjectsWithIssues, renameLocalProject, saveLocalProject, type LocalProject } from "@/lib/local-projects";
 import { canDeleteLocalJob, deleteLocalJob, listLocalJobsWithIssues, saveLocalJob, type LocalJob } from "@/lib/local-jobs";
+import { exportLocalProjectBackup, importLocalProjectBackup } from "@/lib/project-backup";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -96,6 +97,8 @@ function Index() {
   const [savedProjects, setSavedProjects] = useState<LocalProject[]>([]);
   const [invalidSavedProjectCount, setInvalidSavedProjectCount] = useState(0);
   const [projectQuery, setProjectQuery] = useState("");
+  const [importingBackup, setImportingBackup] = useState(false);
+  const projectBackupInput = useRef<HTMLInputElement>(null);
   const [savedJobs, setSavedJobs] = useState<LocalJob[]>([]);
   const [invalidSavedJobCount, setInvalidSavedJobCount] = useState(0);
   const currentProjectId = useRef<string | null>(null);
@@ -352,6 +355,34 @@ function Index() {
     } catch (error) {
       toast.error((error as Error).message || "Não foi possível duplicar o projeto.");
     }
+  };
+
+  const handleExportProjectBackup = (project: LocalProject) => {
+    try {
+      const backup = exportLocalProjectBackup(project);
+      const url = URL.createObjectURL(backup);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${project.name.replace(/[^a-z0-9-_]/gi, "-").replace(/-+/g, "-").slice(0, 80) || "projeto"}.corta`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      toast.success("Backup do projeto baixado.");
+    } catch (error) { toast.error((error as Error).message || "Não foi possível criar o backup."); }
+  };
+
+  const handleImportProjectBackup = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setImportingBackup(true);
+    try {
+      const restored = await importLocalProjectBackup(file);
+      const imported: LocalProject = { ...restored, id: createLocalProjectId(), name: `${restored.name} (importado)`.slice(0, 100), updatedAt: Date.now() };
+      await saveLocalProject(imported);
+      await refreshSavedProjects();
+      toast.success("Backup importado como um novo projeto.");
+    } catch (error) { toast.error((error as Error).message || "Não foi possível importar o backup."); }
+    finally { setImportingBackup(false); input.value = ""; }
   };
 
   const handleDeleteProject = async (id: string) => {
@@ -783,14 +814,18 @@ function Index() {
               )}
 
               <section id="project-library" className="mt-9 scroll-mt-6">
+                <input ref={projectBackupInput} type="file" accept=".corta,application/x-corta-project" className="hidden" onChange={(event) => void handleImportProjectBackup(event)} />
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Biblioteca</p><h2 className="mt-1 text-2xl font-extrabold">Meus projetos</h2><p className="mt-1 text-sm text-muted-foreground">{savedProjects.length} projeto(s) salvo(s) neste navegador.</p></div>
-                  <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground"><HardDrive className="mr-1 inline size-3" /> Armazenamento local</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="outline" className="rounded-lg" onClick={() => projectBackupInput.current?.click()} disabled={importingBackup}>{importingBackup ? "Importando…" : "Importar backup"}</Button>
+                    <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground"><HardDrive className="mr-1 inline size-3" /> Armazenamento local</span>
+                  </div>
                 </div>
                 {invalidSavedProjectCount > 0 && <div role="status" className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-relaxed text-muted-foreground">{invalidSavedProjectCount} registro(s) da biblioteca não puderam ser carregados porque contêm dados inconsistentes. Eles continuam preservados neste navegador; nenhum dado foi apagado automaticamente.</div>}
                 {savedProjects.length > 0 && <div className="mt-4"><Input aria-label="Pesquisar projetos" placeholder="Pesquisar por nome, arquivo ou link…" value={projectQuery} onChange={(event) => setProjectQuery(event.target.value)} className="max-w-md rounded-xl" /></div>}
-                {savedProjects.length === 0 ? <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div><h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Quando encontrar seus cortes, salve o projeto para reabri-lo neste mesmo navegador.</p><span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Seus arquivos não são enviados à nuvem por este recurso</span></div> : filterLocalProjects(savedProjects, projectQuery).length === 0 ? <p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum projeto corresponde à pesquisa.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2">{filterLocalProjects(savedProjects, projectQuery).map((project) => <div key={project.id} className="studio-panel flex items-center gap-3 rounded-xl p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Film className="size-5" /></div><button className="min-w-0 flex-1 text-left" onClick={() => void handleOpenProject(project)}><span className="block truncate text-sm font-semibold">{project.name}</span><span className="mt-1 block text-xs text-muted-foreground">{new Date(project.updatedAt).toLocaleString()} · {project.sourceType === "youtube" || project.sourceUrl ? `Link do YouTube${project.clips.length ? ` · ${project.clips.length} cortes` : ""}` : `${project.clips.length} cortes`}</span><span className="mt-1 block text-[11px] text-muted-foreground">{project.fileName}</span></button><div className="flex shrink-0 items-center gap-1"><button aria-label={`Renomear ${project.name}`} title="Renomear" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleRenameProject(project)}><Pencil className="size-4" /></button><button aria-label={`Duplicar ${project.name}`} title="Duplicar" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleDuplicateProject(project)}><Copy className="size-4" /></button><button aria-label={`Excluir ${project.name}`} title="Excluir" className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteProject(project.id)}><Trash2 className="size-4" /></button></div></div>)}</div>}
-                <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">A biblioteca guarda arquivos e metadados somente neste navegador. Limpar os dados do site pode apagar os projetos; não existe sincronização ou backup em nuvem nesta etapa.</p>
+                {savedProjects.length === 0 ? <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div><h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Quando encontrar seus cortes, salve o projeto para reabri-lo neste mesmo navegador.</p><span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Seus arquivos não são enviados à nuvem por este recurso</span></div> : filterLocalProjects(savedProjects, projectQuery).length === 0 ? <p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum projeto corresponde à pesquisa.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2">{filterLocalProjects(savedProjects, projectQuery).map((project) => <div key={project.id} className="studio-panel flex items-center gap-3 rounded-xl p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Film className="size-5" /></div><button className="min-w-0 flex-1 text-left" onClick={() => void handleOpenProject(project)}><span className="block truncate text-sm font-semibold">{project.name}</span><span className="mt-1 block text-xs text-muted-foreground">{new Date(project.updatedAt).toLocaleString()} · {project.sourceType === "youtube" || project.sourceUrl ? `Link do YouTube${project.clips.length ? ` · ${project.clips.length} cortes` : ""}` : `${project.clips.length} cortes`}</span><span className="mt-1 block text-[11px] text-muted-foreground">{project.fileName}</span></button><div className="flex shrink-0 items-center gap-1"><button aria-label={`Baixar backup de ${project.name}`} title="Baixar backup" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => handleExportProjectBackup(project)}><Download className="size-4" /></button><button aria-label={`Renomear ${project.name}`} title="Renomear" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleRenameProject(project)}><Pencil className="size-4" /></button><button aria-label={`Duplicar ${project.name}`} title="Duplicar" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleDuplicateProject(project)}><Copy className="size-4" /></button><button aria-label={`Excluir ${project.name}`} title="Excluir" className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteProject(project.id)}><Trash2 className="size-4" /></button></div></div>)}</div>}
+                <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">A biblioteca guarda arquivos e metadados somente neste navegador. Use Baixar backup para guardar uma cópia portátil (.corta) e Importar backup para restaurá-la neste ou em outro dispositivo. A sincronização em nuvem ainda não está disponível.</p>
               </section>
             </>
           )}
