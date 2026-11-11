@@ -1009,3 +1009,12 @@ Referências consultadas:
 - [x] Testes automatizados para precisão, limites, duração mínima e entradas inválidas.
 - [ ] Homologar a interação da timeline em Chrome desktop/Android, incluindo teclado, toque e acessibilidade.
 - [ ] Expandir para trilhas independentes de vídeo/áudio, divisão/união de cortes e edição multipista; não implementado nesta primeira entrega.
+
+
+## Divisão de cortes na timeline — primeira entrega (11/11/2026)
+- [x] Dividir o corte no ponto atual da prévia, com precisão de décimos de segundo.
+- [x] Exigir no mínimo 10 segundos em cada parte, respeitando o limite atual de 8 cortes.
+- [x] Preservar metadados/estilo e repartir as legendas entre as duas partes, cortando trechos que cruzam a divisão.
+- [x] Testes automatizados para divisão, partição das legendas e limites inválidos.
+- [ ] Testar manualmente divisão, reprodução e exportação das duas partes em desktop/Android.
+- [ ] Edição multipista de áudio/vídeo, união de cortes e múltiplas fontes/ângulos continuam fora desta entrega.
