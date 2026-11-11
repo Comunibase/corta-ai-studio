@@ -429,7 +429,6 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
               const margin = W * 0.035;
               const boxX = W - boxW - margin;
               const boxY = H - boxH - margin;
-              ctx.save();
               ctx.shadowColor = "rgba(0,0,0,0.4)";
               ctx.shadowBlur = 16;
               ctx.strokeStyle = "#fff";
