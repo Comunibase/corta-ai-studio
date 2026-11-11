@@ -65,6 +65,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que o piloto continua usando `gemini-3.5-flash-lite`, conforme a autorização existente; não trocar automaticamente para outro modelo nem ativar cobrança/nível pago sem nova aprovação.
 - [ ] Confirmar que a ausência de `GEMINI_API_KEY` bloqueia a chamada antes de acessar a rede.
 - [ ] Confirmar que o cancelamento da requisição do usuário é propagado ao `fetch` do Gemini, tanto no piloto YouTube quanto no piloto multimodal de arquivo local.
+- [ ] Confirmar que uma análise multimodal já cancelada não lê Blob nem converte quadros/áudio para Base64.
 - [ ] Não enviar mídia local real ao Gemini até revisar consentimento, autenticação e credencial.
 
 ## 5. Editor e exportação
