@@ -94,12 +94,10 @@ export function ClipStudio({
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
 
   const editCaption = (index: number, text: string) => {
-    setCaptionEdits((current) => {
-      const next = [...(current[clip.id] ?? generatedCues)];
-      const cue = next[index];
-      if (cue) next[index] = { ...cue, text };
-      return { ...current, [clip.id]: next };
-    });
+    const next = [...captionCues];
+    const cue = next[index];
+    if (cue) next[index] = { ...cue, text };
+    onChange({ ...clip, captions: next });
   };
   const progress = Math.min(1, Math.max(0, (time - clip.start) / (clip.end - clip.start)));
 
