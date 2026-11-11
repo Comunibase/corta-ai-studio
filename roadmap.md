@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — 289 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD d4a6683; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — 293 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD 51c1646; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1126,3 +1126,11 @@ Referências consultadas:
 - [x] Preview e exportação aplicam o mesmo enquadramento animado à câmera ativa e aos B-roll em tela cheia.
 - [ ] Rastreamento automático de rosto/assunto por IA continua como etapa futura; keyframes atuais são controles manuais.
 - [ ] Homologação visual em vídeos com movimento rápido e diferentes proporções permanece pendente.
+
+
+## Reenquadramento por keyframes — 11/11/2026
+- [x] Crop horizontal base persistido e até 20 keyframes por corte, com interpolação linear entre posições.
+- [x] Prévia e exportação aplicam a mesma trajetória de enquadramento à câmera ativa e aos overlays B-roll em tela cheia.
+- [x] Validação de posições, timestamps e limites coberta por testes.
+- [ ] Detecção automática de rostos/assuntos por IA ainda não foi integrada; keyframes são manuais.
+- [ ] Testes com movimento rápido e proporções diferentes permanecem pendentes.
