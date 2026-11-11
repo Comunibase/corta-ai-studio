@@ -113,6 +113,13 @@ describe("private cloud video storage contract", () => {
     expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: -1, pendingBytes: 0 }, 1)).toThrow(/inválidos/);
   });
 
+  it("rejects fractional, unsafe and overflowing quota accounting", () => {
+    expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: 1.5, pendingBytes: 0 }, 1)).toThrow(/inválidos/);
+    expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: 0, pendingBytes: 0 }, -1)).toThrow(/inválidos/);
+    expect(() => assertStorageQuota({ maxBytesPerUser: Number.MAX_SAFE_INTEGER, usedBytes: Number.MAX_SAFE_INTEGER, pendingBytes: 1 }, 0)).toThrow(/seguro/);
+    expect(() => assertStorageQuota({ maxBytesPerUser: -1, usedBytes: 0, pendingBytes: 0 }, 0)).toThrow(/inválidos/);
+  });
+
   it("requires server-observed object facts before completing an upload", () => {
     const initial = record();
     const stored = { objectKey: initial.objectKey, size: initial.size, contentType: initial.contentType };
@@ -126,6 +133,14 @@ describe("private cloud video storage contract", () => {
     expect(() => completeCloudVideoRecord(initial, { ...stored, size: Number.NaN }, 2_000)).toThrow(/tamanho/);
     expect(() => completeCloudVideoRecord(initial, null as never, 2_000)).toThrow(/Fatos/);
     expect(() => completeCloudVideoRecord(initial, { ...stored, objectKey: 42 } as never, 2_000)).toThrow(/chave/);
+    expect(() => completeCloudVideoRecord(initial, { ...stored, contentType: 42 } as never, 2_000)).toThrow(/formato/);
+    expect(() => completeCloudVideoRecord(initial, { ...stored, size: "1024" } as never, 2_000)).toThrow(/tamanho/);
+    expect(() => completeCloudVideoRecord(initial, stored, Number.NaN)).toThrow(/data/);
+  });
+
+  it("rejects null and malformed lifecycle records at runtime", () => {
+    expect(() => validateCloudVideoRecord(null as never)).toThrow(/Metadados/);
+    expect(() => validateCloudVideoRecord({ ...record(), state: "unknown" as never })).toThrow(/Estado/);
   });
 
   it("validates and completes an atomic single PUT", () => {
