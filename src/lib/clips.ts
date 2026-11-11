@@ -209,3 +209,25 @@ export function adjustCaptionCue(
   }
   return updated;
 }
+
+
+/** Split a clip at an absolute media timestamp; both resulting parts must remain exportable. */
+export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
+  if (!clip || !Number.isFinite(at) || !Number.isFinite(clip.start) || !Number.isFinite(clip.end)) return null;
+  const boundary = Math.round(at * 10) / 10;
+  if (boundary - clip.start < MIN_CLIP_SECONDS || clip.end - boundary < MIN_CLIP_SECONDS ||
+      clip.end - clip.start > MAX_CLIP_SECONDS) return null;
+  const leftCaptions = clip.captions?.flatMap((cue) => {
+    if (cue.start >= boundary || cue.end <= clip.start) return [];
+    return [{ ...cue, start: Math.max(clip.start, cue.start), end: Math.min(boundary, cue.end) }];
+  });
+  const rightCaptions = clip.captions?.flatMap((cue) => {
+    if (cue.end <= boundary || cue.start >= clip.end) return [];
+    return [{ ...cue, start: Math.max(boundary, cue.start), end: Math.min(clip.end, cue.end) }];
+  });
+  const suffix = Math.round(boundary * 10);
+  return [
+    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions },
+    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions },
+  ];
+}
