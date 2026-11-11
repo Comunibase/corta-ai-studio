@@ -896,3 +896,10 @@ Referências consultadas:
 - [ ] Na integração, reservar bytes pendentes atomicamente no banco (transação/atualização condicional), com chave de idempotência única por usuário e upload; liberar a reserva somente após limpeza confirmada e converter pendente em usado após HEAD/complete verificado.
 - [ ] Testar corrida de duas iniciações simultâneas, repetição da mesma chave de idempotência, falha entre reserva e criação multipart e compensação/limpeza.
 - [ ] Não simular atomicidade no helper local: depende de banco, sessão autenticada e integração autorizada.
+
+
+## Etapa 6 — casos-limite adicionais (11/11/2026)
+- [x] Ampliados os testes de cota para valores fracionários, negativos, limite numérico seguro e overflow aritmético.
+- [x] Ampliados os testes de fatos do provedor para MIME/tamanho com tipos incorretos e instante de conclusão inválido.
+- [x] Adicionado teste de registro de lifecycle nulo/malformado.
+- [ ] Aguardar CI do HEAD atualizado antes de considerar esta rodada validada.
