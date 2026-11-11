@@ -213,3 +213,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Com fonte monocâmera, validar reenquadramento, rastreamento de rosto e zooms como efeitos de edição, não como multicâmera real.
 - [ ] Validar alternância de ângulos, sincronização de áudio e continuidade em fontes multicâmera autorizadas.
 - [ ] Validar B-roll, sobreposições, split-screen, vídeo de reação e transições na timeline antes de declarar o editor profissional concluído.
+
+## Personalização avançada de legendas — desktop e Android
+- [ ] Alterar preset, tamanho, cor do texto, cor do fundo, posição e fonte; confirmar atualização imediata da prévia.
+- [ ] Trocar de corte e voltar; confirmar que cada corte preserva seu próprio estilo.
+- [ ] Salvar o projeto, reabrir e confirmar persistência de todas as preferências.
+- [ ] Exportar 720p e 1080p; comparar posição, família/tamanho da fonte e cores com a prévia.
+- [ ] Testar combinações de cores e verificar contraste/legibilidade em cenas claras e escuras.
+- [ ] Confirmar que estilos inválidos em snapshots são rejeitados sem apagar projetos válidos.
+
