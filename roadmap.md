@@ -880,3 +880,10 @@ Referências consultadas:
 - [x] Rejeita objeto com chave divergente, tamanho diferente/não inteiro ou tipo de conteúdo divergente.
 - [x] Mantém a transição de estado separada da confirmação: o adaptador futuro deve obter esses fatos por operação server-side (HEAD/resultado de multipart), nunca aceitar valores declarados pelo navegador.
 - [ ] Integração real segue bloqueada até autenticação, política de armazenamento aprovada e autorização para configurar provedor/bucket/Worker/segredos.
+
+
+## CI — etapa 6, verificação de objeto armazenado (11/11/2026)
+- [x] Commit validado: `bc6b4c951847641becb7b970c6caf2b472349bc6`.
+- [x] GitHub Actions execução `42954085719`: **25 arquivos de teste, 211 testes aprovados**, ESLint com 0 erros e 6 avisos preexistentes; build client/SSR/Nitro concluído.
+- [x] Novos testes cobrem chave, tamanho e MIME divergentes antes da conclusão do upload.
+- [ ] Integração de provedor, bucket privado, sessão autenticada, cotas transacionais e política de retenção/exclusão continuam pendentes de autorização e decisões explícitas.
