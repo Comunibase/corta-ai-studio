@@ -1024,3 +1024,11 @@ Referências consultadas:
 - [x] Adicionado comando no editor para aplicar ao projeto inteiro o preset, fonte, tamanho, cores e posição atualmente selecionados.
 - [x] A ação atualiza os estilos persistidos de todos os cortes, sem alterar texto, timestamps ou intervalos de legenda.
 - [ ] Validar manualmente em desktop/Android, salvar/reabrir o projeto e comparar a exportação de cortes diferentes.
+
+
+### Primeira faixa independente — áudio original (11/11/2026)
+- [x] Adicionado controle independente para incluir ou silenciar o áudio original na exportação do corte.
+- [x] A faixa de vídeo permanece como fonte principal; áudio e legendas têm controles próprios na seção “Faixas da edição”.
+- [x] O estado padrão mantém o áudio original ligado para preservar o comportamento anterior.
+- [ ] Homologar exportação com áudio ligado/desligado em Chrome desktop e Android, conferindo que o vídeo continua íntegro e que o arquivo silencioso não contém trilha de áudio.
+- [ ] Trilhas adicionais de música, efeitos, narração, B-roll e múltiplas câmeras ainda não estão implementadas; multicâmera depende de múltiplas fontes/ângulos autorizados.
