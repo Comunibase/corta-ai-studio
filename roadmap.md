@@ -852,3 +852,15 @@ Referências consultadas:
 - [ ] Homologação real em navegador/IndexedDB continua pendente.
 
 - [x] CI validada após a correção: 25 arquivos de teste e 209 testes aprovados; ESLint sem erros (6 avisos preexistentes); build de produção concluído no commit `f5111ca4c5b0b15bb15eaa0fedd70453262d28d9`.
+
+
+## Etapa 8 — integridade dos segmentos nos checkpoints (11/11/2026)
+- [x] Auditoria encontrou que um checkpoint com propriedade `segment` ausente (`undefined`) podia passar pela validação, embora o formato válido exija um segmento ou `null` explícito para bloco sem fala.
+- [x] Validação agora rejeita segmentos ausentes/malformados; `null` continua válido para blocos silenciosos ou sem texto.
+- [x] Teste unitário cobre a propriedade ausente, sem alterar o formato dos checkpoints válidos.
+- [ ] Executar CI no HEAD atualizado e manter a homologação real de IndexedDB/navegador pendente.
+
+## Auditoria de política de repetição da transcrição (11/11/2026)
+- [x] Confirmado no código e no histórico do roadmap: o endpoint de transcrição já usa até duas repetições limitadas para falhas de rede e HTTP 429/500/502/503/504, com backoff curto e `Retry-After` limitado a 5 segundos.
+- [x] A política não foi alterada nesta revisão; a documentação antiga sobre não repetir automaticamente refere-se à seleção de cortes por IA, não à transcrição.
+- [ ] Ainda falta validar a política contra indisponibilidade/limitação real do provedor; não fazer teste real sem credenciais/ambiente autorizado.
