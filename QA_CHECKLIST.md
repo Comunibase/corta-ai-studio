@@ -123,3 +123,4 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Inserir/forjar um checkpoint com `completedChunks[].segment` ausente e confirmar que ele não é oferecido para retomada; o registro deve permanecer preservado para diagnóstico.
 - [ ] Confirmar que `segment: null` continua válido para blocos silenciosos/sem fala.
 - [ ] Simular falhas transitórias de rede e HTTP 429/5xx em ambiente de teste e confirmar limite de duas repetições, cancelamento durante espera e respeito ao `Retry-After` (máximo de 5 segundos). Não usar provedor real sem autorização.
+- [ ] O teste automatizado cobre uma resposta 503 transitória com retry imediato; ainda validar manualmente 429, falhas de rede, limite de tentativas e cancelamento durante espera.
