@@ -172,3 +172,6 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 ## Etapa 3 — limites fracionários dos cortes
 - [ ] Usar fonte com duração fracionária (por exemplo, 10,06 s) e confirmar que nenhum corte normalizado termina depois da duração real.
 - [ ] Conferir que um corte próximo ao fim mantém pelo menos 10 segundos sem ultrapassar a fonte após arredondamento para décimos.
+
+
+- [ ] Arrastar manualmente o fim de um corte em uma fonte com duração fracionária (por exemplo, 10,09 s) e confirmar que o limite não ultrapassa a mídia.
