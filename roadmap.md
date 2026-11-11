@@ -968,3 +968,8 @@ Referências consultadas:
 - [x] Revisado o README: a transcrição pode repetir até duas vezes falhas transitórias de rede/HTTP elegíveis; a seleção de cortes por IA permanece sem retry automático para evitar consumo duplicado.
 - [x] A descrição agora distingue explicitamente as duas políticas e não sugere que todo o app esteja sem retries.
 - [ ] Aguardar CI do HEAD documental atualizado.
+
+## Hardening de integridade local — 11/11/2026
+- [x] Validadores de projetos e trabalhos locais agora rejeitam registros nulos/arrays e entradas nulas ou não-objeto em transcrições, blocos e cortes com erros de domínio previsíveis.
+- [x] Testes de regressão adicionados para snapshots corrompidos; inspeção da biblioteca continua preservando registros inválidos em vez de apagá-los.
+- [ ] Aguardar CI do HEAD com a validação defensiva.
