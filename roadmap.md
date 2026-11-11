@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 4 de 12 etapas concluídas; 5 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 11/11/2026.  
+**Última atualização:** 11/11/2026 (revisão do contrato de armazenamento e CI).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -15,7 +15,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de título/tempo/enquadramento, navegação no preview, exportação vertical, legendas, cancelamento, validações e testes automatizados; homologação real de mídia permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADORES GEMINI IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, trechos WAV limitados, adaptador de arquivo e de YouTube público, modo agentic, validação de saída e cancelamento; faltam rota autenticada, chave autorizada e validação real em vídeo público |
-| 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATOS E TESTES PREPARADOS; INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO** | Modelo de metadados/lifecycle, cotas e multipart testados; falta política de retenção aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
+| 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO E TESTES AUTOMATIZADOS APROVADOS; INTEGRAÇÃO EXTERNA BLOQUEADA POR DECISÕES/AUTORIZAÇÃO** | Metadados/lifecycle, cotas, limites e intervalos multipart cobertos por testes; falta política de retenção/cotas aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL E REABERTURA VISUAL YOUTUBE IMPLEMENTADOS** | Reabre cortes salvos do YouTube no player oficial; análise automática por URL, exportação sem arquivo local, nuvem, sincronização, backup e homologação real permanecem pendentes |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
@@ -61,6 +61,17 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - A integração de nuvem depende de política aprovada de retenção, cotas, expiração, exclusão/recuperação, autenticação e autorização para configurar o serviço.
 - A branch `main` permanece intocada. Todo código continua somente em `preview/novo-visual-roxo`, via GitHub. Lovable é apenas para prévia visual.
 - Não mesclar o PR nem publicar sem autorização explícita.
+
+## Revisão da etapa 6 — 11/11/2026
+
+- [x] Ampliada a suíte do contrato de armazenamento para validar faixas multipart contíguas, cobertura exata de bytes e tamanho da última parte.
+- [x] Adicionada cobertura para cotas, valores negativos e soma acima do limite numérico seguro.
+- [x] Adicionada cobertura das transições de upload simples/multipart, conclusão, cancelamento, expiração e estados terminais.
+- [x] CI no HEAD `040f27e269af37e6c48f1beb387aa71ee47f039d`: lint aprovado, **207 testes aprovados** e build de produção aprovado (execução GitHub Actions 42942570909).
+- [ ] Implementar e testar adaptador real de armazenamento, URLs assinadas, upload/download e limpeza multipart após autorização do provedor/conta.
+- [ ] Aprovar política de retenção, expiração, recuperação/exclusão definitiva e cota por usuário; não inventar valores padrão.
+- [ ] Integrar com sessão autenticada e isolamento por proprietário após a etapa 9.
+- [ ] Executar testes ponta a ponta com bucket real somente depois de autorização explícita. Nenhum serviço externo foi criado ou chamado.
 
 ## Entregas implementadas nesta branch
 
