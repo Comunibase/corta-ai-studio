@@ -1052,3 +1052,11 @@ Referências consultadas:
 - [x] Validação de tipo/tamanho dos arquivos e faixa de volume/offset coberta por testes unitários.
 - [ ] Prévia sincronizada das faixas na reprodução do editor, persistência das escolhas ao reabrir o projeto e testes reais MP3/WAV/OGG em Chrome desktop/Android permanecem pendentes.
 - [ ] Fade-in/fade-out, automação de volume e múltiplos clipes de áudio por faixa continuam no próximo ciclo.
+
+
+## Automação de volume — fades (11/11/2026)
+- [x] Fade-in e fade-out independentes para música de fundo e narração, ajustáveis de 0 a 5 segundos.
+- [x] Envelopes de ganho programados no Web Audio durante a exportação; fade-out da música acompanha o final do corte e o da narração respeita seu ponto de entrada e a duração disponível.
+- [x] Validação e testes automatizados dos limites de duração dos fades.
+- [ ] Homologação auditiva com arquivos reais, incluindo cortes curtos e narração menor que o vídeo, permanece pendente.
+- [ ] Curvas de volume com keyframes na timeline e automação editável por trecho ficam para a etapa de timeline avançada.

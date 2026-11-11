@@ -286,3 +286,13 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Testar MP3, WAV e OGG válidos, arquivo vazio, tipo inválido e arquivo acima de 25 MB.
 - [ ] Cancelar exportação durante a reprodução da narração e confirmar que recursos de áudio são liberados.
 - [ ] Confirmar no Android que a seleção de áudio local e a exportação funcionam sem travar a interface.
+
+
+## 6. Fades de áudio — Chrome desktop e Android
+- [ ] Configurar fade-in e fade-out de música em 0 s e confirmar ausência de transição.
+- [ ] Configurar fade-in de 2 s e ouvir aumento gradual no início da música.
+- [ ] Configurar fade-out de 2 s e ouvir redução gradual até o fim do corte.
+- [ ] Testar fade-in e fade-out simultâneos de 5 s em um corte de 10 s.
+- [ ] Repetir os testes com narração iniciando após alguns segundos.
+- [ ] Usar narração mais curta que o corte e confirmar que o fade-out não gera estalo ou volume abrupto.
+- [ ] Exportar música e narração juntas e conferir que cada faixa respeita seus próprios fades.

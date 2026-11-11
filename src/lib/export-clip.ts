@@ -15,6 +15,10 @@ export type ExportOptions = {
   narration?: Blob | null;
   narrationVolume?: number;
   narrationStartOffset?: number;
+  backgroundFadeIn?: number;
+  backgroundFadeOut?: number;
+  narrationFadeIn?: number;
+  narrationFadeOut?: number;
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: (p: number) => void;
@@ -52,6 +56,10 @@ export function validateBackgroundAudio(file: Pick<Blob, "size" | "type">): void
   if (!file || file.size <= 0 || file.size > MAX_BACKGROUND_AUDIO_BYTES || !file.type.toLowerCase().startsWith("audio/")) {
     throw new Error("Escolha um áudio válido de até 25 MB.");
   }
+}
+
+export function validateFadeDuration(duration: number): void {
+  if (!Number.isFinite(duration) || duration < 0 || duration > 5) throw new Error("A duração do fade deve ficar entre 0 e 5 segundos.");
 }
 
 export function validateNarrationOffset(offset: number): void {
@@ -135,6 +143,20 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
   return lines;
 }
 
+function scheduleGainEnvelope(gain: GainNode, target: number, fadeIn: number, fadeOut: number, duration: number, startAt: number): void {
+  const fadeInDuration = Math.min(fadeIn, duration / 2);
+  const fadeOutDuration = Math.min(fadeOut, duration / 2);
+  const fadeInEnd = startAt + fadeInDuration;
+  const fadeOutStart = startAt + Math.max(fadeInDuration, duration - fadeOutDuration);
+  gain.gain.cancelScheduledValues(startAt);
+  gain.gain.setValueAtTime(fadeInDuration > 0 ? 0 : target, startAt);
+  if (fadeInDuration > 0) gain.gain.linearRampToValueAtTime(target, fadeInEnd);
+  if (fadeOutDuration > 0) {
+    gain.gain.setValueAtTime(target, fadeOutStart);
+    gain.gain.linearRampToValueAtTime(0, startAt + duration);
+  }
+}
+
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
   throwIfAborted(opts.signal);
   validateExportRange(opts.start, opts.end, opts.cropX);
@@ -147,6 +169,14 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   const originalVolume = opts.originalVolume ?? 100;
   const narrationVolume = opts.narrationVolume ?? 100;
   const narrationStartOffset = opts.narrationStartOffset ?? 0;
+  const backgroundFadeIn = opts.backgroundFadeIn ?? 0;
+  const backgroundFadeOut = opts.backgroundFadeOut ?? 0;
+  const narrationFadeIn = opts.narrationFadeIn ?? 0;
+  const narrationFadeOut = opts.narrationFadeOut ?? 0;
+  validateFadeDuration(backgroundFadeIn);
+  validateFadeDuration(backgroundFadeOut);
+  validateFadeDuration(narrationFadeIn);
+  validateFadeDuration(narrationFadeOut);
   validateAudioVolume(backgroundVolume);
   validateAudioVolume(originalVolume);
   validateAudioVolume(narrationVolume);
@@ -169,6 +199,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let narration: HTMLAudioElement | null = null;
   let narrationUrl: string | null = null;
   let narrationStarted = false;
+  let musicGainNode: GainNode | null = null;
+  let narrationGainNode: GainNode | null = null;
   let raf = 0;
 
   const cleanup = () => {
@@ -226,9 +258,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       music.loop = true;
       music.preload = "auto";
       const musicSource = audioCtx.createMediaElementSource(music);
-      const musicGain = audioCtx.createGain();
-      musicGain.gain.value = backgroundVolume / 100;
-      musicSource.connect(musicGain).connect(audioDestination);
+      musicGainNode = audioCtx.createGain();
+      musicGainNode.gain.value = backgroundVolume / 100;
+      musicSource.connect(musicGainNode).connect(audioDestination);
       await new Promise<void>((resolve, reject) => {
         if (music!.readyState >= HTMLMediaElement.HAVE_METADATA) { resolve(); return; }
         const cleanupListeners = () => {
@@ -252,9 +284,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       narration.loop = false;
       narration.preload = "auto";
       const narrationSource = audioCtx.createMediaElementSource(narration);
-      const narrationGain = audioCtx.createGain();
-      narrationGain.gain.value = narrationVolume / 100;
-      narrationSource.connect(narrationGain).connect(audioDestination);
+      narrationGainNode = audioCtx.createGain();
+      narrationGainNode.gain.value = narrationVolume / 100;
+      narrationSource.connect(narrationGainNode).connect(audioDestination);
       await new Promise<void>((resolve, reject) => {
         if (narration!.readyState >= HTMLMediaElement.HAVE_METADATA) { resolve(); return; }
         const cleanupListeners = () => {
@@ -379,6 +411,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         recorder!.start(250);
         void audioCtx!.resume().then(() => {
           throwIfAborted(opts.signal);
+          const audioStart = audioCtx!.currentTime;
+          if (musicGainNode) scheduleGainEnvelope(musicGainNode, backgroundVolume / 100, backgroundFadeIn, backgroundFadeOut, opts.end - opts.start, audioStart);
           const videoPlayback = video.play();
           const musicPlayback = music ? music.play() : Promise.resolve();
           return Promise.all([videoPlayback, musicPlayback]);
@@ -389,6 +423,10 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
             const current = video.currentTime;
             if (narration && !narrationStarted && current >= opts.start + narrationStartOffset) {
               narrationStarted = true;
+              if (narrationGainNode && narration) {
+                const narrationDuration = Math.max(0.1, Math.min(narration.duration || opts.end - opts.start, opts.end - current));
+                scheduleGainEnvelope(narrationGainNode, narrationVolume / 100, narrationFadeIn, narrationFadeOut, narrationDuration, audioCtx!.currentTime);
+              }
               void narration.play().catch(() => finish(new Error("Não foi possível iniciar a narração.")));
             }
             opts.onProgress?.(Math.min(1, Math.max(0, (current - opts.start) / (opts.end - opts.start))));
