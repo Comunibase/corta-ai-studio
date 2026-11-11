@@ -830,3 +830,15 @@ Referências consultadas:
 - [ ] Sincronização em nuvem permanece fora da etapa local e depende da etapa 6, autenticação da etapa 9 e autorizações explícitas.
 
 - CI do HEAD `084c4c9c7c4d40130a74f57356784463945181a5` aprovado após a proteção contra exclusão de checkpoint ativo: **25 arquivos de teste, 208 testes aprovados**, ESLint com 0 erros e 6 avisos, build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42944715190.
+
+
+## Etapa 7 — busca inclusiva na biblioteca (11/11/2026)
+- [x] Pesquisa local agora ignora diferenças de acentuação e maiúsculas/minúsculas, mantendo busca por nome, nome do arquivo e URL.
+- [x] Teste automatizado confirma que a busca por `video` encontra projeto chamado `Vídeo favorito`.
+- [x] Checklist manual inclui validação de pesquisa sem acentos.
+- [ ] Homologação manual da biblioteca em Chrome desktop/Android permanece pendente.
+
+## CI atualizado após melhoria da biblioteca
+- HEAD validado: `5a9c0457b8ea4780f2d807704556c983e56485bb`.
+- Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42951699113.
+- Resultado: 25 arquivos de teste e 208 testes aprovados; lint sem erros (6 avisos já existentes); build de produção aprovado.
