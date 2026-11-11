@@ -95,6 +95,11 @@ describe("defensive handling of malformed local project rows", () => {
 
 describe("local project snapshot validation", () => {
   const validClip = { id: "clip-1", title: "Momento marcante", hook: "Preste atenção", start: 5, end: 25, score: 90, reason: "Trecho completo", hashtags: ["#corte", "#video", "#dica"] };
+  const validProject = {
+    id: "audio-project", name: "Projeto de áudio", fileName: "video.mp4",
+    file: new Blob(["video"], { type: "video/mp4" }), duration: 60, goal: "",
+    segments: [], clips: [], activeId: null, updatedAt: Date.now(),
+  };
 
   it("accepts valid local video and YouTube link projects", () => {
     const now = Date.now();
