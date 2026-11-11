@@ -189,3 +189,32 @@ describe("caption timeline timing", () => {
     expect(adjustCaptionCue(cues, 1, "end", Number.NaN, 10, 20)).toBe(cues);
   });
 });
+
+
+describe("splitClipAt", () => {
+  const clip: Clip = {
+    id: "clip-1", title: "Entrevista", hook: "Um momento importante", start: 5, end: 45,
+    score: 90, reason: "Trecho forte", hashtags: ["#corte"],
+    captions: [
+      { start: 6, end: 10, text: "Antes" },
+      { start: 12, end: 22, text: "Na divisão" },
+      { start: 24, end: 30, text: "Depois" },
+    ],
+  };
+
+  it("splits a clip into two valid parts and partitions captions", () => {
+    const result = splitClipAt(clip, 20);
+    expect(result).not.toBeNull();
+    expect(result?.[0].end).toBe(20);
+    expect(result?.[1].start).toBe(20);
+    expect(result?.[0].captions?.map((cue) => cue.text)).toEqual(["Antes", "Na divisão"]);
+    expect(result?.[1].captions?.map((cue) => cue.text)).toEqual(["Na divisão", "Depois"]);
+    expect(result?.[0].id).not.toBe(result?.[1].id);
+  });
+
+  it("rejects boundaries that would create parts shorter than ten seconds", () => {
+    expect(splitClipAt(clip, 14.9)).toBeNull();
+    expect(splitClipAt(clip, 35.1)).toBeNull();
+    expect(splitClipAt(clip, Number.NaN)).toBeNull();
+  });
+});
