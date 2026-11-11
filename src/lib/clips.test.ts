@@ -119,3 +119,34 @@ describe("adjustClipEdge", () => {
     expect(adjustClipEdge(base, "end", 1, 5)).toEqual(base);
   });
 });
+
+
+describe("editable caption cues", () => {
+  it("groups timed words into editable phrases", async () => {
+    const { buildCaptionCues } = await import("./clips");
+    expect(buildCaptionCues([
+      { word: "Olá", start: 0, end: 0.3 },
+      { word: "mundo", start: 0.3, end: 0.7 },
+      { word: "inteiro", start: 0.7, end: 1.1 },
+      { word: "vamos", start: 1.1, end: 1.4 },
+    ])).toEqual([
+      { start: 0, end: 1.1, text: "Olá mundo inteiro" },
+      { start: 1.1, end: 1.4, text: "vamos" },
+    ]);
+  });
+
+  it("finds the active cue and allows edited text to replace the original phrase", async () => {
+    const { captionCueAt } = await import("./clips");
+    const cues = [{ start: 1, end: 2, text: "Texto corrigido" }];
+    expect(captionCueAt(cues, 1.5)).toBe("Texto corrigido");
+    expect(captionCueAt(cues, 2)).toBe("");
+  });
+
+  it("validates cue data and rejects malformed or oversized captions", async () => {
+    const { validateCaptionCues } = await import("./clips");
+    expect(validateCaptionCues([{ start: 0, end: 1, text: "Válida" }])).toBe(true);
+    expect(validateCaptionCues([{ start: -1, end: 1, text: "Inválida" }])).toBe(false);
+    expect(validateCaptionCues([{ start: 0, end: 1, text: 42 as unknown as string }])).toBe(false);
+    expect(validateCaptionCues([{ start: 0, end: 1, text: "x".repeat(241) }])).toBe(false);
+  });
+});
