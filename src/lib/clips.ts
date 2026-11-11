@@ -303,37 +303,6 @@ export function adjustCaptionCue(
 }
 
 
-/** Move a complete caption phrase while preserving its duration and avoiding adjacent phrases. */
-export function moveCaptionCue(
-  cues: CaptionCue[],
-  index: number,
-  delta: number,
-  clipStart: number,
-  clipEnd: number,
-): CaptionCue[] {
-  if (!Array.isArray(cues) || !Number.isInteger(index) || index < 0 || index >= cues.length ||
-      !Number.isFinite(delta) || !Number.isFinite(clipStart) || !Number.isFinite(clipEnd) ||
-      clipStart < 0 || clipEnd <= clipStart) return cues;
-  const cue = cues[index];
-  if (!cue || !Number.isFinite(cue.start) || !Number.isFinite(cue.end) || cue.end - cue.start < 0.1) return cues;
-  const previous = cues[index - 1];
-  const next = cues[index + 1];
-  const lower = Math.max(clipStart, previous?.end ?? clipStart);
-  const upper = Math.min(clipEnd, next?.start ?? clipEnd);
-  const cueDuration = cue.end - cue.start;
-  if (upper - lower < cueDuration) return cues;
-  const round = (value: number) => Math.round(value * 10) / 10;
-  const minimumStart = Math.ceil((lower - 1e-8) * 10) / 10;
-  const maximumStart = Math.floor((upper - cueDuration + 1e-8) * 10) / 10;
-  if (maximumStart < minimumStart) return cues;
-  const start = Math.max(minimumStart, Math.min(maximumStart, round(cue.start + delta)));
-  const end = round(start + cueDuration);
-  const updated = [...cues];
-  updated[index] = { ...cue, start, end };
-  return updated;
-}
-
-
 /** Split a clip at an absolute media timestamp; both resulting parts must remain exportable. */
 export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
   if (!clip || !Number.isFinite(at) || !Number.isFinite(clip.start) || !Number.isFinite(clip.end)) return null;

@@ -14,7 +14,7 @@
 ### Serviços de IA já presentes no fluxo de áudio
 - O endpoint `POST /api/transcribe` recebe um arquivo WAV, valida o payload e encaminha o áudio ao gateway de IA configurado no servidor.
 - A função server-side `findClips` envia transcrição e objetivo do criador ao gateway de IA para selecionar cortes.
-- Essas rotas/funções ainda não exigem sessão de usuário autenticada. O endpoint de transcrição exige Origin exato da própria origem ou Fetch Metadata `same-origin`/`none` quando Origin está ausente. Requisições sem ambos são rejeitadas. Isso é somente defesa CSRF, não autenticação; clientes não-browser ainda podem forjar cabeçalhos.
+- Essas rotas/funções ainda não exigem sessão de usuário autenticada. A verificação de Origin/Fetch Metadata no endpoint de transcrição é somente uma defesa CSRF, não autenticação.
 - Por isso, o estado atual é adequado apenas para desenvolvimento/preview controlado. Não publicar para uso geral até implementar autenticação, autorização por usuário, limites distribuídos e cotas.
 - O código não deve expor `LOVABLE_API_KEY` ao navegador.
 
@@ -101,7 +101,3 @@ A auditoria de 11/11/2026 identificou duas superfícies server-side que precisam
 - Server function `findClips` em `src/lib/clips.functions.ts`: valida formato, cronologia e tamanho da transcrição e limita tokens/retries, mas não valida sessão nem aplica cota/rate limit por conta.
 
 Consequência: enquanto a chave do gateway estiver configurada e os endpoints acessíveis, não se deve presumir que chamadas anônimas estejam bloqueadas ou que o consumo de IA esteja limitado por usuário. A prévia deve permanecer controlada e o lançamento público bloqueado até a etapa 9 adicionar autenticação/autorização server-side e a etapa 10 implementar rate limiting/cotas. Não considerar Origin, Fetch Metadata, validação Zod ou limites de payload como substitutos de autenticação.
-
-
-## Atualização da defesa CSRF — 11/11/2026
-O helper `src/lib/request-origin.server.ts` deixou de aceitar requisições sem Origin e sem Fetch Metadata. Quando Origin está ausente, somente `Sec-Fetch-Site: same-origin` ou `none` é aceito; `same-site`, `cross-site`, valores desconhecidos e ausência de metadados são rejeitados. Testes automatizados cobrem os caminhos permitidos e negados. Essa mudança reduz a aceitação acidental de chamadas sem metadados, mas **não autentica**: clientes automatizados podem construir cabeçalhos, portanto sessão/autorização server-side e rate limiting distribuído continuam obrigatórios antes de publicação. CI desta revisão ainda pendente.

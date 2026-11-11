@@ -204,6 +204,46 @@ describe("transcribeVideo chunk resume", () => {
     expect(segments).toHaveLength(4);
   });
 
+  it("reuses timestamp-matched checkpoints when the legacy decoder starts from the beginning", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "fala nova" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onChunkComplete = vi.fn();
+    const file = new File(["video"], "video.mp4", { type: "video/mp4" });
+    const segments = await transcribeVideo(
+      file,
+      vi.fn(),
+      new AbortController().signal,
+      {
+        completedChunks: [
+          { index: 0, start: 0, end: 15, segment: null },
+          { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "bloco um salvo" } },
+          { index: 2, start: 30, end: 45, segment: { start: 30, end: 45, text: "bloco dois salvo" } },
+        ],
+        onChunkComplete,
+      },
+    );
+
+    // OfflineAudioContext fallback decodes from time zero; only matching,
+    // timestamp-aligned windows are reused and the unfinished tail is sent.
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), undefined);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onChunkComplete).toHaveBeenCalledTimes(1);
+    expect(onChunkComplete).toHaveBeenCalledWith({
+      index: 3,
+      start: 45,
+      end: 60,
+      segment: { start: 45, end: 60, text: "fala nova" },
+    });
+    expect(segments).toEqual([
+      { start: 15, end: 30, text: "bloco um salvo" },
+      { start: 30, end: 45, text: "bloco dois salvo" },
+      { start: 45, end: 60, text: "fala nova" },
+    ]);
+  });
+
   it("retranscribes a saved chunk when its timestamps no longer align", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "novo áudio" }), {
       status: 200,

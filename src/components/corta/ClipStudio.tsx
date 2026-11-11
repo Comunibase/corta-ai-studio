@@ -12,7 +12,7 @@ import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
-import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, moveCaptionCue, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
+import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -359,12 +359,6 @@ export function ClipStudio({
 
   const editCaptionTiming = (index: number, edge: "start" | "end", value: number) => {
     onChange({ ...clip, captions: adjustCaptionCue(captionCues, index, edge, value, clip.start, clip.end) });
-  };
-  const moveCaption = (index: number, delta: number) => {
-    const nextCues = moveCaptionCue(captionCues, index, delta, clip.start, clip.end);
-    onChange({ ...clip, captions: nextCues });
-    const movedCue = nextCues[index];
-    if (movedCue) seekWithinClip(movedCue.start);
   };
 
   const editCaption = (index: number, text: string) => {
@@ -871,13 +865,6 @@ export function ClipStudio({
                 <div className="mb-2 grid grid-cols-2 gap-2">
                   <label className="text-[10px] text-muted-foreground">Início (s)<input type="number" min={clip.start} max={cue.end - 0.1} step="0.1" value={cue.start} onChange={(event) => editCaptionTiming(index, "start", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
                   <label className="text-[10px] text-muted-foreground">Fim (s)<input type="number" min={cue.start + 0.1} max={clip.end} step="0.1" value={cue.end} onChange={(event) => editCaptionTiming(index, "end", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
-                </div>
-                <div className="mb-2 flex flex-wrap items-center gap-1.5" aria-label={`Mover trecho de legenda ${index + 1}`}>
-                  <span className="mr-1 text-[10px] text-muted-foreground">Mover:</span>
-                  <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => moveCaption(index, -0.5)}>−0,5 s</Button>
-                  <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => moveCaption(index, -0.1)}>−0,1 s</Button>
-                  <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => moveCaption(index, 0.1)}>+0,1 s</Button>
-                  <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => moveCaption(index, 0.5)}>+0,5 s</Button>
                 </div>
                 <textarea value={cue.text} maxLength={240} rows={2} onFocus={() => setSelectedCueIndex(index)} onChange={(event) => editCaption(index, event.target.value)} aria-label={"Editar legenda em " + formatTime(cue.start)} className="w-full resize-y rounded-lg bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary" />
                 <div className="mt-3 space-y-2 rounded-lg bg-muted/40 p-2">
