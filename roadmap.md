@@ -963,3 +963,8 @@ Referências consultadas:
 - [x] Adicionado teste de concorrência que mantém as gravações dos checkpoints pendentes enquanto a transcrição trabalha com até três blocos simultâneos.
 - [x] O teste comprova que a transcrição não resolve antes de todas as callbacks de persistência dos blocos concluídos terminarem.
 - [ ] Testar em navegador real a interrupção abrupta durante gravação IndexedDB e a retomada em Android/desktop.
+
+## Documentação — distinção entre retries da transcrição e da seleção de cortes (11/11/2026)
+- [x] Revisado o README: a transcrição pode repetir até duas vezes falhas transitórias de rede/HTTP elegíveis; a seleção de cortes por IA permanece sem retry automático para evitar consumo duplicado.
+- [x] A descrição agora distingue explicitamente as duas políticas e não sugere que todo o app esteja sem retries.
+- [ ] Aguardar CI do HEAD documental atualizado.
