@@ -34,8 +34,13 @@ export function adjustClipEdge(
     const nextStart = Math.max(lowerStart, Math.min(upperStart, clip.start + delta));
     return { ...clip, start: Math.round(nextStart * 10) / 10 };
   }
-  const nextEnd = Math.max(lowerEnd, Math.min(upperEnd, clip.end + delta));
-  return { ...clip, end: Math.round(nextEnd * 10) / 10 };
+  // Floor the source boundary to a tenth before rounding; otherwise 10.09s
+  // could become 10.1s and place the trim just outside the media.
+  const minEnd = Math.round(lowerEnd * 10) / 10;
+  const maxEnd = Math.min(Math.floor(duration * 10) / 10, Math.round(upperEnd * 10) / 10);
+  const requestedEnd = Math.round((clip.end + delta) * 10) / 10;
+  const nextEnd = Math.max(minEnd, Math.min(maxEnd, requestedEnd));
+  return { ...clip, end: nextEnd };
 }
 
 export function formatTime(seconds: number) {
