@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, type CaptionCue, type CaptionPreset, type Clip, type TimedWord } from "@/lib/clips";
+import { adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type TimedWord } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -26,7 +26,8 @@ export function ClipStudio({
   const [time, setTime] = useState(clip.start);
   const [cropX, setCropX] = useState(50);
   const [captions, setCaptions] = useState(true);
-  const [captionPreset, setCaptionPreset] = useState<CaptionPreset>("creator");
+  const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
+  const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
   const [resolution, setResolution] = useState<720 | 1080>(1080);
   const generatedCues = useMemo(() => buildCaptionCues(words).filter((cue) => cue.end > clip.start && cue.start < clip.end), [words, clip.start, clip.end]);
   const captionCues = clip.captions ?? generatedCues;
@@ -115,7 +116,7 @@ export function ClipStudio({
         cropX,
         captionCues,
         captions,
-        captionPreset,
+        captionStyle,
         resolution,
         signal: controller.signal,
         onProgress: (p) => setExporting(p),
@@ -159,8 +160,8 @@ export function ClipStudio({
             style={{ objectPosition: `${cropX}% 50%` }}
           />
           {caption && (
-            <div className="pointer-events-none absolute inset-x-4 top-[70%] -translate-y-1/2 text-center">
-              <span className={captionPreset === "creator" ? "inline-block rounded-xl bg-[#0c0c12]/85 px-3 py-2 text-xl font-extrabold text-[#d7f75b] shadow-lg" : captionPreset === "classic" ? "text-xl font-extrabold text-white [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "text-lg font-bold text-white [text-shadow:0_2px_5px_#000]"}>{caption}</span>
+            <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>
+              <span style={{ fontSize: `${captionStyle.fontSize / 1080 * 320}px`, color: captionStyle.color, backgroundColor: captionStyle.preset === "creator" ? captionStyle.backgroundColor : "transparent", fontFamily: captionStyle.fontFamily === "serif" ? "Georgia, serif" : captionStyle.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif" }} className={captionStyle.preset === "creator" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classic" ? "font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "font-bold [text-shadow:0_2px_5px_#000]"}>{caption}</span>
             </div>
           )}
           {!playing && (
@@ -230,11 +231,16 @@ export function ClipStudio({
             <p className="text-xs text-muted-foreground">Corrija o texto de cada trecho. As alterações aparecem na prévia e serão gravadas no vídeo.</p>
           </div>
           <label className="block text-xs font-medium text-muted-foreground" htmlFor="caption-style">Estilo visual</label>
-          <select id="caption-style" value={captionPreset} onChange={(event) => setCaptionPreset(event.target.value as CaptionPreset)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
-            <option value="creator">Creator · caixa neon</option>
-            <option value="classic">Clássica · branca com contorno</option>
-            <option value="minimal">Minimalista · discreta</option>
+          <select id="caption-style" value={captionStyle.preset} onChange={(event) => updateCaptionStyle({ preset: event.target.value as CaptionStyle["preset"] })} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
+            <option value="creator">Creator · caixa</option><option value="classic">Clássica · contorno</option><option value="minimal">Minimalista</option>
           </select>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-xs">Tamanho da fonte <strong>{captionStyle.fontSize}</strong><input aria-label="Tamanho da fonte" type="range" min="40" max="120" value={captionStyle.fontSize} onChange={(event) => updateCaptionStyle({ fontSize: Number(event.target.value) })} className="mt-2 w-full" /></label>
+            <label className="text-xs">Posição vertical <strong>{captionStyle.positionY}%</strong><input aria-label="Posição vertical da legenda" type="range" min="45" max="85" value={captionStyle.positionY} onChange={(event) => updateCaptionStyle({ positionY: Number(event.target.value) })} className="mt-2 w-full" /></label>
+            <label className="text-xs">Cor do texto<input aria-label="Cor do texto" type="color" value={captionStyle.color} onChange={(event) => updateCaptionStyle({ color: event.target.value })} className="mt-2 h-10 w-full rounded-lg" /></label>
+            <label className="text-xs">Fundo da legenda<input aria-label="Cor do fundo" type="color" value={captionStyle.backgroundColor} onChange={(event) => updateCaptionStyle({ backgroundColor: event.target.value })} className="mt-2 h-10 w-full rounded-lg" /></label>
+          </div>
+          <label className="block text-xs">Fonte<select aria-label="Família da fonte" value={captionStyle.fontFamily} onChange={(event) => updateCaptionStyle({ fontFamily: event.target.value as CaptionStyle["fontFamily"] })} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3"><option value="sans">Sans-serif</option><option value="system">Sistema</option><option value="serif">Serifada</option></select></label>
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-medium">Mostrar legendas</span>
             <Switch checked={captions} onCheckedChange={setCaptions} />
