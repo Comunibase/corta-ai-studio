@@ -176,6 +176,34 @@ describe("transcribeVideo chunk resume", () => {
     ]);
   });
 
+  it("waits for checkpoint persistence callbacks before resolving the transcription", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "fala salva" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    let releasePersistence!: () => void;
+    const persistenceGate = new Promise<void>((resolve) => { releasePersistence = resolve; });
+    const persistedIndexes: number[] = [];
+    const onChunkComplete = vi.fn(async (chunk: { index: number }) => {
+      persistedIndexes.push(chunk.index);
+      await persistenceGate;
+    });
+    const file = new File(["video"], "video.mp4", { type: "video/mp4" });
+    let settled = false;
+    const transcription = transcribeVideo(file, vi.fn(), new AbortController().signal, { onChunkComplete })
+      .finally(() => { settled = true; });
+
+    await vi.waitFor(() => expect(onChunkComplete).toHaveBeenCalledTimes(3));
+    expect(settled).toBe(false);
+    releasePersistence();
+    const segments = await transcription;
+
+    expect(onChunkComplete).toHaveBeenCalledTimes(4);
+    expect(persistedIndexes.sort()).toEqual([0, 1, 2, 3]);
+    expect(segments).toHaveLength(4);
+  });
+
   it("retranscribes a saved chunk when its timestamps no longer align", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "novo áudio" }), {
       status: 200,
