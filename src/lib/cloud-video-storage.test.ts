@@ -4,14 +4,42 @@ import {
   MAX_VIDEO_OBJECT_BYTES,
   MULTIPART_PART_BYTES,
   SINGLE_PUT_LIMIT_BYTES,
+  assertStorageQuota,
   buildPrivateVideoObjectKey,
+  planMultipartPartRanges,
   planVideoUpload,
+  transitionCloudVideoRecord,
   validateCloudVideoMetadata,
+  validateCloudVideoRecord,
 } from "./cloud-video-storage";
 
 const ownerId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const projectId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const assetId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+const metadata = {
+  ownerId,
+  projectId,
+  assetId,
+  fileName: "video.mp4",
+  contentType: "video/mp4",
+  size: 1024,
+  duration: 60,
+};
+
+function record(size = metadata.size, expiresAt: number | null = 10_000) {
+  const value = { ...metadata, size };
+  return {
+    ...value,
+    objectKey: buildPrivateVideoObjectKey(ownerId, projectId, assetId),
+    state: "initiated" as const,
+    createdAt: 1_000,
+    updatedAt: 1_000,
+    expiresAt,
+    completedAt: null,
+    deletedAt: null,
+  };
+}
 
 describe("private cloud video storage contract", () => {
   it("creates opaque owner-scoped keys without user filenames", () => {
@@ -27,8 +55,7 @@ describe("private cloud video storage contract", () => {
       kind: "single-put",
       contentLength: SINGLE_PUT_LIMIT_BYTES - 1,
     });
-    const plan = planVideoUpload(SINGLE_PUT_LIMIT_BYTES);
-    expect(plan).toEqual({
+    expect(planVideoUpload(SINGLE_PUT_LIMIT_BYTES)).toEqual({
       kind: "multipart",
       contentLength: SINGLE_PUT_LIMIT_BYTES,
       partSize: MULTIPART_PART_BYTES,
@@ -46,20 +73,79 @@ describe("private cloud video storage contract", () => {
   });
 
   it("rejects invalid sizes, formats, durations and unsafe filenames", () => {
-    const valid = {
-      ownerId,
-      projectId,
-      assetId,
-      fileName: "video.mp4",
-      contentType: "video/mp4",
-      size: 1024,
-      duration: 60,
-    };
-    expect(validateCloudVideoMetadata(valid).objectKey).toContain(ownerId);
+    expect(validateCloudVideoMetadata(metadata).objectKey).toContain(ownerId);
     expect(() => planVideoUpload(0)).toThrow(/600 MiB/);
     expect(() => planVideoUpload(MAX_VIDEO_OBJECT_BYTES + 1)).toThrow(/600 MiB/);
-    expect(() => validateCloudVideoMetadata({ ...valid, contentType: "application/octet-stream" })).toThrow(/Formato/);
-    expect(() => validateCloudVideoMetadata({ ...valid, duration: 1801 })).toThrow(/30 minutos/);
-    expect(() => validateCloudVideoMetadata({ ...valid, fileName: "../private.mp4" })).toThrow(/Nome/);
+    expect(() => validateCloudVideoMetadata({ ...metadata, contentType: "application/octet-stream" })).toThrow(/Formato/);
+    expect(() => validateCloudVideoMetadata({ ...metadata, duration: 1801 })).toThrow(/30 minutos/);
+    expect(() => validateCloudVideoMetadata({ ...metadata, fileName: "../private.mp4" })).toThrow(/Nome/);
+  });
+
+  it("creates contiguous multipart byte ranges with exact coverage", () => {
+    const size = MULTIPART_PART_BYTES * 2 + 123;
+    const ranges = planMultipartPartRanges(size);
+    expect(ranges).toHaveLength(3);
+    expect(ranges[0]).toMatchObject({ partNumber: 1, start: 0, endExclusive: MULTIPART_PART_BYTES });
+    expect(ranges[1]).toMatchObject({ partNumber: 2, start: MULTIPART_PART_BYTES, endExclusive: MULTIPART_PART_BYTES * 2 });
+    expect(ranges[2]).toMatchObject({
+      partNumber: 3,
+      start: MULTIPART_PART_BYTES * 2,
+      endExclusive: size,
+      contentLength: 123,
+    });
+    expect(ranges.reduce((total, part) => total + part.contentLength, 0)).toBe(size);
+  });
+
+  it("rejects invalid multipart ranges and quota accounting", () => {
+    expect(() => planMultipartPartRanges(0)).toThrow(/inválido/);
+    expect(() => planMultipartPartRanges(10_000_000, 1)).toThrow(/5 MiB/);
+    expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: 40, pendingBytes: 20 }, 40)).not.toThrow();
+    expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: 40, pendingBytes: 20 }, 41)).toThrow(/Limite/);
+    expect(() => assertStorageQuota({ maxBytesPerUser: 100, usedBytes: -1, pendingBytes: 0 }, 1)).toThrow(/inválidos/);
+  });
+
+  it("validates and completes an atomic single PUT", () => {
+    const initial = record();
+    expect(validateCloudVideoRecord(initial)).toBeUndefined();
+    const completed = transitionCloudVideoRecord(initial, "completed", 2_000);
+    expect(completed).toMatchObject({ state: "completed", completedAt: 2_000, deletedAt: null });
+    expect(() => transitionCloudVideoRecord(completed, "aborted", 3_000)).toThrow(/final/);
+  });
+
+  it("requires multipart initiation before progress and completion", () => {
+    const initial = record(SINGLE_PUT_LIMIT_BYTES);
+    expect(() => transitionCloudVideoRecord(initial, "completed", 2_000)).toThrow(/pronto/);
+    const uploading = transitionCloudVideoRecord(initial, "uploading", 2_000);
+    expect(uploading.state).toBe("uploading");
+    expect(transitionCloudVideoRecord(uploading, "completed", 3_000).completedAt).toBe(3_000);
+  });
+
+  it("cleans up aborted and expired records and rejects invalid transitions", () => {
+    const initial = record(SINGLE_PUT_LIMIT_BYTES);
+    const aborted = transitionCloudVideoRecord(initial, "aborted", 2_000);
+    expect(aborted).toMatchObject({ state: "aborted", deletedAt: 2_000 });
+    expect(() => transitionCloudVideoRecord(initial, "expired", 2_000)).toThrow(/data de expiração/);
+    const expired = transitionCloudVideoRecord(initial, "expired", 10_000);
+    expect(expired).toMatchObject({ state: "expired", deletedAt: 10_000 });
+    expect(() => transitionCloudVideoRecord(expired, "uploading", 11_000)).toThrow(/final/);
+    expect(() => transitionCloudVideoRecord(initial, "uploading", 1_000)).toThrow(/expiração/);
+    expect(() => transitionCloudVideoRecord(initial, "initiated", 2_000)).toThrow(/inicial/);
+  });
+
+  it("rejects inconsistent terminal timestamps and deleted completed records", () => {
+    const initial = record();
+    expect(() => validateCloudVideoRecord({
+      ...initial,
+      state: "completed",
+      completedAt: null,
+    })).toThrow(/completedAt/);
+    expect(() => validateCloudVideoRecord({
+      ...initial,
+      state: "completed",
+      completedAt: 2_000,
+      updatedAt: 2_000,
+      deletedAt: 2_000,
+    })).toThrow(/excluído/);
+    expect(() => validateCloudVideoRecord({ ...initial, updatedAt: 999 })).toThrow(/Datas/);
   });
 });
