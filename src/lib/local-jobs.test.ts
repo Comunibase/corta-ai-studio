@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, inspectLocalJobs, type LocalJob } from "./local-jobs";
+import { canDeleteLocalJob, deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, inspectLocalJobs, type LocalJob } from "./local-jobs";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -109,5 +109,15 @@ describe("local job read integrity", () => {
   it("does not expose a malformed ready checkpoint as resumable", () => {
     const invalidReady = makeJob({ status: "ready", stage: "reviewing", segments: [], clips: [] });
     expect(inspectLocalJobs([invalidReady])).toEqual({ jobs: [], invalidCount: 1 });
+  });
+});
+
+
+describe("local job deletion safety", () => {
+  it("prevents deleting the active checkpoint while processing and allows inactive or finished jobs", () => {
+    expect(canDeleteLocalJob("job-1", "job-1", true)).toBe(false);
+    expect(canDeleteLocalJob("job-2", "job-1", true)).toBe(true);
+    expect(canDeleteLocalJob("job-1", "job-1", false)).toBe(true);
+    expect(canDeleteLocalJob("job-1", null, true)).toBe(true);
   });
 });
