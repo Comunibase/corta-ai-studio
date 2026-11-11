@@ -185,6 +185,36 @@ export function validateCloudVideoRecord(record: CloudVideoRecord): void {
 }
 
 
+export type StoredVideoFacts = {
+  objectKey: string;
+  size: number;
+  contentType: string;
+};
+
+/**
+ * Verify provider-observed object facts before marking an upload complete.
+ * Call this with server-side HEAD/complete-multipart results, never browser
+ * claims. The storage adapter must also ensure the object is private.
+ */
+export function completeCloudVideoRecord(
+  record: CloudVideoRecord,
+  stored: StoredVideoFacts,
+  at: number,
+): CloudVideoRecord {
+  validateCloudVideoRecord(record);
+  if (stored.objectKey !== record.objectKey) {
+    throw new TypeError("O objeto armazenado não corresponde à chave do upload.");
+  }
+  if (!Number.isSafeInteger(stored.size) || stored.size !== record.size) {
+    throw new RangeError("O tamanho do objeto armazenado não corresponde ao arquivo enviado.");
+  }
+  if (typeof stored.contentType !== "string" || stored.contentType.toLowerCase() !== record.contentType.toLowerCase()) {
+    throw new TypeError("O formato do objeto armazenado não corresponde ao upload.");
+  }
+  return transitionCloudVideoRecord(record, "completed", at);
+}
+
+
 /**
  * Apply a valid state transition after the corresponding storage operation
  * has succeeded. In particular, aborted/expired transitions mean the object
