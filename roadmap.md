@@ -873,3 +873,10 @@ Referências consultadas:
 - [x] GitHub Actions execução `42953629886`: **25 arquivos de teste, 210 testes aprovados**, ESLint com 0 erros e 6 avisos preexistentes, build client/SSR/Nitro de produção aprovado.
 - [x] Inclui rejeição de `completedChunks[].segment` ausente e teste automatizado de retry HTTP 503 com `Retry-After: 0`.
 - [ ] Testes manuais em navegador/IndexedDB/Android e simulação real de falhas de provedor continuam pendentes.
+
+
+## Etapa 6 — verificação do objeto após upload (11/11/2026)
+- [x] Adicionado `completeCloudVideoRecord`: antes de marcar o vídeo como concluído, exige fatos observados no servidor/provedor (chave do objeto, tamanho exato e MIME correspondente).
+- [x] Rejeita objeto com chave divergente, tamanho diferente/não inteiro ou tipo de conteúdo divergente.
+- [x] Mantém a transição de estado separada da confirmação: o adaptador futuro deve obter esses fatos por operação server-side (HEAD/resultado de multipart), nunca aceitar valores declarados pelo navegador.
+- [ ] Integração real segue bloqueada até autenticação, política de armazenamento aprovada e autorização para configurar provedor/bucket/Worker/segredos.
