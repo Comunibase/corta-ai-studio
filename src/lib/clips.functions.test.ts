@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildFindClipsPrompt,
   findClipsInputSchema,
   findClipsOutputSchema,
   MAX_CLIP_OUTPUT_TOKENS,
@@ -91,6 +92,25 @@ describe("find clips request limits", () => {
 
   it("caps the optional creator goal", () => {
     expect(findClipsInputSchema.safeParse(makeRequest({ goal: "x".repeat(301) })).success).toBe(false);
+  });
+});
+
+describe("AI prompt formatting", () => {
+  it("places the creator goal on its own real line before the transcript", () => {
+    const parsed = findClipsInputSchema.parse(makeRequest());
+    const prompt = buildFindClipsPrompt(parsed);
+
+    expect(prompt).toContain("Objetivo do criador: Momentos engraçados\n\nTranscrição:");
+    expect(prompt).not.toContain("\\n");
+    expect(prompt).toContain("[0.0s–15.0s] Um trecho de fala.");
+  });
+
+  it("omits the creator goal section when no goal is provided", () => {
+    const parsed = findClipsInputSchema.parse(makeRequest({ goal: undefined }));
+    const prompt = buildFindClipsPrompt(parsed);
+
+    expect(prompt).not.toContain("Objetivo do criador:");
+    expect(prompt).toContain("Transcrição:");
   });
 });
 
