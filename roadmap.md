@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 4 de 12 etapas concluídas; 5 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 11/11/2026 (transições multicâmera, easing de reenquadramento, exportação SRT e backup portátil implementados; CI com 323 testes aprovado).  
+**Última atualização:** 11/11/2026 (detecção local de possíveis mudanças de cena adicionada; CI com 328 testes aprovado no HEAD `90eff4a6fb9ed28d565ef1932f63590c2855d303`).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -27,7 +27,8 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - [x] Reenquadramento manual por keyframes com interpolação linear, suave e manter posição; os pontos preservam o modo ao ajustar a posição.
 - [x] Exportação de legendas `.srt` com timestamps relativos ao corte, recorte de limites, acentos e quebras de linha.
 - [x] Backup portátil `.corta` para exportar/importar metadados e Blobs sem base64; importação cria um novo ID e valida o snapshot antes de salvar.
-- [x] CI no HEAD `89b706b0b6220508196e254affd4da757148ce3d`: 32 arquivos de teste, 323 testes aprovados, ESLint 0 erros (6 avisos) e builds de produção aprovados. A suíte de backup cobre vídeo original, câmeras, B-roll, música e narração. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43088178273.
+- [x] Detecção local de possíveis mudanças de cena a partir dos quadros capturados, com comparação visual reduzida, limite de quadros, separação mínima entre sugestões e testes automatizados. É uma heurística de troca de plano, não reconhecimento por IA nem rastreamento de rosto.
+- [x] CI no HEAD `90eff4a6fb9ed28d565ef1932f63590c2855d303`: 33 arquivos de teste, 328 testes aprovados, ESLint aprovado e builds de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43092144988. A suíte de backup cobre vídeo original, câmeras, B-roll, música e narração. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43088178273.
 - [x] Corrigido o teste de cancelamento de requisições concorrentes na transcrição.
 - [x] GitHub Actions da revisão `dcfd1495a5c3abcf2a97e4eecd8649fff3d4a36d` concluído com sucesso: lint, testes unitários e build de produção.
 - [x] Implementado o pipeline incremental com Mediabunny 1.65.2 e `bun.lock` reproduzível; testes unitários, lint e build de produção aprovados na branch de trabalho.
@@ -1218,3 +1219,11 @@ Referências consultadas:
 - [x] Projetos antigos sem os novos campos de fade/ducking continuam válidos e recebem os valores padrão.
 - [x] CI no HEAD `e2e0ff7586bdd1d5fc330ffe3c7f52a00986bcd3`: **30 arquivos de teste, 311 testes aprovados, lint com 0 erros (6 avisos) e builds client/SSR/Nitro aprovados**.
 - [ ] Teste auditivo em Android/desktop permanece pendente.
+
+
+## Etapa 5 — análise visual local incremental
+- [x] Captura local e limitada de quadros JPEG no navegador.
+- [x] Comparação visual entre quadros reduzidos para sugerir possíveis mudanças de cena; o usuário aciona a detecção após capturar os quadros.
+- [x] Filtragem por intensidade e distância temporal mínima, com testes para buffers inválidos, normalização e supressão de sugestões próximas.
+- [ ] Validar em vídeos reais com cortes rápidos, movimentos de câmera, flashes, transições graduais e cenas com pouca iluminação; ajustar limiares somente com evidência.
+- [ ] Conectar análise semântica/identificação de pessoas e rastreamento de sujeito somente após escolher e autorizar mecanismo de IA/modelo compatível com privacidade e custos.

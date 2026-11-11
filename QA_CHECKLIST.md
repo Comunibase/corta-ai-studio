@@ -432,3 +432,11 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Confirmar que fades e volume base continuam aplicados.
 - [ ] Desativar opção e confirmar que a música não sofre redução.
 - [ ] Salvar/reabrir o projeto e confirmar persistência da opção.
+
+
+## Etapa 5 — sugestões locais de mudança de cena
+- [ ] Capturar quadros de um vídeo local e acionar **Detectar cenas**; confirmar que a análise usa somente os quadros em memória do navegador.
+- [ ] Conferir se os horários sugeridos correspondem a cortes reais em vídeos com várias trocas de plano.
+- [ ] Testar movimentos bruscos, zoom, flashes, transições graduais e mudanças de iluminação para observar falsos positivos/negativos.
+- [ ] Confirmar que a interface identifica o resultado como heurística visual, sem prometer reconhecimento por IA ou rastreamento facial.
+- [ ] Testar em Android com vídeo longo e verificar uso de memória/tempo; não marcar como homologado antes da execução real.
