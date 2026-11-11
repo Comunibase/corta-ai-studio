@@ -231,3 +231,12 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Editar texto e temporização, salvar/reabrir o projeto e confirmar persistência.
 - [ ] Testar seleção por toque, teclado, leitor de tela e rolagem da lista em telas pequenas.
 - [ ] Exportar e confirmar que o arquivo respeita os novos tempos de legenda.
+
+
+## Divisão de cortes — desktop e Android
+- [ ] Posicionar a prévia em um ponto com pelo menos 10 segundos restantes em cada lado e dividir.
+- [ ] Confirmar que os dois cortes aparecem na lista, cada um com intervalo e duração corretos.
+- [ ] Confirmar que legendas anteriores, posteriores e que cruzam a divisão ficam corretas em cada parte.
+- [ ] Confirmar que não é possível dividir criando partes abaixo de 10 segundos.
+- [ ] Confirmar que o limite de 8 cortes é respeitado e que o corte original não desaparece em caso de falha.
+- [ ] Reproduzir e exportar as duas partes e conferir sincronização de áudio/legendas.
