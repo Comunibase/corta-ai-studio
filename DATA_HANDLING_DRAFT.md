@@ -79,3 +79,7 @@ Não inventar valores padrão para as decisões acima. O contrato técnico de nu
 - [Google Gemini — Interactions API](https://ai.google.dev/api/interactions-api)
 
 **Regra de liberação:** este rascunho não autoriza publicar, ativar integrações, criar serviços externos ou enviar mídia real. A publicação continua bloqueada até que as decisões e controles acima sejam implementados, testados e aprovados.
+
+
+## Etapa 6 — verificação de objeto armazenado
+O contrato agora inclui `completeCloudVideoRecord`, que só aceita concluir após receber fatos observados no servidor/provedor: chave exata, tamanho exato e Content-Type correspondente. A futura integração deve obter esses fatos por API server-side do provedor (por exemplo, HEAD após PUT ou resposta verificada após completar multipart). Não usar metadados enviados pelo navegador como prova de que o objeto foi armazenado corretamente. A privacidade do bucket e a autorização continuam pendentes.
