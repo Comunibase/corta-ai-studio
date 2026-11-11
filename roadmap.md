@@ -1090,7 +1090,8 @@ Referências consultadas:
 - [x] Marcação de até 20 trocas no playhead; prévia alterna entre a câmera principal e as fontes adicionais.
 - [x] Arquivos e trocas ficam no corte e podem ser preservados no snapshot local; validação por fonte e limite agregado.
 - [x] Exportação 720p/1080p usa as fontes adicionais e aplica as trocas de câmera no timestamp correto; mantém o áudio original da câmera principal.
-- [ ] Homologação com gravações reais de duas ou mais câmeras e sincronização labial permanece pendente.
+- [x] Dissolução configurável de 0 a 2 segundos entre ângulos, sincronizada na prévia e na exportação; projetos antigos preservam cortes secos.
+- [ ] Homologação com gravações reais de duas ou mais câmeras, sincronização labial e transições permanece pendente.
 
 
 ## B-roll / vídeos de apoio (11/11/2026)

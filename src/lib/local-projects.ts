@@ -137,7 +137,8 @@ export function validateLocalProject(project: LocalProject): void {
       const angleIds = new Set((clip.cameraAngles ?? []).map((angle) => angle.id));
       for (const cameraSwitch of clip.cameraSwitches) {
         if (!cameraSwitch || typeof cameraSwitch !== "object" || !Number.isFinite(cameraSwitch.at) || cameraSwitch.at < 0 || cameraSwitch.at > project.duration ||
-            typeof cameraSwitch.angleId !== "string" || !angleIds.has(cameraSwitch.angleId)) {
+            typeof cameraSwitch.angleId !== "string" || !angleIds.has(cameraSwitch.angleId) ||
+            (cameraSwitch.transitionDuration !== undefined && (!Number.isFinite(cameraSwitch.transitionDuration) || cameraSwitch.transitionDuration < 0 || cameraSwitch.transitionDuration > 2))) {
           throw new TypeError("Troca de câmera inválida.");
         }
       }

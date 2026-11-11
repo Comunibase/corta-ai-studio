@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
-import { getActiveCameraAngleId } from "@/lib/camera-edit";
+import { getActiveCameraAngleId, getCameraTransitionState } from "@/lib/camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
@@ -42,7 +42,9 @@ export function ClipStudio({
   const cameraAnglesRef = useRef(clip.cameraAngles ?? []);
   cameraAnglesRef.current = clip.cameraAngles ?? [];
   const [activeCameraId, setActiveCameraId] = useState<string | null>(null);
+  const [cameraTransition, setCameraTransition] = useState<{ fromId: string | null; toId: string; progress: number } | null>(null);
   const [cameraSwitchAngleId, setCameraSwitchAngleId] = useState("");
+  const [cameraTransitionDuration, setCameraTransitionDuration] = useState(0.5);
   const cameraInput = useRef<HTMLInputElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(clip.start);
@@ -269,10 +271,12 @@ export function ClipStudio({
     const master = video.current;
     if (!master) return;
     const requestedId = getActiveCameraAngleId(clip.cameraSwitches ?? [], masterTime);
+    const transition = getCameraTransitionState(clip.cameraSwitches ?? [], masterTime);
+    const neededIds = new Set([requestedId, transition?.fromId, transition?.toId].filter((id): id is string => Boolean(id)));
     let visibleId: string | null = null;
     for (const angle of clip.cameraAngles ?? []) {
       const alternate = cameraAngleRefs.current.get(angle.id);
-      if (angle.id !== requestedId) { alternate?.pause(); continue; }
+      if (!neededIds.has(angle.id)) { alternate?.pause(); continue; }
       if (!alternate || !Number.isFinite(alternate.duration) || alternate.duration <= 0) continue;
       const target = masterTime + angle.syncOffset;
       if (target < 0 || target >= alternate.duration) { alternate.pause(); continue; }
@@ -282,6 +286,11 @@ export function ClipStudio({
       if (angle.id === requestedId && alternate.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) visibleId = angle.id;
     }
     setActiveCameraId((current) => current === visibleId ? current : visibleId);
+    setCameraTransition((current) => {
+      if (!transition) return current === null ? current : null;
+      if (current?.fromId === transition.fromId && current.toId === transition.toId && Math.abs(current.progress - transition.progress) < 0.03) return current;
+      return transition;
+    });
   };
 
   const onTime = () => {
@@ -441,7 +450,7 @@ export function ClipStudio({
             <video key={overlay.id} ref={(element) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); }} playsInline muted preload="metadata" className={overlay.layout === "full" ? "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" : "pointer-events-none absolute bottom-4 right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity"} style={{ objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", opacity: activeBrollId === overlay.id ? getBrollOpacity(overlay, time) : 0, zIndex: 20 }} aria-hidden="true" />
           ))}
           {(clip.cameraAngles ?? []).map((angle) => (
-            <video key={angle.id} ref={(element) => { if (element) cameraAngleRefs.current.set(angle.id, element); else cameraAngleRefs.current.delete(angle.id); }} playsInline muted preload="metadata" className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" style={{ objectPosition: `${cropX}% 50%`, opacity: activeCameraId === angle.id ? 1 : 0 }} aria-hidden="true" />
+            <video key={angle.id} ref={(element) => { if (element) cameraAngleRefs.current.set(angle.id, element); else cameraAngleRefs.current.delete(angle.id); }} playsInline muted preload="metadata" className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" style={{ objectPosition: `${cropX}% 50%`, opacity: cameraTransition ? (cameraTransition.fromId === angle.id ? 1 - cameraTransition.progress : cameraTransition.toId === angle.id ? cameraTransition.progress : 0) : activeCameraId === angle.id ? 1 : 0, zIndex: cameraTransition?.fromId === angle.id ? 2 : cameraTransition?.toId === angle.id ? 3 : 1 }} aria-hidden="true" />
           ))}
           <video
             ref={video}
@@ -451,7 +460,7 @@ export function ClipStudio({
             onTimeUpdate={onTime}
             onClick={toggle}
             className="h-full w-full object-cover transition-opacity"
-            style={{ objectPosition: `${cropX}% 50%`, opacity: activeCameraId ? 0 : 1 }}
+            style={{ objectPosition: `${cropX}% 50%`, opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
           {caption && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>
@@ -605,13 +614,14 @@ export function ClipStudio({
           {(clip.cameraAngles ?? []).length > 0 && (
             <div className="space-y-2 rounded-xl border border-border/70 bg-background/60 p-3">
               <p className="text-xs font-medium">Trocar câmera no playhead</p>
+              <label className="block text-xs text-muted-foreground">Transição: {cameraTransitionDuration === 0 ? "Corte seco" : `Dissolver · ${cameraTransitionDuration.toFixed(1)} s`}<input type="range" min="0" max="2" step="0.1" value={cameraTransitionDuration} onChange={(event) => setCameraTransitionDuration(Number(event.target.value))} className="mt-2 w-full" /></label>
               <select value={cameraSwitchAngleId} onChange={(event) => setCameraSwitchAngleId(event.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm">
                 {(clip.cameraAngles ?? []).map((angle) => <option key={angle.id} value={angle.id}>{angle.name}</option>)}
               </select>
               <Button type="button" size="sm" className="w-full" onClick={() => {
                 if (!cameraSwitchAngleId) return;
                 const at = Math.max(clip.start, Math.min(clip.end, Math.round(time * 10) / 10));
-                const switches = [...(clip.cameraSwitches ?? []).filter((item) => Math.abs(item.at - at) > 0.2), { at, angleId: cameraSwitchAngleId }].sort((a, b) => a.at - b.at);
+                const switches = [...(clip.cameraSwitches ?? []).filter((item) => Math.abs(item.at - at) > 0.2), { at, angleId: cameraSwitchAngleId, transitionDuration: cameraTransitionDuration }].sort((a, b) => a.at - b.at);
                 if (switches.length > 20) { toast.error("O limite é de 20 trocas de câmera por corte."); return; }
                 onChange({ ...clip, cameraSwitches: switches });
                 const selectedAngle = (clip.cameraAngles ?? []).find((angle) => angle.id === cameraSwitchAngleId);

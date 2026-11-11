@@ -339,6 +339,10 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 
 
 ## 11. Multicâmera — exportação
+- [ ] Configurar corte seco e confirmar troca instantânea na prévia e no arquivo exportado.
+- [ ] Configurar dissolução de 0,5 s e 2 s; confirmar sobreposição visual gradual entre os dois ângulos.
+- [ ] Confirmar dissolução da câmera principal para ângulo extra e entre dois ângulos extras.
+- [ ] Buscar para dentro e fora de uma transição; confirmar que as opacidades são recalculadas pelo playhead.
 - [ ] Exportar com câmera principal e uma troca para câmera B; confirmar que o arquivo alterna no ponto marcado.
 - [ ] Exportar com três ângulos extras e múltiplas trocas; confirmar ordem e timestamps.
 - [ ] Testar sincronização positiva e negativa e confirmar que o ajuste afeta o vídeo alternativo sem trocar a faixa de áudio principal.

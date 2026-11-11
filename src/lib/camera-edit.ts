@@ -27,12 +27,31 @@ export function validateCameraAngleSources(angles: ClipCameraAngle[]): void {
   }
 }
 
+export type CameraTransitionState = { fromId: string | null; toId: string; progress: number };
+
+export function getCameraTransitionState(switches: ClipCameraSwitch[], sourceTime: number): CameraTransitionState | null {
+  if (!Number.isFinite(sourceTime)) return null;
+  const ordered = [...switches].sort((a, b) => a.at - b.at);
+  let activeIndex = -1;
+  for (let index = 0; index < ordered.length; index++) {
+    if (ordered[index].at <= sourceTime) activeIndex = index;
+    else break;
+  }
+  if (activeIndex < 0) return null;
+  const active = ordered[activeIndex];
+  const duration = active.transitionDuration ?? 0;
+  if (duration <= 0 || sourceTime >= active.at + duration) return null;
+  const previous = activeIndex > 0 ? ordered[activeIndex - 1].angleId : null;
+  return { fromId: previous, toId: active.angleId, progress: Math.max(0, Math.min(1, (sourceTime - active.at) / duration)) };
+}
+
 export function validateCameraSwitches(switches: ClipCameraSwitch[], angles: ClipCameraAngle[]): void {
   if (!Array.isArray(switches) || switches.length > 20) throw new RangeError("Cada corte pode ter até 20 trocas de câmera.");
   const ids = new Set(angles.map((angle) => angle.id));
   for (const item of switches) {
     if (!item || typeof item !== "object" || !Number.isFinite(item.at) || item.at < 0 ||
-        typeof item.angleId !== "string" || !ids.has(item.angleId)) {
+        typeof item.angleId !== "string" || !ids.has(item.angleId) ||
+        (item.transitionDuration !== undefined && (!Number.isFinite(item.transitionDuration) || item.transitionDuration < 0 || item.transitionDuration > 2))) {
       throw new TypeError("Troca de câmera inválida.");
     }
   }

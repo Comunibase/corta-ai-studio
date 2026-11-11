@@ -1,6 +1,6 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
 import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type TimedWord, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
-import { getActiveCameraAngleId, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
+import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
@@ -400,26 +400,38 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     const draw = () => {
       const cropX = getCropXAtTime(cropKeyframes, video.currentTime, opts.cropX ?? 50, opts.start);
       const activeId = getActiveCameraAngleId(cameraSwitches, video.currentTime);
-      let frameVideo = video;
-      const activeCamera = cameraVideos.find((camera) => camera.id === activeId);
-      if (activeCamera) {
-        const target = video.currentTime + activeCamera.syncOffset;
-        if (target >= 0 && target < activeCamera.element.duration) {
-          if (Math.abs(activeCamera.element.currentTime - target) > 0.35) activeCamera.element.currentTime = target;
-          if (!video.paused && activeCamera.element.paused) void activeCamera.element.play().catch(() => undefined);
-          if (activeCamera.element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) frameVideo = activeCamera.element;
-        } else activeCamera.element.pause();
-      }
-      const vw = frameVideo.videoWidth || video.videoWidth;
-      const vh = frameVideo.videoHeight || video.videoHeight;
-      const scale = Math.max(W / vw, H / vh);
-      const dw = vw * scale;
-      const dh = vh * scale;
-      const dx = -(dw - W) * (cropX / 100);
-      const dy = -(dh - H) / 2;
+      const transition = getCameraTransitionState(cameraSwitches, video.currentTime);
+      const resolveCamera = (id: string | null) => {
+        const camera = id ? cameraVideos.find((item) => item.id === id) : undefined;
+        if (!camera) return video;
+        const target = video.currentTime + camera.syncOffset;
+        if (target < 0 || target >= camera.element.duration) { camera.element.pause(); return video; }
+        if (Math.abs(camera.element.currentTime - target) > 0.35) camera.element.currentTime = target;
+        if (!video.paused && camera.element.paused) void camera.element.play().catch(() => undefined);
+        if (video.paused) camera.element.pause();
+        return camera.element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA ? camera.element : video;
+      };
+      const drawCameraFrame = (frame: HTMLVideoElement, alpha = 1) => {
+        const vw = frame.videoWidth || video.videoWidth;
+        const vh = frame.videoHeight || video.videoHeight;
+        const scale = Math.max(W / vw, H / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        const dx = -(dw - W) * (cropX / 100);
+        const dy = -(dh - H) / 2;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(frame, dx, dy, dw, dh);
+        ctx.globalAlpha = 1;
+      };
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, W, H);
-      ctx.drawImage(frameVideo, dx, dy, dw, dh);
+      if (transition) {
+        drawCameraFrame(resolveCamera(transition.fromId));
+        drawCameraFrame(resolveCamera(transition.toId), transition.progress);
+      } else {
+        drawCameraFrame(resolveCamera(activeId));
+        cameraVideos.forEach((camera) => { if (camera.id !== activeId) camera.element.pause(); });
+      }
       const activeBrollId = getActiveBrollOverlayId(brollOverlays, video.currentTime);
       const activeBroll = brollVideos.find((item) => item.overlay.id === activeBrollId);
       if (activeBroll) {
