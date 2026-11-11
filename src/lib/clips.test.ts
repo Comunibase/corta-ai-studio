@@ -106,6 +106,14 @@ describe("adjustClipEdge", () => {
     expect(adjustClipEdge(long, "end", 100, 120).end).toBe(100);
   });
 
+  it("never rounds an adjusted end beyond a fractional source duration", () => {
+    const shortSource = normalizeClips([clip({ start: 0, end: 10.09 })], 10.09)[0]!;
+    const adjusted = adjustClipEdge(shortSource, "end", 100, 10.09);
+    expect(adjusted.end).toBe(10);
+    expect(adjusted.end).toBeLessThanOrEqual(10.09);
+    expect(adjusted.end - adjusted.start).toBeGreaterThanOrEqual(MIN_CLIP_SECONDS);
+  });
+
   it("ignores non-finite adjustments and invalid source durations", () => {
     expect(adjustClipEdge(base, "start", Number.NaN, 120)).toEqual(base);
     expect(adjustClipEdge(base, "end", 1, 5)).toEqual(base);
