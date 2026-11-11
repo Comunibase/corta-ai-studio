@@ -1032,3 +1032,13 @@ Referências consultadas:
 - [x] O estado padrão mantém o áudio original ligado para preservar o comportamento anterior.
 - [ ] Homologar exportação com áudio ligado/desligado em Chrome desktop e Android, conferindo que o vídeo continua íntegro e que o arquivo silencioso não contém trilha de áudio.
 - [ ] Trilhas adicionais de música, efeitos, narração, B-roll e múltiplas câmeras ainda não estão implementadas; multicâmera depende de múltiplas fontes/ângulos autorizados.
+
+
+### Faixa de música de fundo e mixer básico (11/11/2026)
+- [x] Upload local de um arquivo de áudio de até 25 MiB, validado por MIME e tamanho.
+- [x] Música de fundo em faixa separada, com volume de 0 a 100%, repetida quando menor que o corte.
+- [x] Controle independente de inclusão e volume do áudio original (0 a 100%).
+- [x] Mistura de áudio original e música no fluxo de exportação, sem enviar a mídia para serviços externos.
+- [ ] Validar arquivos MP3/WAV/OGG reais, sincronização, clipping e mixagem em Chrome desktop/Android.
+- [ ] Persistência local da referência/arquivo de música por projeto ainda não implementada; o arquivo selecionado vale enquanto o editor permanece aberto.
+- [ ] Narração, múltiplos clipes de áudio, envelopes/automação de volume, fade in/out e timeline de áudio continuam pendentes.
