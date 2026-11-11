@@ -20,6 +20,16 @@ function makeJob(overrides: Partial<LocalJob> = {}): LocalJob {
   };
 }
 
+describe("defensive handling of malformed local job rows", () => {
+  it("rejects null records and null nested transcript/chunk/cut entries", () => {
+    const base = makeJob();
+    expect(() => validateLocalJob(null as never)).toThrow("Identificação do trabalho inválida.");
+    expect(() => validateLocalJob({ ...base, segments: [null] as never })).toThrow("Trecho de transcrição inválido.");
+    expect(() => validateLocalJob({ ...base, completedChunks: [null] as never })).toThrow("Bloco de transcrição concluído inválido.");
+    expect(() => validateLocalJob({ ...base, clips: [null] as never })).toThrow("Resultado de corte inválido.");
+  });
+});
+
 describe("local resumable jobs", () => {
   it("reports when IndexedDB is unavailable", async () => {
     vi.stubGlobal("indexedDB", undefined);
