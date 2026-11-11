@@ -44,6 +44,7 @@ describe("Gemini YouTube pilot request", () => {
     expect(body.input[1]).toEqual({
       type: "video",
       uri: "https://www.youtube.com/watch?v=abcdefghijk",
+      processing: "agentic",
     });
     expect(body.input[0].text).toContain("Encontrar o momento engraçado");
   });
