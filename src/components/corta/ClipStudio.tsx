@@ -485,7 +485,7 @@ export function ClipStudio({
               <div className="relative h-7 overflow-hidden rounded-md bg-muted">
                 {narrationFile && narrationTimelineWidth > 0 && <div className="absolute inset-y-0 rounded-md bg-violet-500/45" style={{ left: `${narrationTimelineStart}%`, width: `${narrationTimelineWidth}%` }} />}
                 {narrationFile && narrationFadeIn > 0 && <div className="absolute inset-y-0 bg-background/35" style={{ left: `${narrationTimelineStart}%`, width: `${Math.min(narrationFadeIn, narrationTimelineEnd - narrationOffset) / clipDuration * 100}%` }} />}
-                {narrationFile && narrationFadeOut > 0 && <div className="absolute inset-y-0 bg-background/35" style={{ left: `${Math.max(narrationTimelineStart, narrationTimelineEnd / clipDuration * 100 - narrationFadeOut / clipDuration * 100)}%`, right: 0 }} />}
+                {narrationFile && narrationFadeOut > 0 && <div className="absolute inset-y-0 bg-background/35" style={{ left: `${Math.max(narrationTimelineStart, narrationTimelineStart + narrationTimelineWidth - Math.min(narrationFadeOut, narrationTimelineEnd - narrationOffset) / clipDuration * 100)}%`, width: `${Math.min(narrationFadeOut, narrationTimelineEnd - narrationOffset) / clipDuration * 100}%` }} />}
                 <div className="absolute inset-y-0 z-10 w-0.5 bg-foreground" style={{ left: `${progress * 100}%` }} />
               </div>
             </div>
