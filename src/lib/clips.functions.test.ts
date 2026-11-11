@@ -21,6 +21,17 @@ describe("find clips request limits", () => {
     expect(findClipsInputSchema.safeParse(makeRequest()).success).toBe(true);
   });
 
+  it("rejects durations below the minimum possible clip length", () => {
+    expect(findClipsInputSchema.safeParse(makeRequest({
+      duration: 9.99,
+      segments: [{ start: 0, end: 9.99, text: "Vídeo muito curto" }],
+    })).success).toBe(false);
+    expect(findClipsInputSchema.safeParse(makeRequest({
+      duration: 10,
+      segments: [{ start: 0, end: 10, text: "Duração mínima" }],
+    })).success).toBe(true);
+  });
+
   it("rejects durations beyond the 30-minute product limit", () => {
     expect(findClipsInputSchema.safeParse(makeRequest({ duration: 1800.01 })).success).toBe(false);
     expect(findClipsInputSchema.safeParse(makeRequest({ duration: 3600 })).success).toBe(false);
@@ -57,7 +68,6 @@ describe("find clips request limits", () => {
     })).success).toBe(false);
   });
 
-
   it("accepts at most eight generated clips", () => {
     const clip = {
       title: "Título",
@@ -76,7 +86,6 @@ describe("find clips request limits", () => {
     expect(findClipsInputSchema.safeParse(makeRequest({ goal: "x".repeat(301) })).success).toBe(false);
   });
 });
-
 
 describe("AI usage guardrails", () => {
   it("caps generated output and disables automatic retries to avoid duplicate charges", () => {
