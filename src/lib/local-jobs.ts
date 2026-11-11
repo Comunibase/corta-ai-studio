@@ -1,4 +1,4 @@
-import { validateCaptionCues, type Clip, type Segment, type TranscribedChunk } from "./clips";
+import { validateCaptionCues, validateCaptionStyle, type Clip, type Segment, type TranscribedChunk } from "./clips";
 
 const DB_NAME = "corta-ai-studio-jobs";
 const DB_VERSION = 1;
@@ -164,7 +164,8 @@ export function validateLocalJob(job: LocalJob): void {
         clip.end - clip.start < 10 ||
         clip.end - clip.start > 90 ||
         clip.end > job.duration + 1 ||
-        (clip.captions !== undefined && !validateCaptionCues(clip.captions))
+        (clip.captions !== undefined && !validateCaptionCues(clip.captions)) ||
+        (clip.captionStyle !== undefined && !validateCaptionStyle(clip.captionStyle))
       ) {
         throw new TypeError("Resultado de corte inválido.");
       }
