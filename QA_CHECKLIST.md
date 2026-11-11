@@ -190,3 +190,22 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 ## Integridade de snapshots locais — 11/11/2026
 - [x] Testes automatizados cobrem projeto/trabalho nulos e entradas nulas em transcrições, checkpoints e cortes.
 - [ ] Validar manualmente no navegador a preservação de registros antigos/corrompidos e a mensagem apresentada ao usuário.
+
+
+## Etapa 3 — editor de legendas e exportação profissional
+- [ ] Corrigir texto em diferentes trechos da legenda e confirmar que a prévia atualiza sem atraso.
+- [ ] Confirmar que cada trecho mantém seus timestamps e que as edições não alteram a duração do corte.
+- [ ] Alternar Creator, Clássica e Minimalista e comparar a prévia com o vídeo exportado.
+- [ ] Desativar legendas e confirmar que não são gravadas no arquivo.
+- [ ] Exportar em 720p e verificar dimensões reais de 720 × 1280.
+- [ ] Exportar em 1080p e verificar dimensões reais de 1080 × 1920.
+- [ ] Comparar sincronização, legibilidade, áudio, tamanho e duração entre as duas resoluções.
+- [ ] Testar em Chrome Android e desktop; manter a aba ativa até a exportação terminar.
+- [ ] Confirmar que o navegador informa erro claro quando não suporta o formato de gravação.
+- [ ] Testar edição de legendas em cortes diferentes e confirmar que os textos não vazam de um corte para outro.
+
+## Etapa avançada — multicâmera e edição inteligente (futura)
+- [ ] Com arquivo de múltiplas câmeras/trilhas, identificar e selecionar ângulos disponíveis sem inventar fontes.
+- [ ] Com fonte monocâmera, validar reenquadramento, rastreamento de rosto e zooms como efeitos de edição, não como multicâmera real.
+- [ ] Validar alternância de ângulos, sincronização de áudio e continuidade em fontes multicâmera autorizadas.
+- [ ] Validar B-roll, sobreposições, split-screen, vídeo de reação e transições na timeline antes de declarar o editor profissional concluído.
