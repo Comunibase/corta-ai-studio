@@ -93,3 +93,11 @@ A validação dos metadados também verifica tipos em runtime, pois dados recebi
 
 ## Autorização e isolamento por proprietário
 O contrato agora oferece `validateCloudVideoMetadataForOwner` para comparar o proprietário dos metadados com a identidade autenticada resolvida no servidor. A rota de upload deverá fornecer a esse helper o UUID da sessão validada, nunca o valor informado pelo navegador. A função não autentica usuários e não substitui autorização no banco/provedor; isolamento de objetos e operações deverá ser imposto também pelas credenciais/controles server-side.
+
+## Auditoria de endpoints de IA — bloqueio de publicação
+A auditoria de 11/11/2026 identificou duas superfícies server-side que precisam receber autenticação antes de uso público:
+
+- `POST /api/transcribe`: protege contra algumas submissões cross-origin e limita o corpo/WAV, mas não valida sessão. A defesa Origin/Fetch Metadata é somente CSRF best-effort; clientes não-browser podem omitir esses cabeçalhos, portanto isso não é controle de acesso.
+- Server function `findClips` em `src/lib/clips.functions.ts`: valida formato, cronologia e tamanho da transcrição e limita tokens/retries, mas não valida sessão nem aplica cota/rate limit por conta.
+
+Consequência: enquanto a chave do gateway estiver configurada e os endpoints acessíveis, não se deve presumir que chamadas anônimas estejam bloqueadas ou que o consumo de IA esteja limitado por usuário. A prévia deve permanecer controlada e o lançamento público bloqueado até a etapa 9 adicionar autenticação/autorização server-side e a etapa 10 implementar rate limiting/cotas. Não considerar Origin, Fetch Metadata, validação Zod ou limites de payload como substitutos de autenticação.
