@@ -60,7 +60,7 @@ describe("local project library helpers", () => {
   const projects = [
     { id: "older", name: "Viagem", fileName: "ferias.mp4", duration: 60, goal: "", segments: [], clips: [], activeId: null, updatedAt: 10 },
     { id: "newer", name: "Entrevista", fileName: "camera.mp4", duration: 90, goal: "", segments: [], clips: [], activeId: null, updatedAt: 20 },
-    { id: "youtube", name: "Canal favorito", fileName: "YouTube · abc123", sourceType: "youtube" as const, sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-", duration: 0, goal: "", segments: [], clips: [], activeId: null, updatedAt: 15 },
+    { id: "youtube", name: "Vídeo favorito", fileName: "YouTube · abc123", sourceType: "youtube" as const, sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-", duration: 0, goal: "", segments: [], clips: [], activeId: null, updatedAt: 15 },
   ];
 
   it("sorts newest first and searches name, filename and source URL", () => {
