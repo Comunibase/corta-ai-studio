@@ -950,3 +950,10 @@ Referências consultadas:
 - O mesmo limite fracionário também foi protegido no ajuste manual da borda final: ao arrastar o fim, o arredondamento agora usa o décimo inferior da duração real.
 - Teste de regressão cobre fonte de 10,09 s e tentativa de arrastar além do fim.
 - CI desta correção será registrada após a execução mais recente.
+
+
+## Etapa 7 — navegação direta para a biblioteca (11/11/2026)
+- [x] O atalho "Meus projetos" da navegação lateral agora leva à biblioteca local em vez de exibir uma mensagem de recurso futuro.
+- [x] Adicionado atalho "Biblioteca" no cabeçalho móvel quando a visão geral está aberta.
+- [x] Mantida a distinção entre biblioteca local já funcional e sincronização em nuvem ainda pendente; nenhum botão promete nuvem inexistente.
+- [ ] Validar navegação/rolagem no Chrome desktop e Android.
