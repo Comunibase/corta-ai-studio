@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type TimedWord } from "@/lib/clips";
+import { adjustCaptionCue, adjustClipEdge, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type TimedWord } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -25,7 +25,7 @@ export function ClipStudio({
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(clip.start);
   const [cropX, setCropX] = useState(50);
-  const [captions, setCaptions] = useState(true);
+  const [captions, setCaptions] = useState(true);\n  const [selectedCueIndex, setSelectedCueIndex] = useState(0);
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
   const [resolution, setResolution] = useState<720 | 1080>(1080);
@@ -93,7 +93,7 @@ export function ClipStudio({
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
 
-  const editCaption = (index: number, text: string) => {
+  const editCaptionTiming = (index: number, edge: "start" | "end", value: number) => {\n    onChange({ ...clip, captions: adjustCaptionCue(captionCues, index, edge, value, clip.start, clip.end) });\n  };\n\n  const editCaption = (index: number, text: string) => {
     const next = [...captionCues];
     const cue = next[index];
     if (cue) next[index] = { ...cue, text };
@@ -245,22 +245,37 @@ export function ClipStudio({
             <span className="text-sm font-medium">Mostrar legendas</span>
             <Switch checked={captions} onCheckedChange={setCaptions} />
           </div>
+          <div className="space-y-2 rounded-xl border border-border/70 bg-background/60 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold">Timeline de legendas</span>
+              <span className="font-mono text-[10px] text-muted-foreground">{captionCues.length} trechos</span>
+            </div>
+            <div className="relative h-12 overflow-hidden rounded-lg bg-muted" role="group" aria-label="Timeline dos trechos de legenda">
+              {captionCues.map((cue, index) => {
+                const left = Math.max(0, Math.min(100, ((cue.start - clip.start) / (clip.end - clip.start)) * 100));
+                const right = Math.max(left + 0.8, Math.min(100, ((cue.end - clip.start) / (clip.end - clip.start)) * 100));
+                return <button key={index} type="button" aria-label={`Selecionar trecho ${index + 1}, ${formatTime(cue.start)}`} aria-pressed={selectedCueIndex === index} onClick={() => { setSelectedCueIndex(index); seekWithinClip(cue.start); }} className={`absolute top-1 bottom-1 min-w-[3px] rounded-md border border-primary/40 ${selectedCueIndex === index ? "bg-primary" : "bg-primary/35"}`} style={{ left: `${left}%`, width: `${Math.max(0.8, right-left)}%` }} />;
+              })}
+              <div className="pointer-events-none absolute inset-y-0 w-px bg-foreground/70" style={{ left: `${progress * 100}%` }} />
+            </div>
+            <div className="flex justify-between font-mono text-[10px] text-muted-foreground"><span>{formatTime(clip.start)}</span><span>{formatTime(clip.end)}</span></div>
+          </div>
           <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
             {captionCues.length ? captionCues.map((cue, index) => (
-              <label key={index} className="block rounded-xl border border-border/70 p-2">
-                <span className="mb-1 block font-mono text-[10px] text-muted-foreground">{formatTime(cue.start)} – {formatTime(cue.end)}</span>
-                <textarea
-                  value={cue.text}
-                  maxLength={240}
-                  rows={2}
-                  onChange={(event) => editCaption(index, event.target.value)}
-                  aria-label={`Editar legenda em ${formatTime(cue.start)}`}
-                  className="w-full resize-y rounded-lg bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
-                />
-              </label>
+              <div key={index} className={`rounded-xl border p-2 ${selectedCueIndex === index ? "border-primary bg-primary/5" : "border-border/70"}`}>
+                <button type="button" onClick={() => { setSelectedCueIndex(index); seekWithinClip(cue.start); }} className="mb-2 flex w-full items-center justify-between gap-2 text-left">
+                  <span className="text-xs font-semibold">Trecho {index + 1}</span>
+                  <span className="font-mono text-[10px] text-muted-foreground">{formatTime(cue.start)} – {formatTime(cue.end)} · editar</span>
+                </button>
+                <div className="mb-2 grid grid-cols-2 gap-2">
+                  <label className="text-[10px] text-muted-foreground">Início (s)<input type="number" min={clip.start} max={cue.end - 0.1} step="0.1" value={cue.start} onChange={(event) => editCaptionTiming(index, "start", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
+                  <label className="text-[10px] text-muted-foreground">Fim (s)<input type="number" min={cue.start + 0.1} max={clip.end} step="0.1" value={cue.end} onChange={(event) => editCaptionTiming(index, "end", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
+                </div>
+                <textarea value={cue.text} maxLength={240} rows={2} onFocus={() => setSelectedCueIndex(index)} onChange={(event) => editCaption(index, event.target.value)} aria-label={`Editar legenda em ${formatTime(cue.start)}`} className="w-full resize-y rounded-lg bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary" />
+              </div>
             )) : <p className="text-sm text-muted-foreground">Nenhuma fala reconhecida neste corte.</p>}
           </div>
-          <p className="text-[11px] text-muted-foreground">Os tempos são aproximados a partir da transcrição. Você pode corrigir o texto antes de exportar.</p>
+          <p className="text-[11px] text-muted-foreground">Selecione um bloco na timeline para posicionar a prévia. Ajuste início/fim em décimos de segundo; os blocos vizinhos não se sobrepõem.</p>
         </section>
 
         <div className="space-y-4 rounded-2xl border border-border bg-surface p-4">
