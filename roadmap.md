@@ -929,3 +929,9 @@ Referências consultadas:
 - [x] Extraída a função pura `buildFindClipsPrompt`, que centraliza a montagem do prompt validado e produz quebras de linha reais.
 - [x] Acrescentados testes para objetivo presente/ausente, separação entre objetivo e transcrição e ausência de sequência escapada literal.
 - [ ] Aguardar CI do novo HEAD; teste de integração real com gateway continua pendente de credencial/autorização.
+
+
+## Etapa 10 — proteção contra instruções embutidas na transcrição (11/11/2026)
+- [x] O prompt de seleção de cortes agora classifica explicitamente objetivo e transcrição como dados não confiáveis e orienta o modelo a ignorar instruções embutidas que tentem substituir as regras do editor.
+- [x] Mantidas as regras de saída, duração, quantidade, idioma e seleção de trechos no bloco de instruções separado do conteúdo fornecido pelo usuário.
+- [ ] Aguardar CI do novo HEAD; prompt hardening reduz risco de prompt injection, mas não substitui validação server-side da saída nem autenticação.
