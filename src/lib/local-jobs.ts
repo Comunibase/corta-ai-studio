@@ -25,6 +25,9 @@ export type LocalJob = {
 };
 
 export function validateLocalJob(job: LocalJob): void {
+  if (job === null || typeof job !== "object" || Array.isArray(job)) {
+    throw new TypeError("Identificação do trabalho inválida.");
+  }
   if (
     typeof job.id !== "string" ||
     !job.id.trim() ||
@@ -65,6 +68,7 @@ export function validateLocalJob(job: LocalJob): void {
     let totalChars = 0;
     for (const segment of job.segments) {
       if (
+        segment === null || typeof segment !== "object" || Array.isArray(segment) ||
         !Number.isFinite(segment.start) ||
         !Number.isFinite(segment.end) ||
         segment.start < 0 ||
@@ -88,6 +92,7 @@ export function validateLocalJob(job: LocalJob): void {
     let completedChunkChars = 0;
     for (const chunk of job.completedChunks) {
       if (
+        chunk === null || typeof chunk !== "object" || Array.isArray(chunk) ||
         !Number.isInteger(chunk.index) ||
         chunk.index < 0 ||
         chunk.index >= 3600 ||
@@ -127,7 +132,10 @@ export function validateLocalJob(job: LocalJob): void {
     if (!Array.isArray(job.clips) || job.clips.length > 8) throw new RangeError("Quantidade de cortes inválida para salvar.");
     const clipIds = new Set<string>();
     for (const clip of job.clips) {
-      if (clip && typeof clip.id === "string") {
+      if (clip === null || typeof clip !== "object" || Array.isArray(clip)) {
+        throw new TypeError("Resultado de corte inválido.");
+      }
+      if (typeof clip.id === "string") {
         if (clipIds.has(clip.id)) throw new TypeError("Identificadores de cortes duplicados no trabalho.");
         clipIds.add(clip.id);
       }
