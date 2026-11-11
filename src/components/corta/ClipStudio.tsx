@@ -361,7 +361,10 @@ export function ClipStudio({
     onChange({ ...clip, captions: adjustCaptionCue(captionCues, index, edge, value, clip.start, clip.end) });
   };
   const moveCaption = (index: number, delta: number) => {
-    onChange({ ...clip, captions: moveCaptionCue(captionCues, index, delta, clip.start, clip.end) });
+    const nextCues = moveCaptionCue(captionCues, index, delta, clip.start, clip.end);
+    onChange({ ...clip, captions: nextCues });
+    const movedCue = nextCues[index];
+    if (movedCue) seekWithinClip(movedCue.start);
   };
 
   const editCaption = (index: number, text: string) => {
