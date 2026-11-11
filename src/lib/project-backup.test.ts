@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { exportLocalProjectBackup, importLocalProjectBackup } from "./project-backup";
 import type { LocalProject } from "./local-projects";
+const readBlobText = (blob: Blob) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result ?? ""));
+  reader.onerror = () => reject(reader.error);
+  reader.readAsText(blob);
+});
+
 const validProject = (): LocalProject => ({
   id: "project-1", name: "Projeto para backup", fileName: "original.mp4",
   file: new Blob(["original-video"], { type: "video/mp4" }), duration: 60, goal: "Vídeo de teste",
@@ -15,8 +22,13 @@ describe("portable local project backups", () => {
     expect(restored.id).toBe(original.id);
     expect(restored.name).toBe(original.name);
     expect(restored.segments).toEqual(original.segments);
-    expect(await restored.file?.text()).toBe("original-video");
-    expect(await restored.clips[0]?.cameraAngles?.[0]?.file.text()).toBe("camera-video");
+    expect(restored.file?.size).toBe(original.file?.size);
+    expect(restored.file?.type).toBe("video/mp4");
+    expect(await readBlobText(restored.file!)).toBe("original-video");
+    const restoredCamera = restored.clips[0]?.cameraAngles?.[0]?.file;
+    expect(restoredCamera?.size).toBe(12);
+    expect(restoredCamera?.type).toBe("video/webm");
+    expect(await readBlobText(restoredCamera!)).toBe("camera-video");
     expect(restored.clips[0]?.cameraAngles?.[0]?.syncOffset).toBe(-1.5);
   });
   it("supports YouTube-only projects without embedded media", async () => {
