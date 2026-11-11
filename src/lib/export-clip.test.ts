@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createExportFileName, validateExportRange, validateExportResolution } from "./export-clip";
+import { createExportFileName, validateAudioVolume, validateBackgroundAudio, validateExportRange, validateExportResolution, MAX_BACKGROUND_AUDIO_BYTES } from "./export-clip";
 
 describe("export range validation", () => {
   it("accepts a valid time range and horizontal crop", () => {
@@ -42,5 +42,27 @@ describe("export resolution", () => {
 
   it.each([360, 1440, 0, Number.NaN])("rejects unsupported resolution %s", (resolution) => {
     expect(() => validateExportResolution(resolution)).toThrow();
+  });
+});
+
+describe("background audio validation", () => {
+  it("accepts a supported audio file within the size limit", () => {
+    expect(() => validateBackgroundAudio({ size: 1024, type: "audio/mpeg" })).not.toThrow();
+  });
+
+  it.each([
+    [{ size: 0, type: "audio/mpeg" }],
+    [{ size: 1024, type: "video/mp4" }],
+    [{ size: MAX_BACKGROUND_AUDIO_BYTES + 1, type: "audio/wav" }],
+  ])("rejects invalid background audio", (file) => {
+    expect(() => validateBackgroundAudio(file)).toThrow();
+  });
+
+  it.each([0, 20, 100])("accepts music volume %s", (volume) => {
+    expect(() => validateAudioVolume(volume)).not.toThrow();
+  });
+
+  it.each([-1, 101, Number.NaN, Number.POSITIVE_INFINITY])("rejects invalid music volume %s", (volume) => {
+    expect(() => validateAudioVolume(volume)).toThrow();
   });
 });
