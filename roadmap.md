@@ -15,7 +15,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de cortes, reenquadramento com keyframes e easing, exportação vertical 720p/1080p, legendas visuais e SRT, áudio multifaixa, multicâmera e B-roll; homologação real permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADORES GEMINI IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, trechos WAV limitados, adaptador de arquivo e de YouTube público, modo agentic, validação de saída e cancelamento; faltam rota autenticada, chave autorizada e validação real em vídeo público |
-| 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO E TESTES AUTOMATIZADOS APROVADOS; INTEGRAÇÃO EXTERNA BLOQUEADA POR DECISÕES/AUTORIZAÇÃO** | Metadados/lifecycle, cotas, limites e intervalos multipart cobertos por testes; persistência remota de jobs/checkpoints, política de retenção/cotas aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real continuam pendentes |
+| 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO E TESTES AUTOMATIZADOS APROVADOS; CLOUDFLARE R2 ESCOLHIDO, INTEGRAÇÃO EXTERNA AGUARDA AUTORIZAÇÃO E ETAPA 9** | Metadados/lifecycle, cotas, limites e intervalos multipart cobertos por testes; persistência remota de jobs/checkpoints, política de retenção/cotas aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real continuam pendentes |
 | 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — IMPLEMENTAÇÃO LOCAL E BACKUP PORTÁTIL; HOMOLOGAÇÃO PENDENTE** | CRUD local, pesquisa sem acento, validação defensiva, reabertura de projetos, duplicação e backup versionado com mídia; faltam testes reais de quota, concorrência, transferência entre dispositivos e recuperação em navegadores diferentes; sincronização cloud pertence à etapa 6 |
 | 8 | Jobs persistentes e retomada local | **CONCLUÍDA (IMPLEMENTAÇÃO LOCAL; CI PENDENTE)** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
@@ -1307,3 +1307,17 @@ Referências consultadas:
 ## Correção de expectativa de teste de prompt — 11/11/2026
 - [x] Atualizada a asserção antiga que ainda esperava o rótulo simples "Transcrição:" após a serialização segura em JSON.
 - [ ] Aguardar CI no HEAD atual; a execução anterior falhou somente nesse teste de expectativa desatualizada, com 331 testes aprovados e 1 falha.
+
+
+## Decisão de armazenamento — Cloudflare R2 (11/11/2026)
+
+- [x] Provedor escolhido para os objetos de vídeo: **Cloudflare R2**.
+- [x] Diretriz de arquitetura: R2 para arquivos grandes/objetos privados; banco de dados e autenticação permanecem desacoplados do armazenamento de objetos.
+- [ ] Implementar adaptador S3-compatible e rotas server-side com URLs assinadas, multipart, verificação de objeto e exclusão; sem expor credenciais ao navegador.
+- [ ] Definir e aprovar região, retenção, expiração de uploads incompletos, cotas por conta e política de exclusão/recuperação.
+- [ ] Aguardar a etapa 9 para obter identidade autenticada e impor isolamento por proprietário nas rotas.
+- [ ] Solicitar autorização específica antes de criar bucket, configurar domínio/CORS, gerar tokens/chaves ou alterar qualquer recurso da conta Cloudflare.
+- [ ] Homologar upload/download real, concorrência de cotas, cancelamento multipart, limpeza e ausência de acesso público.
+- A escolha do provedor **não** significa que a conta foi conectada ou que existe bucket configurado. Nenhuma chamada ou alteração externa foi realizada.
+- O plano gratuito anunciado pelo provedor é sujeito a limites e alterações; custos e franquias devem ser reconfirmados antes da ativação.
+
