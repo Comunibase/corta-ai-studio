@@ -88,3 +88,12 @@ describe("audio fade validation", () => {
     expect(() => validateFadeDuration(duration)).toThrow();
   });
 });
+
+describe("original audio fade validation", () => {
+  it.each([0, 1.5, 5])("accepts original fade duration %s", (duration) => {
+    expect(() => validateFadeDuration(duration)).not.toThrow();
+  });
+  it.each([-0.1, 5.1, Number.NaN])("rejects original fade duration %s", (duration) => {
+    expect(() => validateFadeDuration(duration)).toThrow();
+  });
+});

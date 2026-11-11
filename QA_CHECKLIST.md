@@ -396,3 +396,11 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Aparar o fim do corte; confirmar que palavras fora do novo limite são removidas.
 - [ ] Dividir um corte com palavra atravessando o ponto; confirmar recorte nas duas partes.
 - [ ] Confirmar que resíduos menores que 50 ms não são persistidos.
+
+
+## 18. Fade do áudio original
+- [ ] Ajustar fade-in e confirmar aumento gradual do áudio original na prévia e exportação.
+- [ ] Ajustar fade-out e confirmar redução até silêncio no fim do corte.
+- [ ] Confirmar que o volume principal continua respeitado e que desligar áudio original mantém silêncio.
+- [ ] Abrir projeto antigo sem configurações de fade e confirmar padrão 0 s.
+- [ ] Testar fades longos em cortes curtos e limites de 0–5 s.

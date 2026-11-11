@@ -50,6 +50,8 @@ export function ClipStudio({
   const audioSettings = clip.audioSettings ?? DEFAULT_CLIP_AUDIO_SETTINGS;
   const audioEnabled = audioSettings.includeOriginal;
   const originalVolume = audioSettings.originalVolume;
+  const originalFadeIn = audioSettings.originalFadeIn ?? 0;
+  const originalFadeOut = audioSettings.originalFadeOut ?? 0;
   const backgroundMusic = audioSettings.backgroundMusic ?? null;
   const backgroundMusicName = audioSettings.backgroundMusicName ?? "";
   const backgroundVolume = audioSettings.backgroundVolume;
@@ -96,9 +98,9 @@ export function ClipStudio({
 
   useEffect(() => {
     if (!video.current) return;
-    video.current.volume = originalVolume / 100;
+    video.current.volume = getAudioTrackGain(0, clip.end - clip.start, originalFadeIn, originalFadeOut, originalVolume / 100);
     video.current.muted = !audioEnabled;
-  }, [originalVolume, audioEnabled]);
+  }, [originalVolume, originalFadeIn, originalFadeOut, audioEnabled, clip.start, clip.end]);
 
   const cameraAngleIds = (clip.cameraAngles ?? []).map((angle) => angle.id).join("|");
   const brollIds = (clip.brollOverlays ?? []).map((overlay) => overlay.id).join("|");
@@ -200,6 +202,8 @@ export function ClipStudio({
 
   const syncPreviewAudio = (videoTime: number) => {
     const elapsed = videoTime - clip.start;
+    const original = video.current;
+    if (original) original.volume = getAudioTrackGain(elapsed, clip.end - clip.start, originalFadeIn, originalFadeOut, originalVolume / 100);
     const music = musicPreview.current;
     if (music && backgroundMusic && Number.isFinite(music.duration) && music.duration > 0) {
       const position = getAudioTrackPosition(videoTime, clip.start, 0, music.duration, true);
@@ -380,6 +384,8 @@ export function ClipStudio({
         captions,
         includeAudio: audioEnabled,
         originalVolume,
+        originalFadeIn,
+        originalFadeOut,
         backgroundMusic,
         backgroundVolume,
         narration: narrationFile,
@@ -640,6 +646,10 @@ export function ClipStudio({
             <Switch checked={audioEnabled} onCheckedChange={(checked) => updateAudioSettings({ includeOriginal: checked })} aria-label="Incluir áudio original na exportação" />
           </div>
           <label className="block rounded-xl border border-border/70 bg-background/60 p-3 text-xs text-muted-foreground">Volume do áudio original <strong>{originalVolume}%</strong><input type="range" min="0" max="100" step="1" value={originalVolume} onChange={(event) => updateAudioSettings({ originalVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
+          <div className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
+            <label className="text-xs text-muted-foreground">Fade-in <strong>{originalFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={originalFadeIn} onChange={(event) => updateAudioSettings({ originalFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
+            <label className="text-xs text-muted-foreground">Fade-out <strong>{originalFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={originalFadeOut} onChange={(event) => updateAudioSettings({ originalFadeOut: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
+          </div>
           <div className="space-y-3 rounded-xl border border-border/70 bg-background/60 p-3">
             <div className="flex items-center justify-between gap-3">
               <div><p className="text-sm font-medium">Música de fundo</p><p className="text-[11px] text-muted-foreground">Arquivo local · até 25 MB · MP3, WAV, OGG ou outro áudio compatível</p></div>

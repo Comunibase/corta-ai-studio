@@ -5,6 +5,8 @@ export type Segment = { start: number; end: number; text: string };
 export type ClipAudioSettings = {
   includeOriginal: boolean;
   originalVolume: number;
+  originalFadeIn: number;
+  originalFadeOut: number;
   backgroundMusic?: Blob;
   backgroundMusicName?: string;
   backgroundVolume: number;
@@ -21,6 +23,8 @@ export type ClipAudioSettings = {
 export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
   includeOriginal: true,
   originalVolume: 100,
+  originalFadeIn: 0,
+  originalFadeOut: 0,
   backgroundVolume: 20,
   backgroundFadeIn: 0,
   backgroundFadeOut: 0,

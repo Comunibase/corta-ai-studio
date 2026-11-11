@@ -40,3 +40,13 @@ describe("audio preview gain", () => {
     expect(getAudioTrackGain(1, 10, 0, 0, 2)).toBe(0);
   });
 });
+
+describe("original audio fade envelope", () => {
+  it("fades the source audio in and out over the clip duration", () => {
+    expect(getAudioTrackGain(0, 20, 2, 3, 1)).toBe(0);
+    expect(getAudioTrackGain(1, 20, 2, 3, 1)).toBeCloseTo(0.5);
+    expect(getAudioTrackGain(10, 20, 2, 3, 1)).toBe(1);
+    expect(getAudioTrackGain(18.5, 20, 2, 3, 1)).toBeCloseTo(0.5);
+    expect(getAudioTrackGain(20, 20, 2, 3, 1)).toBe(0);
+  });
+});

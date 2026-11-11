@@ -15,6 +15,8 @@ export type ExportOptions = {
   captions: boolean;
   includeAudio: boolean;
   originalVolume?: number;
+  originalFadeIn?: number;
+  originalFadeOut?: number;
   backgroundMusic?: Blob | null;
   backgroundVolume?: number;
   narration?: Blob | null;
@@ -185,12 +187,16 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   validateCropKeyframes(cropKeyframes);
   const backgroundVolume = opts.backgroundVolume ?? 20;
   const originalVolume = opts.originalVolume ?? 100;
+  const originalFadeIn = opts.originalFadeIn ?? 0;
+  const originalFadeOut = opts.originalFadeOut ?? 0;
   const narrationVolume = opts.narrationVolume ?? 100;
   const narrationStartOffset = opts.narrationStartOffset ?? 0;
   const backgroundFadeIn = opts.backgroundFadeIn ?? 0;
   const backgroundFadeOut = opts.backgroundFadeOut ?? 0;
   const narrationFadeIn = opts.narrationFadeIn ?? 0;
   const narrationFadeOut = opts.narrationFadeOut ?? 0;
+  validateFadeDuration(originalFadeIn);
+  validateFadeDuration(originalFadeOut);
   validateFadeDuration(backgroundFadeIn);
   validateFadeDuration(backgroundFadeOut);
   validateFadeDuration(narrationFadeIn);
@@ -217,6 +223,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let narration: HTMLAudioElement | null = null;
   let narrationUrl: string | null = null;
   let narrationStarted = false;
+  let originalGainNode: GainNode | null = null;
   let musicGainNode: GainNode | null = null;
   let narrationGainNode: GainNode | null = null;
   let cameraVideos: Array<{ id: string; syncOffset: number; element: HTMLVideoElement }> = [];
@@ -324,9 +331,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     const audioDestination = audioCtx.createMediaStreamDestination();
     if (opts.includeAudio) {
       const source = audioCtx.createMediaElementSource(video);
-      const originalGain = audioCtx.createGain();
-      originalGain.gain.value = originalVolume / 100;
-      source.connect(originalGain).connect(audioDestination);
+      originalGainNode = audioCtx.createGain();
+      originalGainNode.gain.value = originalVolume / 100;
+      source.connect(originalGainNode).connect(audioDestination);
     }
     if (opts.backgroundMusic) {
       musicUrl = URL.createObjectURL(opts.backgroundMusic);
@@ -583,6 +590,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         void audioCtx!.resume().then(() => {
           throwIfAborted(opts.signal);
           const audioStart = audioCtx!.currentTime;
+          if (originalGainNode) scheduleGainEnvelope(originalGainNode, originalVolume / 100, originalFadeIn, originalFadeOut, opts.end - opts.start, audioStart);
           if (musicGainNode) scheduleGainEnvelope(musicGainNode, backgroundVolume / 100, backgroundFadeIn, backgroundFadeOut, opts.end - opts.start, audioStart);
           const videoPlayback = video.play();
           const musicPlayback = music ? music.play() : Promise.resolve();

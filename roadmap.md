@@ -1172,3 +1172,10 @@ Referências consultadas:
 - [x] Divisão de corte recorta palavras atravessadas pelo ponto de divisão.
 - [x] CI no HEAD `6e33963770f64e0398fef556f0c06705eca210ac`: **30 arquivos de teste, 300 testes aprovados, lint com 0 erros (6 avisos) e build client/SSR/Nitro aprovado**.
 - [ ] Teste manual em Android/desktop e validação de precisão com fala rápida ainda pendentes.
+
+
+## Fade-in/fade-out do áudio original — 11/11/2026
+- [x] Controles independentes de fade-in e fade-out (0–5 s) para a faixa original.
+- [x] Prévia e exportação aplicam a mesma curva de volume, preservando a opção de silenciar o áudio original.
+- [x] Projetos antigos recebem fades em zero por padrão; validação reaproveita o limite seguro de 0–5 s.
+- [ ] Homologação auditiva em vídeos com música/fala e cortes curtos permanece pendente.
