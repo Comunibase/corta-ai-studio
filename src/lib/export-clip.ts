@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type TimedWord, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
@@ -10,6 +10,7 @@ export type ExportOptions = {
   end: number;
   cropX: number; // 0..100 horizontal focus
   captionCues: CaptionCue[];
+  timedWords?: TimedWord[];
   captions: boolean;
   includeAudio: boolean;
   originalVolume?: number;
@@ -25,7 +26,6 @@ export type ExportOptions = {
   cameraAngles?: ClipCameraAngle[];
   cameraSwitches?: ClipCameraSwitch[];
   brollOverlays?: ClipBrollOverlay[];
-  cropX?: number;
   cropKeyframes?: CropKeyframe[];
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
