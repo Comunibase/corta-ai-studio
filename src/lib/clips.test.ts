@@ -264,7 +264,7 @@ describe("manual word timing", () => {
 describe("word timing while trimming and splitting", () => {
   it("clips word intervals to the new boundaries and removes too-short remnants", () => {
     const clip = {
-      id: "word-trim", title: "Corte", hook: "Hook", start: 10, end: 30, score: 90,
+      id: "word-trim", title: "Corte", hook: "Hook", start: 0, end: 30, score: 90,
       reason: "Teste", hashtags: ["#corte", "#video", "#palavras"],
       wordTimings: [{ word: "Olá", start: 12, end: 18 }, { word: "mundo", start: 18, end: 18.04 }],
     };
