@@ -178,3 +178,34 @@ export function validateCaptionCues(cues: CaptionCue[]): boolean {
     typeof cue.text === "string" && cue.text.length <= 240
   );
 }
+
+
+/** Adjust one caption boundary in tenths, keeping it inside the clip and adjacent cues. */
+export function adjustCaptionCue(
+  cues: CaptionCue[],
+  index: number,
+  edge: "start" | "end",
+  value: number,
+  clipStart: number,
+  clipEnd: number,
+): CaptionCue[] {
+  if (!Array.isArray(cues) || !Number.isInteger(index) || index < 0 || index >= cues.length ||
+      !Number.isFinite(value) || !Number.isFinite(clipStart) || !Number.isFinite(clipEnd) ||
+      clipStart < 0 || clipEnd <= clipStart) return cues;
+  const cue = cues[index];
+  if (!cue || !Number.isFinite(cue.start) || !Number.isFinite(cue.end) || cue.end - cue.start < 0.1) return cues;
+  const previous = cues[index - 1];
+  const next = cues[index + 1];
+  const lower = Math.max(clipStart, previous?.end ?? clipStart);
+  const upper = Math.min(clipEnd, next?.start ?? clipEnd);
+  const round = (n: number) => Math.round(n * 10) / 10;
+  const updated = [...cues];
+  if (edge === "start") {
+    const start = round(Math.max(lower, Math.min(cue.end - 0.1, value)));
+    updated[index] = { ...cue, start };
+  } else {
+    const end = round(Math.min(upper, Math.max(cue.start + 0.1, value)));
+    updated[index] = { ...cue, end };
+  }
+  return updated;
+}
