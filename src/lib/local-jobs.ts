@@ -60,7 +60,7 @@ export function validateLocalJob(job: LocalJob): void {
   }
 
   if (job.segments !== undefined) {
-    if (!Array.isArray(job.segments) || job.segments.length > 400) throw new RangeError("Transcrição extensa demais para salvar.");
+    if (!Array.isArray(job.segments) || job.segments.length === 0 || job.segments.length > 400) throw new RangeError("Transcrição ausente ou extensa demais para salvar.");
     let totalChars = 0;
     for (const segment of job.segments) {
       if (
