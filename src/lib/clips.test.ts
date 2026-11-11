@@ -70,6 +70,22 @@ describe("normalizeClips", () => {
     expect(result).toHaveLength(1);
   });
 
+  it("never rounds a clip end beyond a fractional source duration", () => {
+    const result = normalizeClips([clip({ start: 0, end: 10.06 })], 10.06);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.start).toBe(0);
+    expect(result[0]?.end).toBe(10);
+    expect(result[0]!.end).toBeLessThanOrEqual(10.06);
+    expect(result[0]!.end - result[0]!.start).toBeGreaterThanOrEqual(MIN_CLIP_SECONDS);
+  });
+
+  it("preserves the minimum length near a fractional source boundary", () => {
+    const result = normalizeClips([clip({ start: 110.06, end: 120.06 })], 120.06);
+    expect(result).toHaveLength(1);
+    expect(result[0]!.end).toBeLessThanOrEqual(120.06);
+    expect(result[0]!.end - result[0]!.start).toBeGreaterThanOrEqual(MIN_CLIP_SECONDS);
+  });
+
   it("returns no clips when the source is shorter than the minimum clip duration", () => {
     expect(normalizeClips([clip({ start: 0, end: 5 })], 5)).toEqual([]);
   });
