@@ -16,11 +16,11 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADORES GEMINI IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, trechos WAV limitados, adaptador de arquivo e de YouTube público, modo agentic, validação de saída e cancelamento; faltam rota autenticada, chave autorizada e validação real em vídeo público |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO E TESTES AUTOMATIZADOS APROVADOS; INTEGRAÇÃO EXTERNA BLOQUEADA POR DECISÕES/AUTORIZAÇÃO** | Metadados/lifecycle, cotas, limites e intervalos multipart cobertos por testes; falta política de retenção/cotas aprovada, autenticação da etapa 9, serviço externo, URLs assinadas e integração real |
-| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL, REABERTURA YOUTUBE, FAIXAS DE ÁUDIO E ÂNGULOS DE CÂMERA PERSISTIDOS** | Biblioteca local preserva Blobs de música/narração, fontes de câmera e pontos de troca no corte; nuvem, sincronização entre dispositivos, backup e homologação real permanecem pendentes |
+| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — CRUD LOCAL, REABERTURA YOUTUBE, FAIXAS DE ÁUDIO E ÂNGULOS DE CÂMERA PERSISTIDOS** | Biblioteca local preserva Blobs de música/narração, fontes de câmera, pontos de troca e inserções B-roll no corte; nuvem, sincronização entre dispositivos, backup e homologação real permanecem pendentes |
 | 8 | Jobs persistentes e retomada | **EM ANDAMENTO — CHECKPOINT POR BLOCO E SEEK POR TIMESTAMP** | Reutiliza blocos transcritos, busca a partir do último bloco salvo no caminho Mediabunny e recupera cortes prontos; faltam homologação real, validar fallback legado e persistência em nuvem |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING, LIMITES E RASCUNHO DE TRATAMENTO DE DADOS** | Limites de entrada, cancelamento, defesa CSRF, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; faltam autenticação, rate limiting robusto, cotas por usuário e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — 281 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD 5bf3e5a; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — 288 TESTES E BUILD APROVADOS; MANUAL PENDENTE** | CI automatizado aprovado no HEAD 816e172; roteiro QA criado; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1099,3 +1099,10 @@ Referências consultadas:
 - [x] Blobs e metadados são persistidos no projeto local; validação de formato, intervalo e tamanho (100 MB por arquivo; 300 MB por corte).
 - [x] Dividir um corte recorta os intervalos de B-roll e ajusta o offset da fonte na segunda parte.
 - [ ] Homologação real de inserções em MP4/WebM/MOV, proporções variadas e dispositivos móveis permanece pendente.
+
+
+## B-roll — exportação e ajuste de cortes (11/11/2026)
+- [x] Inserções B-roll são desenhadas no pipeline de exportação em picture-in-picture ou tela cheia, com áudio próprio silenciado e legendas acima da imagem.
+- [x] Intervalos, fonte e layout persistem no projeto local; limites por corte e por projeto validados.
+- [x] Ajuste de início/fim do corte mantém os intervalos B-roll válidos; divisão recorta o overlay e avança o offset de origem na segunda parte.
+- [ ] Teste manual com arquivos reais, várias proporções e combinação com multicâmera permanece pendente.
