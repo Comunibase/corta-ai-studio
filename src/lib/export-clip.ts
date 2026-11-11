@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionPreset, validateCaptionCues } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 
 export type ExportOptions = {
   src: string;
@@ -8,7 +8,7 @@ export type ExportOptions = {
   cropX: number; // 0..100 horizontal focus
   captionCues: CaptionCue[];
   captions: boolean;
-  captionPreset: CaptionPreset;
+  captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: (p: number) => void;
   signal?: AbortSignal;
@@ -115,6 +115,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   validateExportRange(opts.start, opts.end, opts.cropX);
   validateExportResolution(opts.resolution);
   if (!validateCaptionCues(opts.captionCues)) throw new Error("As legendas deste corte contêm dados inválidos.");
+  if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
@@ -190,38 +191,39 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         const text = captionCueAt(opts.captionCues, video.currentTime);
         if (text) {
           const scaleFactor = W / 1080;
-          const fontSize = (opts.captionPreset === "minimal" ? 70 : 82) * scaleFactor;
-          ctx.font = "800 " + fontSize + "px 'Bricolage Grotesque', system-ui, sans-serif";
+          const style = opts.captionStyle ?? DEFAULT_CAPTION_STYLE;
+          const fontSize = style.fontSize * scaleFactor;
+          ctx.font = "800 " + fontSize + "px " + (style.fontFamily === "serif" ? "Georgia, serif" : style.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif");
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.lineJoin = "round";
           const lines = wrap(ctx, text, W - 150 * scaleFactor);
           const lineHeight = fontSize * 1.16;
-          const firstY = H * 0.7 - ((lines.length - 1) * lineHeight) / 2;
+          const firstY = H * (style.positionY / 100) - ((lines.length - 1) * lineHeight) / 2;
           lines.forEach((line, index) => {
             const y = firstY + index * lineHeight;
-            if (opts.captionPreset === "classic") {
+            if (style.preset === "classic") {
               ctx.lineWidth = 10 * scaleFactor;
               ctx.strokeStyle = "rgba(0,0,0,0.92)";
               ctx.strokeText(line, W / 2, y);
-              ctx.fillStyle = "#ffffff";
+              ctx.fillStyle = style.color;
               ctx.fillText(line, W / 2, y);
-            } else if (opts.captionPreset === "minimal") {
+            } else if (style.preset === "minimal") {
               ctx.lineWidth = 5 * scaleFactor;
               ctx.strokeStyle = "rgba(0,0,0,0.75)";
               ctx.strokeText(line, W / 2, y);
-              ctx.fillStyle = "#ffffff";
+              ctx.fillStyle = style.color;
               ctx.fillText(line, W / 2, y);
             } else {
               const metrics = ctx.measureText(line);
               const padX = 22 * scaleFactor;
               const padY = 12 * scaleFactor;
               const boxW = Math.min(W - 48 * scaleFactor, metrics.width + padX * 2);
-              ctx.fillStyle = "rgba(12,12,18,0.82)";
+              ctx.fillStyle = style.backgroundColor + "d1";
               ctx.beginPath();
               ctx.roundRect((W - boxW) / 2, y - fontSize * 0.58 - padY, boxW, fontSize * 1.16 + padY * 2, 16 * scaleFactor);
               ctx.fill();
-              ctx.fillStyle = "#d7f75b";
+              ctx.fillStyle = style.color;
               ctx.fillText(line, W / 2, y);
             }
           });
