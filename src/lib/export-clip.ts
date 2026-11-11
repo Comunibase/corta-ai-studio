@@ -1,6 +1,7 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
+import { getActiveBrollOverlayId, validateBrollOverlays } from "./broll-edit";
 
 export type ExportOptions = {
   src: string;
@@ -22,6 +23,7 @@ export type ExportOptions = {
   narrationFadeOut?: number;
   cameraAngles?: ClipCameraAngle[];
   cameraSwitches?: ClipCameraSwitch[];
+  brollOverlays?: ClipBrollOverlay[];
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: (p: number) => void;
@@ -172,6 +174,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   const cameraSwitches = opts.cameraSwitches ?? [];
   validateCameraAngleSources(cameraAngles);
   validateCameraSwitches(cameraSwitches, cameraAngles);
+  const brollOverlays = opts.brollOverlays ?? [];
+  validateBrollOverlays(brollOverlays, opts.start, opts.end);
   const backgroundVolume = opts.backgroundVolume ?? 20;
   const originalVolume = opts.originalVolume ?? 100;
   const narrationVolume = opts.narrationVolume ?? 100;
@@ -210,6 +214,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let narrationGainNode: GainNode | null = null;
   let cameraVideos: Array<{ id: string; syncOffset: number; element: HTMLVideoElement }> = [];
   const cameraUrls: string[] = [];
+  let brollVideos: Array<{ overlay: ClipBrollOverlay; element: HTMLVideoElement }> = [];
+  const brollUrls: string[] = [];
   let raf = 0;
 
   const cleanup = () => {
@@ -223,6 +229,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     if (narrationUrl) URL.revokeObjectURL(narrationUrl);
     cameraVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
     cameraUrls.forEach((url) => URL.revokeObjectURL(url));
+    brollVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
+    brollUrls.forEach((url) => URL.revokeObjectURL(url));
     if (stream) stream.getTracks().forEach((track) => track.stop());
     if (audioCtx && audioCtx.state !== "closed") void audioCtx.close().catch(() => undefined);
     video.removeAttribute("src");
@@ -270,6 +278,31 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         await seeked;
       }
       cameraVideos.push({ id: angle.id, syncOffset: angle.syncOffset, element });
+    }
+
+    brollVideos = [];
+    for (const overlay of brollOverlays) {
+      throwIfAborted(opts.signal);
+      const element = document.createElement("video");
+      element.preload = "auto";
+      element.playsInline = true;
+      element.muted = true;
+      const url = URL.createObjectURL(overlay.file);
+      brollUrls.push(url);
+      const metadata = waitForMediaEvent(element, "loadedmetadata", opts.signal);
+      element.src = url;
+      element.load();
+      await metadata;
+      if (!Number.isFinite(element.duration) || element.duration <= 0 || element.videoWidth <= 0 || element.videoHeight <= 0) {
+        throw new Error("O arquivo de B-roll " + overlay.name + " não possui vídeo válido.");
+      }
+      const target = Math.max(0, Math.min(Math.max(0, element.duration - 0.05), overlay.sourceOffset));
+      if (Math.abs(element.currentTime - target) > 0.01) {
+        const seeked = waitForMediaEvent(element, "seeked", opts.signal);
+        element.currentTime = target;
+        await seeked;
+      }
+      brollVideos.push({ overlay, element });
     }
 
     const canvas = document.createElement("canvas");
@@ -369,6 +402,43 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, W, H);
       ctx.drawImage(frameVideo, dx, dy, dw, dh);
+      const activeBrollId = getActiveBrollOverlayId(brollOverlays, video.currentTime);
+      const activeBroll = brollVideos.find((item) => item.overlay.id === activeBrollId);
+      if (activeBroll) {
+        const { overlay, element } = activeBroll;
+        const target = overlay.sourceOffset + (video.currentTime - overlay.start);
+        if (target >= 0 && target < element.duration) {
+          if (Math.abs(element.currentTime - target) > 0.35) element.currentTime = target;
+          if (!video.paused && element.paused) void element.play().catch(() => undefined);
+          if (element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            if (overlay.layout === "full") {
+              const bw = element.videoWidth;
+              const bh = element.videoHeight;
+              const bScale = Math.max(W / bw, H / bh);
+              const bWidth = bw * bScale;
+              const bHeight = bh * bScale;
+              const bX = -(bWidth - W) * (cropX / 100);
+              const bY = -(bHeight - H) / 2;
+              ctx.drawImage(element, bX, bY, bWidth, bHeight);
+            } else {
+              let boxW = W * (overlay.scale / 100);
+              let boxH = boxW * (element.videoHeight / element.videoWidth);
+              if (boxH > H * 0.38) { boxH = H * 0.38; boxW = boxH * (element.videoWidth / element.videoHeight); }
+              const margin = W * 0.035;
+              const boxX = W - boxW - margin;
+              const boxY = H - boxH - margin;
+              ctx.save();
+              ctx.shadowColor = "rgba(0,0,0,0.4)";
+              ctx.shadowBlur = 16;
+              ctx.strokeStyle = "#fff";
+              ctx.lineWidth = Math.max(3, W * 0.004);
+              ctx.strokeRect(boxX, boxY, boxW, boxH);
+              ctx.drawImage(element, boxX, boxY, boxW, boxH);
+              ctx.restore();
+            }
+          }
+        } else element.pause();
+      }
       if (opts.captions) {
         const text = captionCueAt(opts.captionCues, video.currentTime);
         if (text) {
