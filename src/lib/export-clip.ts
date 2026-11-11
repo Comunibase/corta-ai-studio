@@ -112,7 +112,9 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
 
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
   throwIfAborted(opts.signal);
-  validateExportRange(opts.start, opts.end, opts.cropX);\n  validateExportResolution(opts.resolution);\n  if (!validateCaptionCues(opts.captionCues)) throw new Error("As legendas deste corte contêm dados inválidos.");
+  validateExportRange(opts.start, opts.end, opts.cropX);
+  validateExportResolution(opts.resolution);
+  if (!validateCaptionCues(opts.captionCues)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
@@ -154,7 +156,11 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     }
     throwIfAborted(opts.signal);
 
-    const canvas = document.createElement("canvas");\n    const W = opts.resolution;\n    const H = Math.round(W * 16 / 9);\n    canvas.width = W;\n    canvas.height = H;
+    const canvas = document.createElement("canvas");
+    const W = opts.resolution;
+    const H = Math.round(W * 16 / 9);
+    canvas.width = W;
+    canvas.height = H;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Não foi possível preparar o quadro de exportação.");
 
