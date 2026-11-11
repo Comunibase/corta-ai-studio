@@ -22,10 +22,15 @@ export const findClipsInputSchema = z.object({
     .max(400)
     .superRefine((segments, ctx) => {
       let totalChars = 0;
+      let previousStart = -1;
       for (const [index, segment] of segments.entries()) {
         if (segment.end <= segment.start) {
           ctx.addIssue({ code: "custom", path: [index, "end"], message: "O fim deve ser posterior ao início." });
         }
+        if (segment.start < previousStart) {
+          ctx.addIssue({ code: "custom", path: [index, "start"], message: "Os trechos devem estar em ordem cronológica." });
+        }
+        previousStart = segment.start;
         totalChars += segment.text.length;
         if (totalChars > MAX_TRANSCRIPT_CHARS) {
           ctx.addIssue({ code: "custom", message: "Transcrição muito extensa para análise." });
