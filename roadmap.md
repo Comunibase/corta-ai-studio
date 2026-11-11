@@ -1138,6 +1138,11 @@ Referências consultadas:
 - [ ] Testes com movimento rápido e proporções diferentes permanecem pendentes.
 
 
+## Exportação de legendas SRT — 11/11/2026
+- [x] Exporta as legendas do corte em arquivo .srt independente do vídeo.
+- [x] Timestamps são convertidos para o tempo relativo do arquivo exportado, com recorte de entradas que cruzam os limites do corte.
+- [x] Preserva quebras de linha, ordena e renumera entradas; testes cobrem milissegundos, horas e intervalos inválidos.
+
 ## Animações de legenda (11/11/2026)
 - [x] Três modos: sem animação, palavra em destaque (karaokê) e entrada pop.
 - [x] Palavra em destaque usa os tempos da transcrição; se o texto da legenda foi editado e não corresponde às palavras temporizadas, o editor retorna ao texto completo sem destaque incorreto.

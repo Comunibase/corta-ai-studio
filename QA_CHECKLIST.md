@@ -381,7 +381,13 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Testar até 20 keyframes e rejeição de valores fora de 0–100%.
 
 
-## 15. Animações de legenda
+## 15. Exportação de legendas SRT
+- [ ] Baixar .SRT de um corte com várias legendas e confirmar que a numeração começa em 1.
+- [ ] Conferir que o primeiro timestamp do arquivo começa em 00:00:00 quando a legenda começa no início do corte.
+- [ ] Exportar corte com legendas que começam antes ou terminam depois dos limites; confirmar recorte correto.
+- [ ] Abrir o arquivo em um player/editor externo e conferir acentos, quebras de linha e sincronização.
+
+## 16. Animações de legenda
 - [ ] Selecionar palavra em destaque; confirmar que a palavra ativa muda no tempo.
 - [ ] Editar o texto de uma legenda; confirmar fallback sem destaque temporal incorreto.
 - [ ] Selecionar entrada pop e confirmar escala na prévia e exportação.
@@ -389,7 +395,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Salvar/reabrir e confirmar que o modo de animação permanece.
 
 
-## 16. Temporização manual por palavra
+## 17. Temporização manual por palavra
 - [ ] Selecionar um trecho de legenda e confirmar a lista de palavras.
 - [ ] Ajustar início/fim de uma palavra e confirmar que a próxima não se sobrepõe.
 - [ ] Selecionar animação palavra em destaque; confirmar sincronização com os novos tempos.
@@ -398,14 +404,14 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Testar limites de duração mínima, sobreposição e valores fora do intervalo.
 
 
-## 17. Aparar palavras temporizadas
+## 18. Aparar palavras temporizadas
 - [ ] Ajustar uma palavra e aparar o início do corte; confirmar que o intervalo é recortado.
 - [ ] Aparar o fim do corte; confirmar que palavras fora do novo limite são removidas.
 - [ ] Dividir um corte com palavra atravessando o ponto; confirmar recorte nas duas partes.
 - [ ] Confirmar que resíduos menores que 50 ms não são persistidos.
 
 
-## 18. Fade do áudio original
+## 19. Fade do áudio original
 - [ ] Ajustar fade-in e confirmar aumento gradual do áudio original na prévia e exportação.
 - [ ] Ajustar fade-out e confirmar redução até silêncio no fim do corte.
 - [ ] Confirmar que o volume principal continua respeitado e que desligar áudio original mantém silêncio.
@@ -413,7 +419,7 @@ Este roteiro deve ser executado na prévia da branch `preview/novo-visual-roxo`.
 - [ ] Testar fades longos em cortes curtos e limites de 0–5 s.
 
 
-## 19. Ducking automático de música
+## 20. Ducking automático de música
 - [ ] Adicionar música e narração; ativar redução automática e confirmar queda da música durante a voz.
 - [ ] Confirmar retorno ao volume original ao fim da narração.
 - [ ] Confirmar que fades e volume base continuam aplicados.

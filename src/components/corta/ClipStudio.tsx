@@ -10,6 +10,7 @@ import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "
 import { getActiveCameraAngleId, getCameraTransitionState } from "@/lib/camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
+import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
@@ -429,6 +430,18 @@ export function ClipStudio({
       setExporting(null);
       abort.current = null;
     }
+  };
+
+  const downloadSrt = () => {
+    const content = captionsToSrt(captionCues, clip.start, clip.end);
+    if (!content) { toast.error("Não há legendas neste corte para exportar."); return; }
+    const url = URL.createObjectURL(new Blob([content], { type: "application/x-subrip;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${clip.title.replace(/[^a-z0-9-_]/gi, "-").replace(/-+/g, "-").slice(0, 80) || "legendas"}.srt`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    toast.success("Arquivo de legendas SRT baixado.");
   };
 
   const copyCaption = async () => {
@@ -953,6 +966,9 @@ export function ClipStudio({
               <Loader2 className="animate-spin" /> Exportando {Math.round(exporting * 100)}% · cancelar
             </Button>
           )}
+          <Button variant="pill" size="xl" onClick={downloadSrt} disabled={!captionCues.length}>
+            <Download /> Baixar .SRT
+          </Button>
           <Button variant="pill" size="xl" onClick={copyCaption}>
             <Copy /> Copiar legenda
           </Button>
