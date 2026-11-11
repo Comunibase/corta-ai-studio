@@ -802,3 +802,11 @@ Referências consultadas:
 - CI do HEAD `dc990580e3ef3d06017903ad4879f2edef213d6a` aprovado após os testes de modelo fixado e análise da fonte YouTube completa: 25 arquivos de teste, 197 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42925870598.
 
 - CI do HEAD `98f16550ad693f20dc4ca1292b8f83e1de100f13` aprovado após registrar esta revisão: 25 arquivos de teste, 197 testes aprovados, ESLint com 0 erros e 6 avisos, build de produção aprovado; execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/42926008853.
+
+
+## Etapa 5 — processamento agentic do YouTube (10/11/2026)
+- [x] Ativado `processing: "agentic"` no item de vídeo do adaptador Gemini YouTube.
+- [x] Acrescentado teste de contrato que exige esse modo no corpo da Interactions API.
+- [x] A documentação oficial confirma suporte do Gemini 3.5 Flash-Lite ao modo agentic, que explora dinamicamente a linha do tempo em vez da amostragem estática fixa de 1 FPS.
+- [x] Mantidos consentimento de uso do nível gratuito, vídeo estritamente público, `store:false`, modelo autorizado e limite de saída.
+- [ ] Testar em vídeo público autorizado após configuração de autenticação e credencial; ainda não foi feita chamada real.
