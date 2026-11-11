@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adjustCaptionCue, adjustClipEdge, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
+import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -245,5 +245,18 @@ describe("B-roll splitting", () => {
     const [first, second] = splitClipAt(clip, 10);
     expect(first?.brollOverlays?.[0]).toMatchObject({ start: 5, end: 10, sourceOffset: 2 });
     expect(second?.brollOverlays?.[0]).toMatchObject({ start: 10, end: 15, sourceOffset: 7 });
+  });
+});
+
+describe("manual word timing", () => {
+  const words = [{ word: "Olá", start: 1, end: 2 }, { word: "mundo", start: 2, end: 3 }];
+  it("adjusts word boundaries without overlapping neighbors", () => {
+    expect(adjustTimedWord(words, 0, "end", 1.8, 0, 10)[0]?.end).toBe(1.8);
+    expect(adjustTimedWord(words, 1, "start", 2.2, 0, 10)[1]?.start).toBe(2.2);
+    expect(adjustTimedWord(words, 0, "end", 2.5, 0, 10)[0]?.end).toBe(2);
+    expect(adjustTimedWord(words, 1, "start", 1.5, 0, 10)[1]?.start).toBe(2);
+  });
+  it("keeps a minimum 50 ms word duration", () => {
+    expect(adjustTimedWord(words, 0, "end", 1.01, 0, 10)[0]?.end).toBe(1.05);
   });
 });

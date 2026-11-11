@@ -69,7 +69,10 @@ export function ClipStudio({
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
   const [resolution, setResolution] = useState<720 | 1080>(1080);
-  const effectiveWords = clip.wordTimings ?? words;
+  const effectiveWords = useMemo(() => clip.wordTimings ?? words
+    .filter((word) => word.end > clip.start && word.start < clip.end)
+    .map((word) => ({ ...word, start: Math.max(clip.start, word.start), end: Math.min(clip.end, word.end) })),
+  [clip.wordTimings, words, clip.start, clip.end]);
   const generatedCues = useMemo(() => buildCaptionCues(effectiveWords).filter((cue) => cue.end > clip.start && cue.start < clip.end), [effectiveWords, clip.start, clip.end]);
   const captionCues = clip.captions ?? generatedCues;
   const [exporting, setExporting] = useState<number | null>(null);
