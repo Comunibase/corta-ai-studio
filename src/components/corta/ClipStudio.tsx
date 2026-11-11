@@ -162,7 +162,7 @@ export function ClipStudio({
             style={{ objectPosition: `${cropX}% 50%` }}
           />
           {caption && (
-            <div className="pointer-events-none absolute inset-x-4 top-[66%] text-center">
+            <div className="pointer-events-none absolute inset-x-4 top-[70%] -translate-y-1/2 text-center">
               <span className={captionPreset === "creator" ? "inline-block rounded-xl bg-[#0c0c12]/85 px-3 py-2 text-xl font-extrabold text-[#d7f75b] shadow-lg" : captionPreset === "classic" ? "text-xl font-extrabold text-white [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "text-lg font-bold text-white [text-shadow:0_2px_5px_#000]"}>{caption}</span>
             </div>
           )}
