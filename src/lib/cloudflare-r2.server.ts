@@ -27,7 +27,14 @@ export type CloudflareR2ConfigResult =
 
 const ACCOUNT_ID_PATTERN = /^[a-f0-9]{32}$/i;
 const BUCKET_PATTERN = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
-const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+
+function hasControlCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    if (code <= 31 || code === 127) return true;
+  }
+  return false;
+}
 
 export function readCloudflareR2Config(
   env: CloudflareR2Environment,
@@ -52,14 +59,14 @@ export function readCloudflareR2Config(
   if (
     accessKeyId.length < 8 ||
     accessKeyId.length > 128 ||
-    CONTROL_CHARACTERS.test(accessKeyId)
+    hasControlCharacters(accessKeyId)
   ) {
     throw new TypeError("R2_ACCESS_KEY_ID inválido.");
   }
   if (
     secretAccessKey.length < 16 ||
     secretAccessKey.length > 256 ||
-    CONTROL_CHARACTERS.test(secretAccessKey)
+    hasControlCharacters(secretAccessKey)
   ) {
     throw new TypeError("R2_SECRET_ACCESS_KEY inválido.");
   }
