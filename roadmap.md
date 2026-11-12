@@ -1530,3 +1530,11 @@ Referências consultadas:
 - [x] Novos offsets opcionais são validados e continuam compatíveis com projetos antigos.
 - [ ] Testes manuais com faixas reais em desktop/Android permanecem pendentes.
 - [x] CI no HEAD `3b36f9595ad25039270627c780149756af580406`: 35 arquivos/418 testes, lint e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43157867253.
+
+
+## Aparo seguro de transições — 12/11/2026
+- [x] Aparo de início/fim é bloqueado quando atravessaria uma dissolução multicâmera ativa, fade de B-roll em andamento ou segmento ease-in-out de crop.
+- [x] Ao aparar depois de um fade-in concluído, o fade não reinicia; ao aparar antes do fade-out, um fade novo não é introduzido.
+- [x] A interface informa o motivo do bloqueio.
+- [x] CI no HEAD `e88f6ef1f4165e3eb08fd1b3139c119ff223c84f`: 35 arquivos/421 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43158599407.
+- [ ] Homologação com mídia real em desktop/Android permanece pendente.
