@@ -352,7 +352,7 @@ export function insertCaptionCue(
     if (Math.round((gapEnd - start) * 10) >= 1) {
       const roundedStart = Math.round(start * 10) / 10;
       const end = Math.round(Math.min(gapEnd, roundedStart + 2) * 10) / 10;
-      if (end - roundedStart >= 0.1) {
+      if (Math.round((end - roundedStart) * 10) >= 1) {
         const updated = [...sorted, { start: roundedStart, end, text: "Nova legenda" }];
         return updated.sort((a, b) => a.start - b.start);
       }
