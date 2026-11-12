@@ -658,7 +658,11 @@ function Index() {
 
   const handleFile = async (file: File, goalOverride?: string, resumeJob?: LocalJob) => {
     const lockId = resumeJob?.id ?? createLocalProjectId();
-    await withLocalJobLock(lockId, async () => processFile(file, goalOverride, resumeJob, lockId));
+    try {
+      await withLocalJobLock(lockId, async () => processFile(file, goalOverride, resumeJob, lockId));
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível iniciar esta análise.");
+    }
   };
 
   const handleResumeJob = async (job: LocalJob) => {
