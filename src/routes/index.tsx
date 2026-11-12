@@ -20,7 +20,7 @@ import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames"
 import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-evidence";
 import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/lib/multimodal-input";
 import { createLocalProjectId, deleteLocalProject, filterLocalProjects, listLocalProjectsWithIssues, renameLocalProject, saveLocalProject, type LocalProject } from "@/lib/local-projects";
-import { canDeleteLocalJob, canResumeLocalJob, deleteLocalJob, listLocalJobsWithIssues, saveLocalJob, type LocalJob } from "@/lib/local-jobs";
+import { canDeleteLocalJob, canResumeLocalJob, deleteLocalJob, listLocalJobsWithIssues, saveLocalJob, withLocalJobLock, type LocalJob } from "@/lib/local-jobs";
 import { exportLocalProjectBackup, importLocalProjectBackup } from "@/lib/project-backup";
 import { detectSceneChanges, type SceneChange } from "@/lib/scene-detection";
 
@@ -687,7 +687,7 @@ function Index() {
         return;
       }
       const restoredFile = new File([job.file], job.fileName, { type: job.file.type || "video/mp4" });
-      await handleFile(restoredFile, job.goal, job);
+      await withLocalJobLock(job.id, async () => handleFile(restoredFile, job.goal, job));
     } catch (error) {
       toast.error((error as Error).message || "Não foi possível retomar esta análise.");
     }
@@ -701,7 +701,7 @@ function Index() {
       return;
     }
     try {
-      await deleteLocalJob(id);
+      await withLocalJobLock(id, async () => deleteLocalJob(id));
       await refreshSavedJobs();
       toast.success("Ponto de retomada removido deste dispositivo.");
     } catch (error) {

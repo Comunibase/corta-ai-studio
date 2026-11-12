@@ -41,3 +41,14 @@
 - [ ] Testar URL de download assinada com TTL máximo de 2 minutos e rejeitar URL expirada ou com protocolo/credenciais inválidos.
 - [ ] Testar abort multipart, exclusão idempotente, limpeza de uploads expirados e reconciliação após falha entre storage e banco.
 - [ ] Executar testes concorrentes de quota com duas sessões distintas; confirmar isolamento de proprietário e ausência de acesso público.
+
+
+## Concorrência entre abas — Web Locks
+- [x] Retomada de um checkpoint existente solicita lock exclusivo pelo ID do trabalho.
+- [x] Exclusão solicita o mesmo lock; não pode apagar checkpoint enquanto outro contexto o detém.
+- [x] Se outra aba já possui o lock, a operação é recusada com mensagem clara.
+- [x] Se Web Locks não estiver disponível, retomada/exclusão falha de forma segura; não há fallback inseguro.
+- [x] Testes unitários cobrem lock adquirido, lock ocupado, API ausente e ID inválido.
+- [ ] Em navegador real, abrir duas abas, iniciar retomada em uma e tentar retomar/excluir na outra; confirmar bloqueio e atualização da biblioteca.
+- [ ] Fechar abruptamente a aba proprietária e confirmar que o navegador libera o lock e permite nova retomada.
+- [ ] Confirmar suporte e comportamento em Chrome desktop, Chrome Android, Firefox e Safari.

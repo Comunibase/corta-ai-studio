@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isStorageQuotaError } from "./storage-errors";
 
-import { canDeleteLocalJob, canResumeLocalJob, deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, inspectLocalJobs, type LocalJob } from "./local-jobs";
+import { canDeleteLocalJob, canResumeLocalJob, deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, inspectLocalJobs, withLocalJobLock, type LocalJob } from "./local-jobs";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -174,6 +174,48 @@ describe("IndexedDB quota error recognition", () => {
     expect(isStorageQuotaError({ name: "QuotaExceededError" })).toBe(true);
     expect(isStorageQuotaError({ name: "NS_ERROR_DOM_QUOTA_REACHED" })).toBe(true);
     expect(isStorageQuotaError(new Error("unrelated"))).toBe(false);
+  });
+});
+
+describe("cross-tab local job locks", () => {
+  it("runs the operation only after obtaining an exclusive lock for that job", async () => {
+    const request = vi.fn(async (_name: string, options: { mode: string; ifAvailable: boolean }, callback: (lock: { name: string } | null) => Promise<string>) => {
+      expect(options).toEqual({ mode: "exclusive", ifAvailable: true });
+      return callback({ name: "held-lock" });
+    });
+    vi.stubGlobal("navigator", { locks: { request } });
+    const task = vi.fn(async () => "completed");
+
+    await expect(withLocalJobLock("job-1", task)).resolves.toBe("completed");
+    expect(request).toHaveBeenCalledWith("corta-ai-studio:local-job:job-1", expect.any(Object), expect.any(Function));
+    expect(task).toHaveBeenCalledOnce();
+  });
+
+  it("refuses the operation when another tab owns the lock", async () => {
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: async (_name: string, _options: unknown, callback: (lock: null) => Promise<unknown>) => callback(null),
+      },
+    });
+    const task = vi.fn(async () => "must not run");
+
+    await expect(withLocalJobLock("job-1", task)).rejects.toThrow("Esta análise está em uso em outra aba.");
+    expect(task).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when Web Locks are unavailable", async () => {
+    vi.stubGlobal("navigator", {});
+    const task = vi.fn(async () => "must not run");
+
+    await expect(withLocalJobLock("job-1", task)).rejects.toThrow("não oferece proteção entre abas");
+    expect(task).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid job identifiers before requesting a lock", async () => {
+    const request = vi.fn();
+    vi.stubGlobal("navigator", { locks: { request } });
+    await expect(withLocalJobLock(" ", async () => undefined)).rejects.toThrow("Identificação do trabalho inválida.");
+    expect(request).not.toHaveBeenCalled();
   });
 });
 

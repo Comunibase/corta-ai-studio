@@ -1347,3 +1347,13 @@ Referências consultadas:
 - [x] CI no HEAD `b5aab9ae932c4a4c5c516b2e60cd0e90a5b00fc6`: lint, **35 arquivos de teste e 359 testes aprovados**, build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43139124953.
 - [ ] Encerramento forçado do navegador, quota real, concorrência entre abas, recuperação de arquivos grandes e retomada em Android/desktop ainda exigem homologação prática.
 - [ ] O bloqueio de worker duplicado cobre a aba atual; não representa lock distribuído entre múltiplas abas/dispositivos.
+
+
+## Proteção contra concorrência entre abas — 12/11/2026
+- [x] Retomada de checkpoint existente adquire Web Lock exclusivo por ID de trabalho antes de iniciar o worker.
+- [x] Exclusão de checkpoint usa o mesmo lock, evitando remover dados enquanto outra aba processa o trabalho.
+- [x] A aquisição é atômica no navegador; o lock é liberado automaticamente ao terminar a operação ou quando a aba fecha.
+- [x] Navegadores sem Web Locks falham de forma explícita e segura para retomada/exclusão, sem alegar proteção inexistente.
+- [x] Testes unitários cobrem aquisição, lock ocupado, API indisponível e identificador inválido.
+- [ ] Homologar duas abas reais no mesmo navegador, incluindo retomada simultânea, exclusão durante processamento, fechamento forçado da aba proprietária e suporte nos navegadores-alvo.
+- **Limite:** Web Locks coordenam contextos do mesmo origin e navegador; não sincronizam dispositivos diferentes nem substituem autenticação/locks server-side.

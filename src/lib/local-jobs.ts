@@ -303,6 +303,30 @@ export async function deleteLocalJob(id: string): Promise<void> {
   }
 }
 
+/**
+ * Run a checkpoint operation under an origin-wide exclusive Web Lock.
+ * Web Locks are released automatically when a tab closes; unsupported
+ * browsers fail closed instead of silently allowing cross-tab races.
+ */
+export async function withLocalJobLock<T>(jobId: string, task: () => Promise<T>): Promise<T> {
+  if (typeof jobId !== "string" || !jobId.trim() || jobId.length > 128) {
+    throw new TypeError("Identificação do trabalho inválida.");
+  }
+  if (typeof navigator === "undefined" || !navigator.locks?.request) {
+    throw new Error("Este navegador não oferece proteção entre abas para retomar ou excluir esta análise. Use um navegador atualizado.");
+  }
+  return navigator.locks.request(
+    `corta-ai-studio:local-job:${jobId}`,
+    { mode: "exclusive", ifAvailable: true },
+    async (lock) => {
+      if (!lock) {
+        throw new Error("Esta análise está em uso em outra aba. Feche a outra aba ou aguarde o processamento terminar.");
+      }
+      return task();
+    },
+  );
+}
+
 /** Avoid starting a second worker for a job already running in this tab. */
 export function canResumeLocalJob(jobId: string, activeJobId: string | null, isProcessing: boolean): boolean {
   return !(isProcessing && activeJobId === jobId);
