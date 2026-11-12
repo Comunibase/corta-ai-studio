@@ -244,11 +244,12 @@ describe("local project snapshot validation", () => {
       backgroundFadeIn: 0, backgroundFadeOut: 0,
       narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100,
       narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 0,
-      backgroundMusicOffset: 15.5, narrationSourceOffset: 3.25,
+      backgroundMusicOffset: 15.5, narrationSourceOffset: 3.25, narrationDuration: 18.5,
     };
     expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, audioSettings }] })).not.toThrow();
     expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, audioSettings: { ...audioSettings, backgroundMusicOffset: -1 } }] })).toThrow("Configuração de áudio do corte inválida.");
     expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, audioSettings: { ...audioSettings, narrationSourceOffset: Number.NaN } }] })).toThrow("Configuração de áudio do corte inválida.");
+    expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, audioSettings: { ...audioSettings, narrationDuration: Number.POSITIVE_INFINITY } }] })).toThrow("Configuração de áudio do corte inválida.");
   });
 
   it("accepts legacy audio settings without newer fade and ducking fields", () => {

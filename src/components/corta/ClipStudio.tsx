@@ -501,7 +501,11 @@ export function ClipStudio({
       <div className="mx-auto w-full max-w-[320px]">
         <div className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card">
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
-          <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => setNarrationDuration(event.currentTarget.duration)} />
+          <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => {
+            const duration = event.currentTarget.duration;
+            setNarrationDuration(Number.isFinite(duration) ? duration : 0);
+            if (Number.isFinite(duration) && duration > 0 && Math.abs((audioSettings.narrationDuration ?? 0) - duration) > 0.01) updateAudioSettings({ narrationDuration: duration });
+          }} />
           {(clip.brollOverlays ?? []).map((overlay) => {
             const activePipOverlays = activeBrollIds
               .map((id) => (clip.brollOverlays ?? []).find((item) => item.id === id))
@@ -769,12 +773,13 @@ export function ClipStudio({
                 event.currentTarget.value = "";
                 return;
               }
-              updateAudioSettings({ narration: file, narrationName: file.name });
+              updateAudioSettings({ narration: file, narrationName: file.name, narrationDuration: undefined, narrationSourceOffset: 0 });
+              setNarrationDuration(0);
             }} />
             {narrationFile ? (
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-xs text-foreground">{narrationName}</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => { updateAudioSettings({ narration: undefined, narrationName: undefined }); if (narrationInput.current) narrationInput.current.value = ""; }} aria-label="Remover narração"><Trash2 className="size-4" /></Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => { updateAudioSettings({ narration: undefined, narrationName: undefined, narrationDuration: undefined, narrationSourceOffset: 0 }); setNarrationDuration(0); if (narrationInput.current) narrationInput.current.value = ""; }} aria-label="Remover narração"><Trash2 className="size-4" /></Button>
               </div>
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => narrationInput.current?.click()}>Adicionar narração</Button>}
             <label className="block text-xs text-muted-foreground">Volume da narração <strong>{narrationVolume}%</strong><input type="range" min="0" max="100" step="1" value={narrationVolume} onChange={(event) => updateAudioSettings({ narrationVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>

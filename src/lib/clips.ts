@@ -18,6 +18,7 @@ export type ClipAudioSettings = {
   narration?: Blob;
   narrationName?: string;
   narrationSourceOffset?: number;
+  narrationDuration?: number;
   narrationVolume: number;
   narrationOffset: number;
   narrationFadeIn: number;
@@ -485,11 +486,21 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
     const originalFadeIn = audioSettings.originalFadeIn ?? 0, originalFadeOut = audioSettings.originalFadeOut ?? 0;
     const backgroundFadeIn = audioSettings.backgroundFadeIn ?? 0, backgroundFadeOut = audioSettings.backgroundFadeOut ?? 0;
     const narrationFadeIn = audioSettings.narrationFadeIn ?? 0;
+    const narrationFadeOut = audioSettings.narrationFadeOut ?? 0;
     if ((audioSettings.includeOriginal && elapsedAtSplit < originalFadeIn) ||
         (audioSettings.includeOriginal && clip.end - boundary < originalFadeOut) ||
         (audioSettings.backgroundMusic && elapsedAtSplit < backgroundFadeIn) ||
         (audioSettings.backgroundMusic && clip.end - boundary < backgroundFadeOut) ||
         (audioSettings.narration && elapsedAtSplit >= audioSettings.narrationOffset && elapsedAtSplit < audioSettings.narrationOffset + narrationFadeIn)) return null;
+    const narrationStarted = elapsedAtSplit >= audioSettings.narrationOffset;
+    if (audioSettings.narration && narrationStarted && narrationFadeOut > 0) {
+      const narrationDuration = audioSettings.narrationDuration;
+      if (!Number.isFinite(narrationDuration) || !narrationDuration || narrationDuration <= 0) return null;
+      const narrationElapsed = elapsedAtSplit - audioSettings.narrationOffset;
+      const remainingNarration = narrationDuration - (audioSettings.narrationSourceOffset ?? 0) - narrationElapsed;
+      const effectiveFadeOut = Math.min(narrationFadeOut, narrationDuration / 2);
+      if (remainingNarration > 0 && remainingNarration < effectiveFadeOut) return null;
+    }
   }
   const leftCaptions = clip.captions?.flatMap((cue) => {
     if (cue.start >= boundary || cue.end <= clip.start) return [];

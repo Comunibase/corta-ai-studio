@@ -364,6 +364,17 @@ describe("splitClipAt", () => {
     expect(left.audioSettings).toMatchObject({ originalFadeOut: 0, backgroundFadeOut: 0, narrationFadeOut: 0 });
     expect(right.audioSettings).toMatchObject({ originalFadeIn: 0, backgroundFadeIn: 0, backgroundMusicOffset: 18, narrationOffset: 0, narrationSourceOffset: 12, narrationFadeIn: 0 });
   });
+  it("blocks splitting inside a narration fade-out when its duration is known", () => {
+    const withFade = { ...clip, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 0, originalFadeOut: 0, backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 4, narrationFadeIn: 0, narrationFadeOut: 5, narrationDuration: 20, narrationSourceOffset: 0, duckMusicDuringNarration: false } };
+    expect(splitClipAt(withFade, 24)).not.toBeNull();
+    expect(splitClipAt(withFade, 25)).toBeNull();
+  });
+
+  it("blocks splitting during narration fade-out when media duration is not available yet", () => {
+    const withFade = { ...clip, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 0, originalFadeOut: 0, backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 4, narrationFadeIn: 0, narrationFadeOut: 2, duckMusicDuringNarration: false } };
+    expect(splitClipAt(withFade, 20)).toBeNull();
+  });
+
   it("keeps narration delay when the split happens before narration begins", () => {
     const withAudio = { ...clip, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 0, originalFadeOut: 0, backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 22, narrationFadeIn: 1, narrationFadeOut: 1, duckMusicDuringNarration: false } };
     const [, right] = splitClipAt(withAudio, 20)!;
