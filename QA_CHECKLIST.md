@@ -190,3 +190,9 @@
 - [x] Posição aplicada na prévia e na exportação.
 - [x] Validação dos novos campos opcionais com compatibilidade retroativa.
 - [ ] Conferir áudio com arquivos reais em desktop e Android.
+
+
+## Áudio após divisão
+- [x] Testes automatizados para continuidade e offsets de origem.
+- [x] Validação dos campos novos na biblioteca local.
+- [ ] Teste real de áudio e exportação em desktop/Android pendente.

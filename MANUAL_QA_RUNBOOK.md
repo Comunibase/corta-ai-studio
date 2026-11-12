@@ -124,3 +124,9 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 - [ ] Confirmar que a música continua em loop mesmo quando a posição acumulada ultrapassa a duração do arquivo.
 - [ ] Confirmar que a narração para ao atingir o fim real do arquivo.
 - [ ] Exportar cada parte e comparar a continuidade do áudio com a prévia.
+
+
+## Áudio em cortes divididos — casos adicionais
+- [ ] Verificar que dividir dentro do fade-in ou fade-out é bloqueado.
+- [ ] Verificar que offsets persistem ao salvar, fechar e reabrir um projeto local.
+- [ ] Testar várias divisões sucessivas e loop de música com origem acumulada.

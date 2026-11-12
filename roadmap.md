@@ -1513,3 +1513,10 @@ Referências consultadas:
 - [x] Fades de saída não são aplicados artificialmente no fim da primeira parte; fades de entrada concluídos não reiniciam.
 - [x] Validação local aceita campos opcionais de posição de origem e mantém compatibilidade com projetos antigos.
 - [ ] Homologar continuidade com mídia real em prévia e exportação.
+
+
+## Continuidade de áudio ao dividir — validações finais
+- [x] Testes cobrem offsets de origem da música e narração, loop da música, fim real da narração e atraso ainda não iniciado.
+- [x] Divisão dentro de fades em andamento é bloqueada para evitar reiniciar envelopes no meio.
+- [x] Persistência valida offsets opcionais e continua aceitando projetos antigos sem esses campos.
+- [ ] Homologação manual com faixas reais permanece pendente.

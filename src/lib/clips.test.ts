@@ -325,6 +325,18 @@ describe("splitClipAt", () => {
     expect(result?.[0].id).not.toBe(result?.[1].id);
   });
 
+  it("blocks splitting inside an active audio fade", () => {
+    const withFades = { ...clip, start: 0, end: 40, audioSettings: {
+      includeOriginal: true, originalVolume: 100, originalFadeIn: 12, originalFadeOut: 12,
+      backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0,
+      narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100,
+      narrationOffset: 8, narrationFadeIn: 5, narrationFadeOut: 1, duckMusicDuringNarration: false,
+    } };
+    expect(splitClipAt(withFades, 11)).toBeNull();
+    expect(splitClipAt(withFades, 29)).toBeNull();
+    expect(splitClipAt(withFades, 17.5)).toBeNull();
+  });
+
   it("rebases music and narration source positions on the second part", () => {
     const withAudio = { ...clip, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 2, originalFadeOut: 2, backgroundMusic: new Blob(["music"], { type: "audio/mpeg" }), backgroundVolume: 20, backgroundFadeIn: 2, backgroundFadeOut: 2, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 4, narrationFadeIn: 1, narrationFadeOut: 1, duckMusicDuringNarration: true, backgroundMusicOffset: 3, narrationSourceOffset: 1 } };
     const [left, right] = splitClipAt(withAudio, 20)!;
