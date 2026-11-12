@@ -81,6 +81,36 @@ export function clipTimedWordsToRange(words: TimedWord[] | undefined, start: num
   });
 }
 
+function isCropTrimBoundarySafe(keyframes: CropKeyframe[] | undefined, boundary: number, clipStart: number): boolean {
+  if (!keyframes?.length || keyframes.some((frame) => frame.at === boundary)) return true;
+  const previous = [...keyframes].filter((frame) => frame.at < boundary).sort((a, b) => b.at - a.at)[0];
+  const next = [...keyframes].filter((frame) => frame.at > boundary).sort((a, b) => a.at - b.at)[0];
+  const segmentStart = previous?.at ?? clipStart;
+  return !(next?.easing === "ease-in-out" && boundary > segmentStart && boundary < next.at);
+}
+
+function isCameraTrimBoundarySafe(switches: ClipCameraSwitch[] | undefined, boundary: number, edge: "start" | "end"): boolean {
+  return (switches ?? []).every((item) => {
+    const duration = item.transitionDuration ?? 0;
+    if (duration <= 0) return true;
+    return edge === "start"
+      ? !(boundary >= item.at && boundary < item.at + duration)
+      : !(boundary > item.at && boundary < item.at + duration);
+  });
+}
+
+function isBrollTrimBoundarySafe(overlays: ClipBrollOverlay[] | undefined, boundary: number, edge: "start" | "end"): boolean {
+  return (overlays ?? []).every((overlay) => {
+    const duration = overlay.end - overlay.start;
+    if (duration <= 0) return true;
+    const fadeIn = Math.min(overlay.transitionIn, duration / 2);
+    const fadeOut = Math.min(overlay.transitionOut, duration / 2);
+    return edge === "start"
+      ? !(boundary > overlay.start && boundary < overlay.start + fadeIn)
+      : !(boundary > overlay.end - fadeOut && boundary < overlay.end);
+  });
+}
+
 /** Move one trim edge while preserving the product's 10–90 second clip limits. */
 export function adjustClipEdge(
   clip: Clip,
@@ -93,7 +123,15 @@ export function adjustClipEdge(
   const clampBroll = (nextStart: number, nextEnd: number) => clip.brollOverlays?.flatMap((overlay) => {
     if (overlay.end <= nextStart || overlay.start >= nextEnd) return [];
     const start = Math.max(nextStart, overlay.start);
-    return [{ ...overlay, start, end: Math.min(nextEnd, overlay.end), sourceOffset: overlay.sourceOffset + (start - overlay.start) }];
+    const end = Math.min(nextEnd, overlay.end);
+    return [{
+      ...overlay,
+      start,
+      end,
+      sourceOffset: overlay.sourceOffset + (start - overlay.start),
+      transitionIn: start > overlay.start ? 0 : overlay.transitionIn,
+      transitionOut: end < overlay.end ? 0 : overlay.transitionOut,
+    }];
   });
   const clampCaptions = (nextStart: number, nextEnd: number) => clip.captions?.flatMap((cue) => {
     if (cue.end <= nextStart || cue.start >= nextEnd) return [];
@@ -130,6 +168,10 @@ export function adjustClipEdge(
   if (edge === "start") {
     const nextStart = Math.max(lowerStart, Math.min(upperStart, clip.start + delta));
     const roundedStart = Math.round(nextStart * 10) / 10;
+    if (roundedStart !== clip.start && (!isCropTrimBoundarySafe(clip.cropKeyframes, roundedStart, clip.start) ||
+        !isCameraTrimBoundarySafe(clip.cameraSwitches, roundedStart, "start") ||
+        !isBrollTrimBoundarySafe(clip.brollOverlays, roundedStart, "start"))) return clip;
+    if (roundedStart === clip.start) return clip;
     return {
       ...clip,
       start: roundedStart,
@@ -146,6 +188,10 @@ export function adjustClipEdge(
   const maxEnd = Math.min(Math.floor(duration * 10) / 10, Math.round(upperEnd * 10) / 10);
   const requestedEnd = Math.round((clip.end + delta) * 10) / 10;
   const nextEnd = Math.max(minEnd, Math.min(maxEnd, requestedEnd));
+  if (nextEnd !== clip.end && (!isCropTrimBoundarySafe(clip.cropKeyframes, nextEnd, clip.start) ||
+      !isCameraTrimBoundarySafe(clip.cameraSwitches, nextEnd, "end") ||
+      !isBrollTrimBoundarySafe(clip.brollOverlays, nextEnd, "end"))) return clip;
+  if (nextEnd === clip.end) return clip;
   return {
     ...clip,
     end: nextEnd,

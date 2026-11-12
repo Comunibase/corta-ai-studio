@@ -125,6 +125,28 @@ describe("adjustClipEdge", () => {
     expect(trimmedEnd.brollOverlays?.[0]).toMatchObject({ start: 12, end: 25, sourceOffset: 3 });
   });
 
+  it("does not restart B-roll fade-in when trimming past its completed fade", () => {
+    const withBroll = { ...base, brollOverlays: [{ id: "fade", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }), start: 12, end: 30, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 2, transitionOut: 2 }] };
+    expect(adjustClipEdge(withBroll, "start", 3, 120)).toBe(withBroll);
+    expect(adjustClipEdge(withBroll, "start", 5, 120).brollOverlays?.[0]).toMatchObject({ start: 15, transitionIn: 0, transitionOut: 2 });
+  });
+
+  it("does not introduce a new B-roll fade-out when trimming before the original fade", () => {
+    const withBroll = { ...base, brollOverlays: [{ id: "fade", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }), start: 12, end: 30, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 0, transitionOut: 2 }] };
+    expect(adjustClipEdge(withBroll, "end", -11, 120)).toBe(withBroll);
+    expect(adjustClipEdge(withBroll, "end", -12, 120).brollOverlays?.[0]).toMatchObject({ end: 28, transitionOut: 0 });
+  });
+
+  it("refuses to trim through a camera dissolve or ease-in-out crop segment", () => {
+    const angle = { id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 };
+    const withCamera = { ...base, cameraAngles: [angle], cameraSwitches: [{ at: 12, angleId: "camera-b", transitionDuration: 2 }] };
+    expect(adjustClipEdge(withCamera, "start", 3, 120)).toBe(withCamera);
+    expect(adjustClipEdge(withCamera, "start", 4, 120).cameraSwitches?.[0]).toMatchObject({ at: 14, transitionDuration: 0 });
+    const withCrop = { ...base, cropKeyframes: [{ at: 12, x: 20 }, { at: 22, x: 80, easing: "ease-in-out" as const }] };
+    expect(adjustClipEdge(withCrop, "start", 7, 120)).toBe(withCrop);
+    expect(adjustClipEdge(withCrop, "end", -20, 120)).toBe(withCrop);
+  });
+
   it("keeps captions, camera switches and crop keyframes inside a trimmed start", async () => {
     const { getCropXAtTime } = await import("./crop-edit");
     const angle = { id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 };
