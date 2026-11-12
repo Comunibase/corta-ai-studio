@@ -32,7 +32,7 @@ export function validateLocalProject(project: LocalProject): void {
     throw new TypeError("Origem do projeto inválida.");
   }
   if (typeof project.goal !== "string" || project.goal.length > 300) throw new TypeError("Objetivo do projeto inválido.");
-  if (!Number.isFinite(project.updatedAt) || project.updatedAt <= 0) throw new TypeError("Data do projeto inválida.");
+  if (!Number.isSafeInteger(project.updatedAt) || project.updatedAt <= 0) throw new TypeError("Data do projeto inválida.");
 
   const isYouTube = project.sourceType === "youtube" || Boolean(project.sourceUrl);
   if (isYouTube) {
