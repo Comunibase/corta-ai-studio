@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 12/11/2026 (etapa 6: guardas do adapter de storage e manifesto multipart; CI do HEAD `88a7d70` aprovada — lint, testes unitários e build; documentação de backup local e QA revisada).  
+**Última atualização:** 12/11/2026 (etapas 7 e 8: transações de leitura IndexedDB aguardadas até conclusão, reconhecimento de quota entre realms, validação dos estados de retomada e bloqueio de worker duplicado; CI do HEAD `b5aab9a` aprovada — lint, 359 testes e build de produção).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -16,14 +16,18 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
 | 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADORES GEMINI IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, trechos WAV limitados, adaptador de arquivo e de YouTube público, modo agentic, validação de saída e cancelamento; faltam rota autenticada, chave autorizada e validação real em vídeo público |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO, TESTES E CONFIGURAÇÃO R2 SERVER-ONLY PREPARADOS; INTEGRAÇÃO REAL BLOQUEADA POR AUTENTICAÇÃO/AUTORIZAÇÃO E SERVIÇO EXTERNO** | Validação de metadados/lifecycle/cotas/multipart e leitura tipada das variáveis R2 sem conexão externa; faltam sessão da etapa 9, adaptador S3/R2 operacional, rotas privadas, reserva transacional, retenção/cotas aprovadas e testes reais de upload/download/delete/abort/expiração |
-| 7 | Biblioteca e gestão de projetos | **EM ANDAMENTO — IMPLEMENTAÇÃO LOCAL E BACKUP PORTÁTIL; HOMOLOGAÇÃO PENDENTE** | CRUD local, pesquisa sem acento, validação defensiva, reabertura de projetos, duplicação e backup versionado com mídia; faltam testes reais de quota, concorrência, transferência entre dispositivos e recuperação em navegadores diferentes; sincronização cloud pertence à etapa 6 |
-| 8 | Jobs persistentes e retomada local | **CONCLUÍDA (IMPLEMENTAÇÃO LOCAL; CI PENDENTE)** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
+| 7 | Biblioteca e gestão de projetos | **IMPLEMENTAÇÃO LOCAL E BACKUP PORTÁTIL; CI VERDE; HOMOLOGAÇÃO PENDENTE** | CRUD local, pesquisa sem acento, validação defensiva, reabertura de projetos, duplicação e backup versionado com mídia; faltam testes reais de quota, concorrência, transferência entre dispositivos e recuperação em navegadores diferentes; sincronização cloud pertence à etapa 6 |
+| 8 | Jobs persistentes e retomada local | **IMPLEMENTAÇÃO LOCAL E TESTES AUTOMATIZADOS VERDES; HOMOLOGAÇÃO PRÁTICA PENDENTE** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING PARCIAL; LANÇAMENTO PÚBLICO BLOQUEADO** | Limites de entrada, cancelamento, validação de payload, defesa CSRF best-effort, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; `POST /api/transcribe` e `findClips` não exigem sessão e podem consumir gateway sem cota por usuário; faltam autenticação/autorização (etapa 9), rate limiting distribuído, cotas e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — ÚLTIMO CI CONFIRMADO: 328 TESTES; HEAD ATUAL NA FILA; MANUAL PENDENTE** | CI aprovado no commit `90eff4a6` (328 testes, lint e build); HEAD atual `c3c39166` tem execuções queued sem jobs; o teste novo de retomada do fallback e revisões posteriores aguardam CI; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `b5aab9a` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovado no commit `90eff4a6` (328 testes, lint e build); HEAD atual `c3c39166` tem execuções queued sem jobs; o teste novo de retomada do fallback e revisões posteriores aguardam CI; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
+- [x] CI no HEAD `b5aab9ae932c4a4c5c516b2e60cd0e90a5b00fc6`: lint aprovado, 35 arquivos/359 testes aprovados e build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43139124953.
+- [x] Biblioteca e checkpoints aguardam o evento `complete` das transações readonly antes de disponibilizar dados; testes unitários aprovados.
+- [x] Erros de quota IndexedDB são reconhecidos por `name`, sem depender de `instanceof DOMException`; inclui o nome legado do Firefox.
+- [x] Estados `finding`/`reviewing` exigem transcrição persistida e a interface bloqueia um segundo worker para o mesmo job ativo na aba.
 - [x] Reenquadramento manual por keyframes com interpolação linear, suave e manter posição; os pontos preservam o modo ao ajustar a posição.
 - [x] Exportação de legendas `.srt` com timestamps relativos ao corte, recorte de limites, acentos e quebras de linha.
 - [x] Backup portátil `.corta` para exportar/importar metadados e Blobs sem base64; importação cria um novo ID e valida o snapshot antes de salvar.
@@ -1333,3 +1337,13 @@ Referências consultadas:
 - [ ] Implementar reserva atômica de cota/idempotência, upload simples/multipart, HEAD de verificação, download assinado de curta duração, delete, abort multipart e limpeza de uploads expirados.
 - [ ] Configurar bucket privado e credenciais somente com autorização explícita; nunca registrar ou enviar segredos ao cliente.
 - [ ] Homologar com objetos reais e testar isolamento entre contas, corridas de cota, recuperação e ausência de acesso público.
+
+
+## Retomada local e integridade IndexedDB — 12/11/2026
+- [x] Leituras da biblioteca e dos checkpoints aguardam a conclusão da transação IndexedDB, além do sucesso da requisição.
+- [x] Erros de quota são reconhecidos independentemente de realm/identidade de DOMException, incluindo o nome legado do Firefox.
+- [x] Validação de checkpoint impede estados de seleção/revisão sem transcrição salva e preserva mensagens específicas para snapshots incompletos.
+- [x] Interface impede iniciar um segundo worker para o mesmo trabalho enquanto ele está ativo nesta aba.
+- [x] CI no HEAD `b5aab9ae932c4a4c5c516b2e60cd0e90a5b00fc6`: lint, **35 arquivos de teste e 359 testes aprovados**, build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43139124953.
+- [ ] Encerramento forçado do navegador, quota real, concorrência entre abas, recuperação de arquivos grandes e retomada em Android/desktop ainda exigem homologação prática.
+- [ ] O bloqueio de worker duplicado cobre a aba atual; não representa lock distribuído entre múltiplas abas/dispositivos.
