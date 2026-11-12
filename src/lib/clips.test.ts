@@ -377,6 +377,13 @@ describe("splitClipAt", () => {
 });
 
 describe("B-roll splitting", () => {
+  it("blocks a split inside an active B-roll fade", () => {
+    const fadeIn = { id: "fade-in", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }), start: 15, end: 25, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 2, transitionOut: 0 };
+    const fadeOut = { ...fadeIn, id: "fade-out", start: 15, end: 21, transitionIn: 0, transitionOut: 2 };
+    expect(splitClipAt({ ...clip, start: 0, end: 40, brollOverlays: [fadeIn] }, 16)).toBeNull();
+    expect(splitClipAt({ ...clip, start: 0, end: 40, brollOverlays: [fadeOut] }, 20)).toBeNull();
+  });
+
   it("clips an overlay at the split and advances its source offset on the second part", () => {
     const clip = {
       id: "broll-split", title: "Corte", hook: "Hook", start: 0, end: 20, score: 90,
@@ -384,8 +391,8 @@ describe("B-roll splitting", () => {
       brollOverlays: [{ id: "overlay", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }), start: 5, end: 15, sourceOffset: 2, layout: "pip" as const, scale: 35, transitionIn: 0.3, transitionOut: 0.3 }],
     };
     const [first, second] = splitClipAt(clip, 10);
-    expect(first?.brollOverlays?.[0]).toMatchObject({ start: 5, end: 10, sourceOffset: 2 });
-    expect(second?.brollOverlays?.[0]).toMatchObject({ start: 10, end: 15, sourceOffset: 7 });
+    expect(first?.brollOverlays?.[0]).toMatchObject({ start: 5, end: 10, sourceOffset: 2, transitionOut: 0 });
+    expect(second?.brollOverlays?.[0]).toMatchObject({ start: 10, end: 15, sourceOffset: 7, transitionIn: 0 });
   });
 });
 
@@ -449,16 +456,22 @@ describe("caption cue validation", () => {
 
 
 describe("camera and crop edits when splitting a clip", () => {
+  it("blocks splitting in the middle of a multicamera dissolve", () => {
+    const angle = { id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 };
+    const activeDissolve = { id: "camera-split-active", title: "Corte", hook: "Hook", start: 0, end: 40, score: 90, reason: "Teste", hashtags: ["#corte", "#video", "#camera"], cameraAngles: [angle], cameraSwitches: [{ at: 9, angleId: "camera-b", transitionDuration: 2 }] };
+    expect(splitClipAt(activeDissolve, 10)).toBeNull();
+  });
+
   it("keeps camera selection and trims a dissolve at the split boundary", () => {
     const angle = { id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 };
     const clip = {
       id: "camera-split", title: "Corte", hook: "Hook", start: 0, end: 20, score: 90,
       reason: "Teste", hashtags: ["#corte", "#video", "#camera"],
       cameraAngles: [angle],
-      cameraSwitches: [{ at: 9, angleId: "camera-b", transitionDuration: 2 }],
+      cameraSwitches: [{ at: 8, angleId: "camera-b", transitionDuration: 2 }],
     };
     const [left, right] = splitClipAt(clip, 10)!;
-    expect(left.cameraSwitches).toEqual([{ at: 9, angleId: "camera-b", transitionDuration: 1 }]);
+    expect(left.cameraSwitches).toEqual([{ at: 8, angleId: "camera-b", transitionDuration: 2 }]);
     expect(right.cameraSwitches).toEqual([{ at: 10, angleId: "camera-b", transitionDuration: 0 }]);
   });
 

@@ -469,6 +469,18 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
   if (boundary - clip.start < MIN_CLIP_SECONDS || clip.end - boundary < MIN_CLIP_SECONDS || clip.end - clip.start > MAX_CLIP_SECONDS) return null;
   const audioSettings = clip.audioSettings;
   const elapsedAtSplit = boundary - clip.start;
+  if (clip.cameraSwitches?.some((item) => {
+    const transitionDuration = item.transitionDuration ?? 0;
+    return transitionDuration > 0 && boundary >= item.at && boundary < item.at + transitionDuration;
+  })) return null;
+  if (clip.brollOverlays?.some((overlay) => {
+    const duration = overlay.end - overlay.start;
+    if (duration <= 0) return false;
+    const fadeIn = Math.min(overlay.transitionIn, duration / 2);
+    const fadeOut = Math.min(overlay.transitionOut, duration / 2);
+    return (boundary > overlay.start && boundary < overlay.start + fadeIn) ||
+      (boundary > overlay.end - fadeOut && boundary < overlay.end);
+  })) return null;
   if (audioSettings) {
     const originalFadeIn = audioSettings.originalFadeIn ?? 0, originalFadeOut = audioSettings.originalFadeOut ?? 0;
     const backgroundFadeIn = audioSettings.backgroundFadeIn ?? 0, backgroundFadeOut = audioSettings.backgroundFadeOut ?? 0;
@@ -497,12 +509,13 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
   });
   const leftBroll = clip.brollOverlays?.flatMap((overlay) => {
     if (overlay.end <= clip.start || overlay.start >= boundary) return [];
-    return [{ ...overlay, start: Math.max(clip.start, overlay.start), end: Math.min(boundary, overlay.end) }];
+    const end = Math.min(boundary, overlay.end);
+    return [{ ...overlay, start: Math.max(clip.start, overlay.start), end, transitionOut: end < overlay.end ? 0 : overlay.transitionOut }];
   });
   const rightBroll = clip.brollOverlays?.flatMap((overlay) => {
     if (overlay.end <= boundary || overlay.start >= clip.end) return [];
     const nextStart = Math.max(boundary, overlay.start);
-    return [{ ...overlay, start: nextStart, end: Math.min(clip.end, overlay.end), sourceOffset: overlay.sourceOffset + (nextStart - overlay.start) }];
+    return [{ ...overlay, start: nextStart, end: Math.min(clip.end, overlay.end), sourceOffset: overlay.sourceOffset + (nextStart - overlay.start), transitionIn: nextStart > overlay.start ? 0 : overlay.transitionIn }];
   });
   let leftCameraSwitches = clip.cameraSwitches;
   let rightCameraSwitches = clip.cameraSwitches;
