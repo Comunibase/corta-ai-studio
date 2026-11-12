@@ -497,8 +497,9 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
       const narrationDuration = audioSettings.narrationDuration;
       if (!Number.isFinite(narrationDuration) || !narrationDuration || narrationDuration <= 0) return null;
       const narrationElapsed = elapsedAtSplit - audioSettings.narrationOffset;
-      const remainingNarration = narrationDuration - (audioSettings.narrationSourceOffset ?? 0) - narrationElapsed;
-      const effectiveFadeOut = Math.min(narrationFadeOut, narrationDuration / 2);
+      const availableNarrationDuration = narrationDuration - (audioSettings.narrationSourceOffset ?? 0);
+      const remainingNarration = availableNarrationDuration - narrationElapsed;
+      const effectiveFadeOut = Math.min(narrationFadeOut, availableNarrationDuration / 2);
       if (remainingNarration > 0 && remainingNarration < effectiveFadeOut) return null;
     }
   }

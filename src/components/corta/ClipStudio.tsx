@@ -745,12 +745,12 @@ export function ClipStudio({
                 event.currentTarget.value = "";
                 return;
               }
-              updateAudioSettings({ backgroundMusic: file, backgroundMusicName: file.name });
+              updateAudioSettings({ backgroundMusic: file, backgroundMusicName: file.name, backgroundMusicOffset: 0 });
             }} />
             {backgroundMusic ? (
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-xs text-foreground">{backgroundMusicName}</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => { updateAudioSettings({ backgroundMusic: undefined, backgroundMusicName: undefined }); if (musicInput.current) musicInput.current.value = ""; }} aria-label="Remover música de fundo"><Trash2 className="size-4" /></Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => { updateAudioSettings({ backgroundMusic: undefined, backgroundMusicName: undefined, backgroundMusicOffset: 0 }); if (musicInput.current) musicInput.current.value = ""; }} aria-label="Remover música de fundo"><Trash2 className="size-4" /></Button>
               </div>
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => musicInput.current?.click()}>Adicionar música de fundo</Button>}
             <label className="block text-xs text-muted-foreground">Volume da música <strong>{backgroundVolume}%</strong><input type="range" min="0" max="100" step="1" value={backgroundVolume} onChange={(event) => updateAudioSettings({ backgroundVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
@@ -758,7 +758,7 @@ export function ClipStudio({
               <label className="text-xs text-muted-foreground">Fade-in <strong>{backgroundFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeIn} onChange={(event) => updateAudioSettings({ backgroundFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
               <label className="text-xs text-muted-foreground">Fade-out <strong>{backgroundFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeOut} onChange={(event) => updateAudioSettings({ backgroundFadeOut: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
             </div>
-            <p className="text-[10px] text-muted-foreground">A música começa no início de cada corte e repete se for mais curta. A mistura é aplicada no arquivo exportado.</p>
+            <p className="text-[10px] text-muted-foreground">A música começa no ponto salvo do arquivo, repete se for mais curta e mantém a continuidade ao dividir cortes.</p>
           </div>
           <div className="space-y-3 rounded-xl border border-border/70 bg-background/60 p-3">
             <div className="flex items-center justify-between gap-3">

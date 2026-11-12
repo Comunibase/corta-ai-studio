@@ -370,6 +370,12 @@ describe("splitClipAt", () => {
     expect(splitClipAt(withFade, 25)).toBeNull();
   });
 
+  it("calculates narration fade-out against the remaining source duration after a prior split", () => {
+    const withRebasedVoice = { ...clip, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 0, originalFadeOut: 0, backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 5, narrationDuration: 20, narrationSourceOffset: 6, duckMusicDuringNarration: false } };
+    expect(splitClipAt(withRebasedVoice, 14)).not.toBeNull();
+    expect(splitClipAt(withRebasedVoice, 15)).toBeNull();
+  });
+
   it("blocks splitting during narration fade-out when media duration is not available yet", () => {
     const withFade = { ...clip, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 0, originalFadeOut: 0, backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 4, narrationFadeIn: 0, narrationFadeOut: 2, duckMusicDuringNarration: false } };
     expect(splitClipAt(withFade, 20)).toBeNull();
