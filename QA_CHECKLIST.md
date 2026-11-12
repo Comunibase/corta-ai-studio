@@ -92,3 +92,9 @@
 - [x] Arrastar o centro continua movendo o bloco inteiro; setas/Shift + setas continuam disponíveis.
 - [x] CI no HEAD `20f4904e3d50b20fbcd57d639d34d493d8832718`: lint, testes unitários e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43145750088.
 - [ ] Testar arraste das extremidades em desktop e Android, incluindo blocos muito curtos, vizinhos adjacentes, zoom/tela estreita e rolagem vertical.
+
+
+## Lifecycle de upload em nuvem — validação de timestamps
+- [x] Testes automatizados rejeitam timestamp fracionário, `NaN`, infinito, inteiro fora da faixa segura e regressão temporal.
+- [x] CI do código `58b2846b0bf8ba582ac4b946a2a1dbd08bfe34e0`: 35 arquivos/380 testes; lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43146187525.
+- [ ] Teste de integração com armazenamento R2 real permanece pendente de autenticação, autorização explícita e ambiente configurado.
