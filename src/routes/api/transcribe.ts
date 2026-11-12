@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/transcribe")({
           }
           return Response.json({ error: { message: "Envio inválido." } }, { status: 400 });
         }
-        const file = getValidTranscriptionFile(form, MAX_AUDIO_BYTES);
+        const file = await getValidTranscriptionFile(form, MAX_AUDIO_BYTES);
         if (!file) {
           return Response.json({ error: { message: "Envie somente um arquivo WAV válido no campo file." } }, { status: 400 });
         }
