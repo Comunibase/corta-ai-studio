@@ -1501,3 +1501,7 @@ Referências consultadas:
 - [x] Editor agora preserva câmeras, keyframes, legendas, palavras e B-roll ao aparar início/fim e ao dividir cortes, com bloqueio de divisão no meio de uma curva ease-in-out que não possa ser preservada exatamente.
 - [x] Prévia e exportação compõem B-roll simultâneo e validam a duração real das fontes.
 - [ ] Homologação manual e publicação continuam pendentes; a aprovação da CI não substitui teste com mídia real.
+
+
+## Mensagem de bloqueio ao dividir corte — 12/11/2026
+- [x] A interface explica que a divisão pode ser bloqueada por duração mínima ou por uma curva ease-in-out de crop que não pode ser preservada exatamente.
