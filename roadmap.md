@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 12/11/2026 (etapas 7 e 8: transações de leitura IndexedDB aguardadas até conclusão, reconhecimento de quota entre realms, validação dos estados de retomada e bloqueio de worker duplicado; CI do HEAD `b5aab9a` aprovada — lint, 359 testes e build de produção).  
+**Última atualização:** 12/11/2026 (etapas 7 e 8: transações de leitura IndexedDB aguardadas até conclusão, reconhecimento de quota entre realms, validação dos estados de retomada e bloqueio de worker duplicado; CI do HEAD `b2396a8` aprovada — lint, 359 testes e build de produção).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -24,7 +24,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
-- [x] CI no HEAD `b5aab9ae932c4a4c5c516b2e60cd0e90a5b00fc6`: lint aprovado, 35 arquivos/359 testes aprovados e build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43139124953.
+- [x] CI no HEAD `b2396a8abe8970192feb5a4e1a3a3a66c97686db`: lint aprovado, 35 arquivos/359 testes aprovados e build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43139295816.
 - [x] Biblioteca e checkpoints aguardam o evento `complete` das transações readonly antes de disponibilizar dados; testes unitários aprovados.
 - [x] Erros de quota IndexedDB são reconhecidos por `name`, sem depender de `instanceof DOMException`; inclui o nome legado do Firefox.
 - [x] Estados `finding`/`reviewing` exigem transcrição persistida e a interface bloqueia um segundo worker para o mesmo job ativo na aba.
