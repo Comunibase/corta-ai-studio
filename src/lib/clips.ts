@@ -400,3 +400,10 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
     { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll, wordTimings: rightWordTimings },
   ];
 }
+
+
+/** Remove one caption cue without mutating the original list. */
+export function removeCaptionCue(cues: CaptionCue[], index: number): CaptionCue[] {
+  if (!Array.isArray(cues) || !Number.isInteger(index) || index < 0 || index >= cues.length) return cues;
+  return cues.filter((_, cueIndex) => cueIndex !== index);
+}

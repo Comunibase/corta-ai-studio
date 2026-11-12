@@ -12,7 +12,7 @@ import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
-import { adjustCaptionCue, insertCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
+import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -900,6 +900,12 @@ export function ClipStudio({
                   <label className="text-[10px] text-muted-foreground">Início (s)<input type="number" min={clip.start} max={cue.end - 0.1} step="0.1" value={cue.start} onChange={(event) => editCaptionTiming(index, "start", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
                   <label className="text-[10px] text-muted-foreground">Fim (s)<input type="number" min={cue.start + 0.1} max={clip.end} step="0.1" value={cue.end} onChange={(event) => editCaptionTiming(index, "end", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
                 </div>
+                <div className="mb-2 flex justify-end"><Button type="button" size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive" onClick={() => {
+                  const next = removeCaptionCue(captionCues, index);
+                  onChange({ ...clip, captions: next });
+                  setSelectedCueIndex(Math.max(0, Math.min(index, next.length - 1)));
+                  toast.success("Legenda removida.");
+                }}><Trash2 className="mr-1 h-3.5 w-3.5" />Remover legenda</Button></div>
                 <textarea value={cue.text} maxLength={240} rows={2} onFocus={() => setSelectedCueIndex(index)} onChange={(event) => editCaption(index, event.target.value)} aria-label={"Editar legenda em " + formatTime(cue.start)} className="w-full resize-y rounded-lg bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary" />
                 <div className="mt-3 space-y-2 rounded-lg bg-muted/40 p-2">
                   <p className="text-[10px] font-semibold text-muted-foreground">Sincronização por palavra · ajuste manual</p>

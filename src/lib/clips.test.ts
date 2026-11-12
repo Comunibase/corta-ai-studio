@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -238,6 +238,17 @@ describe("caption timeline timing", () => {
       { start: 11, end: 11.1, text: "Nova legenda" },
       { start: 11.1, end: 12, text: "Depois" },
     ]);
+  });
+
+  it("removes only the selected cue and leaves the source list unchanged", () => {
+    const original = [...cues];
+    expect(removeCaptionCue(cues, 1)).toEqual([cues[0], cues[2]]);
+    expect(cues).toEqual(original);
+  });
+
+  it("returns the original list for an invalid removal index", () => {
+    expect(removeCaptionCue(cues, -1)).toBe(cues);
+    expect(removeCaptionCue(cues, 3)).toBe(cues);
   });
 
   it("returns null when there is no available gap or inputs are invalid", () => {
