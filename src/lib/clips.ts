@@ -326,7 +326,7 @@ export function moveCaptionCue(
   const shift = Math.max(minShift, Math.min(maxShift, requestedShift));
   if (Math.abs(shift) < 0.000001) return cues;
   const updated = [...cues];
-  updated[index] = { ...cue, start: cue.start + shift, end: cue.end + shift };
+  updated[index] = { ...cue, start: Number((cue.start + shift).toFixed(10)), end: Number((cue.end + shift).toFixed(10)) };
   return updated;
 }
 

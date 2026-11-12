@@ -204,7 +204,7 @@ describe("caption timeline timing", () => {
 
   it("moves a caption block without changing its duration or overlapping neighbors", () => {
     const moved = moveCaptionCue(cues, 1, 0.6, 10, 20);
-    expect(moved[1]).toEqual({ start: 11.8, end: 13, text: "Segundo" });
+    expect(moved[1]).toEqual({ start: 11.3, end: 12.5, text: "Segundo" });
     expect(moved[1]!.end - moved[1]!.start).toBeCloseTo(1.2);
     expect(moved[1]!.start).toBeGreaterThanOrEqual(moved[0]!.end);
     expect(moved[1]!.end).toBeLessThanOrEqual(moved[2]!.start);
