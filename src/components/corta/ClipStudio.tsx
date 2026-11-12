@@ -12,7 +12,7 @@ import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
-import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
+import { adjustCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -71,6 +71,8 @@ export function ClipStudio({
   const narrationInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(0);
+  const captionDragRef = useRef<{ index: number; startX: number; width: number; cues: CaptionCue[] } | null>(null);
+  const captionDragMovedRef = useRef(false);
   const [narrationDuration, setNarrationDuration] = useState(0);
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
@@ -356,6 +358,27 @@ export function ClipStudio({
   const captionWordsMatch = !!activeCaptionCue && captionWordsForCue.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCaptionCue.text.trim().replace(/\s+/g, " ").toLowerCase();
   const activeCaptionWordIndex = captionWordsMatch ? getActiveCaptionWordIndex(captionWordsForCue, time) : -1;
   const captionPopScale = captionStyle.animation === "pop" && activeCaptionCue ? getCaptionPopScale(activeCaptionCue.start, time) : 1;
+
+  const beginCaptionDrag = (event: React.PointerEvent<HTMLButtonElement>, index: number) => {
+    const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
+    if (!bounds || bounds.width <= 0 || event.button !== 0) return;
+    captionDragRef.current = { index, startX: event.clientX, width: bounds.width, cues: captionCues };
+    captionDragMovedRef.current = false;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const updateCaptionDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = captionDragRef.current;
+    if (!drag || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const delta = (event.clientX - drag.startX) / drag.width * clipDuration;
+    if (Math.abs(event.clientX - drag.startX) > 2) captionDragMovedRef.current = true;
+    if (!captionDragMovedRef.current) return;
+    const moved = moveCaptionCue(drag.cues, drag.index, delta, clip.start, clip.end);
+    onChange({ ...clip, captions: moved });
+  };
+  const endCaptionDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    captionDragRef.current = null;
+  };
 
   const editCaptionTiming = (index: number, edge: "start" | "end", value: number) => {
     onChange({ ...clip, captions: adjustCaptionCue(captionCues, index, edge, value, clip.start, clip.end) });
@@ -845,11 +868,11 @@ export function ClipStudio({
               <span className="text-xs font-semibold">Timeline de legendas</span>
               <span className="font-mono text-[10px] text-muted-foreground">{captionCues.length} trechos</span>
             </div>
-            <div className="relative h-12 overflow-hidden rounded-lg bg-muted" role="group" aria-label="Timeline dos trechos de legenda">
+            <div className="relative h-12 overflow-hidden rounded-lg bg-muted" role="group" aria-label="Timeline dos trechos de legenda" style={{ touchAction: "pan-y" }}>
               {captionCues.map((cue, index) => {
                 const left = Math.max(0, Math.min(100, ((cue.start - clip.start) / (clip.end - clip.start)) * 100));
                 const right = Math.max(left + 0.8, Math.min(100, ((cue.end - clip.start) / (clip.end - clip.start)) * 100));
-                return <button key={index} type="button" aria-label={`Selecionar trecho ${index + 1}, ${formatTime(cue.start)}`} aria-pressed={selectedCueIndex === index} onClick={() => { setSelectedCueIndex(index); seekWithinClip(cue.start); }} className={`absolute top-1 bottom-1 min-w-[3px] rounded-md border border-primary/40 ${selectedCueIndex === index ? "bg-primary" : "bg-primary/35"}`} style={{ left: `${left}%`, width: `${Math.max(0.8, right-left)}%` }} />;
+                return <button key={index} type="button" aria-label={`Selecionar ou arrastar trecho ${index + 1}, ${formatTime(cue.start)}`} aria-pressed={selectedCueIndex === index} onPointerDown={(event) => beginCaptionDrag(event, index)} onPointerMove={updateCaptionDrag} onPointerUp={endCaptionDrag} onPointerCancel={endCaptionDrag} onClick={() => { setSelectedCueIndex(index); if (captionDragMovedRef.current) { captionDragMovedRef.current = false; return; } seekWithinClip(cue.start); }} className={`absolute top-1 bottom-1 min-w-[3px] cursor-grab touch-none rounded-md border border-primary/40 active:cursor-grabbing ${selectedCueIndex === index ? "bg-primary" : "bg-primary/35"}`} style={{ left: `${left}%`, width: `${Math.max(0.8, right-left)}%` }} />;
               })}
               <div className="pointer-events-none absolute inset-y-0 w-px bg-foreground/70" style={{ left: `${progress * 100}%` }} />
             </div>

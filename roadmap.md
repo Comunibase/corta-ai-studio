@@ -1378,3 +1378,10 @@ Referências consultadas:
 - [x] Testes cobrem índice com mais de 128 arquivos e declaração agregada acima de 1,7 GB antes de ler payloads.
 - [x] CI no HEAD `c768f6f3dbeb83a847b20c5da56f6a0f12fb7ecb`: **35 arquivos de teste, 371 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43141284313.
 - [ ] Restaurar backup grande em navegador real e confirmar comportamento com quota próxima do limite continua pendente.
+
+
+## Editor de legendas — movimentação direta na timeline — 12/11/2026
+- [x] Blocos de legenda podem ser arrastados horizontalmente na timeline por mouse ou toque.
+- [x] O deslocamento preserva a duração original e respeita os limites do corte e os blocos vizinhos.
+- [x] A seleção e a navegação por clique permanecem disponíveis; movimentação usa incrementos de décimos de segundo.
+- [ ] Homologar arraste em desktop e Android, inclusive com timeline cheia, toque/rolagem vertical e legendas muito curtas.

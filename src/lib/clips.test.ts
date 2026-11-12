@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
+import { moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -198,6 +198,28 @@ describe("caption timeline timing", () => {
     expect(adjustCaptionCue(cues, 1, "end", 19, 10, 20)[1]?.end).toBe(12.5);
     const shortened = adjustCaptionCue(cues, 1, "end", 11.21, 10, 20);
     expect(shortened[1]!.end - shortened[1]!.start).toBeGreaterThanOrEqual(0.1);
+  });
+
+
+
+  it("moves a caption block without changing its duration or overlapping neighbors", () => {
+    const moved = moveCaptionCue(cues, 1, 0.6, 10, 20);
+    expect(moved[1]).toEqual({ start: 11.8, end: 13, text: "Segundo" });
+    expect(moved[1]!.end - moved[1]!.start).toBeCloseTo(1.2);
+    expect(moved[1]!.start).toBeGreaterThanOrEqual(moved[0]!.end);
+    expect(moved[1]!.end).toBeLessThanOrEqual(moved[2]!.start);
+  });
+
+  it("clamps movement to clip and neighboring cue boundaries", () => {
+    expect(moveCaptionCue(cues, 1, -9, 10, 20)[1]?.start).toBe(11);
+    expect(moveCaptionCue(cues, 1, 9, 10, 20)[1]?.end).toBe(12.5);
+    expect(moveCaptionCue(cues, 0, -9, 10, 20)[0]?.start).toBe(10);
+    expect(moveCaptionCue(cues, 2, 9, 10, 13.5)[2]?.end).toBe(13.5);
+  });
+
+  it("returns the original cue list for invalid movement inputs", () => {
+    expect(moveCaptionCue(cues, -1, 1, 10, 20)).toBe(cues);
+    expect(moveCaptionCue(cues, 1, Number.NaN, 10, 20)).toBe(cues);
   });
 
   it("leaves the cue list unchanged for invalid indices or non-finite input", () => {

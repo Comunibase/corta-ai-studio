@@ -303,6 +303,34 @@ export function adjustCaptionCue(
 }
 
 
+/** Move a caption block horizontally while preserving its duration and neighboring gaps. */
+export function moveCaptionCue(
+  cues: CaptionCue[],
+  index: number,
+  delta: number,
+  clipStart: number,
+  clipEnd: number,
+): CaptionCue[] {
+  if (!Array.isArray(cues) || !Number.isInteger(index) || index < 0 || index >= cues.length ||
+      !Number.isFinite(delta) || !Number.isFinite(clipStart) || !Number.isFinite(clipEnd) ||
+      clipStart < 0 || clipEnd <= clipStart) return cues;
+  const cue = cues[index];
+  if (!cue || !Number.isFinite(cue.start) || !Number.isFinite(cue.end) || cue.end - cue.start < 0.1) return cues;
+  const duration = cue.end - cue.start;
+  const lowerStart = Math.max(clipStart, cues[index - 1]?.end ?? clipStart);
+  const upperStart = Math.min(clipEnd - duration, cues[index + 1]?.start !== undefined ? cues[index + 1]!.start - duration : clipEnd - duration);
+  if (upperStart < lowerStart) return cues;
+  const requestedShift = Math.round(delta * 10) / 10;
+  const minShift = lowerStart - cue.start;
+  const maxShift = upperStart - cue.start;
+  const shift = Math.max(minShift, Math.min(maxShift, requestedShift));
+  if (Math.abs(shift) < 0.000001) return cues;
+  const updated = [...cues];
+  updated[index] = { ...cue, start: cue.start + shift, end: cue.end + shift };
+  return updated;
+}
+
+
 /** Split a clip at an absolute media timestamp; both resulting parts must remain exportable. */
 export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
   if (!clip || !Number.isFinite(at) || !Number.isFinite(clip.start) || !Number.isFinite(clip.end)) return null;

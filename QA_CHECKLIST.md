@@ -63,3 +63,9 @@
 - [x] Soma declarada acima de 1,7 GB é rejeitada antes de tentar fatiar/ler os payloads.
 - [x] CI no HEAD `c768f6f3dbeb83a847b20c5da56f6a0f12fb7ecb`: 35 arquivos/371 testes, lint e build aprovados.
 - [ ] Testar restauração de backup grande em Chrome Android e desktop, inclusive com pouco espaço disponível.
+
+
+## Editor de legendas — arraste direto
+- [x] Helper puro move bloco sem alterar duração nem sobrepor legendas adjacentes; testes cobrem limites do corte, vizinhos e entradas inválidas.
+- [x] Timeline conecta eventos de ponteiro para arrastar com mouse/toque e mantém seleção por clique.
+- [ ] Testar arraste real no Chrome desktop e Chrome Android; verificar coexistência com rolagem vertical e acessibilidade por teclado.
