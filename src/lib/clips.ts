@@ -93,6 +93,34 @@ export function adjustClipEdge(
     const start = Math.max(nextStart, overlay.start);
     return [{ ...overlay, start, end: Math.min(nextEnd, overlay.end), sourceOffset: overlay.sourceOffset + (start - overlay.start) }];
   });
+  const clampCaptions = (nextStart: number, nextEnd: number) => clip.captions?.flatMap((cue) => {
+    if (cue.end <= nextStart || cue.start >= nextEnd) return [];
+    const start = Math.max(nextStart, cue.start);
+    const end = Math.min(nextEnd, cue.end);
+    return end > start ? [{ ...cue, start, end }] : [];
+  });
+  const cropAnchor = (boundary: number) => {
+    if (!clip.cropKeyframes?.length) return undefined;
+    const exact = clip.cropKeyframes.find((frame) => frame.at === boundary);
+    if (exact) return exact;
+    const nextFrame = clip.cropKeyframes.filter((frame) => frame.at > boundary).sort((a, b) => a.at - b.at)[0];
+    return { at: boundary, x: getCropXAtTime(clip.cropKeyframes, boundary, clip.cropX ?? 50, clip.start), ...(nextFrame?.easing ? { easing: nextFrame.easing } : {}) };
+  };
+  const clampCameraStart = (nextStart: number) => {
+    if (!clip.cameraSwitches?.length) return clip.cameraSwitches;
+    const active = [...clip.cameraSwitches].filter((item) => item.at <= nextStart).sort((a, b) => a.at - b.at).at(-1);
+    return [...(active ? [{ ...active, at: nextStart, transitionDuration: 0 }] : []), ...clip.cameraSwitches.filter((item) => item.at > nextStart)];
+  };
+  const clampCameraEnd = (nextEnd: number) => clip.cameraSwitches?.filter((item) => item.at <= nextEnd).map((item) => ({
+    ...item,
+    transitionDuration: Math.min(item.transitionDuration ?? 0, Math.max(0, nextEnd - item.at)),
+  }));
+  const clampCropStart = (nextStart: number) => clip.cropKeyframes?.length
+    ? [cropAnchor(nextStart)!, ...clip.cropKeyframes.filter((frame) => frame.at > nextStart)]
+    : clip.cropKeyframes;
+  const clampCropEnd = (nextEnd: number) => clip.cropKeyframes?.length
+    ? [...clip.cropKeyframes.filter((frame) => frame.at < nextEnd), cropAnchor(nextEnd)!]
+    : clip.cropKeyframes;
   const lowerStart = Math.max(0, clip.end - MAX_CLIP_SECONDS);
   const upperStart = Math.max(lowerStart, clip.end - minLength);
   const lowerEnd = Math.min(duration, clip.start + minLength);
@@ -100,7 +128,15 @@ export function adjustClipEdge(
   if (edge === "start") {
     const nextStart = Math.max(lowerStart, Math.min(upperStart, clip.start + delta));
     const roundedStart = Math.round(nextStart * 10) / 10;
-    return { ...clip, start: roundedStart, brollOverlays: clampBroll(roundedStart, clip.end), wordTimings: clipTimedWordsToRange(clip.wordTimings, roundedStart, clip.end) };
+    return {
+      ...clip,
+      start: roundedStart,
+      captions: clampCaptions(roundedStart, clip.end),
+      brollOverlays: clampBroll(roundedStart, clip.end),
+      wordTimings: clipTimedWordsToRange(clip.wordTimings, roundedStart, clip.end),
+      cameraSwitches: clampCameraStart(roundedStart),
+      cropKeyframes: clampCropStart(roundedStart),
+    };
   }
   // Floor the source boundary to a tenth before rounding; otherwise 10.09s
   // could become 10.1s and place the trim just outside the media.
@@ -108,7 +144,15 @@ export function adjustClipEdge(
   const maxEnd = Math.min(Math.floor(duration * 10) / 10, Math.round(upperEnd * 10) / 10);
   const requestedEnd = Math.round((clip.end + delta) * 10) / 10;
   const nextEnd = Math.max(minEnd, Math.min(maxEnd, requestedEnd));
-  return { ...clip, end: nextEnd, brollOverlays: clampBroll(clip.start, nextEnd), wordTimings: clipTimedWordsToRange(clip.wordTimings, clip.start, nextEnd) };
+  return {
+    ...clip,
+    end: nextEnd,
+    captions: clampCaptions(clip.start, nextEnd),
+    brollOverlays: clampBroll(clip.start, nextEnd),
+    wordTimings: clipTimedWordsToRange(clip.wordTimings, clip.start, nextEnd),
+    cameraSwitches: clampCameraEnd(nextEnd),
+    cropKeyframes: clampCropEnd(nextEnd),
+  };
 }
 
 export function formatTime(seconds: number) {

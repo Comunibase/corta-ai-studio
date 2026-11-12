@@ -1487,3 +1487,10 @@ Referências consultadas:
 - [x] Keyframes lineares/hold recebem âncoras na divisão para manter o enquadramento de cada lado.
 - [x] A divisão é recusada quando atravessaria uma curva ease-in-out, evitando alterar silenciosamente o movimento original.
 - [ ] Homologar divisão de cortes com câmeras e keyframes reais na prévia e exportação.
+
+
+## Aparar cortes com edições avançadas — 12/11/2026
+- [x] Aparar início/fim agora recorta legendas, palavras e B-roll dentro dos novos limites.
+- [x] Trocas de câmera anteriores ao novo início são consolidadas em um corte seco no início; dissoluções no novo fim são encurtadas.
+- [x] Keyframes de crop recebem âncora no novo limite e pontos externos são removidos.
+- [ ] Conferir visualmente cortes com legendas, câmera, crop e B-roll combinados em mídia real.

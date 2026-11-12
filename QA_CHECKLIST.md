@@ -171,3 +171,10 @@
 - [x] Preservar a posição do crop na borda para animações lineares/hold.
 - [x] Bloquear divisão dentro de um segmento ease-in-out quando a curva não puder ser preservada exatamente.
 - [ ] Testar divisão em keyframe exato, durante dissolução, durante movimento linear/hold e durante ease-in-out em desktop/Android.
+
+
+## Aparar cortes com dados avançados
+- [x] Aparar início/fim mantém legendas, palavras, B-roll, câmeras e keyframes dentro do corte resultante.
+- [x] Dissolução que cruza o novo fim é limitada ao intervalo restante; câmera ativa no novo início vira corte seco.
+- [x] Keyframe de enquadramento é ancorado no novo limite.
+- [ ] Testar aparo combinado com todas as camadas em desktop/Android.

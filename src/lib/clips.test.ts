@@ -125,6 +125,47 @@ describe("adjustClipEdge", () => {
     expect(trimmedEnd.brollOverlays?.[0]).toMatchObject({ start: 12, end: 25, sourceOffset: 3 });
   });
 
+  it("keeps captions, camera switches and crop keyframes inside a trimmed start", async () => {
+    const { getCropXAtTime } = await import("./crop-edit");
+    const angle = { id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 };
+    const enriched = {
+      ...base,
+      captions: [{ start: 12, end: 18, text: "Legenda" }],
+      wordTimings: [{ word: "Olá", start: 12, end: 18 }],
+      cameraAngles: [angle],
+      cameraSwitches: [{ at: 12, angleId: "camera-b", transitionDuration: 2 }, { at: 32, angleId: "camera-b", transitionDuration: 1 }],
+      cropX: 50,
+      cropKeyframes: [{ at: 12, x: 30 }, { at: 35, x: 80 }],
+    };
+    const trimmed = adjustClipEdge(enriched, "start", 5, 120);
+    expect(trimmed.start).toBe(15);
+    expect(trimmed.captions).toEqual([{ start: 15, end: 18, text: "Legenda" }]);
+    expect(trimmed.wordTimings?.[0]).toMatchObject({ start: 15, end: 18 });
+    expect(trimmed.cameraSwitches?.[0]).toMatchObject({ at: 15, angleId: "camera-b", transitionDuration: 0 });
+    expect(trimmed.cropKeyframes?.[0]?.at).toBe(15);
+    expect(getCropXAtTime(trimmed.cropKeyframes ?? [], 15, 50, trimmed.start)).toBeCloseTo(getCropXAtTime(enriched.cropKeyframes, 15, 50, enriched.start));
+  });
+
+  it("keeps captions, camera switches and crop keyframes inside a trimmed end", () => {
+    const angle = { id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 };
+    const enriched = {
+      ...base,
+      captions: [{ start: 32, end: 38, text: "Legenda" }],
+      cameraAngles: [angle],
+      cameraSwitches: [{ at: 12, angleId: "camera-b", transitionDuration: 2 }, { at: 29, angleId: "camera-b", transitionDuration: 2 }],
+      cropX: 50,
+      cropKeyframes: [{ at: 12, x: 30 }, { at: 35, x: 80 }],
+    };
+    const trimmed = adjustClipEdge(enriched, "end", -10, 120);
+    expect(trimmed.end).toBe(30);
+    expect(trimmed.captions).toEqual([{ start: 32, end: 30, text: "Legenda" }].filter((cue) => cue.end > cue.start));
+    expect(trimmed.cameraSwitches).toEqual([
+      { at: 12, angleId: "camera-b", transitionDuration: 2 },
+      { at: 29, angleId: "camera-b", transitionDuration: 1 },
+    ]);
+    expect(trimmed.cropKeyframes?.at(-1)?.at).toBe(30);
+  });
+
   it("ignores non-finite adjustments and invalid source durations", () => {
     expect(adjustClipEdge(base, "start", Number.NaN, 120)).toEqual(base);
     expect(adjustClipEdge(base, "end", 1, 5)).toEqual(base);
