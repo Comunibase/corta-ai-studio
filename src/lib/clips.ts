@@ -349,7 +349,7 @@ export function insertCaptionCue(
     const next = sorted[index];
     const gapEnd = next?.start ?? clipEnd;
     const start = Math.max(gapStart, requested);
-    if (gapEnd - start >= 0.1) {
+    if (Math.round((gapEnd - start) * 10) >= 1) {
       const roundedStart = Math.round(start * 10) / 10;
       const end = Math.round(Math.min(gapEnd, roundedStart + 2) * 10) / 10;
       if (end - roundedStart >= 0.1) {
