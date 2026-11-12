@@ -32,7 +32,7 @@ describe("defensive handling of malformed local job rows", () => {
 
 describe("local job database connection recovery", () => {
   it("rejects a blocked open request and closes a connection that succeeds later", async () => {
-    const database = { close: vi.fn(), onversionchange: null };
+    const database = { close: vi.fn(), onversionchange: null as ((event: IDBVersionChangeEvent) => void) | null };
     const request: {
       result: typeof database;
       onblocked: ((event: Event) => void) | null;
