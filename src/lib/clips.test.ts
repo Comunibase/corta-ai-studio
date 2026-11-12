@@ -224,9 +224,20 @@ describe("caption timeline timing", () => {
 
   it("inserts a manual caption in the next available gap without overlapping", () => {
     expect(insertCaptionCue(cues, 11.5, 10, 20)).toEqual([
-      cues[0], cues[1], { start: 12.4, end: 12.5, text: "Nova legenda" }, cues[2],
+      cues[0], cues[1], cues[2], { start: 13.5, end: 15.5, text: "Nova legenda" },
     ]);
     expect(insertCaptionCue(cues, 13.5, 10, 20)?.at(-1)).toEqual({ start: 13.5, end: 15.5, text: "Nova legenda" });
+  });
+
+  it("handles a free gap exactly one tenth of a second wide", () => {
+    expect(insertCaptionCue([
+      { start: 10, end: 11, text: "Antes" },
+      { start: 11.1, end: 12, text: "Depois" },
+    ], 10, 10, 20)).toEqual([
+      { start: 10, end: 11, text: "Antes" },
+      { start: 11, end: 11.1, text: "Nova legenda" },
+      { start: 11.1, end: 12, text: "Depois" },
+    ]);
   });
 
   it("returns null when there is no available gap or inputs are invalid", () => {
