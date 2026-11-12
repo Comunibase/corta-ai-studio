@@ -203,3 +203,10 @@
 - [x] Divisão dentro do fade-out ativo é bloqueada para evitar reinício da curva.
 - [x] Backup portátil cobre o round-trip dos metadados de duração.
 - [ ] Teste real com áudio de voz pendente.
+
+
+## Multicâmera e B-roll — revisão estática (12/11/2026)
+- [x] Validador rejeita dissoluções sobrepostas, timestamps duplicados e transições fora do corte.
+- [x] Prévia e exportação ordenam as camadas de B-roll de forma equivalente: tela cheia abaixo de PIP, PIPs empilhados pela ordem temporal.
+- [x] Exportação carrega metadados das fontes B-roll e rejeita mídia curta para o intervalo configurado.
+- [ ] Confirmar sincronização, opacidade, empilhamento e qualidade visual com arquivos reais em desktop e Android; ver `MANUAL_QA_RUNBOOK.md`.

@@ -137,3 +137,14 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 - [ ] Dividir antes do início do fade-out; confirmar que a segunda parte mantém o fade no ponto correto.
 - [ ] Tentar dividir durante o fade-out; confirmar bloqueio.
 - [ ] Salvar, fechar, reabrir e exportar backup; confirmar que a duração da narração continua presente.
+
+
+## G. Multicâmera e B-roll — conferência de prévia/exportação
+- [ ] Usar pelo menos duas fontes de câmera adicionais, com claquete ou evento visual/sonoro comum, e ajustar o deslocamento de sincronização.
+- [ ] Criar trocas com corte seco e dissolução; confirmar que dissoluções não se sobrepõem e que a troca mantém o ângulo correto no ponto de transição.
+- [ ] Inserir dois PIPs simultâneos e uma inserção em tela cheia; confirmar empilhamento idêntico na prévia e no arquivo exportado.
+- [ ] Conferir fade-in/fade-out de cada B-roll e a continuidade do áudio original durante as inserções.
+- [ ] Configurar um B-roll com arquivo curto para o intervalo e confirmar que a exportação informa o problema sem gerar um arquivo incompleto.
+- [ ] Repetir em Chrome desktop e Android; registrar dispositivo, navegador, duração, resolução e resultado sem incluir mídia privada ou credenciais.
+
+**Aprovação:** câmeras sincronizadas, transições suaves, camadas na ordem esperada, fades consistentes e exportação reproduzível fora do navegador.

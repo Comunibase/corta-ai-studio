@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada local | **IMPLEMENTAÇÃO LOCAL E TESTES AUTOMATIZADOS VERDES; HOMOLOGAÇÃO PRÁTICA PENDENTE** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING PARCIAL; LANÇAMENTO PÚBLICO BLOQUEADO** | Limites de entrada, cancelamento, validação de payload, defesa CSRF best-effort, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; `POST /api/transcribe` e `findClips` não exigem sessão e podem consumir gateway sem cota por usuário; faltam autenticação/autorização (etapa 9), rate limiting distribuído, cotas e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `3b36f959` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovado no HEAD atual: 35 arquivos de teste, 418 testes, lint e build; faltam execução manual em desktop/Android, gravações multicâmera/B-roll reais, arquivos longos, restauração de backup grande, retomada após encerramento forçado e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `5165541` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovada no HEAD `ccf9b43`: 35 arquivos de teste, 426 testes, lint e build; documentação sincronizada no HEAD `5165541`; faltam execução manual em desktop/Android, gravações multicâmera/B-roll reais, arquivos longos, restauração de backup grande, retomada após encerramento forçado e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1565,3 +1565,11 @@ Referências consultadas:
 - [x] Backup portátil preserva a duração e os deslocamentos da narração/música.
 - [x] CI no HEAD `ccf9b43fc24815b73653ecc550c6bf7f45ee5a35`: 35 arquivos/426 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43160378287.
 - [ ] Homologação com faixas reais em desktop/Android permanece pendente.
+
+
+## Auditoria final de transições e camadas — 12/11/2026
+- Revisados os validadores de multicâmera, B-roll e crop, os controles de edição e os caminhos de prévia/exportação.
+- As dissoluções multicâmera não se sobrepõem e respeitam o intervalo do corte; a prévia e a exportação usam a mesma ordem de camadas (tela cheia abaixo de PIP; PIPs empilhados por início).
+- O exportador verifica a duração real de cada arquivo B-roll após carregar os metadados, antes de renderizar.
+- Nenhuma falha adicional de implementação foi confirmada nesta auditoria estática. A sincronização audiovisual com arquivos reais continua dependente do roteiro manual em desktop/Android; não foi declarada como homologada.
+- CI aprovada no HEAD de código `ccf9b43fc24815b73653ecc550c6bf7f45ee5a35`: 35 arquivos / 426 testes, lint e build. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43160384448.
