@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Clapperboard, Copy, Download, Loader2, Mic, Minus, Music2, Pause, Play, Plus, Scissors, Trash2 } from "lucide-react";
+import { Camera, Clapperboard, Copy, Download, Expand, Loader2, Mic, Minus, Music2, Pause, Play, Plus, Scissors, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ function maxCameraTransitionDuration(switches: NonNullable<Clip["cameraSwitches"
 
 export function ClipStudio({
   src,
+  sourceFile,
   clip,
   words,
   duration,
@@ -29,6 +31,7 @@ export function ClipStudio({
   onApplyStyleToAll,
 }: {
   src: string;
+  sourceFile?: Blob | null;
   clip: Clip;
   words: TimedWord[];
   duration: number;
@@ -37,6 +40,7 @@ export function ClipStudio({
   onApplyStyleToAll: (style: CaptionStyle) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const previewContainer = useRef<HTMLDivElement>(null);
   const musicPreview = useRef<HTMLAudioElement>(null);
   const narrationPreview = useRef<HTMLAudioElement>(null);
   const cameraAngleRefs = useRef(new Map<string, HTMLVideoElement>());
@@ -429,6 +433,7 @@ export function ClipStudio({
       const { exportClip, createExportFileName } = await import("@/lib/export-clip");
       const { blob, ext } = await exportClip({
         src,
+        sourceBlob: sourceFile,
         start: clip.start,
         end: clip.end,
         cropX: cropBase,
@@ -499,7 +504,8 @@ export function ClipStudio({
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
       <div className="mx-auto w-full max-w-[320px]">
-        <div className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card">
+        <div ref={previewContainer} className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card">
+<Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
           <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => {
             const duration = event.currentTarget.duration;
@@ -562,6 +568,11 @@ export function ClipStudio({
             <Scissors className="mr-1.5 size-3.5" /> Dividir neste ponto
           </Button>
         </div>
+        <div className="mt-3 space-y-3 rounded-xl border border-border bg-surface p-3">
+          <div className="flex items-center justify-between text-xs font-semibold"><span>Ajuste rápido do corte</span><span className="font-mono text-muted-foreground">{formatTime(clip.start)} – {formatTime(clip.end)}</span></div>
+          <label className="block text-xs text-muted-foreground">Início · {formatTime(clip.start)}<input aria-label="Ajustar início do corte na prévia" type="range" min={0} max={Math.max(0, clip.end - 10)} step="0.1" value={clip.start} onChange={(event) => { const next = adjustClipEdge(clip, "start", Number(event.target.value) - clip.start, duration); onChange(next); seekWithinClip(next.start); }} className="mt-2 w-full" /></label>
+          <label className="block text-xs text-muted-foreground">Fim · {formatTime(clip.end)}<input aria-label="Ajustar fim do corte na prévia" type="range" min={clip.start + 10} max={duration} step="0.1" value={clip.end} onChange={(event) => onChange(adjustClipEdge(clip, "end", Number(event.target.value) - clip.end, duration))} className="mt-2 w-full" /></label>
+        </div>
         <div className="mt-2 px-1">
           <Slider
             value={[Math.max(clip.start, Math.min(clip.end, time))]}
@@ -598,6 +609,9 @@ export function ClipStudio({
           </div>
         </div>
 
+        <Collapsible className="space-y-3" defaultOpen={false}>
+          <CollapsibleTrigger asChild><Button type="button" variant="outline" className="h-12 w-full justify-between rounded-xl text-base">Configurar vídeo <span className="text-xs font-normal text-muted-foreground">B-roll · câmeras · áudio · legendas · efeitos</span></Button></CollapsibleTrigger>
+          <CollapsibleContent className="space-y-5 pt-2">
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Inserções B-roll">
           <div className="flex items-center justify-between gap-3">
             <div><h3 className="font-semibold">B-roll / imagens de apoio</h3><p className="text-xs text-muted-foreground">Insira até 3 vídeos em pontos específicos, em tela cheia ou picture-in-picture.</p></div>
@@ -1048,10 +1062,10 @@ export function ClipStudio({
           </Button>
         </div>
         {exporting !== null && (
-          <p className="text-xs text-muted-foreground">
-            A exportação acontece em tempo real — mantenha esta aba visível até terminar.
-          </p>
+          <p className="text-xs text-muted-foreground">A exportação acontece em tempo real — mantenha esta aba visível até terminar.</p>
         )}
+          </CollapsibleContent>
+        </Collapsible>
       </div>
     </div>
   );
