@@ -184,6 +184,15 @@ describe("private cloud video storage contract", () => {
     expect(() => transitionCloudVideoRecord(initial, "initiated", 2_000)).toThrow(/nesse estado/);
   });
 
+  it("rejects fractional, non-finite and unsafe transition timestamps", () => {
+    const initial = record();
+    expect(() => transitionCloudVideoRecord(initial, "completed", 2_000.5)).toThrow(/timestamp inteiro seguro/);
+    expect(() => transitionCloudVideoRecord(initial, "completed", Number.NaN)).toThrow(/timestamp inteiro seguro/);
+    expect(() => transitionCloudVideoRecord(initial, "completed", Number.POSITIVE_INFINITY)).toThrow(/timestamp inteiro seguro/);
+    expect(() => transitionCloudVideoRecord(initial, "completed", Number.MAX_SAFE_INTEGER + 1)).toThrow(/timestamp inteiro seguro/);
+    expect(() => transitionCloudVideoRecord(initial, "completed", 999)).toThrow(/timestamp inteiro seguro/);
+  });
+
   it("rejects fractional and unsafe lifecycle timestamps", () => {
     const initial = record();
     expect(() => validateCloudVideoRecord({ ...initial, createdAt: 1_000.5 } as never)).toThrow(/Datas/);
