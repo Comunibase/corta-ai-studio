@@ -71,7 +71,7 @@ export function ClipStudio({
   const narrationInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(0);
-  const captionDragRef = useRef<{ index: number; startX: number; width: number; cues: CaptionCue[] } | null>(null);
+  const captionDragRef = useRef<{ index: number; startX: number; width: number; cues: CaptionCue[]; edge: "move" | "start" | "end"; startValue: number } | null>(null);
   const captionDragMovedRef = useRef(false);
   const [narrationDuration, setNarrationDuration] = useState(0);
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
@@ -362,7 +362,11 @@ export function ClipStudio({
   const beginCaptionDrag = (event: React.PointerEvent<HTMLButtonElement>, index: number) => {
     const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
     if (!bounds || bounds.width <= 0 || event.button !== 0) return;
-    captionDragRef.current = { index, startX: event.clientX, width: bounds.width, cues: captionCues };
+    const edgeTarget = (event.target as HTMLElement).closest<HTMLElement>("[data-caption-edge]");
+    const edgeValue = edgeTarget?.dataset.captionEdge;
+    const edge = edgeValue === "start" || edgeValue === "end" ? edgeValue : "move";
+    const cue = captionCues[index];
+    captionDragRef.current = { index, startX: event.clientX, width: bounds.width, cues: captionCues, edge, startValue: edge === "start" ? cue.start : cue.end };
     captionDragMovedRef.current = false;
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -372,8 +376,10 @@ export function ClipStudio({
     const delta = (event.clientX - drag.startX) / drag.width * clipDuration;
     if (Math.abs(event.clientX - drag.startX) > 2) captionDragMovedRef.current = true;
     if (!captionDragMovedRef.current) return;
-    const moved = moveCaptionCue(drag.cues, drag.index, delta, clip.start, clip.end);
-    onChange({ ...clip, captions: moved });
+    const updated = drag.edge === "move"
+      ? moveCaptionCue(drag.cues, drag.index, delta, clip.start, clip.end)
+      : adjustCaptionCue(drag.cues, drag.index, drag.edge, drag.startValue + delta, clip.start, clip.end);
+    onChange({ ...clip, captions: updated });
   };
   const endCaptionDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
@@ -882,12 +888,15 @@ export function ClipStudio({
               {captionCues.map((cue, index) => {
                 const left = Math.max(0, Math.min(100, ((cue.start - clip.start) / (clip.end - clip.start)) * 100));
                 const right = Math.max(left + 0.8, Math.min(100, ((cue.end - clip.start) / (clip.end - clip.start)) * 100));
-                return <button key={index} type="button" aria-label={`Selecionar ou arrastar trecho ${index + 1}, ${formatTime(cue.start)}`} aria-pressed={selectedCueIndex === index} onPointerDown={(event) => beginCaptionDrag(event, index)} onPointerMove={updateCaptionDrag} onPointerUp={endCaptionDrag} onPointerCancel={(event) => { endCaptionDrag(event); captionDragMovedRef.current = false; }} onKeyDown={(event) => { const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0; if (!direction) return; event.preventDefault(); const moved = moveCaptionCue(captionCues, index, direction * (event.shiftKey ? 0.5 : 0.1), clip.start, clip.end); setSelectedCueIndex(index); onChange({ ...clip, captions: moved }); const nextCue = moved[index]; if (nextCue) seekWithinClip(nextCue.start); }} onClick={() => { setSelectedCueIndex(index); if (captionDragMovedRef.current) { captionDragMovedRef.current = false; return; } seekWithinClip(cue.start); }} className={`absolute top-1 bottom-1 min-w-[3px] cursor-grab touch-none rounded-md border border-primary/40 active:cursor-grabbing ${selectedCueIndex === index ? "bg-primary" : "bg-primary/35"}`} style={{ left: `${left}%`, width: `${Math.max(0.8, right-left)}%` }} />;
+                return <button key={index} type="button" aria-label={`Selecionar ou arrastar trecho ${index + 1}, ${formatTime(cue.start)}`} aria-pressed={selectedCueIndex === index} onPointerDown={(event) => beginCaptionDrag(event, index)} onPointerMove={updateCaptionDrag} onPointerUp={endCaptionDrag} onPointerCancel={(event) => { endCaptionDrag(event); captionDragMovedRef.current = false; }} onKeyDown={(event) => { const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0; if (!direction) return; event.preventDefault(); const moved = moveCaptionCue(captionCues, index, direction * (event.shiftKey ? 0.5 : 0.1), clip.start, clip.end); setSelectedCueIndex(index); onChange({ ...clip, captions: moved }); const nextCue = moved[index]; if (nextCue) seekWithinClip(nextCue.start); }} onClick={() => { setSelectedCueIndex(index); if (captionDragMovedRef.current) { captionDragMovedRef.current = false; return; } seekWithinClip(cue.start); }} className={`absolute top-1 bottom-1 min-w-[3px] cursor-grab touch-none rounded-md border border-primary/40 active:cursor-grabbing ${selectedCueIndex === index ? "bg-primary" : "bg-primary/35"}`} style={{ left: `${left}%`, width: `${Math.max(0.8, right-left)}%` }}>
+                  <span data-caption-edge="start" aria-hidden="true" className="absolute inset-y-0 left-0 z-10 w-1.5 cursor-ew-resize rounded-l-md bg-white/70" />
+                  <span data-caption-edge="end" aria-hidden="true" className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-ew-resize rounded-r-md bg-white/70" />
+                </button>;
               })}
               <div className="pointer-events-none absolute inset-y-0 w-px bg-foreground/70" style={{ left: `${progress * 100}%` }} />
             </div>
             <div className="flex justify-between font-mono text-[10px] text-muted-foreground"><span>{formatTime(clip.start)}</span><span>{formatTime(clip.end)}</span></div>
-            <p className="text-[10px] text-muted-foreground">Arraste os blocos para reposicionar; com o bloco selecionado, use ←/→ para mover 0,1 s ou Shift + ←/→ para 0,5 s.</p>
+            <p className="text-[10px] text-muted-foreground">Arraste o centro dos blocos para mover; arraste as extremidades para ajustar início/fim. Com o bloco selecionado, use ←/→ para mover 0,1 s ou Shift + ←/→ para 0,5 s.</p>
           </div>
           <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
             {captionCues.length ? captionCues.map((cue, index) => (
