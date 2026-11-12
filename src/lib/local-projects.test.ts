@@ -26,6 +26,35 @@ describe("local project identifiers", () => {
   });
 });
 
+describe("local project database connection recovery", () => {
+  it("rejects a blocked open request and closes a connection that succeeds later", async () => {
+    const database = { close: vi.fn(), onversionchange: null };
+    const request: {
+      result: typeof database;
+      onblocked: ((event: Event) => void) | null;
+      onsuccess: ((event: Event) => void) | null;
+      onerror: ((event: Event) => void) | null;
+      onupgradeneeded: ((event: IDBVersionChangeEvent) => void) | null;
+    } = {
+      result: database,
+      onblocked: null,
+      onsuccess: null,
+      onerror: null,
+      onupgradeneeded: null,
+    };
+    vi.stubGlobal("indexedDB", { open: vi.fn(() => request) });
+
+    const pending = listLocalProjects();
+    request.onblocked?.(new Event("blocked"));
+    await expect(pending).rejects.toThrow(
+      "A biblioteca está ocupada em outra aba. Feche as outras abas e tente novamente.",
+    );
+
+    request.onsuccess?.(new Event("success"));
+    expect(database.close).toHaveBeenCalledOnce();
+  });
+});
+
 describe("local project storage availability", () => {
   it("returns a clear error when IndexedDB is unavailable", async () => {
     vi.stubGlobal("indexedDB", undefined);
