@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 12/11/2026 (etapa 3: multicâmera, B-roll simultâneo, limites de exportação para crop/legendas, preservação de edições ao dividir/aparar cortes e mensagens claras de bloqueio; CI no HEAD `3b36f959`: 35 arquivos/418 testes, lint e build aprovados; continuidade de música/narração ao dividir cortes).  
+**Última atualização:** 12/11/2026 (etapa 10: validação estrita do arquivo WAV recebido pela rota de transcrição, incluindo RIFF/WAVE, PCM mono 16 kHz/16-bit, tamanho real e rejeição de campos extras; CI no commit `921343111199e3e74d6da2314176729d84e5bbff`: 35 arquivos/427 testes, lint e build de produção aprovados; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/43277776781).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -19,7 +19,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 7 | Biblioteca e gestão de projetos | **IMPLEMENTAÇÃO LOCAL E BACKUP PORTÁTIL; CI VERDE; HOMOLOGAÇÃO PENDENTE** | CRUD local, pesquisa sem acento, validação defensiva, reabertura de projetos, duplicação e backup versionado com mídia; faltam testes reais de quota, concorrência, transferência entre dispositivos e recuperação em navegadores diferentes; sincronização cloud pertence à etapa 6 |
 | 8 | Jobs persistentes e retomada local | **IMPLEMENTAÇÃO LOCAL E TESTES AUTOMATIZADOS VERDES; HOMOLOGAÇÃO PRÁTICA PENDENTE** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
-| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING PARCIAL; LANÇAMENTO PÚBLICO BLOQUEADO** | Limites de entrada, cancelamento, validação de payload, defesa CSRF best-effort, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; `POST /api/transcribe` e `findClips` não exigem sessão e podem consumir gateway sem cota por usuário; faltam autenticação/autorização (etapa 9), rate limiting distribuído, cotas e decisões aprovadas de retenção/exclusão |
+| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING PARCIAL; LANÇAMENTO PÚBLICO BLOQUEADO** | Limites de entrada, cancelamento, validação de payload, validação binária estrita do WAV na transcrição, defesa CSRF best-effort, máximo de 8 cortes, limites de tokens e rascunho de tratamento de dados; `POST /api/transcribe` e `findClips` não exigem sessão e podem consumir gateway sem cota por usuário; faltam autenticação/autorização (etapa 9), rate limiting distribuído, cotas e decisões aprovadas de retenção/exclusão |
 | 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `5165541` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovada no HEAD `ccf9b43`: 35 arquivos de teste, 426 testes, lint e build; documentação sincronizada no HEAD `5165541`; faltam execução manual em desktop/Android, gravações multicâmera/B-roll reais, arquivos longos, restauração de backup grande, retomada após encerramento forçado e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
@@ -1573,3 +1573,11 @@ Referências consultadas:
 - O exportador verifica a duração real de cada arquivo B-roll após carregar os metadados, antes de renderizar.
 - Nenhuma falha adicional de implementação foi confirmada nesta auditoria estática. A sincronização audiovisual com arquivos reais continua dependente do roteiro manual em desktop/Android; não foi declarada como homologada.
 - CI aprovada no HEAD de código `ccf9b43fc24815b73653ecc550c6bf7f45ee5a35`: 35 arquivos / 426 testes, lint e build. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43160384448.
+
+
+## Validação de upload WAV — 12/11/2026
+- [x] A rota de transcrição valida o corpo multipart com limite em stream, sem confiar apenas em `Content-Length`.
+- [x] O validador exige somente o campo `file`, MIME WAV, cabeçalho RIFF/WAVE canônico, PCM mono 16 kHz/16-bit, byte rate/alinhamento corretos e tamanho real consistente com o bloco de dados.
+- [x] Testes cobrem WAV válido, campos duplicados/inesperados, arquivo vazio/grande, MIME falsificado, sample rate/canais/layout inválidos e payload desalinhado.
+- [x] CI no commit `921343111199e3e74d6da2314176729d84e5bbff`: **35 arquivos de teste, 427 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43277776781.
+- [ ] Autenticação por usuário, rate limiting distribuído e cotas continuam vinculados à etapa 9 e à política de custos; não foram substituídos por limites locais em memória.
