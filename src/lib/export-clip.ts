@@ -8,6 +8,7 @@ import { getDuckedMusicVolume } from "./audio-preview";
 
 export type ExportOptions = {
   src: string;
+  sourceBlob?: Blob | null;
   start: number;
   end: number;
   cropX: number; // 0..100 horizontal focus
@@ -244,6 +245,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let brollVideos: Array<{ overlay: ClipBrollOverlay; element: HTMLVideoElement }> = [];
   const brollUrls: string[] = [];
   let raf = 0;
+  let sourceUrl: string | null = null;
 
   const cleanup = () => {
     cancelAnimationFrame(raf);
@@ -262,11 +264,13 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     if (audioCtx && audioCtx.state !== "closed") void audioCtx.close().catch(() => undefined);
     video.removeAttribute("src");
     video.load();
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
   };
 
   try {
     const metadata = waitForMediaEvent(video, "loadedmetadata", opts.signal);
-    video.src = opts.src;
+    sourceUrl = opts.sourceBlob ? URL.createObjectURL(opts.sourceBlob) : null;
+    video.src = sourceUrl ?? opts.src;
     video.load();
     await metadata;
     throwIfAborted(opts.signal);
