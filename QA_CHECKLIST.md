@@ -210,3 +210,12 @@
 - [x] Prévia e exportação ordenam as camadas de B-roll de forma equivalente: tela cheia abaixo de PIP, PIPs empilhados pela ordem temporal.
 - [x] Exportação carrega metadados das fontes B-roll e rejeita mídia curta para o intervalo configurado.
 - [ ] Confirmar sincronização, opacidade, empilhamento e qualidade visual com arquivos reais em desktop e Android; ver `MANUAL_QA_RUNBOOK.md`.
+
+
+## Exportação de vídeo — homologação de download
+- [ ] Com mídia própria/autorizada, exportar um corte curto em 720p no Chrome desktop; confirmar que o arquivo é baixado, tem extensão/tamanho coerentes e reproduz.
+- [ ] Repetir em 1080p no Chrome desktop.
+- [ ] Repetir 720p e 1080p no Chrome Android; confirmar se o arquivo aparece em Downloads e reproduz.
+- [ ] Repetir após entrar/sair da tela cheia e após abrir/fechar “Configurar vídeo”.
+- [ ] Registrar navegador/versão, codec, duração/tamanho do original, resolução, duração da exportação e mensagem de erro, se houver.
+- [ ] Não marcar exportação homologada apenas com base em lint, testes unitários ou build.
