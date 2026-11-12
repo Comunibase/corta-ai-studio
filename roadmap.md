@@ -1422,3 +1422,9 @@ Referências consultadas:
 - [x] Testes cobrem arrays disfarçados de objeto, horário negativo e TTL acima do intervalo seguro.
 - [x] CI no HEAD `e2c6ecfd2a970365eafd34784210084b06e1e42d`: **35 arquivos de teste, 382 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43147179779.
 - [ ] Adapter R2 real, autenticação, assinatura de URLs pelo provedor e testes de integração continuam pendentes; nenhum serviço externo foi configurado.
+
+
+## Consistência temporal dos estados terminais de armazenamento — 12/11/2026
+- [x] Registros concluídos agora exigem que `completedAt` coincida com `updatedAt`; registros abortados/expirados exigem que `deletedAt` coincida com `updatedAt`.
+- [x] Testes de regressão cobrem divergências temporais nos três estados terminais; transições válidas continuam gerando timestamps coincidentes.
+- [ ] Integração R2 real, persistência transacional e testes de navegador continuam pendentes; esta validação protege o contrato puro e não substitui a reconciliação com o provedor.

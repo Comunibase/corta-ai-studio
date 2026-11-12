@@ -112,3 +112,9 @@
 - [x] Testes automatizados cobrem arrays, horário negativo e TTL fora da faixa segura.
 - [x] CI no HEAD `e2c6ecfd2a970365eafd34784210084b06e1e42d`: 35 arquivos/382 testes, lint e build aprovados. Run: https://github.com/Comunibase/corta-ai-studio/actions/runs/43147179779.
 - [ ] Integração real de assinatura e validação com R2 permanece pendente de autorização e credenciais.
+
+
+## Consistência dos timestamps terminais de armazenamento
+- [x] Estado concluído exige `completedAt === updatedAt`; estados abortado/expirado exigem `deletedAt === updatedAt`.
+- [x] Testes automatizados cobrem registros terminais com timestamps divergentes.
+- [ ] Confirmar em futura integração que a gravação transacional do lifecycle e a limpeza no provedor são reconciliadas em falhas/repetições; sem adapter R2 real nesta etapa.

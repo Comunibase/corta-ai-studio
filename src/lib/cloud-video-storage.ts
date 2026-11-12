@@ -194,6 +194,12 @@ export function validateCloudVideoRecord(record: CloudVideoRecord): void {
   if (record.completedAt !== null && record.completedAt > record.updatedAt) {
     throw new RangeError("A conclusão não pode ser posterior à última atualização.");
   }
+  if (record.state === "completed" && record.completedAt !== record.updatedAt) {
+    throw new RangeError("A conclusão deve coincidir com a atualização final do upload.");
+  }
+  if ((record.state === "aborted" || record.state === "expired") && record.deletedAt !== record.updatedAt) {
+    throw new RangeError("A limpeza deve coincidir com a atualização final do upload.");
+  }
   if (record.state === "completed" && record.expiresAt !== null && record.completedAt !== null && record.completedAt >= record.expiresAt) {
     throw new TypeError("Um upload não pode ser concluído após a expiração.");
   }
