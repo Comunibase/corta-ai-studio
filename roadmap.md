@@ -1399,3 +1399,10 @@ Referências consultadas:
 - [x] Criado `MANUAL_QA_RUNBOOK.md` com procedimentos reproduzíveis para biblioteca/backup, IndexedDB/quota/retomada, concorrência entre abas, timeline de legendas, exportação 720p/1080p e multicâmera/B-roll.
 - [x] Cada ensaio tem critérios de aprovação e campos para registrar dispositivo, navegador, duração/tamanho do arquivo e resultado.
 - [ ] Execução prática continua pendente; o roteiro não representa homologação já realizada.
+
+
+## Validação do endurecimento de timestamps — 12/11/2026
+- [x] Transições do ciclo de vida de uploads rejeitam timestamps fracionários, não finitos, fora do intervalo seguro de inteiros e regressivos.
+- [x] Testes unitários cobrem `NaN`, infinito positivo, fracionário, inteiro acima de `Number.MAX_SAFE_INTEGER` e timestamp anterior ao estado atual.
+- [x] CI no HEAD `58b2846b0bf8ba582ac4b946a2a1dbd08bfe34e0`: **35 arquivos de teste, 380 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43146187525.
+- [ ] Integração R2 real, autenticação, reservas transacionais de cota e homologação com objetos reais continuam pendentes; nenhuma infraestrutura externa foi configurada.
