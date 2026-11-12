@@ -1,8 +1,8 @@
-export function getAudioTrackPosition(videoTime: number, clipStart: number, trackOffset: number, trackDuration: number, loop: boolean): number | null {
-  if (![videoTime, clipStart, trackOffset, trackDuration].every(Number.isFinite) || trackOffset < 0 || trackDuration <= 0) return null;
+export function getAudioTrackPosition(videoTime: number, clipStart: number, trackOffset: number, trackDuration: number, loop: boolean, sourceOffset = 0): number | null {
+  if (![videoTime, clipStart, trackOffset, trackDuration, sourceOffset].every(Number.isFinite) || trackOffset < 0 || sourceOffset < 0 || trackDuration <= 0 || sourceOffset >= trackDuration) return null;
   const elapsed = videoTime - clipStart - trackOffset;
-  if (elapsed < 0 || (!loop && elapsed >= trackDuration)) return null;
-  return loop ? elapsed % trackDuration : elapsed;
+  if (elapsed < 0 || (!loop && sourceOffset + elapsed >= trackDuration)) return null;
+  return loop ? (sourceOffset + elapsed) % trackDuration : sourceOffset + elapsed;
 }
 
 export function getAudioTrackGain(elapsed: number, duration: number, fadeIn: number, fadeOut: number, volume: number): number {

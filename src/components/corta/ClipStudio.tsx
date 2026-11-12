@@ -217,7 +217,7 @@ export function ClipStudio({
     if (original) original.volume = getAudioTrackGain(elapsed, clip.end - clip.start, originalFadeIn, originalFadeOut, originalVolume / 100);
     const music = musicPreview.current;
     if (music && backgroundMusic && Number.isFinite(music.duration) && music.duration > 0) {
-      const position = getAudioTrackPosition(videoTime, clip.start, 0, music.duration, true);
+      const position = getAudioTrackPosition(videoTime, clip.start, 0, music.duration, true, audioSettings.backgroundMusicOffset ?? 0);
       if (position !== null) {
         if (Math.abs(music.currentTime - position) > 0.35) music.currentTime = position;
         const narrationActive = !!narrationFile && getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false) !== null;
@@ -228,11 +228,12 @@ export function ClipStudio({
 
     const narration = narrationPreview.current;
     if (narration && narrationFile && Number.isFinite(narration.duration) && narration.duration > 0) {
-      const position = getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false);
+      const position = getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0);
       if (position !== null) {
-        const availableDuration = Math.min(narration.duration, clip.end - clip.start - narrationOffset);
+        const sourceOffset = audioSettings.narrationSourceOffset ?? 0;
+        const availableDuration = narration.duration - sourceOffset;
         if (Math.abs(narration.currentTime - position) > 0.35) narration.currentTime = position;
-        narration.volume = getAudioTrackGain(position, availableDuration, narrationFadeIn, narrationFadeOut, narrationVolume / 100);
+        narration.volume = getAudioTrackGain(position - sourceOffset, availableDuration, narrationFadeIn, narrationFadeOut, narrationVolume / 100);
         if (!video.current?.paused && narration.paused) void narration.play().catch(() => undefined);
       } else {
         narration.pause();
@@ -434,8 +435,10 @@ export function ClipStudio({
         originalFadeIn,
         originalFadeOut,
         backgroundMusic,
+        backgroundMusicOffset: audioSettings.backgroundMusicOffset ?? 0,
         backgroundVolume,
         narration: narrationFile,
+        narrationSourceOffset: audioSettings.narrationSourceOffset ?? 0,
         narrationVolume,
         narrationStartOffset: narrationOffset,
         backgroundFadeIn,

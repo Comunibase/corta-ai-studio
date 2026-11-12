@@ -19,8 +19,10 @@ export type ExportOptions = {
   originalFadeIn?: number;
   originalFadeOut?: number;
   backgroundMusic?: Blob | null;
+  backgroundMusicOffset?: number;
   backgroundVolume?: number;
   narration?: Blob | null;
+  narrationSourceOffset?: number;
   narrationVolume?: number;
   narrationStartOffset?: number;
   backgroundFadeIn?: number;
@@ -77,6 +79,9 @@ export function validateFadeDuration(duration: number): void {
 
 export function validateNarrationOffset(offset: number): void {
   if (!Number.isFinite(offset) || offset < 0 || offset > 60) throw new Error("O início da narração deve ficar entre 0 e 60 segundos.");
+}
+export function validateAudioTrackOffset(offset: number): void {
+  if (!Number.isFinite(offset) || offset < 0 || offset > 86_400) throw new Error("A posição inicial da faixa de áudio é inválida.");
 }
 
 export function validateAudioVolume(volume: number): void {
@@ -193,6 +198,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   const originalFadeOut = opts.originalFadeOut ?? 0;
   const narrationVolume = opts.narrationVolume ?? 100;
   const narrationStartOffset = opts.narrationStartOffset ?? 0;
+  const backgroundMusicOffset = opts.backgroundMusicOffset ?? 0;
+  const narrationSourceOffset = opts.narrationSourceOffset ?? 0;
   const backgroundFadeIn = opts.backgroundFadeIn ?? 0;
   const backgroundFadeOut = opts.backgroundFadeOut ?? 0;
   const narrationFadeIn = opts.narrationFadeIn ?? 0;
@@ -209,6 +216,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   validateAudioVolume(originalVolume);
   validateAudioVolume(narrationVolume);
   validateNarrationOffset(narrationStartOffset);
+  validateAudioTrackOffset(backgroundMusicOffset);
+  validateAudioTrackOffset(narrationSourceOffset);
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
@@ -365,6 +374,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         opts.signal?.addEventListener("abort", onAbort, { once: true });
         music!.load();
       });
+      if (Number.isFinite(music.duration) && music.duration > 0) music.currentTime = backgroundMusicOffset % music.duration;
     }
     if (opts.narration) {
       narrationUrl = URL.createObjectURL(opts.narration);
@@ -391,6 +401,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         opts.signal?.addEventListener("abort", onAbort, { once: true });
         narration!.load();
       });
+      if (Number.isFinite(narration.duration) && narration.duration > narrationSourceOffset) narration.currentTime = narrationSourceOffset;
     }
     stream = new MediaStream([
       ...canvas.captureStream(30).getVideoTracks(),
@@ -624,11 +635,11 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
             draw();
             const current = video.currentTime;
             if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, !!narration && narrationStarted && !narration.ended && !narration.paused);
-            if (narration && !narrationStarted && current >= opts.start + narrationStartOffset) {
+            if (narration && !narrationStarted && narrationSourceOffset < narration.duration && current >= opts.start + narrationStartOffset) {
               narrationStarted = true;
               if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, true);
               if (narrationGainNode && narration) {
-                const narrationDuration = Math.max(0.1, Math.min(narration.duration || opts.end - opts.start, opts.end - current));
+                const narrationDuration = Math.max(0.1, (narration.duration || opts.end - opts.start) - narrationSourceOffset);
                 scheduleGainEnvelope(narrationGainNode, narrationVolume / 100, narrationFadeIn, narrationFadeOut, narrationDuration, audioCtx!.currentTime);
               }
               void narration.play().catch(() => finish(new Error("Não foi possível iniciar a narração.")));

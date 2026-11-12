@@ -12,6 +12,15 @@ describe("audio preview position", () => {
     expect(getAudioTrackPosition(26, 10, 0, 8, true)).toBe(0);
     expect(getAudioTrackPosition(29, 10, 0, 8, true)).toBe(3);
   });
+  it("continues music from a persisted source offset after splitting a clip", () => {
+    expect(getAudioTrackPosition(20, 20, 0, 8, true, 5)).toBe(5);
+    expect(getAudioTrackPosition(23, 20, 0, 8, true, 5)).toBe(0);
+  });
+  it("continues narration from its source offset and stops at the true end", () => {
+    expect(getAudioTrackPosition(20, 20, 0, 12, false, 7)).toBe(7);
+    expect(getAudioTrackPosition(24, 20, 0, 12, false, 7)).toBe(11);
+    expect(getAudioTrackPosition(25, 20, 0, 12, false, 7)).toBeNull();
+  });
 
   it("stops a non-looping narration after its duration", () => {
     expect(getAudioTrackPosition(17.99, 10, 3, 5, false)).toBeCloseTo(4.99);

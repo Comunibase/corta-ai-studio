@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createExportFileName, validateAudioVolume, validateBackgroundAudio, validateNarrationOffset, validateFadeDuration, validateExportRange, validateExportResolution, MAX_BACKGROUND_AUDIO_BYTES } from "./export-clip";
+import { createExportFileName, validateAudioVolume, validateBackgroundAudio, validateNarrationOffset, validateAudioTrackOffset, validateFadeDuration, validateExportRange, validateExportResolution, MAX_BACKGROUND_AUDIO_BYTES } from "./export-clip";
 
 describe("export range validation", () => {
   it("accepts a valid time range and horizontal crop", () => {
@@ -67,6 +67,11 @@ describe("background audio validation", () => {
   });
 });
 
+
+describe("audio source offset validation", () => {
+  it.each([0, 0.25, 60, 86_400])("accepts source offset %s", (offset) => expect(() => validateAudioTrackOffset(offset)).not.toThrow());
+  it.each([-0.1, 86_400.1, Number.NaN, Number.POSITIVE_INFINITY])("rejects source offset %s", (offset) => expect(() => validateAudioTrackOffset(offset)).toThrow());
+});
 
 describe("narration timing validation", () => {
   it.each([0, 1.5, 30, 60])("accepts narration offset %s seconds", (offset) => {

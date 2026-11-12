@@ -11,11 +11,13 @@ export type ClipAudioSettings = {
   originalFadeOut: number;
   backgroundMusic?: Blob;
   backgroundMusicName?: string;
+  backgroundMusicOffset?: number;
   backgroundVolume: number;
   backgroundFadeIn: number;
   backgroundFadeOut: number;
   narration?: Blob;
   narrationName?: string;
+  narrationSourceOffset?: number;
   narrationVolume: number;
   narrationOffset: number;
   narrationFadeIn: number;
@@ -418,8 +420,19 @@ export function insertCaptionCue(
 export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
   if (!clip || !Number.isFinite(at) || !Number.isFinite(clip.start) || !Number.isFinite(clip.end)) return null;
   const boundary = Math.round(at * 10) / 10;
-  if (boundary - clip.start < MIN_CLIP_SECONDS || clip.end - boundary < MIN_CLIP_SECONDS ||
-      clip.end - clip.start > MAX_CLIP_SECONDS) return null;
+  if (boundary - clip.start < MIN_CLIP_SECONDS || clip.end - boundary < MIN_CLIP_SECONDS || clip.end - clip.start > MAX_CLIP_SECONDS) return null;
+  const audioSettings = clip.audioSettings;
+  const elapsedAtSplit = boundary - clip.start;
+  if (audioSettings) {
+    const originalFadeIn = audioSettings.originalFadeIn ?? 0, originalFadeOut = audioSettings.originalFadeOut ?? 0;
+    const backgroundFadeIn = audioSettings.backgroundFadeIn ?? 0, backgroundFadeOut = audioSettings.backgroundFadeOut ?? 0;
+    const narrationFadeIn = audioSettings.narrationFadeIn ?? 0;
+    if ((audioSettings.includeOriginal && elapsedAtSplit < originalFadeIn) ||
+        (audioSettings.includeOriginal && clip.end - boundary < originalFadeOut) ||
+        (audioSettings.backgroundMusic && elapsedAtSplit < backgroundFadeIn) ||
+        (audioSettings.backgroundMusic && clip.end - boundary < backgroundFadeOut) ||
+        (audioSettings.narration && elapsedAtSplit >= audioSettings.narrationOffset && elapsedAtSplit < audioSettings.narrationOffset + narrationFadeIn)) return null;
+  }
   const leftCaptions = clip.captions?.flatMap((cue) => {
     if (cue.start >= boundary || cue.end <= clip.start) return [];
     return [{ ...cue, start: Math.max(clip.start, cue.start), end: Math.min(boundary, cue.end) }];
@@ -473,9 +486,20 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
     rightCropKeyframes = [boundaryFrame, ...clip.cropKeyframes.filter((frame) => frame.at > boundary)];
   }
   const suffix = Math.round(boundary * 10);
+  let leftAudioSettings = audioSettings, rightAudioSettings = audioSettings;
+  if (audioSettings) {
+    const narrationStarted = elapsedAtSplit >= audioSettings.narrationOffset;
+    const narrationElapsed = Math.max(0, elapsedAtSplit - audioSettings.narrationOffset);
+    leftAudioSettings = { ...audioSettings, originalFadeOut: 0, backgroundFadeOut: 0, narrationFadeOut: 0 };
+    rightAudioSettings = { ...audioSettings, originalFadeIn: 0, backgroundFadeIn: 0,
+      backgroundMusicOffset: (audioSettings.backgroundMusicOffset ?? 0) + elapsedAtSplit,
+      narrationOffset: narrationStarted ? 0 : audioSettings.narrationOffset - elapsedAtSplit,
+      narrationSourceOffset: (audioSettings.narrationSourceOffset ?? 0) + narrationElapsed,
+      narrationFadeIn: narrationStarted ? 0 : audioSettings.narrationFadeIn };
+  }
   return [
-    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions, brollOverlays: leftBroll, wordTimings: leftWordTimings, cameraSwitches: leftCameraSwitches, cropKeyframes: leftCropKeyframes },
-    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll, wordTimings: rightWordTimings, cameraSwitches: rightCameraSwitches, cropKeyframes: rightCropKeyframes },
+    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions, brollOverlays: leftBroll, wordTimings: leftWordTimings, cameraSwitches: leftCameraSwitches, cropKeyframes: leftCropKeyframes, audioSettings: leftAudioSettings },
+    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll, wordTimings: rightWordTimings, cameraSwitches: rightCameraSwitches, cropKeyframes: rightCropKeyframes, audioSettings: rightAudioSettings },
   ];
 }
 
