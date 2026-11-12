@@ -77,6 +77,15 @@ describe("local resumable jobs", () => {
     await expect(saveLocalJob(makeJob({ stage: "reviewing", status: "ready", segments: [] }))).rejects.toThrow("O trabalho pronto precisa preservar transcrição e cortes.");
   });
 
+  it("rejects unsafe checkpoint timestamps", () => {
+    const base = makeJob();
+    for (const timestamp of [1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1, 0, -1]) {
+      expect(() => validateLocalJob({ ...base, createdAt: timestamp, updatedAt: timestamp })).toThrow("Datas do trabalho inválidas.");
+      expect(() => validateLocalJob({ ...base, updatedAt: timestamp })).toThrow("Datas do trabalho inválidas.");
+    }
+    expect(() => validateLocalJob({ ...base, createdAt: Number.MAX_SAFE_INTEGER, updatedAt: Number.MAX_SAFE_INTEGER })).not.toThrow();
+  });
+
   it("accepts a complete ready snapshot and validates its selected clip", () => {
     const clip = { id: "clip-1", title: "Momento principal", hook: "Veja isso", start: 5, end: 25, score: 9, reason: "Destaque", hashtags: ["#corte", "#viral", "#shorts"] };
     const ready = makeJob({
