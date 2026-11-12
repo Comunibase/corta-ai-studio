@@ -75,3 +75,12 @@
 - [x] Procedimentos e critérios de aprovação documentados em `MANUAL_QA_RUNBOOK.md`.
 - [ ] Executar no Chrome desktop e Chrome Android; Firefox/Safari conforme matriz de suporte.
 - [ ] Anexar evidências sem dados pessoais, mídia privada, tokens ou segredos.
+
+
+## Editor de legendas — inserção e remoção manual
+- [x] Helper de inserção localiza o próximo intervalo livre, respeita limites do corte e não sobrepõe blocos existentes; testes cobrem lacunas curtas, ausência de espaço e entradas inválidas.
+- [x] Botão “Adicionar legenda” insere um trecho manual e seleciona o novo bloco.
+- [x] Helper de remoção exclui somente o índice selecionado, sem mutar a lista original; testes cobrem índice inválido.
+- [x] Botão “Remover legenda” exclui o trecho selecionado e mantém a seleção dentro da lista restante.
+- [x] CI no HEAD `d4e772e9ae8ed574109e879acc7d66ba5cb7cc0b`: 35 arquivos de teste/376 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43145480807.
+- [ ] Testar manualmente adição/edição/remoção, seleção após excluir primeiro/último/único trecho, arraste e teclado em desktop e Android.

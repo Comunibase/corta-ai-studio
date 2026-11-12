@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 12/11/2026 (etapas 7/8: integridade de backup e coordenação entre abas; etapa 3: arraste de legendas na timeline com mouse/toque e teclado; CI do HEAD `e31a7b68` aprovada — lint, 374 testes e build de produção).  
+**Última atualização:** 12/11/2026 (etapas 7/8: integridade de backup e coordenação entre abas; etapa 3: arraste, teclado, inserção e remoção individual de legendas; CI do HEAD `d4e772e9` aprovada — lint, 376 testes e build de produção).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -40,7 +40,11 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - [ ] Validação de arquivos reais em Chrome desktop/Android e medição de memória/latência permanecem na etapa 11; roteiro detalhado em `MANUAL_QA_RUNBOOK.md`; não foram simuladas como testes de dispositivo.
 - [ ] A etapa 8 está concluída quanto à implementação local; homologação forçada de encerramento/retomada em desktop e Android continua na etapa 11. Persistência remota de jobs continua vinculada à integração cloud da etapa 6.
 
-- [x] Editor de legendas: blocos podem ser arrastados na timeline por mouse/toque e reposicionados pelo teclado (setas: 0,1 s; Shift + setas: 0,5 s), preservando duração e impedindo sobreposição. CI no HEAD `e31a7b68db823be11c1ad650604776717863df2b`: 35 arquivos/374 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43142521252.
+- [x] Editor de legendas: blocos podem ser arrastados na timeline por mouse/toque e reposicionados pelo teclado (setas: 0,1 s; Shift + setas: 0,5 s), preservando duração e impedindo sobreposição.
+- [x] Inserção de legenda manual no próximo intervalo livre, com seleção automática e posicionamento da prévia.
+- [x] Remoção individual de legenda, preservando os demais trechos e ajustando a seleção após a exclusão.
+- [x] CI no HEAD `d4e772e9ae8ed574109e879acc7d66ba5cb7cc0b`: lint, **35 arquivos de teste, 376 testes aprovados e build de produção aprovado**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43145480807.
+- [ ] Homologar inserção, edição, remoção, arraste e teclado em desktop e Android; CI não substitui teste de interação real.
 
 ### Regras para atualização do painel
 - Marcar uma etapa como **CONCLUÍDA** somente quando todos os critérios daquela etapa estiverem cumpridos.
