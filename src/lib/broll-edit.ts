@@ -1,12 +1,15 @@
 import type { ClipBrollOverlay } from "./clips";
 
+export function getActiveBrollOverlayIds(overlays: ClipBrollOverlay[], sourceTime: number): string[] {
+  if (!Number.isFinite(sourceTime)) return [];
+  return overlays
+    .filter((overlay) => overlay.start <= sourceTime && sourceTime < overlay.end)
+    .sort((a, b) => a.start - b.start)
+    .map((overlay) => overlay.id);
+}
+
 export function getActiveBrollOverlayId(overlays: ClipBrollOverlay[], sourceTime: number): string | null {
-  if (!Number.isFinite(sourceTime)) return null;
-  let active: ClipBrollOverlay | undefined;
-  for (const overlay of overlays) {
-    if (overlay.start <= sourceTime && sourceTime < overlay.end && (!active || overlay.start >= active.start)) active = overlay;
-  }
-  return active?.id ?? null;
+  return getActiveBrollOverlayIds(overlays, sourceTime).at(-1) ?? null;
 }
 
 export function getBrollOpacity(overlay: ClipBrollOverlay, sourceTime: number): number {

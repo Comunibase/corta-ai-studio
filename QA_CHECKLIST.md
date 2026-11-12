@@ -130,3 +130,9 @@
 - [x] Validação automatizada rejeita dissoluções sobrepostas e timestamps repetidos; dissoluções que se encontram exatamente são aceitas.
 - [x] Editor limita a duração até a próxima troca e bloqueia a criação de sequência ambígua.
 - [ ] Testar com duas ou mais fontes reais, conferindo sincronização, troca e dissolução durante reprodução/exportação em desktop e Android.
+
+
+## B-roll — camadas simultâneas
+- [x] Seleção de timeline retorna todas as inserções ativas em ordem cronológica.
+- [x] Prévia e exportação desenham todas as camadas ativas; janelas PIP são empilhadas verticalmente.
+- [ ] Testar duas e três inserções simultâneas com fontes reais, incluindo combinações tela cheia + PIP, fades e sincronização.

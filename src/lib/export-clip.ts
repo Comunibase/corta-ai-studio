@@ -1,7 +1,7 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
 import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type TimedWord, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
-import { getActiveBrollOverlayId, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
+import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
 import { getDuckedMusicVolume } from "./audio-preview";
@@ -432,43 +432,45 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         drawCameraFrame(resolveCamera(activeId));
         cameraVideos.forEach((camera) => { if (camera.id !== activeId) camera.element.pause(); });
       }
-      const activeBrollId = getActiveBrollOverlayId(brollOverlays, video.currentTime);
-      const activeBroll = brollVideos.find((item) => item.overlay.id === activeBrollId);
-      if (activeBroll) {
-        const { overlay, element } = activeBroll;
+      const activeBrollIds = new Set(getActiveBrollOverlayIds(brollOverlays, video.currentTime));
+      brollVideos.forEach(({ overlay, element }) => {
+        if (!activeBrollIds.has(overlay.id)) element.pause();
+      });
+      const activeBroll = brollVideos.filter((item) => activeBrollIds.has(item.overlay.id));
+      let pipIndex = 0;
+      for (const { overlay, element } of activeBroll) {
         const target = overlay.sourceOffset + (video.currentTime - overlay.start);
-        if (target >= 0 && target < element.duration) {
-          if (Math.abs(element.currentTime - target) > 0.35) element.currentTime = target;
-          if (!video.paused && element.paused) void element.play().catch(() => undefined);
-          if (element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-            ctx.save();
-            ctx.globalAlpha = getBrollOpacity(overlay, video.currentTime);
-            if (overlay.layout === "full") {
-              const bw = element.videoWidth;
-              const bh = element.videoHeight;
-              const bScale = Math.max(W / bw, H / bh);
-              const bWidth = bw * bScale;
-              const bHeight = bh * bScale;
-              const bX = -(bWidth - W) * (cropX / 100);
-              const bY = -(bHeight - H) / 2;
-              ctx.drawImage(element, bX, bY, bWidth, bHeight);
-            } else {
-              let boxW = W * (overlay.scale / 100);
-              let boxH = boxW * (element.videoHeight / element.videoWidth);
-              if (boxH > H * 0.38) { boxH = H * 0.38; boxW = boxH * (element.videoWidth / element.videoHeight); }
-              const margin = W * 0.035;
-              const boxX = W - boxW - margin;
-              const boxY = H - boxH - margin;
-              ctx.shadowColor = "rgba(0,0,0,0.4)";
-              ctx.shadowBlur = 16;
-              ctx.strokeStyle = "#fff";
-              ctx.lineWidth = Math.max(3, W * 0.004);
-              ctx.strokeRect(boxX, boxY, boxW, boxH);
-              ctx.drawImage(element, boxX, boxY, boxW, boxH);
-            }
-            ctx.restore();
-          }
-        } else element.pause();
+        if (target < 0 || target >= element.duration) { element.pause(); continue; }
+        if (Math.abs(element.currentTime - target) > 0.35) element.currentTime = target;
+        if (!video.paused && element.paused) void element.play().catch(() => undefined);
+        if (element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) continue;
+        ctx.save();
+        ctx.globalAlpha = getBrollOpacity(overlay, video.currentTime);
+        if (overlay.layout === "full") {
+          const bw = element.videoWidth;
+          const bh = element.videoHeight;
+          const bScale = Math.max(W / bw, H / bh);
+          const bWidth = bw * bScale;
+          const bHeight = bh * bScale;
+          const bX = -(bWidth - W) * (cropX / 100);
+          const bY = -(bHeight - H) / 2;
+          ctx.drawImage(element, bX, bY, bWidth, bHeight);
+        } else {
+          let boxW = W * (overlay.scale / 100);
+          let boxH = boxW * (element.videoHeight / element.videoWidth);
+          if (boxH > H * 0.38) { boxH = H * 0.38; boxW = boxH * (element.videoWidth / element.videoHeight); }
+          const margin = W * 0.035;
+          const boxX = W - boxW - margin;
+          const boxY = H - boxH - margin - pipIndex * (boxH + margin);
+          pipIndex += 1;
+          ctx.shadowColor = "rgba(0,0,0,0.4)";
+          ctx.shadowBlur = 16;
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = Math.max(3, W * 0.004);
+          ctx.strokeRect(boxX, boxY, boxW, boxH);
+          ctx.drawImage(element, boxX, boxY, boxW, boxH);
+        }
+        ctx.restore();
       }
       if (opts.captions) {
         const text = captionCueAt(opts.captionCues, video.currentTime);

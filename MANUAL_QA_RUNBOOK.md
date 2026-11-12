@@ -97,3 +97,10 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 5. Repita com bloco curto (0,1–0,2 s), tela estreita e toque em Android; confirme que o centro ainda move o bloco e que a rolagem da página continua utilizável fora das alças.
 6. Salve/reabra o projeto e confira os tempos e a prévia/exportação.
 **Aprovação:** extremidades ajustam somente o limite correspondente, sem sobreposição, sem duração inferior a 0,1 s e com persistência correta. Registre dispositivo/navegador; não marque como aprovado sem executar.
+
+
+## B-roll simultâneo — homologação visual
+- [ ] Criar dois PIP simultâneos e confirmar que aparecem empilhados sem se cobrirem.
+- [ ] Combinar um B-roll em tela cheia com um PIP e confirmar a ordem das camadas na prévia e no arquivo exportado.
+- [ ] Testar três fontes simultâneas, fades de entrada/saída, sincronização e desempenho em 720p e 1080p.
+- [ ] Repetir em Chrome desktop e Chrome Android; registrar resolução, duração, formato e eventuais quedas de quadros.

@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
-import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
+import { getActiveBrollOverlayIds, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
@@ -43,7 +43,7 @@ export function ClipStudio({
   const brollRefs = useRef(new Map<string, HTMLVideoElement>());
   const brollOverlaysRef = useRef(clip.brollOverlays ?? []);
   brollOverlaysRef.current = clip.brollOverlays ?? [];
-  const [activeBrollId, setActiveBrollId] = useState<string | null>(null);
+  const [activeBrollIds, setActiveBrollIds] = useState<string[]>([]);
   const brollInput = useRef<HTMLInputElement>(null);
   const cameraAnglesRef = useRef(clip.cameraAngles ?? []);
   cameraAnglesRef.current = clip.cameraAngles ?? [];
@@ -258,21 +258,21 @@ export function ClipStudio({
     const master = video.current;
     if (!master) return;
     const overlays = brollOverlaysRef.current;
-    const requestedId = getActiveBrollOverlayId(overlays, masterTime);
-    let visibleId: string | null = null;
+    const requestedIds = new Set(getActiveBrollOverlayIds(overlays, masterTime));
+    const visibleIds: string[] = [];
     for (const overlay of overlays) {
       const element = brollRefs.current.get(overlay.id);
       if (!element) continue;
-      if (overlay.id !== requestedId) { element.pause(); continue; }
+      if (!requestedIds.has(overlay.id)) { element.pause(); continue; }
       if (!Number.isFinite(element.duration) || element.duration <= 0) continue;
       const target = overlay.sourceOffset + (masterTime - overlay.start);
       if (target < 0 || target >= element.duration) { element.pause(); continue; }
       if (Math.abs(element.currentTime - target) > 0.35) element.currentTime = target;
       if (master.paused) element.pause();
       else if (element.paused) void element.play().catch(() => undefined);
-      if (element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) visibleId = overlay.id;
+      if (element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) visibleIds.push(overlay.id);
     }
-    setActiveBrollId((current) => current === visibleId ? current : visibleId);
+    setActiveBrollIds((current) => current.length === visibleIds.length && current.every((id, index) => id === visibleIds[index]) ? current : visibleIds);
   };
 
   const syncPreviewCameras = (masterTime: number) => {
@@ -494,9 +494,10 @@ export function ClipStudio({
         <div className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card">
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
           <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => setNarrationDuration(event.currentTarget.duration)} />
-          {(clip.brollOverlays ?? []).map((overlay) => (
-            <video key={overlay.id} ref={(element) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); }} playsInline muted preload="metadata" className={overlay.layout === "full" ? "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" : "pointer-events-none absolute bottom-4 right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity"} style={{ objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", opacity: activeBrollId === overlay.id ? getBrollOpacity(overlay, time) : 0, zIndex: 20 }} aria-hidden="true" />
-          ))}
+          {(clip.brollOverlays ?? []).map((overlay) => {
+            const activePipIndex = (clip.brollOverlays ?? []).filter((item) => item.layout === "pip" && activeBrollIds.includes(item.id)).findIndex((item) => item.id === overlay.id);
+            return <video key={overlay.id} ref={(element) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); }} playsInline muted preload="metadata" className={overlay.layout === "full" ? "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" : "pointer-events-none absolute right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity"} style={{ objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", bottom: overlay.layout === "pip" ? `calc(1rem + ${Math.max(0, activePipIndex) * 18}% )` : undefined, opacity: activeBrollIds.includes(overlay.id) ? getBrollOpacity(overlay, time) : 0, zIndex: 20 + Math.max(0, (clip.brollOverlays ?? []).findIndex((item) => item.id === overlay.id)) }} aria-hidden="true" />;
+          })}
           {(clip.cameraAngles ?? []).map((angle) => (
             <video key={angle.id} ref={(element) => { if (element) cameraAngleRefs.current.set(angle.id, element); else cameraAngleRefs.current.delete(angle.id); }} playsInline muted preload="metadata" className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" style={{ objectPosition: `${cropX}% 50%`, opacity: cameraTransition ? (cameraTransition.fromId === angle.id ? 1 - cameraTransition.progress : cameraTransition.toId === angle.id ? cameraTransition.progress : 0) : activeCameraId === angle.id ? 1 : 0, zIndex: cameraTransition?.fromId === angle.id ? 2 : cameraTransition?.toId === angle.id ? 3 : 1 }} aria-hidden="true" />
           ))}

@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { getActiveBrollOverlayId, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
+import { getActiveBrollOverlayId, getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
 
 describe("B-roll overlay selection", () => {
   const overlays = [
     { id: "broll-a", name: "A", file: new Blob(["a"], { type: "video/mp4" }), start: 10, end: 16, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 0.5, transitionOut: 0.5 },
     { id: "broll-b", name: "B", file: new Blob(["b"], { type: "video/mp4" }), start: 20, end: 25, sourceOffset: 2, layout: "full" as const, scale: 40, transitionIn: 0, transitionOut: 0 },
   ];
-  it("returns the overlay active at the source timestamp", () => {
-    expect(getActiveBrollOverlayId(overlays, 9.9)).toBeNull();
-    expect(getActiveBrollOverlayId(overlays, 10)).toBe("broll-a");
-    expect(getActiveBrollOverlayId(overlays, 22)).toBe("broll-b");
-    expect(getActiveBrollOverlayId(overlays, 25)).toBeNull();
+  it("returns every active overlay in timeline order", () => {
+    expect(getActiveBrollOverlayIds(overlays, 9.9)).toEqual([]);
+    expect(getActiveBrollOverlayIds(overlays, 10)).toEqual(["broll-a"]);
+    expect(getActiveBrollOverlayIds(overlays, 22)).toEqual(["broll-b"]);
+    expect(getActiveBrollOverlayIds(overlays, 25)).toEqual([]);
+    const concurrent = [{ ...overlays[1]!, start: 12, end: 18 }, overlays[0]!];
+    expect(getActiveBrollOverlayIds(concurrent, 13)).toEqual(["broll-a", "broll-b"]);
+    expect(getActiveBrollOverlayId(concurrent, 13)).toBe("broll-b");
   });
   it("validates video type, interval, layout and size constraints", () => {
     expect(() => validateBrollOverlays(overlays, 0, 30)).not.toThrow();

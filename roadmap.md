@@ -1442,3 +1442,10 @@ Referências consultadas:
 - [x] O editor limita a duração de cada dissolução ao intervalo até a próxima troca e valida a sequência antes de gravar.
 - [x] Testes cobrem dissoluções consecutivas sem sobreposição, sobreposição, timestamps duplicados e duração não finita.
 - [ ] Reprodução real com múltiplos arquivos de câmera e validação visual em desktop/Android permanecem pendentes.
+
+
+## B-roll simultâneo na prévia e exportação — 12/11/2026
+- [x] O editor agora identifica todas as inserções B-roll ativas no playhead, não apenas a última.
+- [x] Prévia e exportação compõem múltiplas inserções simultâneas; picture-in-picture é empilhado verticalmente para evitar que as janelas ocupem exatamente o mesmo espaço.
+- [x] Testes unitários cobrem a seleção ordenada de múltiplas inserções ativas e preservam o helper legado de seleção única.
+- [ ] Conferir visualmente sobreposição, ordem das camadas, proporção, fades e desempenho com três arquivos reais em desktop/Android.
