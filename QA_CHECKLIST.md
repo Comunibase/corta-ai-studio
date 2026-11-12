@@ -8,3 +8,28 @@
 - [ ] Confirmar que manifesto multipart rejeita partes ausentes, duplicadas, fora de ordem e ETags inválidas antes de concluir o upload.
 - [ ] Após autenticação e autorização, testar bucket privado, upload simples/multipart, HEAD, download assinado, exclusão, abort multipart e limpeza por expiração.
 - [ ] Testar concorrência/idempotência de cotas e isolamento entre duas contas distintas.
+
+
+## Etapa 7 — biblioteca local e backup portátil
+- [ ] Em Chrome desktop, criar, renomear, duplicar, reabrir e excluir projetos; confirmar que a duplicação recebe novo UUID e preserva os arquivos.
+- [ ] Pesquisar por nome, nome de arquivo e URL, incluindo termos com e sem acentos; confirmar ordenação por atualização.
+- [ ] Importar um backup `.corta` e confirmar que ele restaura vídeo original, câmeras, B-roll, música, narração, legendas e metadados como um novo projeto, sem sobrescrever o original.
+- [ ] Testar backup grande próximo do limite em dispositivo com memória limitada; confirmar mensagem compreensível se faltar espaço.
+- [ ] Testar IndexedDB indisponível, quota cheia, duas abas abertas e recuperação após fechar/reabrir o navegador.
+- [ ] Transferir backup para outro navegador/dispositivo e confirmar a restauração; a biblioteca local não sincroniza automaticamente.
+- [ ] Confirmar que registros inválidos são reportados/preservados e não apagados automaticamente.
+
+## Etapa 8 — retomada de jobs locais
+- [ ] Iniciar transcrição de vídeo real e interromper o navegador durante o processamento; reabrir e confirmar retomada sem reenviar blocos concluídos.
+- [ ] Testar retomada no caminho Mediabunny com blocos contíguos, lacuna de checkpoint e revalidação do último bloco por timestamp.
+- [ ] Testar fallback OfflineAudioContext e confirmar reaproveitamento por índice/timestamp, inclusive bloco silencioso.
+- [ ] Fechar a aba durante gravação de checkpoint e confirmar que nenhum resultado incompleto aparece como pronto.
+- [ ] Confirmar recuperação de cortes concluídos sem repetir transcrição/análise.
+- [ ] Repetir em Chrome Android e desktop; registrar navegador, tamanho/duração do arquivo e comportamento observado.
+
+## Etapa 6 — adapter privado de armazenamento (testes de integração futuros)
+- [ ] Após etapa 9 e autorização explícita do provedor, validar upload simples e multipart em bucket privado.
+- [ ] Confirmar HEAD do objeto e correspondência exata de chave, tamanho e MIME antes de marcar o registro como concluído.
+- [ ] Testar URL de download assinada com TTL máximo de 2 minutos e rejeitar URL expirada ou com protocolo/credenciais inválidos.
+- [ ] Testar abort multipart, exclusão idempotente, limpeza de uploads expirados e reconciliação após falha entre storage e banco.
+- [ ] Executar testes concorrentes de quota com duas sessões distintas; confirmar isolamento de proprietário e ausência de acesso público.

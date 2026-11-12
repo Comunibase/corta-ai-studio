@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 11/11/2026 (auditoria das etapas 7, 10 e 11: biblioteca local/backup e superfícies de IA revisadas; riscos e homologação pendente explicitados; CI do HEAD atual continua queued).  
+**Última atualização:** 12/11/2026 (etapa 6: guardas do adapter de storage e manifesto multipart; CI do HEAD `88a7d70` aprovada — lint, testes unitários e build; documentação de backup local e QA revisada).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -28,7 +28,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - [x] Exportação de legendas `.srt` com timestamps relativos ao corte, recorte de limites, acentos e quebras de linha.
 - [x] Backup portátil `.corta` para exportar/importar metadados e Blobs sem base64; importação cria um novo ID e valida o snapshot antes de salvar.
 - [x] Detecção local de possíveis mudanças de cena a partir dos quadros capturados, com comparação visual reduzida, limite de quadros, separação mínima entre sugestões e testes automatizados. É uma heurística de troca de plano, não reconhecimento por IA nem rastreamento de rosto.
-- [x] CI no HEAD `90eff4a6fb9ed28d565ef1932f63590c2855d303`: 33 arquivos de teste, 328 testes aprovados, ESLint aprovado e builds de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43092144988. A suíte de backup cobre vídeo original, câmeras, B-roll, música e narração. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43088178273.
+- [x] CI no HEAD `88a7d70f2dd49a7eb88248591e4291d5a05e79c3`: instalação, lint, testes unitários e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43135084788. A suíte de backup cobre vídeo original, câmeras, B-roll, música e narração. Execução anterior: https://github.com/Comunibase/corta-ai-studio/actions/runs/43088178273.
 - [x] Corrigido o teste de cancelamento de requisições concorrentes na transcrição.
 - [x] Etapa 8 (implementação local): teste de regressão adicionado para cobrir o fallback legado que decodifica desde o início, o reaproveitamento de checkpoints por timestamp (inclusive bloco silencioso) e o envio somente da janela pendente; execução da suíte aguarda CI.
 - [x] GitHub Actions da revisão `dcfd1495a5c3abcf2a97e4eecd8649fff3d4a36d` concluído com sucesso: lint, testes unitários e build de produção.
@@ -64,7 +64,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - Não implementar download, scraping ou cache de vídeos do YouTube. Usar o player oficial; analisar URL apenas por mecanismo permitido e para vídeos públicos.
 - O piloto Gemini preparado usa exclusivamente `gemini-3.5-flash-lite`, com consentimento explícito para o nível gratuito, vídeo público, `store: false`, limites de saída e cancelamento. Não há chave configurada nem chamada real.
 - Não enviar mídia privada/sensível a serviços externos sem decisão informada sobre privacidade e autorização.
-- A biblioteca e os checkpoints atuais são locais ao navegador; não são backup e podem ser removidos pelo usuário ao limpar dados do site.
+- A biblioteca e os checkpoints atuais são locais ao navegador; o backup `.corta` é uma exportação manual independente por projeto, não sincroniza automaticamente e pode ser removido junto com os dados do site se o usuário não guardar uma cópia externa.
 - A integração de nuvem depende de política aprovada de retenção, cotas, expiração, exclusão/recuperação, autenticação e autorização para configurar o serviço.
 - A branch `main` permanece intocada. Todo código continua somente em `preview/novo-visual-roxo`, via GitHub. Lovable é apenas para prévia visual.
 - Não mesclar o PR nem publicar sem autorização explícita.
