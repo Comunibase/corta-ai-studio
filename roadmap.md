@@ -1589,3 +1589,11 @@ Referências consultadas:
 - [x] CI no HEAD `5fbf5d748619ea1430e74d7bc0a2a0f974f7ace2`: lint, testes unitários e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43293180840.
 - [ ] A correção ainda precisa de validação prática com o mesmo arquivo em 720p e 1080p no Chrome desktop e Android; CI não comprova reprodução/exportação real.
 - [ ] Se ambas as fontes falharem, registrar navegador, codec, tamanho/duração e erro observado para identificar a causa específica.
+
+
+## Download de exportação — compatibilidade do navegador (12/11/2026)
+- [x] Link de download é anexado temporariamente ao documento antes do clique programático e removido em seguida.
+- [x] URL temporária do arquivo exportado permanece válida por 30 segundos antes da liberação, ampliando a janela para navegadores móveis iniciarem o download.
+- [x] CI no commit `26168dfd46f9f7f64971102f3ade37199bc7320a`: lint, testes unitários e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43320216393.
+- [ ] Confirmar download real em 720p e 1080p no Chrome desktop e Android; a CI não valida a gravação efetiva do arquivo pelo navegador.
+- [ ] Se falhar, registrar navegador/versão, duração/tamanho do vídeo, resolução escolhida e erro exibido.
