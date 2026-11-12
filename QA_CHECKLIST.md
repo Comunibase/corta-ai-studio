@@ -178,3 +178,8 @@
 - [x] Dissolução que cruza o novo fim é limitada ao intervalo restante; câmera ativa no novo início vira corte seco.
 - [x] Keyframe de enquadramento é ancorado no novo limite.
 - [ ] Testar aparo combinado com todas as camadas em desktop/Android.
+
+
+## CI consolidada — 12/11/2026
+- [x] HEAD `541e75a541c1be92111a68e5f0deeae859418e83`: 35 arquivos/402 testes, lint e build de produção aprovados.
+- [ ] Homologação manual de divisão/aparo com multicâmera, crop, legendas e B-roll em desktop/Android permanece pendente.

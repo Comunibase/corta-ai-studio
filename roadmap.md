@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 12/11/2026 (etapa 3: timeline de legendas com movimentação, inserção, remoção e ajuste direto das extremidades; CI do HEAD `20f4904e` aprovada — lint, testes e build de produção).  
+**Última atualização:** 12/11/2026 (etapa 3: multicâmera, B-roll simultâneo, limites de exportação para crop/legendas e preservação de edições ao dividir/aparar cortes; CI no HEAD `541e75a5`: 35 arquivos/402 testes, lint e build aprovados).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada local | **IMPLEMENTAÇÃO LOCAL E TESTES AUTOMATIZADOS VERDES; HOMOLOGAÇÃO PRÁTICA PENDENTE** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING PARCIAL; LANÇAMENTO PÚBLICO BLOQUEADO** | Limites de entrada, cancelamento, validação de payload, defesa CSRF best-effort, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; `POST /api/transcribe` e `findClips` não exigem sessão e podem consumir gateway sem cota por usuário; faltam autenticação/autorização (etapa 9), rate limiting distribuído, cotas e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `e31a7b68` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovado no HEAD atual: 35 arquivos de teste, 374 testes, lint e build; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos, restauração de backup grande, retomada após encerramento forçado e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `541e75a5` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovado no HEAD atual: 35 arquivos de teste, 402 testes, lint e build; faltam execução manual em desktop/Android, gravações multicâmera/B-roll reais, arquivos longos, restauração de backup grande, retomada após encerramento forçado e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1494,3 +1494,10 @@ Referências consultadas:
 - [x] Trocas de câmera anteriores ao novo início são consolidadas em um corte seco no início; dissoluções no novo fim são encurtadas.
 - [x] Keyframes de crop recebem âncora no novo limite e pontos externos são removidos.
 - [ ] Conferir visualmente cortes com legendas, câmera, crop e B-roll combinados em mídia real.
+
+
+## Atualização do painel geral — 12/11/2026
+- [x] CI mais recente no HEAD `541e75a541c1be92111a68e5f0deeae859418e83`: **35 arquivos de teste, 402 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43150807424.
+- [x] Editor agora preserva câmeras, keyframes, legendas, palavras e B-roll ao aparar início/fim e ao dividir cortes, com bloqueio de divisão no meio de uma curva ease-in-out que não possa ser preservada exatamente.
+- [x] Prévia e exportação compõem B-roll simultâneo e validam a duração real das fontes.
+- [ ] Homologação manual e publicação continuam pendentes; a aprovação da CI não substitui teste com mídia real.

@@ -109,3 +109,10 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 ## B-roll — validação da duração da fonte
 - [ ] Selecionar um arquivo B-roll mais curto que a duração configurada e confirmar que a exportação interrompe com mensagem clara, sem gerar um vídeo parcialmente composto.
 - [ ] Ajustar o fim ou deslocamento da origem e confirmar que a exportação volta a ser permitida.
+
+
+## Dividir e aparar cortes com camadas avançadas
+- [ ] Criar um corte com duas câmeras e uma dissolução que atravesse o ponto de divisão; dividir e confirmar que a primeira parte conclui a dissolução e a segunda começa na câmera ativa.
+- [ ] Dividir durante movimento linear de crop e confirmar que o enquadramento no primeiro/último quadro de cada parte não salta.
+- [ ] Tentar dividir durante uma curva ease-in-out; confirmar que a operação é bloqueada em vez de alterar silenciosamente a curva.
+- [ ] Aparar início e fim de um corte que contenha legendas, palavras, câmeras, keyframes e B-roll; salvar/reabrir e confirmar que nenhum item ficou fora dos novos limites.

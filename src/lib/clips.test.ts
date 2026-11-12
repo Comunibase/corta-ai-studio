@@ -158,7 +158,7 @@ describe("adjustClipEdge", () => {
     };
     const trimmed = adjustClipEdge(enriched, "end", -10, 120);
     expect(trimmed.end).toBe(30);
-    expect(trimmed.captions).toEqual([{ start: 32, end: 30, text: "Legenda" }].filter((cue) => cue.end > cue.start));
+    expect(trimmed.captions).toEqual([]);
     expect(trimmed.cameraSwitches).toEqual([
       { at: 12, angleId: "camera-b", transitionDuration: 2 },
       { at: 29, angleId: "camera-b", transitionDuration: 1 },
