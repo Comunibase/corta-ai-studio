@@ -371,7 +371,7 @@ describe("splitClipAt", () => {
   });
 
   it("calculates narration fade-out against the remaining source duration after a prior split", () => {
-    const withRebasedVoice = { ...clip, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 0, originalFadeOut: 0, backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 5, narrationDuration: 20, narrationSourceOffset: 6, duckMusicDuringNarration: false } };
+    const withRebasedVoice = { ...clip, start: 0, end: 40, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 0, originalFadeOut: 0, backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 5, narrationDuration: 20, narrationSourceOffset: 6, duckMusicDuringNarration: false } };
     expect(splitClipAt(withRebasedVoice, 14)).not.toBeNull();
     expect(splitClipAt(withRebasedVoice, 15)).toBeNull();
   });
