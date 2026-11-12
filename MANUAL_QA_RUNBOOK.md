@@ -87,3 +87,13 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 - CI verde valida lint, testes automatizados e build; não substitui estes ensaios.
 - Análise multimodal Gemini, nuvem R2, login e publicação continuam fora do escopo até credenciais, consentimento, decisões e autorizações explícitas.
 - Não usar arquivos privados em qualquer integração externa ainda não autorizada.
+
+
+### C.1 Ajuste de extremidades na timeline de legendas
+1. Selecione um corte com pelo menos três legendas e abra a timeline.
+2. Arraste a alça esquerda de um bloco para a direita e para a esquerda; confirme que apenas o início muda.
+3. Arraste a alça direita; confirme que apenas o fim muda.
+4. Tente atravessar a legenda vizinha e os limites do corte; o bloco deve parar antes de sobrepor ou sair do corte.
+5. Repita com bloco curto (0,1–0,2 s), tela estreita e toque em Android; confirme que o centro ainda move o bloco e que a rolagem da página continua utilizável fora das alças.
+6. Salve/reabra o projeto e confira os tempos e a prévia/exportação.
+**Aprovação:** extremidades ajustam somente o limite correspondente, sem sobreposição, sem duração inferior a 0,1 s e com persistência correta. Registre dispositivo/navegador; não marque como aprovado sem executar.

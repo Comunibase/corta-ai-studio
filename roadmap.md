@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 12/11/2026 (etapas 7/8: integridade de backup e coordenação entre abas; etapa 3: arraste, teclado, inserção e remoção individual de legendas; CI do HEAD `d4e772e9` aprovada — lint, 376 testes e build de produção).  
+**Última atualização:** 12/11/2026 (etapa 3: timeline de legendas com movimentação, inserção, remoção e ajuste direto das extremidades; CI do HEAD `20f4904e` aprovada — lint, testes e build de produção).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -44,7 +44,9 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - [x] Inserção de legenda manual no próximo intervalo livre, com seleção automática e posicionamento da prévia.
 - [x] Remoção individual de legenda, preservando os demais trechos e ajustando a seleção após a exclusão.
 - [x] CI no HEAD `d4e772e9ae8ed574109e879acc7d66ba5cb7cc0b`: lint, **35 arquivos de teste, 376 testes aprovados e build de produção aprovado**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43145480807.
-- [ ] Homologar inserção, edição, remoção, arraste e teclado em desktop e Android; CI não substitui teste de interação real.
+- [x] Ajuste direto das extremidades dos blocos na timeline: arrastar início/fim aplica os limites dos trechos vizinhos e mantém a duração mínima de 0,1 s.
+- [x] CI no HEAD `20f4904e3d50b20fbcd57d639d34d493d8832718`: lint, testes unitários e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43145750088.
+- [ ] Homologar inserção, edição, remoção, arraste do centro/extremidades e teclado em desktop e Android; CI não substitui teste de interação real.
 
 ### Regras para atualização do painel
 - Marcar uma etapa como **CONCLUÍDA** somente quando todos os critérios daquela etapa estiverem cumpridos.

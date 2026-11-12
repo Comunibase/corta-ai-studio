@@ -84,3 +84,11 @@
 - [x] Botão “Remover legenda” exclui o trecho selecionado e mantém a seleção dentro da lista restante.
 - [x] CI no HEAD `d4e772e9ae8ed574109e879acc7d66ba5cb7cc0b`: 35 arquivos de teste/376 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43145480807.
 - [ ] Testar manualmente adição/edição/remoção, seleção após excluir primeiro/último/único trecho, arraste e teclado em desktop e Android.
+
+
+## Editor de legendas — ajuste direto das extremidades
+- [x] Arrastar a extremidade esquerda ajusta o início do trecho; a direita ajusta o fim.
+- [x] Ajustes usam os limites do corte e das legendas adjacentes, sem sobreposição e com duração mínima de 0,1 s.
+- [x] Arrastar o centro continua movendo o bloco inteiro; setas/Shift + setas continuam disponíveis.
+- [x] CI no HEAD `20f4904e3d50b20fbcd57d639d34d493d8832718`: lint, testes unitários e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43145750088.
+- [ ] Testar arraste das extremidades em desktop e Android, incluindo blocos muito curtos, vizinhos adjacentes, zoom/tela estreita e rolagem vertical.
