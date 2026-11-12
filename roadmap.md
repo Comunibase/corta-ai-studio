@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 12/11/2026 (etapa 3: multicâmera, B-roll simultâneo, limites de exportação para crop/legendas, preservação de edições ao dividir/aparar cortes e mensagens claras de bloqueio; CI no HEAD `12bf9b3f`: 35 arquivos/402 testes, lint e build aprovados).  
+**Última atualização:** 12/11/2026 (etapa 3: multicâmera, B-roll simultâneo, limites de exportação para crop/legendas, preservação de edições ao dividir/aparar cortes e mensagens claras de bloqueio; CI no HEAD `3b36f959`: 35 arquivos/418 testes, lint e build aprovados; continuidade de música/narração ao dividir cortes).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada local | **IMPLEMENTAÇÃO LOCAL E TESTES AUTOMATIZADOS VERDES; HOMOLOGAÇÃO PRÁTICA PENDENTE** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING PARCIAL; LANÇAMENTO PÚBLICO BLOQUEADO** | Limites de entrada, cancelamento, validação de payload, defesa CSRF best-effort, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; `POST /api/transcribe` e `findClips` não exigem sessão e podem consumir gateway sem cota por usuário; faltam autenticação/autorização (etapa 9), rate limiting distribuído, cotas e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `12bf9b3f` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovado no HEAD atual: 35 arquivos de teste, 402 testes, lint e build; faltam execução manual em desktop/Android, gravações multicâmera/B-roll reais, arquivos longos, restauração de backup grande, retomada após encerramento forçado e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `3b36f959` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovado no HEAD atual: 35 arquivos de teste, 418 testes, lint e build; faltam execução manual em desktop/Android, gravações multicâmera/B-roll reais, arquivos longos, restauração de backup grande, retomada após encerramento forçado e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -1520,3 +1520,13 @@ Referências consultadas:
 - [x] Divisão dentro de fades em andamento é bloqueada para evitar reiniciar envelopes no meio.
 - [x] Persistência valida offsets opcionais e continua aceitando projetos antigos sem esses campos.
 - [ ] Homologação manual com faixas reais permanece pendente.
+
+
+## Áudio ao dividir cortes — 12/11/2026
+- [x] A segunda parte retoma música de fundo pelo deslocamento acumulado, inclusive quando precisa continuar em loop.
+- [x] Narração retoma do ponto correto do arquivo; se ainda não começou, preserva o atraso restante.
+- [x] Fades já concluídos não reiniciam; a primeira parte não recebe fades de saída artificiais.
+- [x] Divisão é bloqueada quando cair dentro de um fade em andamento que não possa ser preservado.
+- [x] Novos offsets opcionais são validados e continuam compatíveis com projetos antigos.
+- [ ] Testes manuais com faixas reais em desktop/Android permanecem pendentes.
+- [x] CI no HEAD `3b36f9595ad25039270627c780149756af580406`: 35 arquivos/418 testes, lint e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43157867253.
