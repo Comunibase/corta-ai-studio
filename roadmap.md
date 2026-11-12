@@ -1357,3 +1357,10 @@ Referências consultadas:
 - [x] Testes unitários cobrem aquisição, lock ocupado, API indisponível e identificador inválido.
 - [ ] Homologar duas abas reais no mesmo navegador, incluindo retomada simultânea, exclusão durante processamento, fechamento forçado da aba proprietária e suporte nos navegadores-alvo.
 - **Limite:** Web Locks coordenam contextos do mesmo origin e navegador; não sincronizam dispositivos diferentes nem substituem autenticação/locks server-side.
+
+
+## CI — proteção de concorrência entre abas — 12/11/2026
+- [x] Web Locks exclusivos por ID de trabalho integrados à retomada de checkpoints e à exclusão.
+- [x] Falha segura quando a API não está disponível ou o lock já pertence a outra aba.
+- [x] CI no HEAD `2000f0410f45fb93b824b7f23550656e25fa78b2`: **35 arquivos de teste, 363 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43140389432.
+- [ ] Homologação real com duas abas, fechamento abrupto da aba proprietária e navegadores-alvo permanece pendente.
