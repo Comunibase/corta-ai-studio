@@ -116,3 +116,11 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 - [ ] Dividir durante movimento linear de crop e confirmar que o enquadramento no primeiro/último quadro de cada parte não salta.
 - [ ] Tentar dividir durante uma curva ease-in-out; confirmar que a operação é bloqueada em vez de alterar silenciosamente a curva.
 - [ ] Aparar início e fim de um corte que contenha legendas, palavras, câmeras, keyframes e B-roll; salvar/reabrir e confirmar que nenhum item ficou fora dos novos limites.
+
+
+## Dividir cortes com música e narração
+- [ ] Adicionar música de fundo e narração; dividir após ambas iniciarem e confirmar que a segunda parte continua do mesmo ponto de origem.
+- [ ] Dividir antes da narração iniciar e confirmar que o atraso restante é mantido.
+- [ ] Confirmar que a música continua em loop mesmo quando a posição acumulada ultrapassa a duração do arquivo.
+- [ ] Confirmar que a narração para ao atingir o fim real do arquivo.
+- [ ] Exportar cada parte e comparar a continuidade do áudio com a prévia.

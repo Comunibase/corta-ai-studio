@@ -1505,3 +1505,11 @@ Referências consultadas:
 
 ## Mensagem de bloqueio ao dividir corte — 12/11/2026
 - [x] A interface explica que a divisão pode ser bloqueada por duração mínima ou por uma curva ease-in-out de crop que não pode ser preservada exatamente.
+
+
+## Continuidade das faixas ao dividir cortes — 12/11/2026
+- [x] Música de fundo mantém a posição acumulada e continua em loop na segunda parte.
+- [x] Narração mantém a posição de origem; se ainda não começou, conserva o atraso restante.
+- [x] Fades de saída não são aplicados artificialmente no fim da primeira parte; fades de entrada concluídos não reiniciam.
+- [x] Validação local aceita campos opcionais de posição de origem e mantém compatibilidade com projetos antigos.
+- [ ] Homologar continuidade com mídia real em prévia e exportação.

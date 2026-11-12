@@ -70,3 +70,13 @@ describe("music ducking", () => {
     expect(getDuckedMusicVolume(1.1, true, true)).toBe(0);
   });
 });
+
+
+describe("audio source offsets", () => {
+  it("wraps a long music source offset through the loop", () => {
+    expect(getAudioTrackPosition(20, 20, 0, 8, true, 19)).toBe(3);
+  });
+  it("returns silence when a narration source offset has reached the end", () => {
+    expect(getAudioTrackPosition(20, 20, 0, 8, false, 8)).toBeNull();
+  });
+});
