@@ -44,7 +44,7 @@
 
 
 ## Concorrência entre abas — Web Locks
-- [x] Retomada de um checkpoint existente solicita lock exclusivo pelo ID do trabalho.
+- [x] Todo processamento, inclusive upload novo, solicita lock exclusivo pelo ID antes de persistir o checkpoint; retomadas usam o ID existente.
 - [x] Exclusão solicita o mesmo lock; não pode apagar checkpoint enquanto outro contexto o detém.
 - [x] Se outra aba já possui o lock, a operação é recusada com mensagem clara.
 - [x] Se Web Locks não estiver disponível, retomada/exclusão falha de forma segura; não há fallback inseguro.
@@ -52,3 +52,5 @@
 - [ ] Em navegador real, abrir duas abas, iniciar retomada em uma e tentar retomar/excluir na outra; confirmar bloqueio e atualização da biblioteca.
 - [ ] Fechar abruptamente a aba proprietária e confirmar que o navegador libera o lock e permite nova retomada.
 - [ ] Confirmar suporte e comportamento em Chrome desktop, Chrome Android, Firefox e Safari.
+
+- [ ] Abrir duas abas antes de iniciar um vídeo novo; confirmar que a segunda não consegue retomar o checkpoint enquanto a primeira processa.

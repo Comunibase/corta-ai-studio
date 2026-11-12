@@ -1350,7 +1350,7 @@ Referências consultadas:
 
 
 ## Proteção contra concorrência entre abas — 12/11/2026
-- [x] Retomada de checkpoint existente adquire Web Lock exclusivo por ID de trabalho antes de iniciar o worker.
+- [x] Todo processamento de vídeo, novo ou retomado, adquire Web Lock exclusivo por ID antes de iniciar; o ID novo é reservado antes de o checkpoint ficar visível no IndexedDB.
 - [x] Exclusão de checkpoint usa o mesmo lock, evitando remover dados enquanto outra aba processa o trabalho.
 - [x] A aquisição é atômica no navegador; o lock é liberado automaticamente ao terminar a operação ou quando a aba fecha.
 - [x] Navegadores sem Web Locks falham de forma explícita e segura para retomada/exclusão, sem alegar proteção inexistente.
@@ -1364,3 +1364,9 @@ Referências consultadas:
 - [x] Falha segura quando a API não está disponível ou o lock já pertence a outra aba.
 - [x] CI no HEAD `2000f0410f45fb93b824b7f23550656e25fa78b2`: **35 arquivos de teste, 363 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43140389432.
 - [ ] Homologação real com duas abas, fechamento abrupto da aba proprietária e navegadores-alvo permanece pendente.
+
+
+## Cobertura de locks para novos trabalhos — 12/11/2026
+- [x] O lock é adquirido também para uploads/processamentos novos, antes de gravar o checkpoint no IndexedDB; isso fecha a janela em que outra aba poderia retomar o job recém-criado.
+- [x] Retomadas reutilizam o ID existente e passam pelo mesmo wrapper, sem adquirir lock aninhado.
+- [ ] Homologar início simultâneo, retomada e exclusão entre duas abas reais; testes automatizados não substituem esse ensaio.

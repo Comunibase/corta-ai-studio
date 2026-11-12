@@ -476,7 +476,7 @@ function Index() {
     setActiveId(null);
   };
 
-  const handleFile = async (file: File, goalOverride?: string, resumeJob?: LocalJob) => {
+  const processFile = async (file: File, goalOverride: string | undefined, resumeJob: LocalJob | undefined, lockedJobId: string) => {
     if (!file.type.startsWith("video/")) {
       toast.error("Escolha um arquivo de vídeo (MP4, MOV ou WebM).");
       return;
@@ -525,7 +525,7 @@ function Index() {
     }
 
     pendingUploadUrl.current = null;
-    const jobId = resumeJob?.id ?? createLocalProjectId();
+    const jobId = lockedJobId;
     const jobBase: LocalJob = {
       id: jobId,
       fileName: file.name,
@@ -656,6 +656,11 @@ function Index() {
     }
   };
 
+  const handleFile = async (file: File, goalOverride?: string, resumeJob?: LocalJob) => {
+    const lockId = resumeJob?.id ?? createLocalProjectId();
+    await withLocalJobLock(lockId, async () => processFile(file, goalOverride, resumeJob, lockId));
+  };
+
   const handleResumeJob = async (job: LocalJob) => {
     try {
       setGoal(job.goal);
@@ -687,7 +692,7 @@ function Index() {
         return;
       }
       const restoredFile = new File([job.file], job.fileName, { type: job.file.type || "video/mp4" });
-      await withLocalJobLock(job.id, async () => handleFile(restoredFile, job.goal, job));
+      await handleFile(restoredFile, job.goal, job);
     } catch (error) {
       toast.error((error as Error).message || "Não foi possível retomar esta análise.");
     }
