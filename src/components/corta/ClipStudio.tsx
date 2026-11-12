@@ -346,7 +346,12 @@ export function ClipStudio({
   };
 
   const nudge = (edge: "start" | "end", delta: number) => {
-    onChange(adjustClipEdge(clip, edge, delta, duration));
+    const next = adjustClipEdge(clip, edge, delta, duration);
+    if (next === clip) {
+      toast.error("O aparo não pode atravessar uma dissolução, um fade de B-roll ou uma curva ease-in-out em andamento.");
+      return;
+    }
+    onChange(next);
   };
 
   const seekWithinClip = (nextTime: number) => {

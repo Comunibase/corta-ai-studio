@@ -142,6 +142,8 @@ describe("adjustClipEdge", () => {
     const withCamera = { ...base, cameraAngles: [angle], cameraSwitches: [{ at: 12, angleId: "camera-b", transitionDuration: 2 }] };
     expect(adjustClipEdge(withCamera, "start", 3, 120)).toBe(withCamera);
     expect(adjustClipEdge(withCamera, "start", 4, 120).cameraSwitches?.[0]).toMatchObject({ at: 14, transitionDuration: 0 });
+    const withCameraEnd = { ...base, cameraAngles: [angle], cameraSwitches: [{ at: 32, angleId: "camera-b", transitionDuration: 2 }] };
+    expect(adjustClipEdge(withCameraEnd, "end", -7, 120)).toBe(withCameraEnd);
     const withCrop = { ...base, cropKeyframes: [{ at: 12, x: 20 }, { at: 22, x: 80, easing: "ease-in-out" as const }] };
     expect(adjustClipEdge(withCrop, "start", 7, 120)).toBe(withCrop);
     expect(adjustClipEdge(withCrop, "end", -20, 120)).toBe(withCrop);
@@ -178,14 +180,11 @@ describe("adjustClipEdge", () => {
       cropX: 50,
       cropKeyframes: [{ at: 12, x: 30 }, { at: 35, x: 80 }],
     };
-    const trimmed = adjustClipEdge(enriched, "end", -10, 120);
-    expect(trimmed.end).toBe(30);
+    const trimmed = adjustClipEdge(enriched, "end", -12, 120);
+    expect(trimmed.end).toBe(28);
     expect(trimmed.captions).toEqual([]);
-    expect(trimmed.cameraSwitches).toEqual([
-      { at: 12, angleId: "camera-b", transitionDuration: 2 },
-      { at: 29, angleId: "camera-b", transitionDuration: 1 },
-    ]);
-    expect(trimmed.cropKeyframes?.at(-1)?.at).toBe(30);
+    expect(trimmed.cameraSwitches).toEqual([{ at: 12, angleId: "camera-b", transitionDuration: 2 }]);
+    expect(trimmed.cropKeyframes?.at(-1)?.at).toBe(28);
   });
 
   it("ignores non-finite adjustments and invalid source durations", () => {
