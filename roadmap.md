@@ -1547,3 +1547,10 @@ Referências consultadas:
 - [x] Mensagem da interface explica que dissoluções e fades ativos impedem a divisão.
 - [x] CI no HEAD `1b1ec0dfadad98e546d67986bcea915b667c0c33`: 35 arquivos/423 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43159014091.
 - [ ] Homologação real com múltiplas câmeras e B-roll permanece pendente.
+
+
+## Fade-out de narração ao dividir — 12/11/2026
+- [x] A duração real da narração é guardada após o carregamento dos metadados e preservada no backup.
+- [x] Divisão durante fade-out ativo é bloqueada; sem metadados de duração, a operação é bloqueada conservadoramente.
+- [x] Trocar/remover a narração limpa a duração e o offset antigos.
+- [ ] Homologar com arquivos de voz reais e diferentes codecs.

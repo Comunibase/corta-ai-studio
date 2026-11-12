@@ -63,7 +63,7 @@ const validProject = (): LocalProject => ({
   id: "project-1", name: "Projeto para backup", fileName: "original.mp4",
   file: new Blob(["original-video"], { type: "video/mp4" }), duration: 60, goal: "Vídeo de teste",
   segments: [{ start: 1, end: 3, text: "Uma fala" }],
-  clips: [{ id: "clip-1", title: "Momento marcante", hook: "Preste atenção", start: 5, end: 25, score: 90, reason: "Trecho completo", hashtags: ["#corte", "#video", "#dica"], cameraAngles: [{ id: "camera-b", name: "Câmera B", file: new Blob(["camera-video"], { type: "video/webm" }), syncOffset: -1.5 }], brollOverlays: [{ id: "broll-1", name: "Detalhe", file: new Blob(["broll-video"], { type: "video/mp4" }), start: 8, end: 14, sourceOffset: 1, layout: "pip", scale: 35, transitionIn: 0.3, transitionOut: 0.3 }], audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 0, originalFadeOut: 0, backgroundMusic: new Blob(["music"], { type: "audio/mpeg" }), backgroundMusicName: "trilha.mp3", backgroundMusicOffset: 17.5, backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0, narration: new Blob(["voice"], { type: "audio/wav" }), narrationName: "voz.wav", narrationSourceOffset: 6.25, narrationVolume: 100, narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 0, duckMusicDuringNarration: false } }],
+  clips: [{ id: "clip-1", title: "Momento marcante", hook: "Preste atenção", start: 5, end: 25, score: 90, reason: "Trecho completo", hashtags: ["#corte", "#video", "#dica"], cameraAngles: [{ id: "camera-b", name: "Câmera B", file: new Blob(["camera-video"], { type: "video/webm" }), syncOffset: -1.5 }], brollOverlays: [{ id: "broll-1", name: "Detalhe", file: new Blob(["broll-video"], { type: "video/mp4" }), start: 8, end: 14, sourceOffset: 1, layout: "pip", scale: 35, transitionIn: 0.3, transitionOut: 0.3 }], audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 0, originalFadeOut: 0, backgroundMusic: new Blob(["music"], { type: "audio/mpeg" }), backgroundMusicName: "trilha.mp3", backgroundMusicOffset: 17.5, backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0, narration: new Blob(["voice"], { type: "audio/wav" }), narrationName: "voz.wav", narrationSourceOffset: 6.25, narrationDuration: 18.5, narrationVolume: 100, narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 0, duckMusicDuringNarration: false } }],
   activeId: "clip-1", updatedAt: 1_800_000_000_000,
 });
 describe("portable local project backups", () => {
@@ -86,6 +86,7 @@ describe("portable local project backups", () => {
     expect(await readBlobText(restoredClip.audioSettings!.backgroundMusic!)).toBe("music");
     expect(await readBlobText(restoredClip.audioSettings!.narration!)).toBe("voice");
     expect(restoredClip.audioSettings?.duckMusicDuringNarration).toBe(false);
+    expect(restoredClip.audioSettings?.narrationDuration).toBe(18.5);
     expect(restoredClip.audioSettings?.backgroundMusicOffset).toBe(17.5);
     expect(restoredClip.audioSettings?.narrationSourceOffset).toBe(6.25);
   });

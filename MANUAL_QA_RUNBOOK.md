@@ -130,3 +130,10 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 - [ ] Verificar que dividir dentro do fade-in ou fade-out é bloqueado.
 - [ ] Verificar que offsets persistem ao salvar, fechar e reabrir um projeto local.
 - [ ] Testar várias divisões sucessivas e loop de música com origem acumulada.
+
+
+## Dividir cortes durante o fade-out da narração
+- [ ] Carregar uma narração com fade-out configurado e esperar os metadados.
+- [ ] Dividir antes do início do fade-out; confirmar que a segunda parte mantém o fade no ponto correto.
+- [ ] Tentar dividir durante o fade-out; confirmar bloqueio.
+- [ ] Salvar, fechar, reabrir e exportar backup; confirmar que a duração da narração continua presente.

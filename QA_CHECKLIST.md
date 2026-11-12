@@ -196,3 +196,10 @@
 - [x] Testes automatizados para continuidade e offsets de origem.
 - [x] Validação dos campos novos na biblioteca local.
 - [ ] Teste real de áudio e exportação em desktop/Android pendente.
+
+
+## Fade-out da narração em cortes divididos
+- [x] Duração da narração persistida e validada.
+- [x] Divisão dentro do fade-out ativo é bloqueada para evitar reinício da curva.
+- [x] Backup portátil cobre o round-trip dos metadados de duração.
+- [ ] Teste real com áudio de voz pendente.
