@@ -1449,3 +1449,9 @@ Referências consultadas:
 - [x] Prévia e exportação compõem múltiplas inserções simultâneas; picture-in-picture é empilhado verticalmente para evitar que as janelas ocupem exatamente o mesmo espaço.
 - [x] Testes unitários cobrem a seleção ordenada de múltiplas inserções ativas e preservam o helper legado de seleção única.
 - [ ] Conferir visualmente sobreposição, ordem das camadas, proporção, fades e desempenho com três arquivos reais em desktop/Android.
+
+
+## Ajuste de composição B-roll — 12/11/2026
+- [x] Até três janelas PIP simultâneas agora são empilhadas com altura reduzida para caber no quadro vertical.
+- [x] Camadas PIP ficam acima das inserções em tela cheia na ordem de composição da prévia e da exportação.
+- [ ] Confirmar a composição final com três fontes reais e diferentes proporções de vídeo em desktop/Android.

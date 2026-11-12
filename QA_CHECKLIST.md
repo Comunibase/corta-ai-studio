@@ -136,3 +136,8 @@
 - [x] Seleção de timeline retorna todas as inserções ativas em ordem cronológica.
 - [x] Prévia e exportação desenham todas as camadas ativas; janelas PIP são empilhadas verticalmente.
 - [ ] Testar duas e três inserções simultâneas com fontes reais, incluindo combinações tela cheia + PIP, fades e sincronização.
+
+
+## B-roll — composição de três janelas
+- [x] Prévia e exportação reservam altura menor quando três PIPs estão simultâneos e mantêm PIP acima da camada em tela cheia.
+- [ ] Homologar três vídeos em formatos/proporções diferentes e verificar se nenhuma janela ultrapassa o quadro vertical.

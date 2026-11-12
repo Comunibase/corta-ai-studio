@@ -436,7 +436,11 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       brollVideos.forEach(({ overlay, element }) => {
         if (!activeBrollIds.has(overlay.id)) element.pause();
       });
-      const activeBroll = brollVideos.filter((item) => activeBrollIds.has(item.overlay.id));
+      const activeBroll = brollVideos
+        .filter((item) => activeBrollIds.has(item.overlay.id))
+        .sort((a, b) => Number(a.overlay.layout === "pip") - Number(b.overlay.layout === "pip") || a.overlay.start - b.overlay.start);
+      const pipCount = activeBroll.filter((item) => item.overlay.layout === "pip").length;
+      const maxPipHeight = H * (pipCount >= 3 ? 0.28 : 0.38);
       let pipIndex = 0;
       for (const { overlay, element } of activeBroll) {
         const target = overlay.sourceOffset + (video.currentTime - overlay.start);
@@ -458,7 +462,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         } else {
           let boxW = W * (overlay.scale / 100);
           let boxH = boxW * (element.videoHeight / element.videoWidth);
-          if (boxH > H * 0.38) { boxH = H * 0.38; boxW = boxH * (element.videoWidth / element.videoHeight); }
+          if (boxH > maxPipHeight) { boxH = maxPipHeight; boxW = boxH * (element.videoWidth / element.videoHeight); }
           const margin = W * 0.035;
           const boxX = W - boxW - margin;
           const boxY = H - boxH - margin - pipIndex * (boxH + margin);
