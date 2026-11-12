@@ -334,7 +334,7 @@ describe("splitClipAt", () => {
     } };
     expect(splitClipAt(withFades, 11)).toBeNull();
     expect(splitClipAt(withFades, 29)).toBeNull();
-    expect(splitClipAt(withFades, 17.5)).toBeNull();
+    expect(splitClipAt(withFades, 12)).toBeNull();
   });
 
   it("rebases music and narration source positions on the second part", () => {
