@@ -1581,3 +1581,10 @@ Referências consultadas:
 - [x] Testes cobrem WAV válido, campos duplicados/inesperados, arquivo vazio/grande, MIME falsificado, sample rate/canais/layout inválidos e payload desalinhado.
 - [x] CI no commit `921343111199e3e74d6da2314176729d84e5bbff`: **35 arquivos de teste, 427 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43277776781.
 - [ ] Autenticação por usuário, rate limiting distribuído e cotas continuam vinculados à etapa 9 e à política de custos; não foram substituídos por limites locais em memória.
+
+
+## Exportação — fallback de carregamento da fonte — 12/11/2026
+- [x] A exportação tenta primeiro abrir o Blob original recebido pelo editor.
+- [x] Se o navegador rejeitar essa URL de objeto, a rotina limpa a tentativa e tenta a URL de prévia já utilizada pelo player, sem perder o sinal de cancelamento.
+- [ ] A correção ainda precisa de validação prática com o mesmo arquivo em 720p e 1080p no Chrome desktop e Android; CI não comprova reprodução/exportação real.
+- [ ] Se ambas as fontes falharem, registrar navegador, codec, tamanho/duração e erro observado para identificar a causa específica.
