@@ -359,7 +359,7 @@ describe("splitClipAt", () => {
   });
 
   it("rebases music and narration source positions on the second part", () => {
-    const withAudio = { ...clip, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 2, originalFadeOut: 2, backgroundMusic: new Blob(["music"], { type: "audio/mpeg" }), backgroundVolume: 20, backgroundFadeIn: 2, backgroundFadeOut: 2, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 4, narrationFadeIn: 1, narrationFadeOut: 1, duckMusicDuringNarration: true, backgroundMusicOffset: 3, narrationSourceOffset: 1 } };
+    const withAudio = { ...clip, audioSettings: { includeOriginal: true, originalVolume: 100, originalFadeIn: 2, originalFadeOut: 2, backgroundMusic: new Blob(["music"], { type: "audio/mpeg" }), backgroundVolume: 20, backgroundFadeIn: 2, backgroundFadeOut: 2, narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100, narrationOffset: 4, narrationFadeIn: 1, narrationFadeOut: 1, narrationDuration: 30, duckMusicDuringNarration: true, backgroundMusicOffset: 3, narrationSourceOffset: 1 } };
     const [left, right] = splitClipAt(withAudio, 20)!;
     expect(left.audioSettings).toMatchObject({ originalFadeOut: 0, backgroundFadeOut: 0, narrationFadeOut: 0 });
     expect(right.audioSettings).toMatchObject({ originalFadeIn: 0, backgroundFadeIn: 0, backgroundMusicOffset: 18, narrationOffset: 0, narrationSourceOffset: 12, narrationFadeIn: 0 });
