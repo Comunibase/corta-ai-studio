@@ -8,6 +8,23 @@ const readBlobText = (blob: Blob) => new Promise<string>((resolve, reject) => {
   reader.readAsText(blob);
 });
 
+async function addOrphanMediaEntry(archive: Blob): Promise<Blob> {
+  const prefix = await readBlobText(archive.slice(0, 12));
+  const headerLength = Number.parseInt(prefix.slice(4), 16);
+  const header = JSON.parse(await readBlobText(archive.slice(12, 12 + headerLength))) as {
+    blobs: Array<{ size: number; type: string }>;
+  };
+  header.blobs.push({ size: 4, type: "application/octet-stream" });
+  const headerBytes = new TextEncoder().encode(JSON.stringify(header));
+  const nextPrefix = new TextEncoder().encode(`CORT${headerBytes.byteLength.toString(16).padStart(8, "0")}`);
+  return new Blob([
+    nextPrefix,
+    headerBytes,
+    archive.slice(12 + headerLength),
+    new Blob(["junk"]),
+  ], { type: "application/x-corta-project" });
+}
+
 const validProject = (): LocalProject => ({
   id: "project-1", name: "Projeto para backup", fileName: "original.mp4",
   file: new Blob(["original-video"], { type: "video/mp4" }), duration: 60, goal: "Vídeo de teste",
@@ -41,6 +58,10 @@ describe("portable local project backups", () => {
     const restored = await importLocalProjectBackup(exportLocalProjectBackup(youtube));
     expect(restored.sourceUrl).toBe(youtube.sourceUrl);
     expect(restored.file).toBeUndefined();
+  });
+  it("rejects archive media entries that are not referenced by the project", async () => {
+    const archive = await addOrphanMediaEntry(exportLocalProjectBackup(validProject()));
+    await expect(importLocalProjectBackup(archive)).rejects.toThrow("não referenciados");
   });
   it("rejects unknown formats, invalid snapshots and truncated media", async () => {
     await expect(importLocalProjectBackup(new Blob(["not a backup"]))).rejects.toThrow("não é um backup");

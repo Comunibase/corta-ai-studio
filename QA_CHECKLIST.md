@@ -18,6 +18,7 @@
 - [ ] Testar IndexedDB indisponível, quota cheia, duas abas abertas e recuperação após fechar/reabrir o navegador.
 - [ ] Transferir backup para outro navegador/dispositivo e confirmar a restauração; a biblioteca local não sincroniza automaticamente.
 - [ ] Confirmar que registros inválidos são reportados/preservados e não apagados automaticamente.
+- [ ] Confirmar que o importador rejeita índices com blobs órfãos, referências duplicadas e referências fora do intervalo; cada arquivo binário deve corresponder a exatamente uma referência do projeto.
 
 ## Etapa 8 — retomada de jobs locais
 - [ ] Iniciar transcrição de vídeo real e interromper o navegador durante o processamento; reabrir e confirmar retomada sem reenviar blocos concluídos.

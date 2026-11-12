@@ -34,19 +34,20 @@ export function exportLocalProjectBackup(project: LocalProject): Blob {
   return new Blob([prefix, headerBytes, ...media], { type: "application/x-corta-project" });
 }
 
-function restoreBlobReferences(value: unknown, blobs: Blob[], depth = 0): unknown {
+function restoreBlobReferences(value: unknown, blobs: Blob[], usageCounts: number[], depth = 0): unknown {
   if (depth > 100) throw new RangeError("Estrutura do backup muito profunda.");
-  if (Array.isArray(value)) return value.map((item) => restoreBlobReferences(item, blobs, depth + 1));
+  if (Array.isArray(value)) return value.map((item) => restoreBlobReferences(item, blobs, usageCounts, depth + 1));
   if (!isRecord(value)) return value;
   if (Object.prototype.hasOwnProperty.call(value, BLOB_MARKER)) {
     const index = value[BLOB_MARKER];
     if (Object.keys(value).length !== 1 || !Number.isInteger(index) || (index as number) < 0 || (index as number) >= blobs.length) throw new TypeError("Referência de mídia inválida no backup.");
+    usageCounts[index as number] += 1;
     return blobs[index as number];
   }
   const restored: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value)) {
     if (key === "__proto__" || key === "prototype" || key === "constructor") throw new TypeError("O backup contém uma propriedade não permitida.");
-    restored[key] = restoreBlobReferences(child, blobs, depth + 1);
+    restored[key] = restoreBlobReferences(child, blobs, usageCounts, depth + 1);
   }
   return restored;
 }
@@ -76,7 +77,11 @@ export async function importLocalProjectBackup(file: Blob): Promise<LocalProject
     offset += item.size;
     return blob;
   });
-  const project = restoreBlobReferences(header.project, blobs) as LocalProject;
+  const usageCounts = new Array<number>(blobs.length).fill(0);
+  const project = restoreBlobReferences(header.project, blobs, usageCounts) as LocalProject;
+  if (usageCounts.some((count) => count !== 1)) {
+    throw new TypeError("O índice de mídia contém arquivos não referenciados ou referências duplicadas.");
+  }
   validateLocalProject(project);
   return project;
 }
