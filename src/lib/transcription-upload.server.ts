@@ -12,7 +12,7 @@ export async function getValidTranscriptionFile(form: FormData, maxBytes: number
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || value.size < 46 || value.size > maxBytes) return null;
   if (value.type.toLowerCase() !== "audio/wav") return null;
 
-  const bytes = new DataView(await value.slice(0, 44).arrayBuffer());
+  const bytes = new DataView(await value.arrayBuffer());
   const readTag = (offset: number) =>
     String.fromCharCode(bytes.getUint8(offset), bytes.getUint8(offset + 1), bytes.getUint8(offset + 2), bytes.getUint8(offset + 3));
 
