@@ -220,7 +220,7 @@ export function ClipStudio({
       const position = getAudioTrackPosition(videoTime, clip.start, 0, music.duration, true, audioSettings.backgroundMusicOffset ?? 0);
       if (position !== null) {
         if (Math.abs(music.currentTime - position) > 0.35) music.currentTime = position;
-        const narrationActive = !!narrationFile && getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false) !== null;
+        const narrationActive = !!narrationFile && getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0) !== null;
         music.volume = getDuckedMusicVolume(getAudioTrackGain(elapsed, clip.end - clip.start, backgroundFadeIn, backgroundFadeOut, backgroundVolume / 100), duckMusicDuringNarration, narrationActive);
         if (!video.current?.paused && music.paused) void music.play().catch(() => undefined);
       } else music.pause();
