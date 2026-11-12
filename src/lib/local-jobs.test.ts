@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isStorageQuotaError } from "./storage-errors";
 
 import { canDeleteLocalJob, deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, inspectLocalJobs, type LocalJob } from "./local-jobs";
 
@@ -165,5 +166,13 @@ describe("local job deletion safety", () => {
     expect(canDeleteLocalJob("job-2", "job-1", true)).toBe(true);
     expect(canDeleteLocalJob("job-1", "job-1", false)).toBe(true);
     expect(canDeleteLocalJob("job-1", null, true)).toBe(true);
+  });
+});
+
+describe("IndexedDB quota error recognition", () => {
+  it("recognizes quota errors independent of DOMException realm identity", () => {
+    expect(isStorageQuotaError({ name: "QuotaExceededError" })).toBe(true);
+    expect(isStorageQuotaError({ name: "NS_ERROR_DOM_QUOTA_REACHED" })).toBe(true);
+    expect(isStorageQuotaError(new Error("unrelated"))).toBe(false);
   });
 });

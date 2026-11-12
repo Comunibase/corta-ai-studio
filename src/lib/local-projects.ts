@@ -1,5 +1,6 @@
 import { validateCaptionCues, validateCaptionStyle, type Clip, type Segment } from "./clips";
 import { parseYouTubeUrl } from "./youtube";
+import { isStorageQuotaError } from "./storage-errors";
 
 const DB_NAME = "corta-ai-studio-local";
 const DB_VERSION = 1;
@@ -256,7 +257,7 @@ export async function saveLocalProject(project: LocalProject): Promise<void> {
       transaction.onabort = () => reject(transaction.error ?? new Error("O salvamento foi cancelado."));
     });
   } catch (error) {
-    if (error instanceof DOMException && (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED")) {
+    if (isStorageQuotaError(error)) {
       throw new Error("O armazenamento deste navegador está cheio. Libere espaço ou use um vídeo menor.");
     }
     throw error;

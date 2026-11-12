@@ -372,3 +372,18 @@ describe("local project read integrity", () => {
     expect(inspectLocalProjects([youtube])).toEqual({ projects: [youtube], invalidCount: 0 });
   });
 });
+
+describe("IndexedDB quota error recognition", () => {
+  it("recognizes quota errors from other browser realms and legacy implementations", () => {
+    expect(isStorageQuotaError({ name: "QuotaExceededError" })).toBe(true);
+    expect(isStorageQuotaError({ name: "NS_ERROR_DOM_QUOTA_REACHED" })).toBe(true);
+    expect(isStorageQuotaError(new DOMException("full", "QuotaExceededError"))).toBe(true);
+  });
+
+  it("does not misclassify unrelated errors or primitive values", () => {
+    expect(isStorageQuotaError(new Error("failed"))).toBe(false);
+    expect(isStorageQuotaError({ name: "AbortError" })).toBe(false);
+    expect(isStorageQuotaError(null)).toBe(false);
+    expect(isStorageQuotaError("QuotaExceededError")).toBe(false);
+  });
+});

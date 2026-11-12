@@ -18,6 +18,7 @@
 - [ ] Testar IndexedDB indisponível, quota cheia, duas abas abertas e recuperação após fechar/reabrir o navegador.
 - [x] Testes unitários simulam abertura bloqueada das bases de projetos e jobs e confirmam que uma conexão tardia é fechada sem reabrir a operação rejeitada.
 - [x] Leituras da biblioteca e dos checkpoints aguardam a conclusão da transação readonly, não apenas o sucesso da requisição get/getAll.
+- [x] Reconhecimento de quota do IndexedDB não depende de `instanceof DOMException`; testes cobrem erros de outro realm e o nome legado do Firefox.
 - [ ] Homologar o cenário de duas abas em navegador real; o teste unitário acima cobre apenas o tratamento dos eventos, não o bloqueio real entre abas.
 - [ ] Transferir backup para outro navegador/dispositivo e confirmar a restauração; a biblioteca local não sincroniza automaticamente.
 - [ ] Confirmar que registros inválidos são reportados/preservados e não apagados automaticamente.

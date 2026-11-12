@@ -1,4 +1,5 @@
 import { validateCaptionCues, validateCaptionStyle, type Clip, type Segment, type TranscribedChunk } from "./clips";
+import { isStorageQuotaError } from "./storage-errors";
 
 const DB_NAME = "corta-ai-studio-jobs";
 const DB_VERSION = 1;
@@ -233,7 +234,7 @@ export async function saveLocalJob(job: LocalJob): Promise<void> {
     transaction.objectStore(STORE_NAME).put(job);
     await waitForTransaction(transaction);
   } catch (error) {
-    if (error instanceof DOMException && (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED")) {
+    if (isStorageQuotaError(error)) {
       throw new Error("O armazenamento local está cheio. Exclua projetos antigos ou use um vídeo menor.");
     }
     throw error;
