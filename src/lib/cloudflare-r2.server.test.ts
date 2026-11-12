@@ -72,6 +72,18 @@ describe("Cloudflare R2 environment configuration", () => {
     })).toThrow("R2_SECRET_ACCESS_KEY inválido.");
   });
 
+  it("rejects control characters in access key material", () => {
+    expect(() => readCloudflareR2Config({
+      ...validEnvironment,
+      R2_ACCESS_KEY_ID: "access-key\n123",
+    })).toThrow("R2_ACCESS_KEY_ID inválido.");
+
+    expect(() => readCloudflareR2Config({
+      ...validEnvironment,
+      R2_SECRET_ACCESS_KEY: "secret-key-value-that-is-long-enough\u0000",
+    })).toThrow("R2_SECRET_ACCESS_KEY inválido.");
+  });
+
   it("does not accept a caller-controlled endpoint", () => {
     const result = readCloudflareR2Config({
       ...validEnvironment,
