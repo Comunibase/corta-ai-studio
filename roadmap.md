@@ -1480,3 +1480,10 @@ Referências consultadas:
 - [x] Exportação agora rejeita um arquivo de apoio que termine antes do intervalo configurado, em vez de gerar silenciosamente um B-roll que desaparece no meio.
 - [x] Testes cobrem duração exata, fonte insuficiente e duração não finita.
 - [ ] Conferir com arquivos curtos e longos reais, incluindo início deslocado dentro da fonte.
+
+
+## Divisão de cortes com multicâmera e reenquadramento — 12/11/2026
+- [x] Dividir um corte preserva a câmera ativa na segunda parte e encurta dissoluções no limite da primeira.
+- [x] Keyframes lineares/hold recebem âncoras na divisão para manter o enquadramento de cada lado.
+- [x] A divisão é recusada quando atravessaria uma curva ease-in-out, evitando alterar silenciosamente o movimento original.
+- [ ] Homologar divisão de cortes com câmeras e keyframes reais na prévia e exportação.

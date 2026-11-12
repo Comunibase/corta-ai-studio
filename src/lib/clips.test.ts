@@ -361,3 +361,43 @@ describe("caption cue validation", () => {
     expect(validateCaptionCues([], Number.NaN, 12)).toBe(false);
   });
 });
+
+
+describe("camera and crop edits when splitting a clip", () => {
+  it("keeps camera selection and trims a dissolve at the split boundary", () => {
+    const angle = { id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 };
+    const clip = {
+      id: "camera-split", title: "Corte", hook: "Hook", start: 0, end: 20, score: 90,
+      reason: "Teste", hashtags: ["#corte", "#video", "#camera"],
+      cameraAngles: [angle],
+      cameraSwitches: [{ at: 9, angleId: "camera-b", transitionDuration: 2 }],
+    };
+    const [left, right] = splitClipAt(clip, 10)!;
+    expect(left.cameraSwitches).toEqual([{ at: 9, angleId: "camera-b", transitionDuration: 1 }]);
+    expect(right.cameraSwitches).toEqual([{ at: 10, angleId: "camera-b", transitionDuration: 0 }]);
+  });
+
+  it("anchors linear crop motion at the split so both parts keep the same framing", async () => {
+    const { getCropXAtTime } = await import("./crop-edit");
+    const clip = {
+      id: "crop-split", title: "Corte", hook: "Hook", start: 0, end: 20, score: 90,
+      reason: "Teste", hashtags: ["#corte", "#video", "#crop"],
+      cropX: 50,
+      cropKeyframes: [{ at: 5, x: 20 }, { at: 15, x: 80 }],
+    };
+    const [left, right] = splitClipAt(clip, 10)!;
+    expect(left.cropKeyframes?.at(-1)).toEqual({ at: 10, x: 50 });
+    expect(right.cropKeyframes?.[0]).toEqual({ at: 10, x: 50 });
+    expect(getCropXAtTime(left.cropKeyframes ?? [], 8, 50, left.start)).toBeCloseTo(getCropXAtTime(clip.cropKeyframes, 8, 50, clip.start));
+    expect(getCropXAtTime(right.cropKeyframes ?? [], 12, 50, right.start)).toBeCloseTo(getCropXAtTime(clip.cropKeyframes, 12, 50, clip.start));
+  });
+
+  it("refuses to split inside an ease-in-out crop segment rather than changing its motion curve", () => {
+    const clip = {
+      id: "crop-ease-split", title: "Corte", hook: "Hook", start: 0, end: 20, score: 90,
+      reason: "Teste", hashtags: ["#corte", "#video", "#crop"],
+      cropKeyframes: [{ at: 5, x: 20 }, { at: 15, x: 80, easing: "ease-in-out" as const }],
+    };
+    expect(splitClipAt(clip, 10)).toBeNull();
+  });
+});

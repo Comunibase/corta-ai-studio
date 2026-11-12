@@ -164,3 +164,10 @@
 - [x] Exportação valida que o arquivo de apoio cobre o intervalo completo, considerando o deslocamento da origem.
 - [x] Testes unitários cobrem fonte suficiente, curta e duração inválida.
 - [ ] Testar com mídia real cuja duração seja menor que a janela B-roll configurada; confirmar erro claro e ajuste dos limites.
+
+
+## Divisão de cortes — multicâmera e crop
+- [x] Preservar a seleção de câmera ativa, cortar a dissolução na borda e criar o estado inicial correspondente na segunda parte.
+- [x] Preservar a posição do crop na borda para animações lineares/hold.
+- [x] Bloquear divisão dentro de um segmento ease-in-out quando a curva não puder ser preservada exatamente.
+- [ ] Testar divisão em keyframe exato, durante dissolução, durante movimento linear/hold e durante ease-in-out em desktop/Android.

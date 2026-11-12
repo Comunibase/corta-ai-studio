@@ -1,3 +1,5 @@
+import { getCropXAtTime } from "./crop-edit";
+
 // Browser-safe shared types and pure helpers for clips and transcripts.
 
 export type Segment = { start: number; end: number; text: string };
@@ -399,10 +401,37 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
     const nextStart = Math.max(boundary, overlay.start);
     return [{ ...overlay, start: nextStart, end: Math.min(clip.end, overlay.end), sourceOffset: overlay.sourceOffset + (nextStart - overlay.start) }];
   });
+  let leftCameraSwitches = clip.cameraSwitches;
+  let rightCameraSwitches = clip.cameraSwitches;
+  if (clip.cameraSwitches?.length) {
+    const beforeOrAt = [...clip.cameraSwitches].filter((item) => item.at <= boundary).sort((a, b) => a.at - b.at);
+    const activeAtBoundary = beforeOrAt[beforeOrAt.length - 1];
+    leftCameraSwitches = clip.cameraSwitches
+      .filter((item) => item.at < boundary)
+      .map((item) => ({ ...item, transitionDuration: Math.min(item.transitionDuration ?? 0, Math.max(0, boundary - item.at)) }));
+    const atBoundary = clip.cameraSwitches.find((item) => item.at === boundary);
+    rightCameraSwitches = [
+      ...(activeAtBoundary ? [{ ...(atBoundary ?? activeAtBoundary), at: boundary, transitionDuration: 0 }] : []),
+      ...clip.cameraSwitches.filter((item) => item.at > boundary),
+    ];
+  }
+  let leftCropKeyframes = clip.cropKeyframes;
+  let rightCropKeyframes = clip.cropKeyframes;
+  if (clip.cropKeyframes?.length) {
+    const exactBoundary = clip.cropKeyframes.find((frame) => frame.at === boundary);
+    const nextFrame = clip.cropKeyframes.filter((frame) => frame.at > boundary).sort((a, b) => a.at - b.at)[0];
+    const previousFrame = clip.cropKeyframes.filter((frame) => frame.at < boundary).sort((a, b) => b.at - a.at)[0];
+    const interpolationStart = previousFrame?.at ?? clip.start;
+    if (!exactBoundary && nextFrame?.easing === "ease-in-out" && boundary > interpolationStart && boundary < nextFrame.at) return null;
+    const cropAtBoundary = getCropXAtTime(clip.cropKeyframes, boundary, clip.cropX ?? 50, clip.start);
+    const boundaryFrame = exactBoundary ?? { at: boundary, x: cropAtBoundary, ...(nextFrame?.easing ? { easing: nextFrame.easing } : {}) };
+    leftCropKeyframes = [...clip.cropKeyframes.filter((frame) => frame.at < boundary), boundaryFrame];
+    rightCropKeyframes = [boundaryFrame, ...clip.cropKeyframes.filter((frame) => frame.at > boundary)];
+  }
   const suffix = Math.round(boundary * 10);
   return [
-    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions, brollOverlays: leftBroll, wordTimings: leftWordTimings },
-    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll, wordTimings: rightWordTimings },
+    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions, brollOverlays: leftBroll, wordTimings: leftWordTimings, cameraSwitches: leftCameraSwitches, cropKeyframes: leftCropKeyframes },
+    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll, wordTimings: rightWordTimings, cameraSwitches: rightCameraSwitches, cropKeyframes: rightCropKeyframes },
   ];
 }
 
