@@ -32,11 +32,14 @@ export function getCropXAtTime(keyframes: CropKeyframe[], time: number, fallback
   return last.x;
 }
 
-export function validateCropKeyframes(keyframes: CropKeyframe[], maxTime?: number): void {
+export function validateCropKeyframes(keyframes: CropKeyframe[], maxTime?: number, minTime = 0): void {
   if (!Array.isArray(keyframes) || keyframes.length > 20) throw new RangeError("Cada corte pode ter até 20 keyframes de enquadramento.");
+  if (!Number.isFinite(minTime) || minTime < 0 || (maxTime !== undefined && (!Number.isFinite(maxTime) || maxTime < minTime))) {
+    throw new TypeError("Intervalo de keyframes de enquadramento inválido.");
+  }
   const times = new Set<number>();
   for (const frame of keyframes) {
-    if (!frame || !Number.isFinite(frame.at) || frame.at < 0 ||
+    if (!frame || !Number.isFinite(frame.at) || frame.at < minTime ||
         (maxTime !== undefined && frame.at > maxTime) ||
         !Number.isFinite(frame.x) || frame.x < 0 || frame.x > 100 || times.has(frame.at) ||
         (frame.easing !== undefined && !["linear", "ease-in-out", "hold"].includes(frame.easing))) {

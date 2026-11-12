@@ -1461,3 +1461,9 @@ Referências consultadas:
 - [x] Transições não podem ultrapassar o fim do corte; o validador de exportação também exige que todas as trocas pertençam ao intervalo exportado.
 - [x] Testes cobrem dissolução terminando exatamente no limite, início anterior ao corte e transição que ultrapassaria o fim.
 - [ ] Homologação visual com mídia real continua pendente.
+
+
+## Limites de keyframes na exportação — 12/11/2026
+- [x] Validação de exportação agora exige que keyframes de enquadramento pertençam ao intervalo exato do corte exportado, inclusive quando a exportação é chamada fora do fluxo normal da biblioteca.
+- [x] Testes cobrem keyframes exatamente nos limites, antes/depois do intervalo e intervalo inválido.
+- [ ] Conferir visualmente os movimentos de enquadramento no primeiro e último quadro de cortes reais.

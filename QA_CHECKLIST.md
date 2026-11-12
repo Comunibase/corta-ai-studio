@@ -147,3 +147,8 @@
 - [x] Validador da exportação rejeita trocas fora do intervalo solicitado e dissoluções que terminariam depois do corte.
 - [x] Projetos locais rejeitam dissoluções além do limite final do próprio corte.
 - [ ] Conferir transição no último segundo de cortes reais em desktop/Android.
+
+
+## Enquadramento — limites da exportação
+- [x] Validador de keyframes recebe início e fim do intervalo exportado e rejeita pontos externos.
+- [ ] Testar reenquadramento animado no primeiro/último quadro do corte, com movimentos linear, suave e hold, em desktop/Android.

@@ -186,7 +186,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   validateBrollOverlays(brollOverlays, opts.start, opts.end);
   if (opts.cropX !== undefined && (!Number.isFinite(opts.cropX) || opts.cropX < 0 || opts.cropX > 100)) throw new TypeError("Enquadramento base inválido.");
   const cropKeyframes = opts.cropKeyframes ?? [];
-  validateCropKeyframes(cropKeyframes);
+  validateCropKeyframes(cropKeyframes, opts.end, opts.start);
   const backgroundVolume = opts.backgroundVolume ?? 20;
   const originalVolume = opts.originalVolume ?? 100;
   const originalFadeIn = opts.originalFadeIn ?? 0;

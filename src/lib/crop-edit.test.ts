@@ -30,3 +30,16 @@ describe("crop keyframe interpolation", () => {
     expect(() => validateCropKeyframes([{ at: 1, x: 50 }, { at: 1, x: 70 }])).toThrow();
   });
 });
+
+
+describe("crop keyframes stay within the export interval", () => {
+  it("accepts keyframes on the interval edges", () => {
+    expect(() => validateCropKeyframes([{ at: 10, x: 30 }, { at: 20, x: 70 }], 20, 10)).not.toThrow();
+  });
+
+  it("rejects keyframes before or after the export interval", () => {
+    expect(() => validateCropKeyframes([{ at: 9.9, x: 30 }], 20, 10)).toThrow();
+    expect(() => validateCropKeyframes([{ at: 20.1, x: 70 }], 20, 10)).toThrow();
+    expect(() => validateCropKeyframes([], 9, 10)).toThrow();
+  });
+});
