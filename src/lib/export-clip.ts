@@ -268,11 +268,28 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   };
 
   try {
-    const metadata = waitForMediaEvent(video, "loadedmetadata", opts.signal);
     sourceUrl = opts.sourceBlob ? URL.createObjectURL(opts.sourceBlob) : null;
-    video.src = sourceUrl ?? opts.src;
-    video.load();
-    await metadata;
+    const loadSource = async (url: string) => {
+      const metadata = waitForMediaEvent(video, "loadedmetadata", opts.signal);
+      video.src = url;
+      video.load();
+      await metadata;
+    };
+    if (sourceUrl) {
+      try {
+        await loadSource(sourceUrl);
+      } catch (error) {
+        throwIfAborted(opts.signal);
+        // The preview URL may already be playable even when a second object URL
+        // for the same File is rejected by a browser/media decoder.
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        await loadSource(opts.src);
+      }
+    } else {
+      await loadSource(opts.src);
+    }
     throwIfAborted(opts.signal);
     if (!Number.isFinite(video.duration) || opts.end > video.duration + 0.25 || video.videoWidth <= 0 || video.videoHeight <= 0) {
       throw new Error("O vídeo não possui duração ou dimensões válidas para este corte.");
