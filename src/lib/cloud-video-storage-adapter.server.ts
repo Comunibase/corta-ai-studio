@@ -54,7 +54,7 @@ export function validateSignedStorageUrl(
   now = Date.now(),
   ttlSeconds = SIGNED_DOWNLOAD_URL_TTL_SECONDS,
 ): SignedStorageUrl {
-  if (value === null || typeof value !== "object" || typeof value.url !== "string") {
+  if (value === null || typeof value !== "object" || Array.isArray(value) || typeof value.url !== "string") {
     throw new TypeError("URL temporária de armazenamento inválida.");
   }
   let parsed: URL;
@@ -66,9 +66,12 @@ export function validateSignedStorageUrl(
   if (parsed.protocol !== "https:" || parsed.username || parsed.password || !parsed.hostname) {
     throw new TypeError("A URL temporária precisa usar HTTPS e não pode conter credenciais.");
   }
-  if (!Number.isSafeInteger(now) || !Number.isSafeInteger(value.expiresAt) ||
+  const maximumExpiry = now + ttlSeconds * 1000;
+  if (!Number.isSafeInteger(now) || now < 0 ||
+      !Number.isSafeInteger(value.expiresAt) ||
       !Number.isSafeInteger(ttlSeconds) || ttlSeconds <= 0 ||
-      value.expiresAt <= now || value.expiresAt > now + ttlSeconds * 1000) {
+      !Number.isSafeInteger(maximumExpiry) ||
+      value.expiresAt <= now || value.expiresAt > maximumExpiry) {
     throw new RangeError("A validade da URL temporária está fora do limite permitido.");
   }
   return value;

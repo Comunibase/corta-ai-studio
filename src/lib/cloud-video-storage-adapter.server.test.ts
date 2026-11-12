@@ -29,12 +29,16 @@ describe("private video storage adapter guards", () => {
     expect(() => validateSignedStorageUrl({ url: "https://user:pass@storage.example/object", expiresAt }, now)).toThrow(/HTTPS/);
     expect(() => validateSignedStorageUrl({ url: "not a URL", expiresAt }, now)).toThrow(/inválida/);
     expect(() => validateSignedStorageUrl(null as never, now)).toThrow(/inválida/);
+    const arrayValue = Object.assign([], { url: "https://storage.example/object", expiresAt });
+    expect(() => validateSignedStorageUrl(arrayValue as never, now)).toThrow(/inválida/);
   });
 
   it("rejects invalid server time and TTL values", () => {
     const signed = { url: "https://storage.example/object", expiresAt: 2_000 };
     expect(() => validateSignedStorageUrl(signed, Number.NaN)).toThrow(/validade/);
+    expect(() => validateSignedStorageUrl(signed, -1)).toThrow(/validade/);
     expect(() => validateSignedStorageUrl(signed, 1_000, 0)).toThrow(/validade/);
+    expect(() => validateSignedStorageUrl(signed, 1_000, Number.MAX_SAFE_INTEGER)).toThrow(/validade/);
   });
 
   it("accepts a complete, ordered multipart manifest", () => {
