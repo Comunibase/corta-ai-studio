@@ -131,6 +131,13 @@ describe("local project snapshot validation", () => {
     segments: [], clips: [], activeId: null, updatedAt: Date.now(),
   };
 
+  it("rejects unsafe project timestamps", () => {
+    for (const updatedAt of [1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1, 0, -1]) {
+      expect(() => validateLocalProject({ ...validProject, updatedAt })).toThrow("Data do projeto inválida.");
+    }
+    expect(() => validateLocalProject({ ...validProject, updatedAt: Number.MAX_SAFE_INTEGER })).not.toThrow();
+  });
+
   it("accepts valid local video and YouTube link projects", () => {
     const now = Date.now();
     const localProject = {
