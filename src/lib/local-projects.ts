@@ -143,9 +143,10 @@ export function validateLocalProject(project: LocalProject): void {
         const transitionDuration = cameraSwitch?.transitionDuration ?? 0;
         if (!cameraSwitch || typeof cameraSwitch !== "object" || !Number.isFinite(cameraSwitch.at) || cameraSwitch.at < clip.start || cameraSwitch.at > clip.end || cameraSwitch.at <= previousSwitchAt ||
             typeof cameraSwitch.angleId !== "string" || !angleIds.has(cameraSwitch.angleId) ||
-            !Number.isFinite(transitionDuration) || transitionDuration < 0 || transitionDuration > 2 || cameraSwitch.at < previousSwitchEnd) {
-          throw new TypeError("Trocas de câmera inválidas ou com transições sobrepostas.");
+            !Number.isFinite(transitionDuration) || transitionDuration < 0 || transitionDuration > 2) {
+          throw new TypeError("Troca de câmera inválida.");
         }
+        if (cameraSwitch.at < previousSwitchEnd) throw new TypeError("As dissoluções de câmera não podem se sobrepor.");
         previousSwitchAt = cameraSwitch.at;
         previousSwitchEnd = cameraSwitch.at + transitionDuration;
       }

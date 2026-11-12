@@ -15,7 +15,7 @@ import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-ani
 import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 function maxCameraTransitionDuration(switches: NonNullable<Clip["cameraSwitches"]>, at: number, clipEnd: number): number {
-  const next = [...switches].filter((item) => item.at > at + 0.2).sort((a, b) => a.at - b.at)[0];
+  const next = [...switches].filter((item) => item.at > at).sort((a, b) => a.at - b.at)[0];
   return Math.max(0, Math.min(2, Math.floor(((next?.at ?? clipEnd) - at) * 10 + 1e-8) / 10));
 }
 

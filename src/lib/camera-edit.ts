@@ -55,10 +55,10 @@ export function validateCameraSwitches(switches: ClipCameraSwitch[], angles: Cli
     const duration = item?.transitionDuration ?? 0;
     if (!item || typeof item !== "object" || !Number.isFinite(item.at) || item.at < 0 ||
         item.at <= previousAt || typeof item.angleId !== "string" || !ids.has(item.angleId) ||
-        !Number.isFinite(duration) || duration < 0 || duration > 2 ||
-        item.at < previousEnd) {
-      throw new TypeError("Trocas de câmera inválidas ou com transições sobrepostas.");
+        !Number.isFinite(duration) || duration < 0 || duration > 2) {
+      throw new TypeError("Troca de câmera inválida.");
     }
+    if (item.at < previousEnd) throw new TypeError("As dissoluções de câmera não podem se sobrepor.");
     previousAt = item.at;
     previousEnd = item.at + duration;
   }
