@@ -1370,3 +1370,11 @@ Referências consultadas:
 - [x] O lock é adquirido também para uploads/processamentos novos, antes de gravar o checkpoint no IndexedDB; isso fecha a janela em que outra aba poderia retomar o job recém-criado.
 - [x] Retomadas reutilizam o ID existente e passam pelo mesmo wrapper, sem adquirir lock aninhado.
 - [ ] Homologar início simultâneo, retomada e exclusão entre duas abas reais; testes automatizados não substituem esse ensaio.
+
+
+## Integridade de backups — 12/11/2026
+- [x] Importação rejeita referências de mídia com propriedades extras, índices inválidos e arquivos órfãos/duplicados.
+- [x] Testes cobrem descritores com tamanho zero, negativo, fracionário, inseguro e MIME acima do limite.
+- [x] Testes cobrem índice com mais de 128 arquivos e declaração agregada acima de 1,7 GB antes de ler payloads.
+- [x] CI no HEAD `c768f6f3dbeb83a847b20c5da56f6a0f12fb7ecb`: **35 arquivos de teste, 371 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43141284313.
+- [ ] Restaurar backup grande em navegador real e confirmar comportamento com quota próxima do limite continua pendente.

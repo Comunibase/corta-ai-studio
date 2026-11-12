@@ -54,3 +54,12 @@
 - [ ] Confirmar suporte e comportamento em Chrome desktop, Chrome Android, Firefox e Safari.
 
 - [ ] Abrir duas abas antes de iniciar um vídeo novo; confirmar que a segunda não consegue retomar o checkpoint enquanto a primeira processa.
+
+
+## Integridade de backups — validação automatizada
+- [x] Referências Blob precisam ter somente o marcador e um índice válido; propriedades adicionais são rejeitadas.
+- [x] Descritores de mídia rejeitam tamanho zero/negativo/fracionário/inseguro e tipo MIME acima de 255 caracteres.
+- [x] Índice com mais de 128 mídias é rejeitado.
+- [x] Soma declarada acima de 1,7 GB é rejeitada antes de tentar fatiar/ler os payloads.
+- [x] CI no HEAD `c768f6f3dbeb83a847b20c5da56f6a0f12fb7ecb`: 35 arquivos/371 testes, lint e build aprovados.
+- [ ] Testar restauração de backup grande em Chrome Android e desktop, inclusive com pouco espaço disponível.
