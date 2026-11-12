@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isStorageQuotaError } from "./storage-errors";
 
 import {
   createLocalProjectId,
