@@ -68,4 +68,4 @@
 ## Editor de legendas — arraste direto
 - [x] Helper puro move bloco sem alterar duração nem sobrepor legendas adjacentes; testes cobrem limites do corte, vizinhos e entradas inválidas.
 - [x] Timeline conecta eventos de ponteiro para arrastar com mouse/toque e mantém seleção por clique.
-- [ ] Testar arraste real no Chrome desktop e Chrome Android; verificar coexistência com rolagem vertical e acessibilidade por teclado.
+- [ ] Testar arraste real no Chrome desktop e Chrome Android; verificar coexistência com rolagem vertical e atalhos de teclado (setas e Shift + setas).

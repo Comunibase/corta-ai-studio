@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
-**Última atualização:** 12/11/2026 (etapas 7 e 8: transações de leitura IndexedDB aguardadas até conclusão, reconhecimento de quota entre realms, validação dos estados de retomada e bloqueio de worker duplicado; CI do HEAD `b2396a8` aprovada — lint, 359 testes e build de produção).  
+**Última atualização:** 12/11/2026 (etapas 7/8: integridade de backup e coordenação entre abas; etapa 3: arraste de legendas na timeline com mouse/toque e teclado; CI do HEAD `e31a7b68` aprovada — lint, 374 testes e build de produção).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
@@ -20,7 +20,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 8 | Jobs persistentes e retomada local | **IMPLEMENTAÇÃO LOCAL E TESTES AUTOMATIZADOS VERDES; HOMOLOGAÇÃO PRÁTICA PENDENTE** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
 | 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
 | 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING PARCIAL; LANÇAMENTO PÚBLICO BLOQUEADO** | Limites de entrada, cancelamento, validação de payload, defesa CSRF best-effort, máximo de 8 cortes, 2.500 tokens de saída, zero retries e rascunho de tratamento de dados; `POST /api/transcribe` e `findClips` não exigem sessão e podem consumir gateway sem cota por usuário; faltam autenticação/autorização (etapa 9), rate limiting distribuído, cotas e decisões aprovadas de retenção/exclusão |
-| 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `b5aab9a` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovado no commit `90eff4a6` (328 testes, lint e build); HEAD atual `c3c39166` tem execuções queued sem jobs; o teste novo de retomada do fallback e revisões posteriores aguardam CI; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos e fluxos ponta a ponta |
+| 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `e31a7b68` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovado no HEAD atual: 35 arquivos de teste, 374 testes, lint e build; faltam execução manual em desktop/Android, gravações multicâmera reais, arquivos longos, restauração de backup grande, retomada após encerramento forçado e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
 ### O que já foi validado nesta rodada
@@ -39,6 +39,8 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - [x] Implementado o pipeline incremental com Mediabunny 1.65.2 e `bun.lock` reproduzível; testes unitários, lint e build de produção aprovados na branch de trabalho.
 - [ ] Validação de arquivos reais em Chrome desktop/Android e medição de memória/latência permanecem na etapa 11; não foram simuladas como testes de dispositivo.
 - [ ] A etapa 8 está concluída quanto à implementação local; homologação forçada de encerramento/retomada em desktop e Android continua na etapa 11. Persistência remota de jobs continua vinculada à integração cloud da etapa 6.
+
+- [x] Editor de legendas: blocos podem ser arrastados na timeline por mouse/toque e reposicionados pelo teclado (setas: 0,1 s; Shift + setas: 0,5 s), preservando duração e impedindo sobreposição. CI no HEAD `e31a7b68db823be11c1ad650604776717863df2b`: 35 arquivos/374 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43142521252.
 
 ### Regras para atualização do painel
 - Marcar uma etapa como **CONCLUÍDA** somente quando todos os critérios daquela etapa estiverem cumpridos.
