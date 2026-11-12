@@ -171,4 +171,56 @@ describe("portable local project backups", () => {
     const archive = exportLocalProjectBackup(validProject());
     await expect(importLocalProjectBackup(archive.slice(0, archive.size - 1))).rejects.toThrow("não corresponde");
   });
+
+
+  it("rejects blob reference markers that contain extra properties", async () => {
+    const archive = await rewriteBackupHeader(exportLocalProjectBackup(validProject()), (header) => {
+      const addUnexpectedProperty = (value: unknown): boolean => {
+        if (Array.isArray(value)) {
+          for (const item of value) if (addUnexpectedProperty(item)) return true;
+        } else if (value !== null && typeof value === "object") {
+          const record = value as Record<string, unknown>;
+          if (Object.prototype.hasOwnProperty.call(record, "__cortaAiBlobRef")) {
+            record.unexpected = "must not be ignored";
+            return true;
+          }
+          for (const child of Object.values(record)) if (addUnexpectedProperty(child)) return true;
+        }
+        return false;
+      };
+      expect(addUnexpectedProperty(header.project)).toBe(true);
+    });
+    await expect(importLocalProjectBackup(archive)).rejects.toThrow("Referência de mídia inválida");
+  });
+
+  it.each([
+    { size: 0, type: "video/mp4" },
+    { size: -1, type: "video/mp4" },
+    { size: 1.5, type: "video/mp4" },
+    { size: Number.MAX_SAFE_INTEGER + 1, type: "video/mp4" },
+    { size: 1, type: "x".repeat(256) },
+  ])("rejects malformed media descriptors: %o", async (descriptor) => {
+    const archive = await rewriteBackupHeader(exportLocalProjectBackup(validProject()), (header) => {
+      header.blobs[0] = descriptor;
+    });
+    await expect(importLocalProjectBackup(archive)).rejects.toThrow("Lista de arquivos do backup inválida");
+  });
+
+  it("rejects an archive index with more media entries than the supported limit", async () => {
+    const archive = await rewriteBackupHeader(exportLocalProjectBackup(validProject()), (header) => {
+      header.blobs = Array.from({ length: 129 }, () => ({ size: 1, type: "application/octet-stream" }));
+    });
+    await expect(importLocalProjectBackup(archive)).rejects.toThrow("Formato ou versão do backup não reconhecidos");
+  });
+
+  it("rejects oversized aggregate media declarations before reading payload bytes", async () => {
+    const archive = await rewriteBackupHeader(exportLocalProjectBackup(validProject()), (header) => {
+      header.blobs = [
+        { size: 900 * 1024 * 1024, type: "video/mp4" },
+        { size: 900 * 1024 * 1024, type: "video/mp4" },
+      ];
+    });
+    await expect(importLocalProjectBackup(archive)).rejects.toThrow("ultrapassa o limite de 1,7 GB");
+  });
+
 });
