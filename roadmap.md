@@ -1406,3 +1406,11 @@ Referências consultadas:
 - [x] Testes unitários cobrem `NaN`, infinito positivo, fracionário, inteiro acima de `Number.MAX_SAFE_INTEGER` e timestamp anterior ao estado atual.
 - [x] CI no HEAD `58b2846b0bf8ba582ac4b946a2a1dbd08bfe34e0`: **35 arquivos de teste, 380 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43146187525.
 - [ ] Integração R2 real, autenticação, reservas transacionais de cota e homologação com objetos reais continuam pendentes; nenhuma infraestrutura externa foi configurada.
+
+
+## Integridade temporal dos projetos e checkpoints locais — 12/11/2026
+- [x] Projetos locais rejeitam `updatedAt` que não seja inteiro seguro positivo.
+- [x] Trabalhos/checkpoints locais rejeitam `createdAt` e `updatedAt` fracionários, não finitos, não positivos ou fora do intervalo seguro; a ordem temporal continua validada.
+- [x] Testes de regressão cobrem `NaN`, infinito, frações, zero, negativos e valores acima de `Number.MAX_SAFE_INTEGER`, além de aceitar o maior inteiro seguro.
+- [x] CI no HEAD `6d39d92fcf4483d295a4231dfcdfc45159331b84`: **35 arquivos de teste, 382 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43146843869.
+- [ ] Homologação prática em navegador/Android e testes reais de quota/recuperação permanecem pendentes.

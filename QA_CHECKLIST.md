@@ -98,3 +98,10 @@
 - [x] Testes automatizados rejeitam timestamp fracionário, `NaN`, infinito, inteiro fora da faixa segura e regressão temporal.
 - [x] CI do código `58b2846b0bf8ba582ac4b946a2a1dbd08bfe34e0`: 35 arquivos/380 testes; lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43146187525.
 - [ ] Teste de integração com armazenamento R2 real permanece pendente de autenticação, autorização explícita e ambiente configurado.
+
+
+## Integridade temporal de projetos e checkpoints locais
+- [x] Validação de `updatedAt` de projeto e `createdAt`/`updatedAt` de trabalho exige inteiros seguros e positivos, com ordem temporal válida.
+- [x] Casos de timestamp fracionário, `NaN`, infinito, zero, negativo e acima do inteiro seguro cobertos por testes.
+- [x] CI no HEAD `6d39d92fcf4483d295a4231dfcdfc45159331b84`: 35 arquivos/382 testes, lint e build aprovados. Run: https://github.com/Comunibase/corta-ai-studio/actions/runs/43146843869.
+- [ ] Testes práticos de persistência, interrupção e retomada em desktop/Android permanecem pendentes.
