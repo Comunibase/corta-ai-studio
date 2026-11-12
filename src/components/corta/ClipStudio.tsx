@@ -469,8 +469,11 @@ export function ClipStudio({
       const a = document.createElement("a");
       a.href = url;
       a.download = createExportFileName(clip.title, ext);
+      a.style.display = "none";
+      document.body.appendChild(a);
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
       toast.success("Corte exportado!");
     } catch (e) {
       if ((e as Error).name !== "AbortError") toast.error((e as Error).message || "Falha ao exportar");
