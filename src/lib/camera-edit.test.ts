@@ -70,3 +70,18 @@ describe("multicamera transition sequence validation", () => {
     expect(() => validateCameraSwitches([{ at: 10, angleId: "camera-b", transitionDuration: Number.NaN }], angles)).toThrow();
   });
 });
+
+
+describe("multicamera clip-bound validation", () => {
+  const angles = [{ id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 }];
+
+  it("accepts a dissolve ending exactly at the clip boundary", () => {
+    expect(() => validateCameraSwitches([{ at: 20, angleId: "camera-b", transitionDuration: 2 }], angles, 10, 22)).not.toThrow();
+  });
+
+  it("rejects switches outside the export range and dissolves ending after it", () => {
+    expect(() => validateCameraSwitches([{ at: 9, angleId: "camera-b" }], angles, 10, 22)).toThrow();
+    expect(() => validateCameraSwitches([{ at: 20, angleId: "camera-b", transitionDuration: 2.1 }], angles, 10, 22)).toThrow();
+    expect(() => validateCameraSwitches([{ at: 21, angleId: "camera-b", transitionDuration: 2 }], angles, 10, 22)).toThrow();
+  });
+});

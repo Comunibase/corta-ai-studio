@@ -283,6 +283,12 @@ describe("local project snapshot validation", () => {
       { at: 10, angleId: "camera-b", transitionDuration: 1 },
       { at: 11, angleId: "camera-c", transitionDuration: 0.5 },
     ] }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles, cameraSwitches: [
+      { at: 24.5, angleId: "camera-b", transitionDuration: 1 },
+    ] }] })).toThrow("Troca de câmera inválida.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles, cameraSwitches: [
+      { at: 24, angleId: "camera-b", transitionDuration: 1 },
+    ] }] })).not.toThrow();
   });
 
   it("accepts analyzed YouTube projects with bounded duration, transcript and cuts", () => {

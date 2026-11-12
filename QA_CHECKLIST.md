@@ -141,3 +141,9 @@
 ## B-roll — composição de três janelas
 - [x] Prévia e exportação reservam altura menor quando três PIPs estão simultâneos e mantêm PIP acima da camada em tela cheia.
 - [ ] Homologar três vídeos em formatos/proporções diferentes e verificar se nenhuma janela ultrapassa o quadro vertical.
+
+
+## Limites de exportação multicâmera
+- [x] Validador da exportação rejeita trocas fora do intervalo solicitado e dissoluções que terminariam depois do corte.
+- [x] Projetos locais rejeitam dissoluções além do limite final do próprio corte.
+- [ ] Conferir transição no último segundo de cortes reais em desktop/Android.

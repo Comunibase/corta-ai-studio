@@ -45,17 +45,20 @@ export function getCameraTransitionState(switches: ClipCameraSwitch[], sourceTim
   return { fromId: previous, toId: active.angleId, progress: Math.max(0, Math.min(1, (sourceTime - active.at) / duration)) };
 }
 
-export function validateCameraSwitches(switches: ClipCameraSwitch[], angles: ClipCameraAngle[]): void {
+export function validateCameraSwitches(switches: ClipCameraSwitch[], angles: ClipCameraAngle[], minTime = 0, maxTime = Number.POSITIVE_INFINITY): void {
   if (!Array.isArray(switches) || switches.length > 20) throw new RangeError("Cada corte pode ter até 20 trocas de câmera.");
+  if (!Number.isFinite(minTime) || minTime < 0 || (maxTime !== Number.POSITIVE_INFINITY && (!Number.isFinite(maxTime) || maxTime < minTime))) {
+    throw new TypeError("Intervalo de trocas de câmera inválido.");
+  }
   const ids = new Set(angles.map((angle) => angle.id));
-  const ordered = [...switches].sort((a, b) => a.at - b.at);
+  const ordered = [...switches].sort((a, b) => (a?.at ?? Number.NEGATIVE_INFINITY) - (b?.at ?? Number.NEGATIVE_INFINITY));
   let previousEnd = Number.NEGATIVE_INFINITY;
   let previousAt = Number.NEGATIVE_INFINITY;
   for (const item of ordered) {
     const duration = item?.transitionDuration ?? 0;
-    if (!item || typeof item !== "object" || !Number.isFinite(item.at) || item.at < 0 ||
+    if (!item || typeof item !== "object" || !Number.isFinite(item.at) || item.at < minTime || item.at > maxTime ||
         item.at <= previousAt || typeof item.angleId !== "string" || !ids.has(item.angleId) ||
-        !Number.isFinite(duration) || duration < 0 || duration > 2) {
+        !Number.isFinite(duration) || duration < 0 || duration > 2 || item.at + duration > maxTime) {
       throw new TypeError("Troca de câmera inválida.");
     }
     if (item.at < previousEnd) throw new TypeError("As dissoluções de câmera não podem se sobrepor.");

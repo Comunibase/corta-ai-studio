@@ -1455,3 +1455,9 @@ Referências consultadas:
 - [x] Até três janelas PIP simultâneas agora são empilhadas com altura reduzida para caber no quadro vertical.
 - [x] Camadas PIP ficam acima das inserções em tela cheia na ordem de composição da prévia e da exportação.
 - [ ] Confirmar a composição final com três fontes reais e diferentes proporções de vídeo em desktop/Android.
+
+
+## Limites de fim das dissoluções multicâmera — 12/11/2026
+- [x] Transições não podem ultrapassar o fim do corte; o validador de exportação também exige que todas as trocas pertençam ao intervalo exportado.
+- [x] Testes cobrem dissolução terminando exatamente no limite, início anterior ao corte e transição que ultrapassaria o fim.
+- [ ] Homologação visual com mídia real continua pendente.
