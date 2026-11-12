@@ -229,6 +229,14 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
+function transactionComplete(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Falha ao concluir a leitura da biblioteca local."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("A leitura da biblioteca local foi cancelada."));
+  });
+}
+
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -287,7 +295,9 @@ export async function listLocalProjectsWithIssues(): Promise<LocalProjectListRes
   const db = await openDatabase();
   try {
     const transaction = db.transaction(STORE_NAME, "readonly");
+    const completed = transactionComplete(transaction);
     const rows = await requestResult(transaction.objectStore(STORE_NAME).getAll()) as unknown[];
+    await completed;
     return inspectLocalProjects(rows);
   } finally {
     db.close();
@@ -302,7 +312,10 @@ export async function listLocalProjects(): Promise<LocalProject[]> {
 export async function getLocalProject(id: string): Promise<LocalProject | undefined> {
   const db = await openDatabase();
   try {
-    const project = await requestResult(db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(id)) as LocalProject | undefined;
+    const transaction = db.transaction(STORE_NAME, "readonly");
+    const completed = transactionComplete(transaction);
+    const project = await requestResult(transaction.objectStore(STORE_NAME).get(id)) as LocalProject | undefined;
+    await completed;
     if (project) validateLocalProject(project);
     return project;
   } finally {

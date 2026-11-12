@@ -269,11 +269,13 @@ export async function listLocalJobsWithIssues(): Promise<LocalJobListResult> {
   const db = await openJobsDatabase();
   try {
     const transaction = db.transaction(STORE_NAME, "readonly");
+    const completed = waitForTransaction(transaction);
     const request = transaction.objectStore(STORE_NAME).getAll();
     const rows = await new Promise<unknown[]>((resolve, reject) => {
       request.onsuccess = () => resolve(request.result as unknown[]);
       request.onerror = () => reject(request.error ?? new Error("Não foi possível listar os trabalhos."));
     });
+    await completed;
     return inspectLocalJobs(rows);
   } finally {
     db.close();
