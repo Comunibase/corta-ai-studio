@@ -12,7 +12,7 @@ import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
-import { adjustCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
+import { adjustCaptionCue, insertCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS } from "@/lib/clips";
 
 export function ClipStudio({
   src,
@@ -866,7 +866,17 @@ export function ClipStudio({
           <div className="space-y-2 rounded-xl border border-border/70 bg-background/60 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold">Timeline de legendas</span>
-              <span className="font-mono text-[10px] text-muted-foreground">{captionCues.length} trechos</span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[10px] text-muted-foreground">{captionCues.length} trechos</span>
+                <Button type="button" size="sm" variant="outline" onClick={() => {
+                  const next = insertCaptionCue(captionCues, time, clip.start, clip.end);
+                  if (!next) { toast.error("Não há espaço livre para inserir outra legenda neste ponto."); return; }
+                  const inserted = next.findIndex((cue) => cue.text === "Nova legenda" && !captionCues.some((old) => old.start === cue.start && old.end === cue.end));
+                  onChange({ ...clip, captions: next });
+                  if (inserted >= 0) { setSelectedCueIndex(inserted); seekWithinClip(next[inserted]!.start); }
+                  toast.success("Legenda manual adicionada.");
+                }}>Adicionar legenda</Button>
+              </div>
             </div>
             <div className="relative h-12 overflow-hidden rounded-lg bg-muted" role="group" aria-label="Timeline dos trechos de legenda" style={{ touchAction: "pan-y" }}>
               {captionCues.map((cue, index) => {

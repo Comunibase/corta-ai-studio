@@ -331,6 +331,38 @@ export function moveCaptionCue(
 }
 
 
+/** Insert a manual caption in the next available gap at or after the playhead. */
+export function insertCaptionCue(
+  cues: CaptionCue[],
+  at: number,
+  clipStart: number,
+  clipEnd: number,
+): CaptionCue[] | null {
+  if (!Array.isArray(cues) || !Number.isFinite(at) || !Number.isFinite(clipStart) ||
+      !Number.isFinite(clipEnd) || clipStart < 0 || clipEnd - clipStart < 0.1) return null;
+  const sorted = [...cues].sort((a, b) => a.start - b.start);
+  if (sorted.some((cue) => !cue || !Number.isFinite(cue.start) || !Number.isFinite(cue.end) ||
+      cue.start < clipStart || cue.end > clipEnd || cue.end - cue.start < 0.1)) return null;
+  const requested = Math.max(clipStart, Math.min(clipEnd, at));
+  let gapStart = clipStart;
+  for (let index = 0; index <= sorted.length; index += 1) {
+    const next = sorted[index];
+    const gapEnd = next?.start ?? clipEnd;
+    const start = Math.max(gapStart, requested);
+    if (gapEnd - start >= 0.1) {
+      const roundedStart = Math.round(start * 10) / 10;
+      const end = Math.round(Math.min(gapEnd, roundedStart + 2) * 10) / 10;
+      if (end - roundedStart >= 0.1) {
+        const updated = [...sorted, { start: roundedStart, end, text: "Nova legenda" }];
+        return updated.sort((a, b) => a.start - b.start);
+      }
+    }
+    gapStart = Math.max(gapStart, next?.end ?? clipEnd);
+  }
+  return null;
+}
+
+
 /** Split a clip at an absolute media timestamp; both resulting parts must remain exportable. */
 export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
   if (!clip || !Number.isFinite(at) || !Number.isFinite(clip.start) || !Number.isFinite(clip.end)) return null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -220,6 +220,18 @@ describe("caption timeline timing", () => {
   it("returns the original cue list for invalid movement inputs", () => {
     expect(moveCaptionCue(cues, -1, 1, 10, 20)).toBe(cues);
     expect(moveCaptionCue(cues, 1, Number.NaN, 10, 20)).toBe(cues);
+  });
+
+  it("inserts a manual caption in the next available gap without overlapping", () => {
+    expect(insertCaptionCue(cues, 11.5, 10, 20)).toEqual([
+      cues[0], { start: 11.5, end: 12.4, text: "Nova legenda" }, cues[1], cues[2],
+    ]);
+    expect(insertCaptionCue(cues, 13.5, 10, 20)?.at(-1)).toEqual({ start: 13.5, end: 15.5, text: "Nova legenda" });
+  });
+
+  it("returns null when there is no available gap or inputs are invalid", () => {
+    expect(insertCaptionCue([{ start: 10, end: 20, text: "Completa" }], 10, 10, 20)).toBeNull();
+    expect(insertCaptionCue(cues, Number.NaN, 10, 20)).toBeNull();
   });
 
   it("leaves the cue list unchanged for invalid indices or non-finite input", () => {
