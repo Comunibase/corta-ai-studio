@@ -278,7 +278,7 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles, cameraSwitches: [
       { at: 10, angleId: "camera-b", transitionDuration: 1.1 },
       { at: 11, angleId: "camera-c", transitionDuration: 0.5 },
-    ] }] })).toThrow("Trocas de câmera inválidas ou com transições sobrepostas.");
+    ] }] })).toThrow("As dissoluções de câmera não podem se sobrepor.");
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles, cameraSwitches: [
       { at: 10, angleId: "camera-b", transitionDuration: 1 },
       { at: 11, angleId: "camera-c", transitionDuration: 0.5 },

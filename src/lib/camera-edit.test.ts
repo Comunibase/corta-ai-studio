@@ -60,10 +60,10 @@ describe("multicamera transition sequence validation", () => {
     expect(() => validateCameraSwitches([
       { at: 10, angleId: "camera-b", transitionDuration: 1.1 },
       { at: 11, angleId: "camera-c", transitionDuration: 0.5 },
-    ], angles)).toThrow("Trocas de câmera inválidas ou com transições sobrepostas.");
+    ], angles)).toThrow("As dissoluções de câmera não podem se sobrepor.");
     expect(() => validateCameraSwitches([
       { at: 10, angleId: "camera-b" }, { at: 10, angleId: "camera-c" },
-    ], angles)).toThrow("Trocas de câmera inválidas ou com transições sobrepostas.");
+    ], angles)).toThrow("Troca de câmera inválida.");
   });
 
   it("rejects non-finite transition durations", () => {
