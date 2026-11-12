@@ -59,7 +59,7 @@ export function validateLocalJob(job: LocalJob): void {
   }
   if (!["decoding", "transcribing", "finding", "reviewing"].includes(job.stage)) throw new TypeError("Etapa do trabalho inválida.");
   if (!["processing", "interrupted", "failed", "ready"].includes(job.status)) throw new TypeError("Estado do trabalho inválido.");
-  if (!Number.isFinite(job.createdAt) || job.createdAt <= 0 || !Number.isFinite(job.updatedAt) || job.updatedAt < job.createdAt) {
+  if (!Number.isSafeInteger(job.createdAt) || job.createdAt <= 0 || !Number.isSafeInteger(job.updatedAt) || job.updatedAt < job.createdAt) {
     throw new TypeError("Datas do trabalho inválidas.");
   }
 
