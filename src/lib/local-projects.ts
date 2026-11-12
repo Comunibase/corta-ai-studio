@@ -93,7 +93,7 @@ export function validateLocalProject(project: LocalProject): void {
       if (!Array.isArray(clip.cropKeyframes) || clip.cropKeyframes.length > 20) throw new RangeError("Cada corte pode ter até 20 keyframes de enquadramento.");
       const frameTimes = new Set<number>();
       for (const frame of clip.cropKeyframes) {
-        if (!frame || !Number.isFinite(frame.at) || frame.at < 0 || frame.at > project.duration || !Number.isFinite(frame.x) || frame.x < 0 || frame.x > 100 || frameTimes.has(frame.at) || (frame.easing !== undefined && !["linear", "ease-in-out", "hold"].includes(frame.easing))) throw new TypeError("Keyframe de enquadramento inválido.");
+        if (!frame || !Number.isFinite(frame.at) || frame.at < clip.start || frame.at > clip.end || !Number.isFinite(frame.x) || frame.x < 0 || frame.x > 100 || frameTimes.has(frame.at) || (frame.easing !== undefined && !["linear", "ease-in-out", "hold"].includes(frame.easing))) throw new TypeError("Keyframe de enquadramento inválido.");
         frameTimes.add(frame.at);
       }
     }
@@ -136,12 +136,14 @@ export function validateLocalProject(project: LocalProject): void {
     if (clip.cameraSwitches !== undefined) {
       if (!Array.isArray(clip.cameraSwitches) || clip.cameraSwitches.length > 20) throw new RangeError("Cada corte pode ter até 20 trocas de câmera.");
       const angleIds = new Set((clip.cameraAngles ?? []).map((angle) => angle.id));
+      const switchTimes = new Set<number>();
       for (const cameraSwitch of clip.cameraSwitches) {
-        if (!cameraSwitch || typeof cameraSwitch !== "object" || !Number.isFinite(cameraSwitch.at) || cameraSwitch.at < 0 || cameraSwitch.at > project.duration ||
+        if (!cameraSwitch || typeof cameraSwitch !== "object" || !Number.isFinite(cameraSwitch.at) || cameraSwitch.at < clip.start || cameraSwitch.at > clip.end || switchTimes.has(cameraSwitch.at) ||
             typeof cameraSwitch.angleId !== "string" || !angleIds.has(cameraSwitch.angleId) ||
             (cameraSwitch.transitionDuration !== undefined && (!Number.isFinite(cameraSwitch.transitionDuration) || cameraSwitch.transitionDuration < 0 || cameraSwitch.transitionDuration > 2))) {
           throw new TypeError("Troca de câmera inválida.");
         }
+        switchTimes.add(cameraSwitch.at);
       }
     }
     if (clip.audioSettings !== undefined) {

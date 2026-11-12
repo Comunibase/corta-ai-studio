@@ -118,3 +118,9 @@
 - [x] Estado concluído exige `completedAt === updatedAt`; estados abortado/expirado exigem `deletedAt === updatedAt`.
 - [x] Testes automatizados cobrem registros terminais com timestamps divergentes.
 - [ ] Confirmar em futura integração que a gravação transacional do lifecycle e a limpeza no provedor são reconciliadas em falhas/repetições; sem adapter R2 real nesta etapa.
+
+
+## Limites temporais de multicâmera e keyframes
+- [x] Rejeitar keyframes de enquadramento e trocas de câmera fora do intervalo do corte correspondente.
+- [x] Rejeitar timestamps duplicados em keyframes e trocas de câmera.
+- [ ] Validar visualmente a reprodução e a edição desses pontos na timeline em desktop e Android.

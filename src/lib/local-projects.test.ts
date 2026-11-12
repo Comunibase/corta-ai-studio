@@ -168,6 +168,9 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropX: 45, cropKeyframes: [{ at: 5, x: 20 }, { at: 15, x: 80 }] }] })).not.toThrow();
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropX: 101 }] })).toThrow("Enquadramento base inválido.");
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropKeyframes: [{ at: 5, x: 120 }] }] })).toThrow("Keyframe de enquadramento inválido.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropKeyframes: [{ at: 4, x: 50 }] }] })).toThrow("Keyframe de enquadramento inválido.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropKeyframes: [{ at: 26, x: 50 }] }] })).toThrow("Keyframe de enquadramento inválido.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropKeyframes: [{ at: 5, x: 50 }, { at: 5, x: 60 }] }] })).toThrow("Keyframe de enquadramento inválido.");
   });
 
   it("accepts persisted B-roll overlays with valid intervals and layout", () => {
@@ -204,6 +207,9 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles: [angle] }] })).toThrow("Ângulo de câmera adicional inválido.");
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles: [{ ...angle, file: new Blob(["camera"], { type: "video/mp4" }), syncOffset: 61 }] }] })).toThrow("Ângulo de câmera adicional inválido.");
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraSwitches: [{ at: 12, angleId: "missing" }] }] })).toThrow("Troca de câmera inválida.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraSwitches: [{ at: 4, angleId: "angle-b" }] }] })).toThrow("Troca de câmera inválida.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraSwitches: [{ at: 26, angleId: "angle-b" }] }] })).toThrow("Troca de câmera inválida.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraSwitches: [{ at: 12, angleId: "angle-b" }, { at: 12, angleId: "angle-b" }] }] })).toThrow("Troca de câmera inválida.");
   });
 
   it("accepts and validates persisted music and narration blobs in a clip", () => {

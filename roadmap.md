@@ -1428,3 +1428,10 @@ Referências consultadas:
 - [x] Registros concluídos agora exigem que `completedAt` coincida com `updatedAt`; registros abortados/expirados exigem que `deletedAt` coincida com `updatedAt`.
 - [x] Testes de regressão cobrem divergências temporais nos três estados terminais; transições válidas continuam gerando timestamps coincidentes.
 - [ ] Integração R2 real, persistência transacional e testes de navegador continuam pendentes; esta validação protege o contrato puro e não substitui a reconciliação com o provedor.
+
+
+## Validação dos pontos de edição de câmera e enquadramento — 12/11/2026
+- [x] Keyframes de crop e trocas de câmera agora precisam ficar dentro dos limites temporais do próprio corte, não apenas da duração total do vídeo.
+- [x] Timestamps duplicados de keyframes e de trocas de câmera são rejeitados para evitar estados ambíguos na timeline.
+- [x] Testes de regressão cobrem pontos antes/depois do corte e timestamps duplicados.
+- [ ] Homologação visual e de reprodução em navegador/Android permanece pendente.
