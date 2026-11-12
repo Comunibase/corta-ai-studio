@@ -427,3 +427,30 @@ describe("IndexedDB quota error recognition", () => {
     expect(isStorageQuotaError("QuotaExceededError")).toBe(false);
   });
 });
+
+
+describe("local project caption bounds", () => {
+  const base = {
+    id: "caption-project", name: "Projeto", fileName: "video.mp4",
+    file: new Blob(["video"], { type: "video/mp4" }), duration: 60, goal: "",
+    segments: [], clips: [{
+      id: "caption-clip", title: "Corte", hook: "Hook", start: 10, end: 30, score: 90,
+      reason: "Teste", hashtags: ["#corte", "#video", "#legenda"],
+    }], activeId: "caption-clip", updatedAt: 100,
+  };
+
+  it("rejects captions outside the clip and overlapping cues", () => {
+    expect(() => validateLocalProject({ ...base, clips: [{ ...base.clips[0]!, captions: [
+      { start: 9, end: 12, text: "Fora do início" },
+    ] }] })).toThrow("Resultado de corte inválido.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...base.clips[0]!, captions: [
+      { start: 10, end: 15, text: "Primeira" }, { start: 14, end: 18, text: "Sobreposta" },
+    ] }] })).toThrow("Resultado de corte inválido.");
+  });
+
+  it("accepts captions that meet at the clip boundary without overlap", () => {
+    expect(() => validateLocalProject({ ...base, clips: [{ ...base.clips[0]!, captions: [
+      { start: 10, end: 20, text: "Primeira" }, { start: 20, end: 30, text: "Segunda" },
+    ] }] })).not.toThrow();
+  });
+});

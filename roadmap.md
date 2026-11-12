@@ -1467,3 +1467,10 @@ Referências consultadas:
 - [x] Validação de exportação agora exige que keyframes de enquadramento pertençam ao intervalo exato do corte exportado, inclusive quando a exportação é chamada fora do fluxo normal da biblioteca.
 - [x] Testes cobrem keyframes exatamente nos limites, antes/depois do intervalo e intervalo inválido.
 - [ ] Conferir visualmente os movimentos de enquadramento no primeiro e último quadro de cortes reais.
+
+
+## Integridade temporal das legendas — 12/11/2026
+- [x] Validador rejeita trechos de duração zero, fora do corte, fora de ordem ou sobrepostos.
+- [x] Projetos locais e exportação validam legendas contra os limites exatos do corte.
+- [x] Testes cobrem bordas inclusivas, sobreposição, ordem invertida, duração zero e intervalos inválidos.
+- [ ] Conferir com arquivos reais se legendas editadas e sincronizadas permanecem alinhadas na prévia e no arquivo final.

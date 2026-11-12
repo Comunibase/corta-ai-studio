@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -336,5 +336,28 @@ describe("clipTimedWordsToRange", () => {
     const words = [{ word: "Olá", start: 12, end: 18 }, { word: "mundo", start: 18, end: 18.04 }];
     expect(clipTimedWordsToRange(words, 10, 15)).toEqual([{ word: "Olá", start: 12, end: 15 }]);
     expect(clipTimedWordsToRange(words, 15, 30)).toEqual([{ word: "Olá", start: 15, end: 18 }]);
+  });
+});
+
+
+describe("caption cue validation", () => {
+  it("accepts ordered, non-overlapping cues inside the clip", () => {
+    expect(validateCaptionCues([
+      { start: 10, end: 11, text: "Primeira" },
+      { start: 11, end: 12, text: "Segunda" },
+    ], 10, 12)).toBe(true);
+  });
+
+  it("rejects zero-length, overlapping, unordered and out-of-range cues", () => {
+    expect(validateCaptionCues([{ start: 10, end: 10, text: "Vazia" }], 10, 12)).toBe(false);
+    expect(validateCaptionCues([{ start: 10, end: 11, text: "A" }, { start: 10.5, end: 12, text: "B" }], 10, 12)).toBe(false);
+    expect(validateCaptionCues([{ start: 11, end: 12, text: "B" }, { start: 10, end: 11, text: "A" }], 10, 12)).toBe(false);
+    expect(validateCaptionCues([{ start: 9, end: 10.5, text: "Antes" }], 10, 12)).toBe(false);
+    expect(validateCaptionCues([{ start: 11, end: 13, text: "Depois" }], 10, 12)).toBe(false);
+  });
+
+  it("rejects invalid clip ranges", () => {
+    expect(validateCaptionCues([], 10, 10)).toBe(false);
+    expect(validateCaptionCues([], Number.NaN, 12)).toBe(false);
   });
 });

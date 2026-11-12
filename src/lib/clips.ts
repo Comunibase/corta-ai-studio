@@ -263,12 +263,17 @@ export function captionCueAt(cues: CaptionCue[], time: number): string {
   return cue?.text ?? "";
 }
 
-export function validateCaptionCues(cues: CaptionCue[]): boolean {
-  return Array.isArray(cues) && cues.length <= 3600 && cues.every((cue) =>
-    cue && Number.isFinite(cue.start) && Number.isFinite(cue.end) &&
-    cue.start >= 0 && cue.end >= cue.start &&
-    typeof cue.text === "string" && cue.text.length <= 240
-  );
+export function validateCaptionCues(cues: CaptionCue[], clipStart = 0, clipEnd = Number.POSITIVE_INFINITY): boolean {
+  if (!Array.isArray(cues) || cues.length > 3600 || !Number.isFinite(clipStart) || clipStart < 0 ||
+      (clipEnd !== Number.POSITIVE_INFINITY && (!Number.isFinite(clipEnd) || clipEnd <= clipStart))) return false;
+  let previousEnd = clipStart;
+  for (const cue of cues) {
+    if (!cue || !Number.isFinite(cue.start) || !Number.isFinite(cue.end) ||
+        cue.start < clipStart || cue.end > clipEnd || cue.end <= cue.start || cue.start < previousEnd ||
+        typeof cue.text !== "string" || cue.text.length > 240) return false;
+    previousEnd = cue.end;
+  }
+  return true;
 }
 
 

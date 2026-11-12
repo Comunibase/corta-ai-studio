@@ -152,3 +152,9 @@
 ## Enquadramento — limites da exportação
 - [x] Validador de keyframes recebe início e fim do intervalo exportado e rejeita pontos externos.
 - [ ] Testar reenquadramento animado no primeiro/último quadro do corte, com movimentos linear, suave e hold, em desktop/Android.
+
+
+## Integridade das legendas no corte
+- [x] Validar ordem cronológica, duração positiva, ausência de sobreposição e limites do corte na biblioteca local e na exportação.
+- [x] Testes automatizados cobrem trechos fora do corte, sobrepostos, invertidos e que se encontram exatamente no limite.
+- [ ] Homologar legendas geradas, corrigidas manualmente e importadas de backup em desktop/Android.
