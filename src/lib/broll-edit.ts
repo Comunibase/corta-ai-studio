@@ -43,3 +43,11 @@ export function validateBrollOverlays(overlays: ClipBrollOverlay[], clipStart: n
     if (totalBytes > 300 * 1024 * 1024) throw new RangeError("As inserções de B-roll excedem 300 MB por corte.");
   }
 }
+
+
+export function validateBrollSourceDuration(overlay: ClipBrollOverlay, sourceDuration: number): void {
+  if (!Number.isFinite(sourceDuration) || sourceDuration <= 0 ||
+      overlay.sourceOffset + (overlay.end - overlay.start) > sourceDuration + 0.001) {
+    throw new RangeError(`O arquivo de B-roll ${overlay.name} é curto demais para o intervalo configurado.`);
+  }
+}

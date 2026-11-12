@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getActiveBrollOverlayId, getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
+import { getActiveBrollOverlayId, getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration } from "./broll-edit";
 
 describe("B-roll overlay selection", () => {
   const overlays = [
@@ -40,5 +40,19 @@ describe("B-roll transitions", () => {
     expect(getBrollOpacity(overlay, 15)).toBe(1);
     expect(getBrollOpacity(overlay, 19)).toBeCloseTo(0.5);
     expect(getBrollOpacity(overlay, 20)).toBe(0);
+  });
+});
+
+
+describe("B-roll source duration", () => {
+  const overlay = { id: "short", name: "Apoio curto", file: new Blob(["x"], { type: "video/mp4" }), start: 10, end: 15, sourceOffset: 2, layout: "pip" as const, scale: 35, transitionIn: 0, transitionOut: 0 };
+
+  it("accepts a source that covers the complete overlay interval", () => {
+    expect(() => validateBrollSourceDuration(overlay, 7)).not.toThrow();
+  });
+
+  it("rejects a source that ends before the overlay interval", () => {
+    expect(() => validateBrollSourceDuration(overlay, 6.9)).toThrow("curto demais");
+    expect(() => validateBrollSourceDuration(overlay, Number.NaN)).toThrow();
   });
 });

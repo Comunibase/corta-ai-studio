@@ -158,3 +158,9 @@
 - [x] Validar ordem cronológica, duração positiva, ausência de sobreposição e limites do corte na biblioteca local e na exportação.
 - [x] Testes automatizados cobrem trechos fora do corte, sobrepostos, invertidos e que se encontram exatamente no limite.
 - [ ] Homologar legendas geradas, corrigidas manualmente e importadas de backup em desktop/Android.
+
+
+## B-roll — duração da mídia de origem
+- [x] Exportação valida que o arquivo de apoio cobre o intervalo completo, considerando o deslocamento da origem.
+- [x] Testes unitários cobrem fonte suficiente, curta e duração inválida.
+- [ ] Testar com mídia real cuja duração seja menor que a janela B-roll configurada; confirmar erro claro e ajuste dos limites.

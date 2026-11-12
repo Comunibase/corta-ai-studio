@@ -1474,3 +1474,9 @@ Referências consultadas:
 - [x] Projetos locais e exportação validam legendas contra os limites exatos do corte.
 - [x] Testes cobrem bordas inclusivas, sobreposição, ordem invertida, duração zero e intervalos inválidos.
 - [ ] Conferir com arquivos reais se legendas editadas e sincronizadas permanecem alinhadas na prévia e no arquivo final.
+
+
+## Duração da fonte B-roll — 12/11/2026
+- [x] Exportação agora rejeita um arquivo de apoio que termine antes do intervalo configurado, em vez de gerar silenciosamente um B-roll que desaparece no meio.
+- [x] Testes cobrem duração exata, fonte insuficiente e duração não finita.
+- [ ] Conferir com arquivos curtos e longos reais, incluindo início deslocado dentro da fonte.

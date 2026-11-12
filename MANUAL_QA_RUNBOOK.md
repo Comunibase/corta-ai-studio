@@ -104,3 +104,8 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 - [ ] Combinar um B-roll em tela cheia com um PIP e confirmar a ordem das camadas na prévia e no arquivo exportado.
 - [ ] Testar três fontes simultâneas, fades de entrada/saída, sincronização e desempenho em 720p e 1080p.
 - [ ] Repetir em Chrome desktop e Chrome Android; registrar resolução, duração, formato e eventuais quedas de quadros.
+
+
+## B-roll — validação da duração da fonte
+- [ ] Selecionar um arquivo B-roll mais curto que a duração configurada e confirmar que a exportação interrompe com mensagem clara, sem gerar um vídeo parcialmente composto.
+- [ ] Ajustar o fim ou deslocamento da origem e confirmar que a exportação volta a ser permitida.

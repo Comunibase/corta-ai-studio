@@ -1,7 +1,7 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
 import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type TimedWord, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
-import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays } from "./broll-edit";
+import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
 import { getDuckedMusicVolume } from "./audio-preview";
@@ -314,6 +314,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       if (!Number.isFinite(element.duration) || element.duration <= 0 || element.videoWidth <= 0 || element.videoHeight <= 0) {
         throw new Error("O arquivo de B-roll " + overlay.name + " não possui vídeo válido.");
       }
+      validateBrollSourceDuration(overlay, element.duration);
       const target = Math.max(0, Math.min(Math.max(0, element.duration - 0.05), overlay.sourceOffset));
       if (Math.abs(element.currentTime - target) > 0.01) {
         const seeked = waitForMediaEvent(element, "seeked", opts.signal);
