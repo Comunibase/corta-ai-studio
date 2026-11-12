@@ -43,3 +43,30 @@ describe("multicamera export validation", () => {
     expect(() => validateCameraSwitches([{ at: 12, angleId: "missing" }], [angle])).toThrow();
   });
 });
+
+
+describe("multicamera transition sequence validation", () => {
+  const angles = [{ id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 },
+    { id: "camera-c", name: "Câmera C", file: new Blob(["c"], { type: "video/mp4" }), syncOffset: 0 }];
+
+  it("accepts sequential dissolves that meet exactly without overlapping", () => {
+    expect(() => validateCameraSwitches([
+      { at: 10, angleId: "camera-b", transitionDuration: 1 },
+      { at: 11, angleId: "camera-c", transitionDuration: 2 },
+    ], angles)).not.toThrow();
+  });
+
+  it("rejects overlapping dissolves and duplicate switch timestamps", () => {
+    expect(() => validateCameraSwitches([
+      { at: 10, angleId: "camera-b", transitionDuration: 1.1 },
+      { at: 11, angleId: "camera-c", transitionDuration: 0.5 },
+    ], angles)).toThrow("Trocas de câmera inválidas ou com transições sobrepostas.");
+    expect(() => validateCameraSwitches([
+      { at: 10, angleId: "camera-b" }, { at: 10, angleId: "camera-c" },
+    ], angles)).toThrow("Trocas de câmera inválidas ou com transições sobrepostas.");
+  });
+
+  it("rejects non-finite transition durations", () => {
+    expect(() => validateCameraSwitches([{ at: 10, angleId: "camera-b", transitionDuration: Number.NaN }], angles)).toThrow();
+  });
+});

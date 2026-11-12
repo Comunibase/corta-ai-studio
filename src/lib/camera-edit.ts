@@ -48,11 +48,18 @@ export function getCameraTransitionState(switches: ClipCameraSwitch[], sourceTim
 export function validateCameraSwitches(switches: ClipCameraSwitch[], angles: ClipCameraAngle[]): void {
   if (!Array.isArray(switches) || switches.length > 20) throw new RangeError("Cada corte pode ter até 20 trocas de câmera.");
   const ids = new Set(angles.map((angle) => angle.id));
-  for (const item of switches) {
+  const ordered = [...switches].sort((a, b) => a.at - b.at);
+  let previousEnd = Number.NEGATIVE_INFINITY;
+  let previousAt = Number.NEGATIVE_INFINITY;
+  for (const item of ordered) {
+    const duration = item?.transitionDuration ?? 0;
     if (!item || typeof item !== "object" || !Number.isFinite(item.at) || item.at < 0 ||
-        typeof item.angleId !== "string" || !ids.has(item.angleId) ||
-        (item.transitionDuration !== undefined && (!Number.isFinite(item.transitionDuration) || item.transitionDuration < 0 || item.transitionDuration > 2))) {
-      throw new TypeError("Troca de câmera inválida.");
+        item.at <= previousAt || typeof item.angleId !== "string" || !ids.has(item.angleId) ||
+        !Number.isFinite(duration) || duration < 0 || duration > 2 ||
+        item.at < previousEnd) {
+      throw new TypeError("Trocas de câmera inválidas ou com transições sobrepostas.");
     }
+    previousAt = item.at;
+    previousEnd = item.at + duration;
   }
 }

@@ -1435,3 +1435,10 @@ Referências consultadas:
 - [x] Timestamps duplicados de keyframes e de trocas de câmera são rejeitados para evitar estados ambíguos na timeline.
 - [x] Testes de regressão cobrem pontos antes/depois do corte e timestamps duplicados.
 - [ ] Homologação visual e de reprodução em navegador/Android permanece pendente.
+
+
+## Consistência das transições multicâmera — 12/11/2026
+- [x] Sequências de dissolução agora rejeitam transições sobrepostas e timestamps repetidos, evitando que duas trocas disputem a mesma faixa temporal.
+- [x] O editor limita a duração de cada dissolução ao intervalo até a próxima troca e valida a sequência antes de gravar.
+- [x] Testes cobrem dissoluções consecutivas sem sobreposição, sobreposição, timestamps duplicados e duração não finita.
+- [ ] Reprodução real com múltiplos arquivos de câmera e validação visual em desktop/Android permanecem pendentes.

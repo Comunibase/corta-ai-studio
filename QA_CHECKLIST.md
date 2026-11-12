@@ -124,3 +124,9 @@
 - [x] Rejeitar keyframes de enquadramento e trocas de câmera fora do intervalo do corte correspondente.
 - [x] Rejeitar timestamps duplicados em keyframes e trocas de câmera.
 - [ ] Validar visualmente a reprodução e a edição desses pontos na timeline em desktop e Android.
+
+
+## Consistência das transições multicâmera
+- [x] Validação automatizada rejeita dissoluções sobrepostas e timestamps repetidos; dissoluções que se encontram exatamente são aceitas.
+- [x] Editor limita a duração até a próxima troca e bloqueia a criação de sequência ambígua.
+- [ ] Testar com duas ou mais fontes reais, conferindo sincronização, troca e dissolução durante reprodução/exportação em desktop e Android.

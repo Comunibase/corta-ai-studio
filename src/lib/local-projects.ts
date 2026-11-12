@@ -136,14 +136,18 @@ export function validateLocalProject(project: LocalProject): void {
     if (clip.cameraSwitches !== undefined) {
       if (!Array.isArray(clip.cameraSwitches) || clip.cameraSwitches.length > 20) throw new RangeError("Cada corte pode ter até 20 trocas de câmera.");
       const angleIds = new Set((clip.cameraAngles ?? []).map((angle) => angle.id));
-      const switchTimes = new Set<number>();
-      for (const cameraSwitch of clip.cameraSwitches) {
-        if (!cameraSwitch || typeof cameraSwitch !== "object" || !Number.isFinite(cameraSwitch.at) || cameraSwitch.at < clip.start || cameraSwitch.at > clip.end || switchTimes.has(cameraSwitch.at) ||
+      const orderedSwitches = [...clip.cameraSwitches].sort((a, b) => a.at - b.at);
+      let previousSwitchEnd = Number.NEGATIVE_INFINITY;
+      let previousSwitchAt = Number.NEGATIVE_INFINITY;
+      for (const cameraSwitch of orderedSwitches) {
+        const transitionDuration = cameraSwitch?.transitionDuration ?? 0;
+        if (!cameraSwitch || typeof cameraSwitch !== "object" || !Number.isFinite(cameraSwitch.at) || cameraSwitch.at < clip.start || cameraSwitch.at > clip.end || cameraSwitch.at <= previousSwitchAt ||
             typeof cameraSwitch.angleId !== "string" || !angleIds.has(cameraSwitch.angleId) ||
-            (cameraSwitch.transitionDuration !== undefined && (!Number.isFinite(cameraSwitch.transitionDuration) || cameraSwitch.transitionDuration < 0 || cameraSwitch.transitionDuration > 2))) {
-          throw new TypeError("Troca de câmera inválida.");
+            !Number.isFinite(transitionDuration) || transitionDuration < 0 || transitionDuration > 2 || cameraSwitch.at < previousSwitchEnd) {
+          throw new TypeError("Trocas de câmera inválidas ou com transições sobrepostas.");
         }
-        switchTimes.add(cameraSwitch.at);
+        previousSwitchAt = cameraSwitch.at;
+        previousSwitchEnd = cameraSwitch.at + transitionDuration;
       }
     }
     if (clip.audioSettings !== undefined) {

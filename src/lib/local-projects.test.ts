@@ -265,6 +265,26 @@ describe("local project snapshot validation", () => {
     })).toThrow("Configuração de áudio do corte inválida.");
   });
 
+  it("rejects overlapping camera dissolves in a saved clip", () => {
+    const base = {
+      id: "local-camera", name: "Vídeo", fileName: "video.mp4",
+      file: new Blob(["video"], { type: "video/mp4" }), duration: 60, goal: "",
+      segments: [], clips: [validClip], activeId: "clip-1", updatedAt: Date.now(),
+    };
+    const cameraAngles = [
+      { id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 },
+      { id: "camera-c", name: "Câmera C", file: new Blob(["c"], { type: "video/mp4" }), syncOffset: 0 },
+    ];
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles, cameraSwitches: [
+      { at: 10, angleId: "camera-b", transitionDuration: 1.1 },
+      { at: 11, angleId: "camera-c", transitionDuration: 0.5 },
+    ] }] })).toThrow("Trocas de câmera inválidas ou com transições sobrepostas.");
+    expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cameraAngles, cameraSwitches: [
+      { at: 10, angleId: "camera-b", transitionDuration: 1 },
+      { at: 11, angleId: "camera-c", transitionDuration: 0.5 },
+    ] }] })).not.toThrow();
+  });
+
   it("accepts analyzed YouTube projects with bounded duration, transcript and cuts", () => {
     const analyzedYouTube = {
       id: "youtube-analyzed",

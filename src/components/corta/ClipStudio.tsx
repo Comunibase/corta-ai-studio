@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
-import { getActiveCameraAngleId, getCameraTransitionState } from "@/lib/camera-edit";
+import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
 import { getActiveBrollOverlayId, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
@@ -657,7 +657,7 @@ export function ClipStudio({
           {(clip.cameraAngles ?? []).length > 0 && (
             <div className="space-y-2 rounded-xl border border-border/70 bg-background/60 p-3">
               <p className="text-xs font-medium">Trocar câmera no playhead</p>
-              <label className="block text-xs text-muted-foreground">Transição: {cameraTransitionDuration === 0 ? "Corte seco" : `Dissolver · ${cameraTransitionDuration.toFixed(1)} s`}<input type="range" min="0" max="2" step="0.1" value={cameraTransitionDuration} onChange={(event) => setCameraTransitionDuration(Number(event.target.value))} className="mt-2 w-full" /></label>
+              <label className="block text-xs text-muted-foreground">Transição: {cameraTransitionDuration === 0 ? "Corte seco" : `Dissolver · ${cameraTransitionDuration.toFixed(1)} s`}<input type="range" min="0" max={Math.max(0, Math.min(2, Math.floor(((clip.cameraSwitches ?? []).filter((item) => item.at > Math.max(clip.start, Math.min(clip.end, Math.round(time * 10) / 10)) + 0.2).sort((a, b) => a.at - b.at)[0]?.at ?? clip.end) - Math.max(clip.start, Math.min(clip.end, Math.round(time * 10) / 10))) * 10) / 10))} step="0.1" value={Math.min(cameraTransitionDuration, Math.max(0, Math.min(2, Math.floor(((clip.cameraSwitches ?? []).filter((item) => item.at > Math.max(clip.start, Math.min(clip.end, Math.round(time * 10) / 10)) + 0.2).sort((a, b) => a.at - b.at)[0]?.at ?? clip.end) - Math.max(clip.start, Math.min(clip.end, Math.round(time * 10) / 10))) * 10) / 10))} onChange={(event) => setCameraTransitionDuration(Number(event.target.value))} className="mt-2 w-full" /></label>
               <select value={cameraSwitchAngleId} onChange={(event) => setCameraSwitchAngleId(event.target.value)} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm">
                 {(clip.cameraAngles ?? []).map((angle) => <option key={angle.id} value={angle.id}>{angle.name}</option>)}
               </select>
@@ -666,6 +666,8 @@ export function ClipStudio({
                 const at = Math.max(clip.start, Math.min(clip.end, Math.round(time * 10) / 10));
                 const switches = [...(clip.cameraSwitches ?? []).filter((item) => Math.abs(item.at - at) > 0.2), { at, angleId: cameraSwitchAngleId, transitionDuration: cameraTransitionDuration }].sort((a, b) => a.at - b.at);
                 if (switches.length > 20) { toast.error("O limite é de 20 trocas de câmera por corte."); return; }
+                try { validateCameraSwitches(switches, clip.cameraAngles ?? []); }
+                catch { toast.error("A transição se sobreporia à troca seguinte ou anterior. Reduza a duração ou ajuste o ponto."); return; }
                 onChange({ ...clip, cameraSwitches: switches });
                 const selectedAngle = (clip.cameraAngles ?? []).find((angle) => angle.id === cameraSwitchAngleId);
                 const selectedVideo = cameraAngleRefs.current.get(cameraSwitchAngleId);
@@ -684,7 +686,7 @@ export function ClipStudio({
                     <span>{formatTime(item.at - clip.start)} · {(clip.cameraAngles ?? []).find((angle) => angle.id === item.angleId)?.name ?? "Câmera"}</span>
                     <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, cameraSwitches: (clip.cameraSwitches ?? []).filter((candidate) => candidate !== item) })} aria-label="Remover troca de câmera"><Trash2 className="size-3.5" /></Button>
                   </div>
-                  <label className="block text-[11px] text-muted-foreground">{(item.transitionDuration ?? 0) === 0 ? "Corte seco" : `Dissolução · ${(item.transitionDuration ?? 0).toFixed(1)} s`}<input type="range" min="0" max="2" step="0.1" value={item.transitionDuration ?? 0} onChange={(event) => onChange({ ...clip, cameraSwitches: (clip.cameraSwitches ?? []).map((candidate) => candidate === item ? { ...candidate, transitionDuration: Number(event.target.value) } : candidate) })} className="mt-1 w-full" aria-label={`Duração da transição em ${formatTime(item.at - clip.start)}`} /></label>
+                  <label className="block text-[11px] text-muted-foreground">{(item.transitionDuration ?? 0) === 0 ? "Corte seco" : `Dissolução · ${(item.transitionDuration ?? 0).toFixed(1)} s`}<input type="range" min="0" max={Math.max(0, Math.min(2, Math.floor(((((clip.cameraSwitches ?? []).filter((candidate) => candidate.at > item.at).sort((a, b) => a.at - b.at)[0]?.at ?? clip.end) - item.at) * 10)) / 10))} step="0.1" value={Math.min(item.transitionDuration ?? 0, Math.max(0, Math.min(2, Math.floor(((((clip.cameraSwitches ?? []).filter((candidate) => candidate.at > item.at).sort((a, b) => a.at - b.at)[0]?.at ?? clip.end) - item.at) * 10)) / 10))} onChange={(event) => onChange({ ...clip, cameraSwitches: (clip.cameraSwitches ?? []).map((candidate) => candidate === item ? { ...candidate, transitionDuration: Number(event.target.value) } : candidate) })} className="mt-1 w-full" aria-label={`Duração da transição em ${formatTime(item.at - clip.start)}`} /></label>
                 </div>
               ))}
             </div>
