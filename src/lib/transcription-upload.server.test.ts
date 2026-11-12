@@ -24,6 +24,18 @@ function createPcmWav(): Uint8Array {
   return bytes;
 }
 
+function makeFile(data: BlobPart[], name: string, type: string): File {
+  const file = new File(data, name, { type });
+  const content = data[0];
+  const bytes = content instanceof Uint8Array
+    ? content.slice().buffer
+    : new TextEncoder().encode(String(content ?? "")).buffer;
+  // jsdom's File shim omits Blob.arrayBuffer(); provide the standard method
+  // used by the server implementation while keeping the test bytes explicit.
+  Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.slice(0) });
+  return file;
+}
+
 function fileForm(file: File): FormData {
   const form = new FormData();
   form.append("file", file);
@@ -32,15 +44,15 @@ function fileForm(file: File): FormData {
 
 describe("transcription upload validation", () => {
   it("accepts one non-empty canonical 16 kHz mono PCM WAV file", async () => {
-    const file = new File([createPcmWav()], "chunk.wav", { type: "audio/wav" });
+    const file = makeFile([createPcmWav()], "chunk.wav", "audio/wav");
     await expect(getValidTranscriptionFile(fileForm(file), 1024)).resolves.toBe(file);
   });
 
   it("rejects duplicate files and unexpected multipart fields", async () => {
     const duplicate = new FormData();
-    duplicate.append("file", new File([createPcmWav()], "one.wav", { type: "audio/wav" }));
-    duplicate.append("file", new File([createPcmWav()], "two.wav", { type: "audio/wav" }));
-    const extra = fileForm(new File([createPcmWav()], "one.wav", { type: "audio/wav" }));
+    duplicate.append("file", makeFile([createPcmWav()], "one.wav", "audio/wav"));
+    duplicate.append("file", makeFile([createPcmWav()], "two.wav", "audio/wav"));
+    const extra = fileForm(makeFile([createPcmWav()], "one.wav", "audio/wav"));
     extra.append("prompt", "unexpected");
 
     await expect(getValidTranscriptionFile(duplicate, 1024)).resolves.toBeNull();
@@ -61,7 +73,7 @@ describe("transcription upload validation", () => {
   });
 
   it("rejects spoofed MIME types and malformed or incompatible WAV headers", async () => {
-    const spoofed = fileForm(new File(["wav-data"], "fake.wav", { type: "audio/wav" }));
+    const spoofed = fileForm(makeFile(["wav-data"], "fake.wav", "audio/wav"));
     const invalidRate = createPcmWav();
     new DataView(invalidRate.buffer).setUint32(24, 44_100, true);
     const invalidChannels = createPcmWav();
@@ -70,8 +82,8 @@ describe("transcription upload validation", () => {
     new DataView(invalidLength.buffer).setUint32(4, 999, true);
 
     await expect(getValidTranscriptionFile(spoofed, 1024)).resolves.toBeNull();
-    await expect(getValidTranscriptionFile(fileForm(new File([invalidRate], "rate.wav", { type: "audio/wav" })), 1024)).resolves.toBeNull();
-    await expect(getValidTranscriptionFile(fileForm(new File([invalidChannels], "stereo.wav", { type: "audio/wav" })), 1024)).resolves.toBeNull();
-    await expect(getValidTranscriptionFile(fileForm(new File([invalidLength], "length.wav", { type: "audio/wav" })), 1024)).resolves.toBeNull();
+    await expect(getValidTranscriptionFile(fileForm(makeFile([invalidRate], "rate.wav", "audio/wav")), 1024)).resolves.toBeNull();
+    await expect(getValidTranscriptionFile(fileForm(makeFile([invalidChannels], "stereo.wav", "audio/wav")), 1024)).resolves.toBeNull();
+    await expect(getValidTranscriptionFile(fileForm(makeFile([invalidLength], "length.wav", "audio/wav")), 1024)).resolves.toBeNull();
   });
 });
