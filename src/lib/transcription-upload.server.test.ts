@@ -33,18 +33,12 @@ function makeFile(data: BlobPart[], name: string, type: string): File {
   // jsdom's File shim omits Blob.arrayBuffer(); provide the standard method
   // used by the server implementation while keeping the test bytes explicit.
   Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.slice(0) });
-  Object.defineProperty(file, "__testBytes", { value: bytes });
   return file;
 }
 
 function fileForm(file: File): FormData {
   const form = new FormData();
   form.append("file", file);
-  const appended = form.get("file");
-  const bytes = (file as File & { __testBytes?: ArrayBuffer }).__testBytes;
-  if (appended instanceof File && bytes) {
-    Object.defineProperty(appended, "arrayBuffer", { value: async () => bytes.slice(0) });
-  }
   return form;
 }
 
