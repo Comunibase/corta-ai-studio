@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isStorageQuotaError } from "./storage-errors";
 
-import { canDeleteLocalJob, deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, inspectLocalJobs, type LocalJob } from "./local-jobs";
+import { canDeleteLocalJob, canResumeLocalJob, deleteLocalJob, listLocalJobs, saveLocalJob, validateLocalJob, inspectLocalJobs, type LocalJob } from "./local-jobs";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -174,5 +174,21 @@ describe("IndexedDB quota error recognition", () => {
     expect(isStorageQuotaError({ name: "QuotaExceededError" })).toBe(true);
     expect(isStorageQuotaError({ name: "NS_ERROR_DOM_QUOTA_REACHED" })).toBe(true);
     expect(isStorageQuotaError(new Error("unrelated"))).toBe(false);
+  });
+});
+
+describe("local job resume safety", () => {
+  it("prevents starting a duplicate worker for the active job in this tab", () => {
+    expect(canResumeLocalJob("job-1", "job-1", true)).toBe(false);
+    expect(canResumeLocalJob("job-2", "job-1", true)).toBe(true);
+    expect(canResumeLocalJob("job-1", "job-1", false)).toBe(true);
+    expect(canResumeLocalJob("job-1", null, true)).toBe(true);
+  });
+
+  it("requires saved transcript data before finding or reviewing cuts", () => {
+    const base = makeJob({ stage: "finding", status: "interrupted" });
+    expect(() => validateLocalJob(base)).toThrow("Esta etapa exige uma transcrição salva para retomada.");
+    expect(() => validateLocalJob({ ...base, segments: [{ start: 1, end: 2, text: "fala" }] })).not.toThrow();
+    expect(() => validateLocalJob({ ...base, stage: "reviewing", segments: [{ start: 1, end: 2, text: "fala" }], clips: [] })).toThrow("O trabalho pronto precisa preservar transcrição e cortes.");
   });
 });

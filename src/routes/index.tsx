@@ -20,7 +20,7 @@ import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames"
 import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-evidence";
 import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/lib/multimodal-input";
 import { createLocalProjectId, deleteLocalProject, filterLocalProjects, listLocalProjectsWithIssues, renameLocalProject, saveLocalProject, type LocalProject } from "@/lib/local-projects";
-import { canDeleteLocalJob, deleteLocalJob, listLocalJobsWithIssues, saveLocalJob, type LocalJob } from "@/lib/local-jobs";
+import { canDeleteLocalJob, canResumeLocalJob, deleteLocalJob, listLocalJobsWithIssues, saveLocalJob, type LocalJob } from "@/lib/local-jobs";
 import { exportLocalProjectBackup, importLocalProjectBackup } from "@/lib/project-backup";
 import { detectSceneChanges, type SceneChange } from "@/lib/scene-detection";
 
@@ -840,7 +840,7 @@ function Index() {
                           {job.completedChunks?.length ? <span className="mt-1 block text-[11px] text-muted-foreground">{job.completedChunks.length} bloco(s) de áudio já processado(s)</span> : null}
                           {job.error && <span className="mt-1 block truncate text-xs text-destructive">{job.error}</span>}
                         </div>
-                        <Button size="sm" className="rounded-lg" onClick={() => void handleResumeJob(job)}>{job.status === "ready" ? "Abrir resultados" : "Retomar"}</Button>
+                        <Button size="sm" className="rounded-lg" disabled={!canResumeLocalJob(job.id, currentJobId.current, phase.kind === "processing")} onClick={() => void handleResumeJob(job)}>{job.id === currentJobId.current && phase.kind === "processing" ? "Em andamento" : job.status === "ready" ? "Abrir resultados" : "Retomar"}</Button>
                         <button aria-label={`Excluir análise de ${job.fileName}`} title={currentJobId.current === job.id && phase.kind === "processing" ? "A análise está em andamento" : "Excluir ponto de retomada"} disabled={!canDeleteLocalJob(job.id, currentJobId.current, phase.kind === "processing")} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40" onClick={() => void handleDeleteJob(job.id)}><Trash2 className="size-4" /></button>
                       </div>
                     ))}

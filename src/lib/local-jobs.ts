@@ -63,6 +63,10 @@ export function validateLocalJob(job: LocalJob): void {
     throw new TypeError("Datas do trabalho inválidas.");
   }
 
+  if ((job.stage === "finding" || job.stage === "reviewing") && (!job.segments || job.segments.length === 0)) {
+    throw new TypeError("Esta etapa exige uma transcrição salva para retomada.");
+  }
+
   if (job.segments !== undefined) {
     if (!Array.isArray(job.segments) || job.segments.length > 400) throw new RangeError("Transcrição extensa demais para salvar.");
     if (job.segments.length === 0 && job.stage !== "reviewing") throw new RangeError("Transcrição ausente para retomar o trabalho.");
@@ -298,6 +302,11 @@ export async function deleteLocalJob(id: string): Promise<void> {
   } finally {
     db.close();
   }
+}
+
+/** Avoid starting a second worker for a job already running in this tab. */
+export function canResumeLocalJob(jobId: string, activeJobId: string | null, isProcessing: boolean): boolean {
+  return !(isProcessing && activeJobId === jobId);
 }
 
 /** Prevent deleting a checkpoint while this tab can still write to it. */

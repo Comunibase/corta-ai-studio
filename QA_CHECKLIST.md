@@ -31,6 +31,7 @@
 - [ ] Testar retomada no caminho Mediabunny com blocos contíguos, lacuna de checkpoint e revalidação do último bloco por timestamp.
 - [ ] Testar fallback OfflineAudioContext e confirmar reaproveitamento por índice/timestamp, inclusive bloco silencioso.
 - [ ] Fechar a aba durante gravação de checkpoint e confirmar que nenhum resultado incompleto aparece como pronto.
+- [x] Validação impede retomar etapa de seleção/revisão sem transcrição persistida; a interface bloqueia um segundo worker para o mesmo job já ativo nesta aba.
 - [ ] Confirmar recuperação de cortes concluídos sem repetir transcrição/análise.
 - [ ] Repetir em Chrome Android e desktop; registrar navegador, tamanho/duração do arquivo e comportamento observado.
 
