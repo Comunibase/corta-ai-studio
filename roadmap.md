@@ -1538,3 +1538,12 @@ Referências consultadas:
 - [x] A interface informa o motivo do bloqueio.
 - [x] CI no HEAD `e88f6ef1f4165e3eb08fd1b3139c119ff223c84f`: 35 arquivos/421 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43158599407.
 - [ ] Homologação com mídia real em desktop/Android permanece pendente.
+
+
+## Divisão segura de câmera e B-roll — 12/11/2026
+- [x] Divisão no meio de dissolução multicâmera ativa é bloqueada.
+- [x] Divisão no meio de fade-in/fade-out de B-roll é bloqueada.
+- [x] Quando a divisão acontece depois do fade-in e antes do fade-out, a segunda parte não reinicia o fade-in e a primeira não cria fade-out artificial.
+- [x] Mensagem da interface explica que dissoluções e fades ativos impedem a divisão.
+- [x] CI no HEAD `1b1ec0dfadad98e546d67986bcea915b667c0c33`: 35 arquivos/423 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43159014091.
+- [ ] Homologação real com múltiplas câmeras e B-roll permanece pendente.
