@@ -41,8 +41,59 @@ export type MultipartPartUrlInput = StorageObjectAddress & {
 
 export type SignedStorageUrl = {
   url: string;
+  /** Unix timestamp in milliseconds. */
   expiresAt: number;
 };
+
+/**
+ * Validate a provider-generated URL before returning it to a browser.
+ * The caller supplies server time; client clocks are never trusted.
+ */
+export function validateSignedStorageUrl(
+  value: SignedStorageUrl,
+  now = Date.now(),
+  ttlSeconds = SIGNED_DOWNLOAD_URL_TTL_SECONDS,
+): SignedStorageUrl {
+  if (value === null || typeof value !== "object" || typeof value.url !== "string") {
+    throw new TypeError("URL temporária de armazenamento inválida.");
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(value.url);
+  } catch {
+    throw new TypeError("URL temporária de armazenamento inválida.");
+  }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || !parsed.hostname) {
+    throw new TypeError("A URL temporária precisa usar HTTPS e não pode conter credenciais.");
+  }
+  if (!Number.isSafeInteger(now) || !Number.isSafeInteger(value.expiresAt) ||
+      !Number.isSafeInteger(ttlSeconds) || ttlSeconds <= 0 ||
+      value.expiresAt <= now || value.expiresAt > now + ttlSeconds * 1000) {
+    throw new RangeError("A validade da URL temporária está fora do limite permitido.");
+  }
+  return value;
+}
+
+/** Require a contiguous, unique, ordered multipart manifest before completion. */
+export function validateMultipartCompletionParts(
+  parts: MultipartVideoPart[],
+  expectedPartCount: number,
+): MultipartVideoPart[] {
+  if (!Array.isArray(parts) || !Number.isSafeInteger(expectedPartCount) ||
+      expectedPartCount < 1 || expectedPartCount > 10_000 ||
+      parts.length !== expectedPartCount) {
+    throw new TypeError("Manifesto de partes multipart inválido.");
+  }
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index];
+    if (part === null || typeof part !== "object" ||
+        part.partNumber !== index + 1 ||
+        typeof part.etag !== "string" || !part.etag.trim() || part.etag.length > 256) {
+      throw new TypeError("As partes multipart devem ser únicas, ordenadas e possuir ETag válido.");
+    }
+  }
+  return parts;
+}
 
 export type PrivateVideoStorageAdapter = {
   /** Creates a private object using a server-side stream. */
@@ -74,7 +125,8 @@ export type PrivateVideoStorageAdapter = {
  * Required implementation invariants:
  * - bucket/object ACL remains private; never enable public access;
  * - derive objectKey on the server from the authenticated owner and UUIDs;
- * - enforce the TTL constants above, regardless of client input;
+ * - validate signed URL expiry with validateSignedStorageUrl before returning;
+ * - validate multipart manifests before calling provider completion;
  * - validate part number, upload ID, object key, content length and MIME;
  * - never return credentials, provider errors, or raw SDK objects to clients;
  * - verify with HEAD after PUT/multipart completion before marking completed;
