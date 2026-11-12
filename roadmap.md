@@ -1554,3 +1554,14 @@ Referências consultadas:
 - [x] Divisão durante fade-out ativo é bloqueada; sem metadados de duração, a operação é bloqueada conservadoramente.
 - [x] Trocar/remover a narração limpa a duração e o offset antigos.
 - [ ] Homologar com arquivos de voz reais e diferentes codecs.
+
+
+## Continuidade de narração e ducking — 12/11/2026
+- [x] Duração da narração é persistida após carregar metadados e validada na biblioteca local.
+- [x] Divisão durante fade-out ativo é bloqueada; sem metadados, o bloqueio é conservador.
+- [x] O fade-out é calculado contra a duração restante da origem após divisões anteriores.
+- [x] O ducking da música na prévia considera o deslocamento de origem da narração, igual à exportação.
+- [x] Ao substituir/remover música ou narração, offsets e metadados antigos são limpos.
+- [x] Backup portátil preserva a duração e os deslocamentos da narração/música.
+- [x] CI no HEAD `ccf9b43fc24815b73653ecc550c6bf7f45ee5a35`: 35 arquivos/426 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43160378287.
+- [ ] Homologação com faixas reais em desktop/Android permanece pendente.
