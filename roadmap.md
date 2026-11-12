@@ -1414,3 +1414,11 @@ Referências consultadas:
 - [x] Testes de regressão cobrem `NaN`, infinito, frações, zero, negativos e valores acima de `Number.MAX_SAFE_INTEGER`, além de aceitar o maior inteiro seguro.
 - [x] CI no HEAD `6d39d92fcf4483d295a4231dfcdfc45159331b84`: **35 arquivos de teste, 382 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43146843869.
 - [ ] Homologação prática em navegador/Android e testes reais de quota/recuperação permanecem pendentes.
+
+
+## Validação de URLs assinadas e aritmética de expiração — 12/11/2026
+- [x] O validador rejeita valores que não sejam objetos simples, URLs inseguras/com credenciais e horários negativos ou não inteiros seguros.
+- [x] O limite máximo de expiração é calculado e validado como inteiro seguro antes da comparação, evitando overflow em TTLs extremos.
+- [x] Testes cobrem arrays disfarçados de objeto, horário negativo e TTL acima do intervalo seguro.
+- [x] CI no HEAD `e2c6ecfd2a970365eafd34784210084b06e1e42d`: **35 arquivos de teste, 382 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43147179779.
+- [ ] Adapter R2 real, autenticação, assinatura de URLs pelo provedor e testes de integração continuam pendentes; nenhum serviço externo foi configurado.

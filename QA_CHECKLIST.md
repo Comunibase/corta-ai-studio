@@ -105,3 +105,10 @@
 - [x] Casos de timestamp fracionário, `NaN`, infinito, zero, negativo e acima do inteiro seguro cobertos por testes.
 - [x] CI no HEAD `6d39d92fcf4483d295a4231dfcdfc45159331b84`: 35 arquivos/382 testes, lint e build aprovados. Run: https://github.com/Comunibase/corta-ai-studio/actions/runs/43146843869.
 - [ ] Testes práticos de persistência, interrupção e retomada em desktop/Android permanecem pendentes.
+
+
+## Validação de URLs temporárias de armazenamento
+- [x] Rejeição de valores que não sejam objetos simples, timestamps negativos e TTLs que causariam overflow no limite de expiração.
+- [x] Testes automatizados cobrem arrays, horário negativo e TTL fora da faixa segura.
+- [x] CI no HEAD `e2c6ecfd2a970365eafd34784210084b06e1e42d`: 35 arquivos/382 testes, lint e build aprovados. Run: https://github.com/Comunibase/corta-ai-studio/actions/runs/43147179779.
+- [ ] Integração real de assinatura e validação com R2 permanece pendente de autorização e credenciais.
