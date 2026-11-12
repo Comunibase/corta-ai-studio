@@ -25,6 +25,40 @@ async function addOrphanMediaEntry(archive: Blob): Promise<Blob> {
   ], { type: "application/x-corta-project" });
 }
 
+
+
+async function rewriteBackupHeader(
+  archive: Blob,
+  mutate: (header: { project: unknown; blobs: Array<{ size: number; type: string }> }) => void,
+): Promise<Blob> {
+  const prefix = await readBlobText(archive.slice(0, 12));
+  const headerLength = Number.parseInt(prefix.slice(4), 16);
+  const header = JSON.parse(await readBlobText(archive.slice(12, 12 + headerLength))) as {
+    project: unknown;
+    blobs: Array<{ size: number; type: string }>;
+  };
+  mutate(header);
+  const headerBytes = new TextEncoder().encode(JSON.stringify(header));
+  const nextPrefix = new TextEncoder().encode(`CORT${headerBytes.byteLength.toString(16).padStart(8, "0")}`);
+  return new Blob([nextPrefix, headerBytes, archive.slice(12 + headerLength)], {
+    type: "application/x-corta-project",
+  });
+}
+
+function collectBlobReferenceIndexes(value: unknown, indexes: number[] = []): number[] {
+  if (Array.isArray(value)) {
+    for (const item of value) collectBlobReferenceIndexes(item, indexes);
+  } else if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    if (Object.prototype.hasOwnProperty.call(record, "__cortaAiBlobRef")) {
+      indexes.push(record.__cortaAiBlobRef as number);
+    } else {
+      for (const child of Object.values(record)) collectBlobReferenceIndexes(child, indexes);
+    }
+  }
+  return indexes;
+}
+
 const validProject = (): LocalProject => ({
   id: "project-1", name: "Projeto para backup", fileName: "original.mp4",
   file: new Blob(["original-video"], { type: "video/mp4" }), duration: 60, goal: "Vídeo de teste",
@@ -59,6 +93,53 @@ describe("portable local project backups", () => {
     expect(restored.sourceUrl).toBe(youtube.sourceUrl);
     expect(restored.file).toBeUndefined();
   });
+  it("rejects duplicate media references in the archive index", async () => {
+    const archive = await rewriteBackupHeader(exportLocalProjectBackup(validProject()), (header) => {
+      const indexes = collectBlobReferenceIndexes(header.project);
+      expect(indexes.length).toBeGreaterThan(1);
+      const first = indexes[0]!;
+      const second = indexes[1]!;
+      const replaceFirstReference = (value: unknown): boolean => {
+        if (Array.isArray(value)) {
+          for (const item of value) if (replaceFirstReference(item)) return true;
+        } else if (value !== null && typeof value === "object") {
+          const record = value as Record<string, unknown>;
+          if (record.__cortaAiBlobRef === first) {
+            record.__cortaAiBlobRef = second;
+            return true;
+          }
+          for (const child of Object.values(record)) if (replaceFirstReference(child)) return true;
+        }
+        return false;
+      };
+      expect(replaceFirstReference(header.project)).toBe(true);
+    });
+    await expect(importLocalProjectBackup(archive)).rejects.toThrow("referências duplicadas");
+  });
+
+  it("rejects media references outside the archive index", async () => {
+    const archive = await rewriteBackupHeader(exportLocalProjectBackup(validProject()), (header) => {
+      const indexes = collectBlobReferenceIndexes(header.project);
+      expect(indexes.length).toBeGreaterThan(0);
+      const invalidIndex = header.blobs.length;
+      const replaceFirstReference = (value: unknown): boolean => {
+        if (Array.isArray(value)) {
+          for (const item of value) if (replaceFirstReference(item)) return true;
+        } else if (value !== null && typeof value === "object") {
+          const record = value as Record<string, unknown>;
+          if (Object.prototype.hasOwnProperty.call(record, "__cortaAiBlobRef")) {
+            record.__cortaAiBlobRef = invalidIndex;
+            return true;
+          }
+          for (const child of Object.values(record)) if (replaceFirstReference(child)) return true;
+        }
+        return false;
+      };
+      expect(replaceFirstReference(header.project)).toBe(true);
+    });
+    await expect(importLocalProjectBackup(archive)).rejects.toThrow("Referência de mídia inválida");
+  });
+
   it("rejects archive media entries that are not referenced by the project", async () => {
     const archive = await addOrphanMediaEntry(exportLocalProjectBackup(validProject()));
     await expect(importLocalProjectBackup(archive)).rejects.toThrow("não referenciados");
