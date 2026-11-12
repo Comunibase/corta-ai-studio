@@ -16,6 +16,8 @@
 - [ ] Importar um backup `.corta` e confirmar que ele restaura vídeo original, câmeras, B-roll, música, narração, legendas e metadados como um novo projeto, sem sobrescrever o original.
 - [ ] Testar backup grande próximo do limite em dispositivo com memória limitada; confirmar mensagem compreensível se faltar espaço.
 - [ ] Testar IndexedDB indisponível, quota cheia, duas abas abertas e recuperação após fechar/reabrir o navegador.
+- [x] Testes unitários simulam abertura bloqueada das bases de projetos e jobs e confirmam que uma conexão tardia é fechada sem reabrir a operação rejeitada.
+- [ ] Homologar o cenário de duas abas em navegador real; o teste unitário acima cobre apenas o tratamento dos eventos, não o bloqueio real entre abas.
 - [ ] Transferir backup para outro navegador/dispositivo e confirmar a restauração; a biblioteca local não sincroniza automaticamente.
 - [ ] Confirmar que registros inválidos são reportados/preservados e não apagados automaticamente.
 - [ ] Confirmar que o importador rejeita índices com blobs órfãos, referências duplicadas e referências fora do intervalo; cada arquivo binário deve corresponder a exatamente uma referência do projeto.
