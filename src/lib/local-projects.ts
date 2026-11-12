@@ -136,7 +136,7 @@ export function validateLocalProject(project: LocalProject): void {
     if (clip.cameraSwitches !== undefined) {
       if (!Array.isArray(clip.cameraSwitches) || clip.cameraSwitches.length > 20) throw new RangeError("Cada corte pode ter até 20 trocas de câmera.");
       const angleIds = new Set((clip.cameraAngles ?? []).map((angle) => angle.id));
-      const orderedSwitches = [...clip.cameraSwitches].sort((a, b) => a.at - b.at);
+      const orderedSwitches = [...clip.cameraSwitches].sort((a, b) => (a?.at ?? Number.NEGATIVE_INFINITY) - (b?.at ?? Number.NEGATIVE_INFINITY));
       let previousSwitchEnd = Number.NEGATIVE_INFINITY;
       let previousSwitchAt = Number.NEGATIVE_INFINITY;
       for (const cameraSwitch of orderedSwitches) {

@@ -31,7 +31,7 @@ export type CameraTransitionState = { fromId: string | null; toId: string; progr
 
 export function getCameraTransitionState(switches: ClipCameraSwitch[], sourceTime: number): CameraTransitionState | null {
   if (!Number.isFinite(sourceTime)) return null;
-  const ordered = [...switches].sort((a, b) => a.at - b.at);
+  const ordered = [...switches].sort((a, b) => (a?.at ?? Number.NEGATIVE_INFINITY) - (b?.at ?? Number.NEGATIVE_INFINITY));
   let activeIndex = -1;
   for (let index = 0; index < ordered.length; index++) {
     if (ordered[index].at <= sourceTime) activeIndex = index;
