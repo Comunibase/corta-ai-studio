@@ -30,6 +30,35 @@ describe("defensive handling of malformed local job rows", () => {
   });
 });
 
+describe("local job database connection recovery", () => {
+  it("rejects a blocked open request and closes a connection that succeeds later", async () => {
+    const database = { close: vi.fn(), onversionchange: null };
+    const request: {
+      result: typeof database;
+      onblocked: ((event: Event) => void) | null;
+      onsuccess: ((event: Event) => void) | null;
+      onerror: ((event: Event) => void) | null;
+      onupgradeneeded: ((event: IDBVersionChangeEvent) => void) | null;
+    } = {
+      result: database,
+      onblocked: null,
+      onsuccess: null,
+      onerror: null,
+      onupgradeneeded: null,
+    };
+    vi.stubGlobal("indexedDB", { open: vi.fn(() => request) });
+
+    const pending = listLocalJobs();
+    request.onblocked?.(new Event("blocked"));
+    await expect(pending).rejects.toThrow(
+      "Os trabalhos estão ocupados em outra aba. Feche as outras abas e tente novamente.",
+    );
+
+    request.onsuccess?.(new Event("success"));
+    expect(database.close).toHaveBeenCalledOnce();
+  });
+});
+
 describe("local resumable jobs", () => {
   it("reports when IndexedDB is unavailable", async () => {
     vi.stubGlobal("indexedDB", undefined);
