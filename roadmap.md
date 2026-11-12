@@ -37,7 +37,7 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 - [x] Etapa 8 (implementação local): teste de regressão adicionado para cobrir o fallback legado que decodifica desde o início, o reaproveitamento de checkpoints por timestamp (inclusive bloco silencioso) e o envio somente da janela pendente; execução da suíte aguarda CI.
 - [x] GitHub Actions da revisão `dcfd1495a5c3abcf2a97e4eecd8649fff3d4a36d` concluído com sucesso: lint, testes unitários e build de produção.
 - [x] Implementado o pipeline incremental com Mediabunny 1.65.2 e `bun.lock` reproduzível; testes unitários, lint e build de produção aprovados na branch de trabalho.
-- [ ] Validação de arquivos reais em Chrome desktop/Android e medição de memória/latência permanecem na etapa 11; não foram simuladas como testes de dispositivo.
+- [ ] Validação de arquivos reais em Chrome desktop/Android e medição de memória/latência permanecem na etapa 11; roteiro detalhado em `MANUAL_QA_RUNBOOK.md`; não foram simuladas como testes de dispositivo.
 - [ ] A etapa 8 está concluída quanto à implementação local; homologação forçada de encerramento/retomada em desktop e Android continua na etapa 11. Persistência remota de jobs continua vinculada à integração cloud da etapa 6.
 
 - [x] Editor de legendas: blocos podem ser arrastados na timeline por mouse/toque e reposicionados pelo teclado (setas: 0,1 s; Shift + setas: 0,5 s), preservando duração e impedindo sobreposição. CI no HEAD `e31a7b68db823be11c1ad650604776717863df2b`: 35 arquivos/374 testes, lint e build aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43142521252.
@@ -1387,3 +1387,9 @@ Referências consultadas:
 - [x] O deslocamento preserva a duração original e respeita os limites do corte e os blocos vizinhos.
 - [x] A seleção e a navegação por clique permanecem disponíveis; movimentação usa incrementos de décimos de segundo.
 - [ ] Homologar arraste em desktop e Android, inclusive com timeline cheia, toque/rolagem vertical e legendas muito curtas.
+
+
+## Roteiro de homologação manual — 12/11/2026
+- [x] Criado `MANUAL_QA_RUNBOOK.md` com procedimentos reproduzíveis para biblioteca/backup, IndexedDB/quota/retomada, concorrência entre abas, timeline de legendas, exportação 720p/1080p e multicâmera/B-roll.
+- [x] Cada ensaio tem critérios de aprovação e campos para registrar dispositivo, navegador, duração/tamanho do arquivo e resultado.
+- [ ] Execução prática continua pendente; o roteiro não representa homologação já realizada.

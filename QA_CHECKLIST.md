@@ -69,3 +69,9 @@
 - [x] Helper puro move bloco sem alterar duração nem sobrepor legendas adjacentes; testes cobrem limites do corte, vizinhos e entradas inválidas.
 - [x] Timeline conecta eventos de ponteiro para arrastar com mouse/toque e mantém seleção por clique.
 - [ ] Testar arraste real no Chrome desktop e Chrome Android; verificar coexistência com rolagem vertical e atalhos de teclado (setas e Shift + setas).
+
+
+## Roteiro de homologação manual
+- [x] Procedimentos e critérios de aprovação documentados em `MANUAL_QA_RUNBOOK.md`.
+- [ ] Executar no Chrome desktop e Chrome Android; Firefox/Safari conforme matriz de suporte.
+- [ ] Anexar evidências sem dados pessoais, mídia privada, tokens ou segredos.

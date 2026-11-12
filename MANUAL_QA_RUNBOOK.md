@@ -1,0 +1,89 @@
+# Roteiro de homologação manual — Corta AI Studio
+
+Este roteiro registra evidências práticas que a CI automatizada não consegue fornecer. Execute primeiro no preview, sem publicar e sem mesclar o PR. Use arquivos de teste próprios, não confidenciais e com autorização de uso.
+
+## Registro da execução
+
+- Data/hora:
+- URL/commit testado:
+- Dispositivo:
+- Sistema operacional/versão:
+- Navegador/versão:
+- Tamanho e duração do vídeo de teste:
+- Resultado geral: PENDENTE / APROVADO / FALHOU
+- Observações:
+
+## A. Entrada e biblioteca local — etapas 4 e 7
+
+1. Abra o preview e importe um vídeo MP4/WebM de teste com até 30 minutos e 600 MiB.
+2. Confirme que a prévia abre, duração e nome do arquivo são exibidos e que a análise local pode ser iniciada.
+3. Salve o projeto, volte à visão geral e reabra-o.
+4. Renomeie, pesquise com e sem acentos, duplique e exclua somente a cópia de teste.
+5. Confirme que a cópia tem novo identificador e preserva os anexos.
+6. Exporte um backup `.corta`, importe-o e confirme que surge como novo projeto sem sobrescrever o original.
+7. Transfira uma cópia do backup para outro navegador/dispositivo e repita a importação.
+
+**Aprovação:** nenhum projeto ou anexo desaparece inesperadamente; a importação preserva vídeo, câmeras, B-roll, música, narração, legendas e metadados.
+
+## B. IndexedDB, quota e retomada — etapas 7 e 8
+
+1. Inicie uma análise de vídeo suficientemente longo para gerar vários checkpoints.
+2. Aguarde alguns blocos concluídos e feche a aba abruptamente durante o processamento.
+3. Reabra o preview e confirme que o trabalho aparece como interrompido/retomável.
+4. Retome e verifique que blocos já concluídos não são enviados novamente; observe se o último bloco é revalidado por timestamp.
+5. Repita em um navegador com pouco espaço disponível, sem apagar dados de produção. Registre a mensagem apresentada quando a quota impedir uma gravação.
+6. Com uma segunda aba do mesmo preview aberta, tente retomar ou excluir o mesmo trabalho enquanto a primeira aba o processa.
+7. Feche abruptamente a aba proprietária do lock e confirme que o navegador libera o trabalho para retomada.
+8. Repita com a API IndexedDB indisponível, se houver um perfil de teste isolado, e confirme mensagem clara sem perda silenciosa de dados.
+
+**Aprovação:** checkpoints válidos são reutilizados; nenhum trabalho incompleto aparece como pronto; a segunda aba não executa nem exclui o mesmo trabalho; erros de armazenamento são informados.
+
+## C. Editor, timeline e legendas — etapa 3
+
+1. Abra um corte com várias legendas.
+2. Clique em um bloco na timeline e confirme que a prévia navega ao início do trecho.
+3. Arraste um bloco para a esquerda e para a direita com mouse; repita com toque no Android.
+4. Confirme que a duração da legenda é preservada e que o bloco não ultrapassa o corte nem invade trechos vizinhos.
+5. Com o bloco selecionado, use ←/→ (0,1 s) e Shift + ←/→ (0,5 s).
+6. Edite o texto, início e fim; confirme atualização na prévia.
+7. Teste rolagem vertical da tela ao redor da timeline e confirme que o arraste horizontal não prende a página.
+8. Salve e reabra o projeto para confirmar persistência das edições.
+
+**Aprovação:** mouse, toque e teclado funcionam; não há sobreposição; prévia e dados salvos refletem os ajustes.
+
+## D. Exportação audiovisual — etapa 3
+
+1. Exporte o mesmo corte em 720p e 1080p.
+2. Confirme que o arquivo tem proporção vertical 9:16 e duração esperada.
+3. Compare áudio original ligado/desligado, música, narração, fades e ducking.
+4. Compare legendas gravadas no vídeo e arquivo SRT; verifique acentos, quebras de linha e timestamps relativos.
+5. Repita em um dispositivo Android e em desktop, registrando tempo de exportação, falhas, aquecimento e memória aparente.
+6. Cancele uma exportação em andamento e confirme que a interface retorna a um estado utilizável.
+
+**Aprovação:** o arquivo abre em reprodutor independente, áudio está sincronizado, legendas e enquadramento correspondem à prévia e a resolução escolhida é respeitada.
+
+## E. Multicâmera e B-roll — etapa 3
+
+1. Use duas ou mais gravações reais do mesmo evento, com autorização de uso.
+2. Adicione fontes de câmera, ajuste offsets e crie trocas com corte seco e dissolução.
+3. Reproduza o preview e verifique sincronização labial em diferentes pontos.
+4. Adicione B-roll em picture-in-picture e tela cheia, com fade-in/fade-out.
+5. Exporte e compare o resultado com o preview, incluindo áudio principal e legendas.
+6. Repita com fontes de proporções e durações diferentes.
+
+**Aprovação:** troca de ângulo, dissoluções, B-roll, áudio principal e legendas permanecem sincronizados. Não considerar multicâmera validada com uma única fonte.
+
+## F. Navegadores e evidências
+
+Execute ao menos:
+- Chrome desktop atualizado.
+- Chrome Android atualizado.
+- Firefox e Safari, se forem navegadores oficialmente pretendidos para suporte.
+
+Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arquivo e mensagem observada. Não inclua chaves, tokens, dados pessoais ou mídia privada no relatório.
+
+## Limites desta homologação
+
+- CI verde valida lint, testes automatizados e build; não substitui estes ensaios.
+- Análise multimodal Gemini, nuvem R2, login e publicação continuam fora do escopo até credenciais, consentimento, decisões e autorizações explícitas.
+- Não usar arquivos privados em qualquer integração externa ainda não autorizada.
