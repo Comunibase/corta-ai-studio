@@ -366,6 +366,7 @@ export function ClipStudio({
     const edgeValue = edgeTarget?.dataset.captionEdge;
     const edge = edgeValue === "start" || edgeValue === "end" ? edgeValue : "move";
     const cue = captionCues[index];
+    if (!cue) return;
     captionDragRef.current = { index, startX: event.clientX, width: bounds.width, cues: captionCues, edge, startValue: edge === "start" ? cue.start : cue.end };
     captionDragMovedRef.current = false;
     event.currentTarget.setPointerCapture(event.pointerId);
