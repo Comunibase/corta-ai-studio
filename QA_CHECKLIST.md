@@ -21,6 +21,7 @@
 - [ ] Transferir backup para outro navegador/dispositivo e confirmar a restauração; a biblioteca local não sincroniza automaticamente.
 - [ ] Confirmar que registros inválidos são reportados/preservados e não apagados automaticamente.
 - [x] Testes unitários confirmam que o importador rejeita blobs órfãos, referências duplicadas e referências fora do intervalo; cada arquivo binário deve corresponder a exatamente uma referência do projeto.
+- [x] Testes unitários cobrem propriedades sensíveis a prototype pollution e estruturas excessivamente profundas no backup.
 - [ ] Homologar a mesma proteção com arquivos `.corta` reais, incluindo backups grandes e corrompidos.
 
 ## Etapa 8 — retomada de jobs locais

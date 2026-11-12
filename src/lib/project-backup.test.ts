@@ -140,6 +140,27 @@ describe("portable local project backups", () => {
     await expect(importLocalProjectBackup(archive)).rejects.toThrow("Referência de mídia inválida");
   });
 
+  it("rejects prototype-sensitive property names in imported project data", async () => {
+    const archive = await rewriteBackupHeader(exportLocalProjectBackup(validProject()), (header) => {
+      Object.defineProperty(header.project as object, "__proto__", {
+        value: { polluted: true },
+        enumerable: true,
+        configurable: true,
+      });
+    });
+    await expect(importLocalProjectBackup(archive)).rejects.toThrow("propriedade não permitida");
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+  });
+
+  it("rejects excessively deep nested project data before validating the snapshot", async () => {
+    const archive = await rewriteBackupHeader(exportLocalProjectBackup(validProject()), (header) => {
+      let nested: unknown = "goal";
+      for (let index = 0; index < 105; index += 1) nested = [nested];
+      (header.project as Record<string, unknown>).goal = nested;
+    });
+    await expect(importLocalProjectBackup(archive)).rejects.toThrow("Estrutura do backup muito profunda");
+  });
+
   it("rejects archive media entries that are not referenced by the project", async () => {
     const archive = await addOrphanMediaEntry(exportLocalProjectBackup(validProject()));
     await expect(importLocalProjectBackup(archive)).rejects.toThrow("não referenciados");
