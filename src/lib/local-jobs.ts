@@ -63,10 +63,6 @@ export function validateLocalJob(job: LocalJob): void {
     throw new TypeError("Datas do trabalho inválidas.");
   }
 
-  if ((job.stage === "finding" || job.stage === "reviewing") && (!job.segments || job.segments.length === 0)) {
-    throw new TypeError("Esta etapa exige uma transcrição salva para retomada.");
-  }
-
   if (job.segments !== undefined) {
     if (!Array.isArray(job.segments) || job.segments.length > 400) throw new RangeError("Transcrição extensa demais para salvar.");
     if (job.segments.length === 0 && job.stage !== "reviewing") throw new RangeError("Transcrição ausente para retomar o trabalho.");
@@ -182,6 +178,9 @@ export function validateLocalJob(job: LocalJob): void {
   }
   if (job.stage === "reviewing" && (!job.segments || !job.segments.length || !job.clips || !job.clips.length)) {
     throw new TypeError("O trabalho pronto precisa preservar transcrição e cortes.");
+  }
+  if ((job.stage === "finding" || job.stage === "reviewing") && (!job.segments || job.segments.length === 0)) {
+    throw new TypeError("Esta etapa exige uma transcrição salva para retomada.");
   }
   if (job.status === "ready" && job.stage !== "reviewing") throw new TypeError("Estado pronto exige etapa de revisão.");
 }
