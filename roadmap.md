@@ -1699,3 +1699,10 @@ Referências consultadas:
 - [x] Corrigida a expressão regular que valida o cabeçalho `Content-Length`: agora aceita corretamente dígitos decimais, em vez de procurar uma sequência literal com barra invertida.
 - [x] A leitura efetiva do corpo continua limitada em stream a 8 KiB; o cabeçalho é apenas uma verificação antecipada, não substitui o limite real.
 - [ ] Aguardar CI do commit desta correção antes de marcar a alteração como validada.
+
+
+## Correções adicionais de limites de requisição — 13/11/2026
+- [x] Corrigida a validação de `Content-Length` da rota YouTube, que tinha a mesma expressão regular incorreta já identificada no login; valores decimais válidos deixam de ser rejeitados.
+- [x] O prazo máximo de 120 segundos da transcrição agora cobre também a leitura/parsing do upload, não apenas a chamada ao provedor; o sinal de timeout é propagado ao leitor do corpo e à chamada upstream.
+- [x] Expiração durante o upload retorna 504 controlado; cancelamento do cliente permanece 499.
+- [ ] Aguardar CI deste conjunto de correções.
