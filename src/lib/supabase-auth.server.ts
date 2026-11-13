@@ -11,7 +11,12 @@ export function getSupabaseAuthConfig(env: Record<string, string | undefined> = 
   if (!url || !anonKey) return null;
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") return null;
+    const isLocalHttp = parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+    if (parsed.protocol !== "https:" && !isLocalHttp) return null;
+    // This setting must identify only the project origin. Reject credentials,
+    // paths, query strings and fragments rather than silently targeting a
+    // different endpoint or carrying unexpected data into auth requests.
+    if (parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) return null;
   } catch {
     return null;
   }
