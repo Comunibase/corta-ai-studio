@@ -1597,3 +1597,10 @@ Referências consultadas:
 - [x] CI no commit `26168dfd46f9f7f64971102f3ade37199bc7320a`: lint, testes unitários e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43320216393.
 - [ ] Confirmar download real em 720p e 1080p no Chrome desktop e Android; a CI não valida a gravação efetiva do arquivo pelo navegador.
 - [ ] Se falhar, registrar navegador/versão, duração/tamanho do vídeo, resolução escolhida e erro exibido.
+
+
+## Proteção de origem da transcrição — cobertura ampliada (12/11/2026)
+- [x] Testes cobrem Origin exata, origem externa, subdomínio irmão, valor `null`, Origin malformada/não canônica e conflito entre Origin e Fetch Metadata.
+- [x] Sem Origin, somente `same-origin` e `none` são aceitos; `same-site`, `cross-site`, valores desconhecidos e ausência de metadados são rejeitados.
+- [x] CI no HEAD `7d12302af4c049d24df526d6e4a64bfbb5da67a7`: lint, testes unitários e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43296402092.
+- [ ] Esta proteção reduz risco de CSRF em endpoints sem sessão, mas não substitui autenticação. Login, autorização por usuário, cotas e rate limiting distribuído continuam pendentes da etapa 9 e das decisões de segurança/custos.
