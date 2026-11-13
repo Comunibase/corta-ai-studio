@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/auth/login")({
         }
         const rawLength = request.headers.get("content-length");
         const length = rawLength === null ? 0 : Number(rawLength);
-        if (rawLength !== null && (!/^\\d+$/.test(rawLength) || !Number.isSafeInteger(length))) {
+        if (rawLength !== null && (!/^\d+$/.test(rawLength) || !Number.isSafeInteger(length))) {
           return jsonResponse({ error: "Tamanho da solicitação inválido." }, 400);
         }
         if (length > 8_192) {
