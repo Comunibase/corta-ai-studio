@@ -43,7 +43,7 @@ export type ExportOptions = {
 
 
 
-function pickMime() {
+export function getSupportedExportMimes(isSupported: (mime: string) => boolean): string[] {
   const options = [
     "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
     "video/mp4",
@@ -51,7 +51,26 @@ function pickMime() {
     "video/webm;codecs=vp8,opus",
     "video/webm",
   ];
-  return options.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
+  return options.filter((mime) => {
+    try { return isSupported(mime); } catch { return false; }
+  });
+}
+
+function createExportRecorder(stream: MediaStream, resolution: 720 | 1080): { recorder: MediaRecorder; mime: string } {
+  const candidates = getSupportedExportMimes((mime) => MediaRecorder.isTypeSupported(mime));
+  for (const mime of candidates) {
+    try {
+      const recorder = new MediaRecorder(stream, {
+        mimeType: mime,
+        videoBitsPerSecond: resolution === 1080 ? 8_000_000 : 4_000_000,
+      });
+      return { recorder, mime: recorder.mimeType || mime };
+    } catch {
+      // Some browsers report a MIME as supported but reject it when the
+      // actual stream is constructed. Try the next browser-supported format.
+    }
+  }
+  throw new Error("Não foi possível iniciar a gravação neste navegador. Atualize o Chrome ou tente outro navegador compatível.");
 }
 
 export function createExportFileName(title: string, ext: string): string {
@@ -222,8 +241,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
     throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
   }
-  const mime = pickMime();
-  if (!mime) throw new Error("Seu navegador não oferece um formato de vídeo compatível para exportação.");
+  if (typeof MediaRecorder === "undefined" || getSupportedExportMimes((candidate) => MediaRecorder.isTypeSupported(candidate)).length === 0) {
+    throw new Error("Seu navegador não oferece um formato de vídeo compatível para exportação.");
+  }
 
   const video = document.createElement("video");
   video.preload = "auto";
@@ -428,7 +448,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       ...canvas.captureStream(30).getVideoTracks(),
       ...((opts.includeAudio || music || narration) ? audioDestination.stream.getAudioTracks() : []),
     ]);
-    recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: opts.resolution === 1080 ? 8_000_000 : 4_000_000 });
+    const createdRecorder = createExportRecorder(stream, opts.resolution);
+    recorder = createdRecorder.recorder;
+    const outputMime = createdRecorder.mime;
 
     const draw = () => {
       const cropX = getCropXAtTime(cropKeyframes, video.currentTime, opts.cropX ?? 50, opts.start);
@@ -627,15 +649,22 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       };
       recorder!.onerror = () => finish(new Error("O navegador encontrou um erro durante a exportação."));
       recorder!.onstop = () => {
+        const blob = new Blob(parts, { type: outputMime.split(";")[0] || outputMime });
         cleanup();
         if (stopError) {
           reject(stopError);
           return;
         }
-        resolve({
-          blob: new Blob(parts, { type: mime.split(";")[0] ?? mime }),
-          ext: mime.includes("mp4") ? "mp4" : "webm",
-        });
+        if (blob.size === 0) {
+          reject(new Error("O navegador terminou a exportação sem gerar dados. Tente novamente ou use outra resolução/navegador."));
+          return;
+        }
+        const isMp4 = outputMime.toLowerCase().includes("mp4");
+        if (!isMp4 && !outputMime.toLowerCase().includes("webm")) {
+          reject(new Error("O navegador gerou um formato de vídeo não reconhecido. A exportação foi cancelada."));
+          return;
+        }
+        resolve({ blob, ext: isMp4 ? "mp4" : "webm" });
       };
       opts.signal?.addEventListener("abort", onAbort, { once: true });
       try {
