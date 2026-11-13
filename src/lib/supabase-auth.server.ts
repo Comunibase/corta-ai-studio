@@ -118,7 +118,17 @@ export async function authenticateSupabaseRequest(
     refreshed = await refreshSupabaseSession(session.refreshToken, fetcher, env);
     if (refreshed) user = await verifySupabaseAccessToken(refreshed.access_token, fetcher, env);
   }
-  if (!user) return { user: null, setCookies: [] as string[] };
+  if (!user) {
+    // Remove stale/invalid session cookies so every subsequent request does not
+    // repeatedly attempt verification or refresh with revoked credentials.
+    const hadSessionCookie = Boolean(session.accessToken || session.refreshToken);
+    return {
+      user: null,
+      setCookies: hadSessionCookie
+        ? clearSupabaseSessionCookies(new URL(request.url).protocol === "https:")
+        : [],
+    };
+  }
   return {
     user,
     setCookies: refreshed
