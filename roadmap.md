@@ -1706,3 +1706,10 @@ Referências consultadas:
 - [x] O prazo máximo de 120 segundos da transcrição agora cobre também a leitura/parsing do upload, não apenas a chamada ao provedor; o sinal de timeout é propagado ao leitor do corpo e à chamada upstream.
 - [x] Expiração durante o upload retorna 504 controlado; cancelamento do cliente permanece 499.
 - [ ] Aguardar CI deste conjunto de correções.
+
+
+## Limites de duração em endpoints — 13/11/2026
+- [x] Login: limite de 10 s agora cobre leitura do JSON e autenticação upstream; timeouts controlados retornam 504 e cancelamento do cliente permanece 499.
+- [x] Análise YouTube: leitura do corpo JSON limitada a 10 s, além do limite de 8 KiB e do timeout de 180 s da análise Gemini.
+- [ ] Rate limiting distribuído e cotas por usuário seguem bloqueados até provisionamento/autorização de armazenamento persistente dedicado; não usar contador em memória como proteção de produção.
+- [ ] Aguardar CI do commit deste conjunto.
