@@ -143,8 +143,10 @@ export const findClips = createServerFn({ method: "POST" })
 
     try {
       const provider = createResponsesProvider(apiKey);
+      const aiSignal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]);
       const result = streamText({
         model: provider.responses(CHAT_MODEL),
+        abortSignal: aiSignal,
         instructions,
         prompt,
         output: Output.object({ schema: findClipsOutputSchema }),
@@ -165,10 +167,14 @@ export const findClips = createServerFn({ method: "POST" })
       if (!clips.length) return { ok: false as const, message: "Não encontrei bons trechos neste vídeo." };
       return { ok: true as const, clips };
     } catch (error) {
+      if (request.signal.aborted) throw error;
       if (NoObjectGeneratedError.isInstance(error)) {
         return { ok: false as const, message: "A IA não retornou cortes válidos. Tente novamente." };
       }
-      console.error("findClips failed", error);
+      if (error instanceof Error && error.name === "AbortError") {
+        return { ok: false as const, message: "A seleção de cortes excedeu o tempo limite. Tente novamente." };
+      }
+      console.error("findClips failed");
       const { message } = describeAiError(error);
       return { ok: false as const, message };
     }
