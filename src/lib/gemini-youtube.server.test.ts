@@ -219,4 +219,38 @@ describe("Gemini YouTube pilot request", () => {
       consent,
     }, "test-api-key", fetcher)).rejects.toThrow(/JSON inválido/);
   });
+
+  it("rejects provider output with clips outside the source timeline", async () => {
+    const invalid = { ...validResult, clips: [{ ...validResult.clips[0], start: 5, end: 16,
+      audioEvidence: [{ start: 6, end: 8, description: "Fala audível." }],
+      visualEvidence: [{ time: 7, description: "Cena visível." }],
+    }] };
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      status: "completed",
+      steps: [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(invalid) }] }],
+    }), { status: 200 }));
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk", duration: 10, consent,
+    }, "test-api-key", fetcher)).rejects.toThrow();
+  });
+
+  it("rejects completed interactions without a model output step", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ status: "completed", steps: [] }), { status: 200 }),
+    );
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk", consent,
+    }, "test-api-key", fetcher)).rejects.toThrow(/não retornou conteúdo/);
+  });
+
+  it("rejects a successful HTTP response with an invalid source duration", async () => {
+    const invalid = { ...validResult, sourceDuration: 9 };
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      status: "completed",
+      steps: [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(invalid) }] }],
+    }), { status: 200 }));
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk", consent,
+    }, "test-api-key", fetcher)).rejects.toThrow(/duração válida/);
+  });
 });
