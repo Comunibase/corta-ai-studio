@@ -106,13 +106,17 @@ export async function refreshSupabaseSession(
 }
 
 
-export async function authenticateSupabaseRequest(request: Request) {
+export async function authenticateSupabaseRequest(
+  request: Request,
+  fetcher: typeof fetch = fetch,
+  env: Record<string, string | undefined> = process.env,
+) {
   const session = readSupabaseSession(request);
-  let user = session.accessToken ? await verifySupabaseAccessToken(session.accessToken) : null;
+  let user = session.accessToken ? await verifySupabaseAccessToken(session.accessToken, fetcher, env) : null;
   let refreshed: Awaited<ReturnType<typeof refreshSupabaseSession>> = null;
   if (!user && session.refreshToken) {
-    refreshed = await refreshSupabaseSession(session.refreshToken);
-    if (refreshed) user = await verifySupabaseAccessToken(refreshed.access_token);
+    refreshed = await refreshSupabaseSession(session.refreshToken, fetcher, env);
+    if (refreshed) user = await verifySupabaseAccessToken(refreshed.access_token, fetcher, env);
   }
   if (!user) return { user: null, setCookies: [] as string[] };
   return {
