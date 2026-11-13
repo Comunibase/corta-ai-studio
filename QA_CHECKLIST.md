@@ -219,3 +219,11 @@
 - [ ] Repetir após entrar/sair da tela cheia e após abrir/fechar “Configurar vídeo”.
 - [ ] Registrar navegador/versão, codec, duração/tamanho do original, resolução, duração da exportação e mensagem de erro, se houver.
 - [ ] Não marcar exportação homologada apenas com base em lint, testes unitários ou build.
+
+
+## Proteção de origem — endpoint de transcrição
+- [x] Testes automatizados cobrem Origin exata, externa, subdomínio irmão, `null`, malformada e não canônica.
+- [x] Origin conflitante deve ser rejeitada mesmo com `Sec-Fetch-Site: same-origin`.
+- [x] Sem Origin, aceitar apenas `Sec-Fetch-Site: same-origin` ou `none`; rejeitar `same-site`, `cross-site`, valor desconhecido ou ausência do cabeçalho.
+- [x] CI do commit `7d12302af4c049d24df526d6e4a64bfbb5da67a7` aprovada: lint, testes e build. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43296402092.
+- [ ] Executar teste manual de envio pelo navegador após a atualização do preview; esta defesa não autentica usuários e não substitui autorização de sessão.
