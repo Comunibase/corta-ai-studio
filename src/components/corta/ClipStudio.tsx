@@ -465,6 +465,7 @@ export function ClipStudio({
         signal: controller.signal,
         onProgress: (p) => setExporting(p),
       });
+      if (!blob || blob.size <= 0) throw new Error("A exportação terminou sem gerar um arquivo válido. Tente novamente.");
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -473,7 +474,9 @@ export function ClipStudio({
       document.body.appendChild(a);
       a.click();
       a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      // Keep the object URL alive long enough for slower Android download
+      // managers to begin reading larger exported video blobs.
+      window.setTimeout(() => URL.revokeObjectURL(url), 120_000);
       toast.success("Corte exportado!");
     } catch (e) {
       if ((e as Error).name !== "AbortError") toast.error((e as Error).message || "Falha ao exportar");
