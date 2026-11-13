@@ -106,6 +106,35 @@ export async function refreshSupabaseSession(
 }
 
 
+/**
+ * Revokes only the current Supabase session. This is best-effort: callers must
+ * still clear local cookies when the provider is unavailable or the token is
+ * already invalid.
+ */
+export async function revokeSupabaseSession(
+  accessToken: string,
+  fetcher: typeof fetch = fetch,
+  env: Record<string, string | undefined> = process.env,
+): Promise<boolean> {
+  const config = getSupabaseAuthConfig(env);
+  if (!config || !accessToken.trim()) return false;
+  try {
+    const response = await fetcher(`${config.url}/auth/v1/logout?scope=local`, {
+      method: "POST",
+      headers: {
+        apikey: config.anonKey,
+        authorization: `Bearer ${accessToken}`,
+      },
+      signal: AbortSignal.timeout(3_000),
+    });
+    return response.ok;
+  } catch {
+    // Logout must remain available even if the provider times out or is offline.
+    return false;
+  }
+}
+
+
 export async function authenticateSupabaseRequest(
   request: Request,
   fetcher: typeof fetch = fetch,
