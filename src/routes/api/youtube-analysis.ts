@@ -76,16 +76,20 @@ export const Route = createFileRoute("/api/youtube-analysis")({
           }, 503, auth.setCookies);
         }
 
+        const analysisSignal = AbortSignal.any([request.signal, AbortSignal.timeout(180_000)]);
         try {
           const result = await analyzeYouTubeWithGeminiPilot({
             url: input.url,
             ...(typeof input.duration === "number" ? { duration: input.duration } : {}),
             ...(typeof input.goal === "string" ? { goal: input.goal } : {}),
             consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" },
-          }, apiKey, fetch, request.signal);
+          }, apiKey, fetch, analysisSignal);
           return jsonResponse({ ok: true, ...result }, 200, auth.setCookies);
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
+          if (analysisSignal.aborted) {
+            return jsonResponse({ error: "A análise excedeu o tempo limite. Tente novamente." }, 504, auth.setCookies);
+          }
           const message = error instanceof Error ? error.message : "Falha ao analisar o vídeo.";
           return jsonResponse({ error: message }, 422, auth.setCookies);
         }
