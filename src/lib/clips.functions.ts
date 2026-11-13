@@ -104,10 +104,6 @@ export const findClips = createServerFn({ method: "POST" })
     const request = getRequest();
     const auth = await authenticateSupabaseRequest(request);
     setResponseHeaders({ "cache-control": "no-store" });
-    if (!auth.user) {
-      setResponseStatus(401);
-      return { ok: false as const, message: "Entre na sua conta para encontrar cortes." };
-    }
     for (const serialized of auth.setCookies) {
       const [pair, ...attributes] = serialized.split(";");
       const separator = pair?.indexOf("=") ?? -1;
@@ -129,6 +125,11 @@ export const findClips = createServerFn({ method: "POST" })
         ...(attributes.some((attribute) => attribute.trim().toLowerCase() === "secure") ? { secure: true } : {}),
       });
     }
+    if (!auth.user) {
+      setResponseStatus(401);
+      return { ok: false as const, message: "Entre na sua conta para encontrar cortes." };
+    }
+
 
     const { streamText, Output, NoObjectGeneratedError } = await import("ai");
     const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
