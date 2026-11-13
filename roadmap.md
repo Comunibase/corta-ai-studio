@@ -1636,3 +1636,11 @@ Referências consultadas:
 - A primeira tentativa de build revelou que `appendResponseHeader` não é exportado pela versão instalada do TanStack Start. Foi substituído pelo helper suportado `setCookie`; a CI subsequente confirmou o build.
 - CI no HEAD `b14ec1a389a8739b94775bbca89843069d01cbe2`: **36 arquivos de teste, 441 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43350880038.
 - A chamada real ao Gemini, login real e QA desktop/Android continuam pendentes de projeto Supabase exclusivo, credenciais autorizadas e homologação manual.
+
+
+## Etapa 10 — limpeza de sessão inválida (12/11/2026)
+- [x] Quando a verificação do access token falha e a renovação não recupera a sessão, o servidor agora envia cookies HttpOnly expirados para remover access/refresh tokens revogados ou inválidos.
+- [x] A limpeza é propagada nas respostas 401 da análise YouTube, transcrição e seleção de cortes; respostas sem cookies de sessão não emitem cabeçalhos de limpeza.
+- [x] Testes unitários cobrem access token revogado + refresh token inválido, cookies Secure/HttpOnly expirados e ausência de cookies quando não há sessão enviada.
+- [ ] Confirmar CI verde no HEAD desta alteração.
+- [ ] Rate limiting distribuído, cotas por usuário e política final de retenção/exclusão continuam pendentes de arquitetura/configuração autorizada; não foram simulados como concluídos.
