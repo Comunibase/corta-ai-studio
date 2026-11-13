@@ -252,3 +252,10 @@
 - [ ] Confirmar que erros de validação/provedor preservam cookies de sessão recém-renovados.
 - [ ] Testar credenciais inválidas, conta sem confirmação de e-mail, indisponibilidade Supabase/Gemini e limites do provedor sem expor tokens/chaves em mensagens ou logs.
 - [ ] Repetir os fluxos em Chrome desktop e Android; registrar evidência real no `MANUAL_QA_RUNBOOK.md`. CI não substitui estes testes.
+
+
+## Etapa 10 — limpeza de sessão inválida
+- [x] Teste automatizado: access token revogado + refresh token rejeitado retornam cookies de sessão expirados (HttpOnly; Secure em HTTPS).
+- [x] Teste automatizado: requisição sem cookies de sessão não recebe cabeçalhos Set-Cookie de limpeza.
+- [ ] Com Supabase exclusivo configurado, revogar uma sessão e confirmar no navegador que cookies antigos são removidos após resposta 401 em transcrição, análise YouTube e seleção de cortes.
+- [ ] Confirmar que sessão expirada com refresh válido continua sendo renovada e que os cookies substitutos permanecem válidos.
