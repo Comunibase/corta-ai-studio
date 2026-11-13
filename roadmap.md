@@ -5,7 +5,7 @@
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
 **Progresso global:** 5 de 12 etapas concluídas; 5 em andamento; 1 bloqueada para configuração externa; 1 pendente de homologação/aprovação.  
-**Última atualização:** 13/11/2026 (etapas 5, 9, 10 e 11: resultados do YouTube agora renderizam sem arquivo local com player oficial por intervalo; sessão Supabase compartilhada e cookies renovados também na server function de seleção de cortes; limites reais de corpo em login/análise; CI no HEAD `b14ec1a389a8739b94775bbca89843069d01cbe2`: 36 arquivos/441 testes, lint e build de produção aprovados; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/43350880038).  
+**Última atualização:** 13/11/2026 (etapa 10: limpeza de sessões inválidas, logout remoto best-effort, timeouts de autenticação/login/YouTube/transcrição, limites de corpo em stream e mapeamento correto de erros do provedor; CI no HEAD `808310e7b1b599c5f420a6f8392924e75cbe054e` concluída com sucesso; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/43360161559).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
 | Nº | Etapa | Status | O que define a conclusão |
