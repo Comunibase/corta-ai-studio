@@ -9,7 +9,7 @@ Aplicação web para transformar vídeos em cortes curtos com apoio de IA.
 - Sugestão de cortes com IA e editor para ajustar o resultado.
 - Prévia e exportação vertical no navegador.
 - Campo para links do YouTube com validação e player oficial; rota server-only de análise Gemini integrada à tela, com confirmação de vídeo público/uso de dados e autenticação Supabase obrigatória. A execução real depende das variáveis de ambiente dedicadas descritas em `.env.example`.
-- Biblioteca local em IndexedDB: salva e reabre projetos analisados neste navegador, incluindo o arquivo original e os cortes; o contrato aceita snapshots de análise do YouTube e a biblioteca reabre/mostra os cortes com player oficial e timestamps; a análise automática por URL ainda não está conectada e a exportação exige o arquivo original local.
+- Biblioteca local em IndexedDB: salva e reabre projetos analisados neste navegador, incluindo o arquivo original e os cortes; o contrato aceita snapshots de análise do YouTube e a biblioteca reabre/mostra os cortes com player oficial e timestamps; a análise automática por URL está conectada à rota Gemini autenticada e apresenta os cortes numa tela própria com player oficial e timestamps; para editar quadro a quadro e exportar MP4, é necessário fornecer o arquivo original local.
 - Pontos de retomada locais: preservam o arquivo e cada bloco de áudio concluído; no caminho Mediabunny, a leitura recomeça no início do último bloco de um prefixo contíguo salvo para revalidá-lo antes de confiar nos anteriores, e somente os blocos pendentes são reenviados à IA; se houver lacuna entre checkpoints, o sistema não salta o bloco ausente e continua validando os blocos posteriores por índice e timestamp. Se for necessário o fallback OfflineAudioContext, o áudio ainda pode ser decodificado desde o início. Quando os cortes ficam prontos, podem ser reabertos sem repetir a análise.
 - Biblioteca local de projetos com pesquisa por nome/arquivo/link, ordenação por atualização, renomeação, duplicação, reabertura e exclusão.
 - Contratos técnicos testados para futura biblioteca privada de vídeos na nuvem: metadados, chaves de objeto, limites, cotas, ciclo de vida, transições de estado e upload multipart. Nenhum bucket ou endpoint está conectado.
@@ -42,7 +42,7 @@ npm run lint
 npm run build
 ```
 
-Os testes automatizados incluem parser de URLs do YouTube, construtor do piloto YouTube/Gemini (sem chamada real), captura local de áudio/imagem, helpers PCM/WAV, limites de upload, checkpoints e filtros da biblioteca local. Consulte o histórico de CI para a validação da revisão mais recente.
+Os testes automatizados incluem parser de URLs do YouTube, construtor/validador do piloto YouTube/Gemini (sem chamada real ao provedor), autenticação/renovação de sessão, captura local de áudio/imagem, helpers PCM/WAV, limites de upload, checkpoints e filtros da biblioteca local. Consulte o histórico de CI para a validação da revisão mais recente.
 
 ## Fluxo de contribuição deste projeto
 
