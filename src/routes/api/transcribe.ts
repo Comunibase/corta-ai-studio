@@ -9,34 +9,38 @@ import { getValidTranscriptionFile } from "@/lib/transcription-upload.server";
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = MAX_AUDIO_BYTES + 64 * 1024;
 
+function jsonResponse(body: unknown, status: number, cookies: string[] = []) {
+  const headers = new Headers({ "cache-control": "no-store" });
+  for (const value of cookies) headers.append("set-cookie", value);
+  return Response.json(body, { status, headers });
+}
+
 export const Route = createFileRoute("/api/transcribe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         // This is only a CSRF defense; real session authentication is still required.
         if (!isSameOriginBrowserRequest(request)) {
-          return Response.json({ error: { message: "Origem da solicitação não permitida." } }, { status: 403 });
+          return jsonResponse({ error: { message: "Origem da solicitação não permitida." } }, 403);
         }
 
         const auth = await authenticateSupabaseRequest(request);
         if (!auth.user) {
-          const headers = new Headers({ "cache-control": "no-store" });
-          for (const value of auth.setCookies) headers.append("set-cookie", value);
-          return Response.json({ error: { message: "Entre na sua conta para transcrever vídeos." } }, { status: 401, headers });
+          return jsonResponse({ error: { message: "Entre na sua conta para transcrever vídeos." } }, 401, auth.setCookies);
         }
 
         const contentType = request.headers.get("content-type") ?? "";
         if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
-          return Response.json({ error: { message: "Envie o áudio em formato multipart/form-data." } }, { status: 415 });
+          return jsonResponse({ error: { message: "Envie o áudio em formato multipart/form-data." } }, 415, auth.setCookies);
         }
 
         const contentLength = request.headers.get("content-length");
         const declared = contentLength === null ? 0 : Number(contentLength);
         if (contentLength !== null && (!/^\d+$/.test(contentLength) || !Number.isSafeInteger(declared))) {
-          return Response.json({ error: { message: "Tamanho do envio inválido." } }, { status: 400 });
+          return jsonResponse({ error: { message: "Tamanho do envio inválido." } }, 400, auth.setCookies);
         }
         if (declared > MAX_AUDIO_BYTES + 64 * 1024) {
-          return Response.json({ error: { message: "Trecho de áudio grande demais." } }, { status: 413 });
+          return jsonResponse({ error: { message: "Trecho de áudio grande demais." } }, 413, auth.setCookies);
         }
 
         const { AI_GATEWAY_BASE_URL, TRANSCRIBE_MODEL, createLovableAiGatewayRunIdFetch } = await import(
@@ -44,7 +48,7 @@ export const Route = createFileRoute("/api/transcribe")({
         );
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (!apiKey) {
-          return Response.json({ error: { message: "IA não configurada." } }, { status: 500 });
+          return jsonResponse({ error: { message: "IA não configurada." } }, 500, auth.setCookies);
         }
 
         let form: FormData;
@@ -62,13 +66,13 @@ export const Route = createFileRoute("/api/transcribe")({
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (error instanceof RangeError) {
-            return Response.json({ error: { message: "Envio maior que o limite permitido." } }, { status: 413 });
+            return jsonResponse({ error: { message: "Envio maior que o limite permitido." } }, 413, auth.setCookies);
           }
-          return Response.json({ error: { message: "Envio inválido." } }, { status: 400 });
+          return jsonResponse({ error: { message: "Envio inválido." } }, 400, auth.setCookies);
         }
         const file = await getValidTranscriptionFile(form, MAX_AUDIO_BYTES);
         if (!file) {
-          return Response.json({ error: { message: "Envie somente um arquivo WAV válido no campo file." } }, { status: 400 });
+          return jsonResponse({ error: { message: "Envie somente um arquivo WAV válido no campo file." } }, 400, auth.setCookies);
         }
 
         const upstream = new FormData();
@@ -89,7 +93,7 @@ export const Route = createFileRoute("/api/transcribe")({
           });
           const headers = new Headers({
             "content-type": res.headers.get("content-type") ?? "application/json",
-            "cache-control": "no-cache, no-transform",
+            "cache-control": "no-store, no-transform",
           });
           res.headers.forEach((value, name) => {
             if (name.toLowerCase().startsWith("x-lovable-aig-")) headers.set(name, value);
@@ -99,7 +103,7 @@ export const Route = createFileRoute("/api/transcribe")({
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           console.error("transcribe failed", error);
-          return Response.json({ error: { message: "Falha ao transcrever o áudio." } }, { status: 502 });
+          return jsonResponse({ error: { message: "Falha ao transcrever o áudio." } }, 502, auth.setCookies);
         }
       },
     },
