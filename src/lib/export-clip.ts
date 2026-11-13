@@ -56,6 +56,18 @@ export function getSupportedExportMimes(isSupported: (mime: string) => boolean):
   });
 }
 
+export function createValidatedExportOutput(parts: Blob[], mime: string): { blob: Blob; ext: "mp4" | "webm" } {
+  const normalizedMime = mime.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (normalizedMime !== "video/mp4" && normalizedMime !== "video/webm") {
+    throw new Error("O navegador gerou um formato de vídeo não reconhecido. A exportação foi cancelada.");
+  }
+  const blob = new Blob(parts, { type: normalizedMime });
+  if (blob.size === 0) {
+    throw new Error("O navegador terminou a exportação sem gerar dados. Tente novamente ou use outra resolução/navegador.");
+  }
+  return { blob, ext: normalizedMime === "video/mp4" ? "mp4" : "webm" };
+}
+
 function createExportRecorder(stream: MediaStream, resolution: 720 | 1080): { recorder: MediaRecorder; mime: string } {
   const candidates = getSupportedExportMimes((mime) => MediaRecorder.isTypeSupported(mime));
   for (const mime of candidates) {
@@ -649,22 +661,16 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       };
       recorder!.onerror = () => finish(new Error("O navegador encontrou um erro durante a exportação."));
       recorder!.onstop = () => {
-        const blob = new Blob(parts, { type: outputMime.split(";")[0] || outputMime });
         cleanup();
         if (stopError) {
           reject(stopError);
           return;
         }
-        if (blob.size === 0) {
-          reject(new Error("O navegador terminou a exportação sem gerar dados. Tente novamente ou use outra resolução/navegador."));
-          return;
+        try {
+          resolve(createValidatedExportOutput(parts, outputMime));
+        } catch (error) {
+          reject(error);
         }
-        const isMp4 = outputMime.toLowerCase().includes("mp4");
-        if (!isMp4 && !outputMime.toLowerCase().includes("webm")) {
-          reject(new Error("O navegador gerou um formato de vídeo não reconhecido. A exportação foi cancelada."));
-          return;
-        }
-        resolve({ blob, ext: isMp4 ? "mp4" : "webm" });
       };
       opts.signal?.addEventListener("abort", onAbort, { once: true });
       try {
