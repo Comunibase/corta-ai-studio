@@ -227,3 +227,16 @@
 - [x] Sem Origin, aceitar apenas `Sec-Fetch-Site: same-origin` ou `none`; rejeitar `same-site`, `cross-site`, valor desconhecido ou ausência do cabeçalho.
 - [x] CI do commit `7d12302af4c049d24df526d6e4a64bfbb5da67a7` aprovada: lint, testes e build. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43296402092.
 - [ ] Executar teste manual de envio pelo navegador após a atualização do preview; esta defesa não autentica usuários e não substitui autorização de sessão.
+
+
+## Autenticação Supabase e análise do YouTube — 13/11/2026
+- [x] Testes unitários de configuração segura, cookies HttpOnly/SameSite/Secure, parsing defensivo, verificação remota de usuário, refresh e limpeza de sessão.
+- [x] Rotas de login/logout rejeitam origem não permitida e não retornam tokens ao cliente.
+- [x] Análise YouTube exige sessão validada, confirmação de vídeo público e consentimento explícito; chave Gemini lida apenas no servidor.
+- [x] Transcrição e seleção de cortes por IA exigem sessão Supabase validada no servidor.
+- [ ] Confirmar CI verde para o HEAD que contém todas as alterações de autenticação.
+- [ ] Criar/configurar projeto Supabase exclusivo do Corta AI Studio; não reutilizar projeto de outro aplicativo.
+- [ ] Cadastrar `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `GEMINI_API_KEY` como variáveis server-side, sem prefixo VITE_.
+- [ ] Validar login real, expiração/refresh, logout, sessão inválida e bloqueio sem autenticação.
+- [ ] Com vídeo público autorizado, validar análise Gemini real, cortes retornados, entrada no editor e comportamento em falhas/timeouts.
+- [ ] Implementar rate limiting distribuído, cotas por usuário e políticas de retenção/exclusão antes do lançamento público.
