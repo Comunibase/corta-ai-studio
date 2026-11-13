@@ -81,6 +81,9 @@ describe("server-side Supabase session helpers", () => {
     const malformed = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ email: "no-id@example.com" }));
     await expect(verifySupabaseAccessToken("token", malformed, env)).resolves.toBeNull();
     await expect(verifySupabaseAccessToken("token", fetch, {})).resolves.toBeNull();
+    const oversizedTokenFetch = vi.fn<typeof fetch>();
+    await expect(verifySupabaseAccessToken("a".repeat(8_193), oversizedTokenFetch, env)).resolves.toBeNull();
+    expect(oversizedTokenFetch).not.toHaveBeenCalled();
   });
 
   it("refreshes a session server-side and rejects malformed provider responses", async () => {
@@ -101,6 +104,12 @@ describe("server-side Supabase session helpers", () => {
     }));
     const malformed = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ access_token: "only-one-token" }));
     await expect(refreshSupabaseSession("old-refresh", malformed, env)).resolves.toBeNull();
+    const emptyTokens = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ access_token: "", refresh_token: "refresh" }));
+    await expect(refreshSupabaseSession("old-refresh", emptyTokens, env)).resolves.toBeNull();
+    const oversizedTokens = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      access_token: "a".repeat(8_193), refresh_token: "refresh",
+    }));
+    await expect(refreshSupabaseSession("old-refresh", oversizedTokens, env)).resolves.toBeNull();
   });
 
   it("revokes only the current Supabase session with a bounded request", async () => {
@@ -120,6 +129,7 @@ describe("server-side Supabase session helpers", () => {
     await expect(revokeSupabaseSession("token", unavailable, {})).resolves.toBe(false);
     expect(unavailable).not.toHaveBeenCalled();
     await expect(revokeSupabaseSession("   ", unavailable, env)).resolves.toBe(false);
+    await expect(revokeSupabaseSession("a".repeat(8_193), unavailable, env)).resolves.toBe(false);
     expect(unavailable).not.toHaveBeenCalled();
   });
 
