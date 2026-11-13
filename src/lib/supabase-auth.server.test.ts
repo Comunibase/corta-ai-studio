@@ -23,6 +23,16 @@ describe("server-side Supabase session helpers", () => {
       anonKey: "public-anon-key",
     });
     expect(getSupabaseAuthConfig({ ...env, SUPABASE_URL: "http://example.com" })).toBeNull();
+    for (const unsafeUrl of [
+      "https://project.supabase.co/auth/v1",
+      "https://project.supabase.co?redirect=https://attacker.example",
+      "https://project.supabase.co#fragment",
+      "https://user:pass@project.supabase.co",
+      "https://project.supabase.co.evil.example",
+    ]) {
+      expect(getSupabaseAuthConfig({ ...env, SUPABASE_URL: unsafeUrl })).toBeNull();
+    }
+    expect(getSupabaseAuthConfig({ ...env, SUPABASE_URL: "http://localhost:54321" })?.url).toBe("http://localhost:54321");
     expect(getSupabaseAuthConfig({ SUPABASE_URL: env.SUPABASE_URL })).toBeNull();
   });
 
