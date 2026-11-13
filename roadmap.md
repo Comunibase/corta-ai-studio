@@ -1652,3 +1652,11 @@ Referências consultadas:
 - [x] Testes unitários cobrem chamada autenticada com escopo local, configuração ausente, token vazio, resposta não autorizada e falha de rede.
 - [ ] Aguardar CI do novo HEAD; a validação automatizada ainda não foi confirmada nesta revisão.
 - [ ] Validar logout com sessão real no projeto Supabase exclusivo quando esse projeto e suas credenciais forem autorizados/configurados.
+
+
+## Etapa 10 — endurecimento sem serviços externos (13/11/2026)
+- [x] Verificação de access token e renovação de sessão Supabase agora têm timeout próprio de 5 segundos, evitando que um provedor lento mantenha requisições de autenticação presas indefinidamente.
+- [x] Login valida explicitamente o tipo de conteúdo JSON, limita o tamanho real do corpo, aplica timeout de 10 segundos ao provedor e envia `Cache-Control: no-store` em todas as respostas, inclusive erros.
+- [x] Respostas da transcrição agora usam `Cache-Control: no-store` também para dados e erros; cookies de sessão renovados são propagados nos caminhos de resposta, sem armazenar conteúdo sensível em cache.
+- [ ] Aguardar CI do HEAD atualizado e corrigir qualquer regressão indicada pelos testes/lint/build.
+- [ ] Rate limiting distribuído, cotas por usuário e política definitiva de retenção/exclusão seguem fora deste bloco: exigem arquitetura persistente e configuração aprovada, não devem ser simulados com limites em memória.
