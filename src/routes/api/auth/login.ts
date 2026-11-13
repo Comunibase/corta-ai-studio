@@ -34,12 +34,14 @@ export const Route = createFileRoute("/api/auth/login")({
         if (!config) {
           return jsonResponse({ error: "Autenticação ainda não configurada no servidor." }, 503);
         }
+        const loginSignal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
         let body: unknown;
         try {
-          const boundedBody = await readLimitedBody(request.body, 8_192, request.signal);
+          const boundedBody = await readLimitedBody(request.body, 8_192, loginSignal);
           body = JSON.parse(await boundedBody.text()) as unknown;
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
+          if (loginSignal.aborted) return jsonResponse({ error: "O envio excedeu o tempo limite. Tente novamente." }, 504);
           if (error instanceof RangeError) {
             return jsonResponse({ error: "Solicitação muito grande." }, 413);
           }
@@ -56,7 +58,7 @@ export const Route = createFileRoute("/api/auth/login")({
             method: "POST",
             headers: { apikey: config.anonKey, "content-type": "application/json" },
             body: JSON.stringify({ email: email.trim(), password }),
-            signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
+            signal: loginSignal,
           });
           if (!upstream.ok) {
             return jsonResponse({ error: upstream.status === 400 || upstream.status === 401
@@ -85,6 +87,7 @@ export const Route = createFileRoute("/api/auth/login")({
           return Response.json({ ok: true }, { headers });
         } catch {
           if (request.signal.aborted) return new Response(null, { status: 499 });
+          if (loginSignal.aborted) return jsonResponse({ error: "A autenticação excedeu o tempo limite. Tente novamente." }, 504);
           return jsonResponse({ error: "Serviço de autenticação indisponível." }, 502);
         }
       },
