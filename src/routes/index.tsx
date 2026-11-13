@@ -957,7 +957,48 @@ function Index() {
             </div>
           </section>}
 
-          {phase.kind === "processing" && <section className="mx-auto max-w-xl pt-8"><p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p><h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1><p className="mt-2 text-sm text-muted-foreground">Estamos trabalhando para encontrar os momentos que merecem destaque.</p><div className="mt-6"><ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} /></div></section>}
+          {phase.kind === "results" && !src && active && parseYouTubeUrl(youtubeUrl) && <section className="pt-4">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Análise do YouTube concluída</p>
+                <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1>
+                <p className="mt-1 font-mono text-xs text-muted-foreground">{fileName} · {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, "0")}</p>
+              </div>
+              <Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()}>
+                <Save className="mr-2 size-4" /> Salvar projeto
+              </Button>
+            </div>
+            <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                <div className="aspect-video bg-black">
+                  <iframe
+                    key={active.id}
+                    src={buildYouTubeClipEmbedUrl(youtubeUrl, active.start, active.end)}
+                    title={`Prévia do corte: ${active.title}`}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allowFullScreen
+                  />
+                </div>
+                <div className="p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-primary">Corte selecionado</p>
+                  <h2 className="mt-1 text-xl font-bold">{active.title}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{active.hook}</p>
+                  <p className="mt-3 font-mono text-xs text-muted-foreground">{active.start.toFixed(1)}s – {active.end.toFixed(1)}s · {Math.round(active.score)} pontos</p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                <h2 className="text-sm font-bold">Todos os cortes sugeridos</h2>
+                {clips.map((clip, index) => <ClipCard key={clip.id} clip={clip} index={index} active={clip.id === active.id} onSelect={() => setActiveId(clip.id)} />)}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
+              Os intervalos foram identificados e podem ser pré-visualizados no player oficial. Para editar o vídeo quadro a quadro e exportar arquivos MP4 em 720p ou 1080p, envie também o arquivo original que você tem autorização para usar. O Corta AI Studio não baixa vídeos do YouTube.
+            </div>
+          </section>}
+
+                    {phase.kind === "processing" && <section className="mx-auto max-w-xl pt-8"><p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p><h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1><p className="mt-2 text-sm text-muted-foreground">Estamos trabalhando para encontrar os momentos que merecem destaque.</p><div className="mt-6"><ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} /></div></section>}
 
           {phase.kind === "results" && src && active && <section className="pt-4">
             <div className="mb-6 rounded-2xl border border-border bg-card p-4 sm:p-5">
