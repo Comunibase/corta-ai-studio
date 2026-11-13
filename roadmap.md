@@ -1660,3 +1660,11 @@ Referências consultadas:
 - [x] Respostas da transcrição agora usam `Cache-Control: no-store` também para dados e erros; cookies de sessão renovados são propagados nos caminhos de resposta, sem armazenar conteúdo sensível em cache.
 - [ ] Aguardar CI do HEAD atualizado e corrigir qualquer regressão indicada pelos testes/lint/build.
 - [ ] Rate limiting distribuído, cotas por usuário e política definitiva de retenção/exclusão seguem fora deste bloco: exigem arquitetura persistente e configuração aprovada, não devem ser simulados com limites em memória.
+
+
+## Limites de duração das chamadas de IA — 13/11/2026
+- [x] Análise multimodal de YouTube tem limite de 180 segundos, respeita cancelamento do cliente e devolve 504 controlado quando o prazo do servidor expira.
+- [x] Transcrição tem limite de 120 segundos por requisição ao provedor; cancelamento do cliente continua retornando 499 e timeout do servidor retorna 504 sem cache.
+- [x] Seleção de cortes por IA tem limite de 90 segundos e recebe o sinal de cancelamento da requisição.
+- [x] Logs de falha na transcrição/seleção deixam de serializar objetos de erro potencialmente verbosos; mensagens internas do provedor não são expostas no log comum.
+- [ ] Confirmar CI do HEAD e homologar os tempos com arquivos reais; os limites poderão ser ajustados com métricas de uso, sem remover a proteção.
