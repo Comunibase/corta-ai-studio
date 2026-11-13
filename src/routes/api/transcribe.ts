@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
+import { authenticateSupabaseRequest } from "@/lib/supabase-auth.server";
 import { getValidTranscriptionFile } from "@/lib/transcription-upload.server";
 
 // Keep well under the gateway's 25 MiB request cap.
@@ -15,6 +16,11 @@ export const Route = createFileRoute("/api/transcribe")({
         // This is only a CSRF defense; real session authentication is still required.
         if (!isSameOriginBrowserRequest(request)) {
           return Response.json({ error: { message: "Origem da solicitação não permitida." } }, { status: 403 });
+        }
+
+        const auth = await authenticateSupabaseRequest(request);
+        if (!auth.user) {
+          return Response.json({ error: { message: "Entre na sua conta para transcrever vídeos." } }, { status: 401 });
         }
 
         const contentType = request.headers.get("content-type") ?? "";
@@ -86,6 +92,7 @@ export const Route = createFileRoute("/api/transcribe")({
           res.headers.forEach((value, name) => {
             if (name.toLowerCase().startsWith("x-lovable-aig-")) headers.set(name, value);
           });
+          for (const value of auth.setCookies) headers.append("set-cookie", value);
           return new Response(res.body, { status: res.status, headers });
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
