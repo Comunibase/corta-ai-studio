@@ -14,13 +14,15 @@
 ### Serviços de IA já presentes no fluxo de áudio
 - O endpoint `POST /api/transcribe` recebe um arquivo WAV, valida o payload e encaminha o áudio ao gateway de IA configurado no servidor.
 - A função server-side `findClips` envia transcrição e objetivo do criador ao gateway de IA para selecionar cortes.
-- Essas rotas/funções ainda não exigem sessão de usuário autenticada. A verificação de Origin/Fetch Metadata no endpoint de transcrição é somente uma defesa CSRF, não autenticação.
-- Por isso, o estado atual é adequado apenas para desenvolvimento/preview controlado. Não publicar para uso geral até implementar autenticação, autorização por usuário, limites distribuídos e cotas.
+- As rotas/funções de transcrição e seleção de cortes agora exigem sessão Supabase verificada no servidor. A seleção de cortes também verifica a sessão na server function; a defesa Origin/Fetch Metadata permanece uma camada CSRF adicional, não substituta da autenticação.
+- As rotas usam cookies HttpOnly, renovação server-side e limites reais de corpo. Ainda faltam rate limiting distribuído, cotas por usuário, política de retenção/exclusão aprovada e homologação com projeto Supabase dedicado.
+- O estado continua restrito a desenvolvimento/preview controlado; não publicar para uso geral antes de concluir esses controles e a validação real.
 - O código não deve expor `LOVABLE_API_KEY` ao navegador.
 
 ### Gemini e links do YouTube
-- Os adaptadores Gemini são preparação técnica server-only. Não há chamada real, chave configurada pelo projeto nem integração ativa com a interface.
-- A análise direta por URL deve aceitar somente vídeos públicos e exigir consentimento explícito para as condições do nível gratuito.
+- O adaptador Gemini server-only está conectado à rota autenticada `POST /api/youtube-analysis` e à interface de resultados. A rota exige sessão Supabase, consentimento explícito para o nível gratuito e confirmação de vídeo público; a chave `GEMINI_API_KEY` permanece exclusivamente no servidor.
+- Não há chave configurada nem chamada real ao provedor validada; a execução real continua bloqueada até configurar credenciais autorizadas e testar vídeo público consentido.
+- A análise direta por URL aceita somente vídeos públicos e exige consentimento explícito para as condições do nível gratuito.
 - Vídeos privados, não listados ou restritos não devem ser enviados ao Gemini por URL.
 - O modo agentic é solicitado pelo adaptador, mas precisa ser validado em vídeo público autorizado antes de uso real.
 
@@ -29,15 +31,15 @@
 | Finalidade | Dados envolvidos | Estado atual |
 |---|---|---|
 | Decodificar vídeo | Arquivo local, duração, quadros e áudio | Processamento no navegador |
-| Transcrever | Trechos WAV e metadados técnicos do envio | Envio ao gateway de IA pelo servidor |
-| Encontrar cortes | Transcrição, timestamps e objetivo do criador | Envio ao gateway de IA pelo servidor |
+| Transcrever | Trechos WAV e metadados técnicos do envio | Sessão Supabase exigida; envio ao gateway de IA pelo servidor |
+| Encontrar cortes | Transcrição, timestamps e objetivo do criador | Sessão Supabase exigida; envio ao gateway de IA pelo servidor |
 | Biblioteca/retomada | Vídeo Blob, transcrição, cortes, checkpoints | IndexedDB local |
 | Prévia YouTube | URL/ID, timestamps e player incorporado | Player oficial; sem download |
-| Análise Gemini por URL | URL pública, prompt e consentimento | Adaptador preparado; não conectado |
+| Análise Gemini por URL | URL pública, prompt, objetivo e consentimento | Rota autenticada e interface conectadas; chamada real aguarda chave e homologação |
 
 ## 3. Regras obrigatórias antes da publicação
 
-1. Exigir login e validar a sessão no servidor em todas as rotas/funções que consomem IA ou dados privados.
+1. Manter login e validação de sessão no servidor em todas as rotas/funções que consomem IA ou dados privados; verificar também novas rotas antes de habilitá-las.
 2. Derivar o identificador do proprietário da sessão autenticada; nunca aceitar `ownerId` do corpo enviado pelo navegador.
 3. Autorizar cada leitura, gravação, renomeação, exportação e exclusão pelo proprietário.
 4. Manter segredos exclusivamente no servidor e rotacionáveis.
@@ -101,3 +103,12 @@ A auditoria de 11/11/2026 identificou duas superfícies server-side que precisam
 - Server function `findClips` em `src/lib/clips.functions.ts`: valida formato, cronologia e tamanho da transcrição e limita tokens/retries, mas não valida sessão nem aplica cota/rate limit por conta.
 
 Consequência: enquanto a chave do gateway estiver configurada e os endpoints acessíveis, não se deve presumir que chamadas anônimas estejam bloqueadas ou que o consumo de IA esteja limitado por usuário. A prévia deve permanecer controlada e o lançamento público bloqueado até a etapa 9 adicionar autenticação/autorização server-side e a etapa 10 implementar rate limiting/cotas. Não considerar Origin, Fetch Metadata, validação Zod ou limites de payload como substitutos de autenticação.
+
+
+## 5. Atualização de implementação — 13/11/2026
+- A autenticação Supabase está implementada no código: login por e-mail/senha, verificação do usuário no servidor, renovação de sessão e cookies HttpOnly.
+- `POST /api/transcribe`, `findClips` e `POST /api/youtube-analysis` exigem sessão autenticada. O identificador do usuário é obtido da resposta validada do Supabase, não de campos fornecidos pelo cliente.
+- A análise YouTube está conectada à interface; os cortes aparecem numa tela própria com player oficial e intervalos selecionáveis, mesmo sem Blob local. A edição quadro a quadro e exportação MP4 ainda exigem o arquivo original autorizado.
+- Login e análise YouTube limitam o corpo durante a leitura a 8 KiB, mesmo sem `Content-Length`; cookies renovados são devolvidos inclusive em erros de validação/provedor.
+- CI no HEAD `f458aef9a7ccd18d7e182913b92b2bd3bf49d377`: 36 arquivos/441 testes, lint e build aprovados (run 43350138893). A interface de resultados do YouTube e a documentação de QA foram adicionadas em commits posteriores; a CI correspondente deve ser confirmada antes de declarar essa revisão validada.
+- Projeto Supabase exclusivo, chaves de serviço e chamada real ao Gemini continuam pendentes; nenhum projeto de outro aplicativo foi reutilizado.
