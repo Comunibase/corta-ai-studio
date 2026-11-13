@@ -60,7 +60,7 @@ export const Route = createFileRoute("/api/transcribe")({
             method: "POST",
             headers: request.headers,
             body,
-            signal: request.signal,
+            signal: transcriptionSignal,
           });
           form = await boundedRequest.formData();
         } catch (error) {
@@ -84,6 +84,7 @@ export const Route = createFileRoute("/api/transcribe")({
         const runIdFetch = createLovableAiGatewayRunIdFetch(
           request.headers.get("X-Lovable-AIG-Run-ID") ?? undefined,
         );
+        const transcriptionSignal = AbortSignal.any([request.signal, AbortSignal.timeout(120_000)]);
         try {
           const res = await runIdFetch.fetch(`${AI_GATEWAY_BASE_URL}/audio/transcriptions`, {
             method: "POST",
@@ -102,7 +103,10 @@ export const Route = createFileRoute("/api/transcribe")({
           return new Response(res.body, { status: res.status, headers });
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
-          console.error("transcribe failed", error);
+          if (transcriptionSignal.aborted) {
+            return jsonResponse({ error: { message: "A transcrição excedeu o tempo limite. Tente novamente." } }, 504, auth.setCookies);
+          }
+          console.error("transcribe failed");
           return jsonResponse({ error: { message: "Falha ao transcrever o áudio." } }, 502, auth.setCookies);
         }
       },
