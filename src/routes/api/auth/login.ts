@@ -61,9 +61,13 @@ export const Route = createFileRoute("/api/auth/login")({
             signal: loginSignal,
           });
           if (!upstream.ok) {
-            return jsonResponse({ error: upstream.status === 400 || upstream.status === 401
-              ? "E-mail ou senha incorretos."
-              : "Não foi possível autenticar agora." }, upstream.status === 429 ? 429 : 401);
+            if (upstream.status === 400 || upstream.status === 401) {
+              return jsonResponse({ error: "E-mail ou senha incorretos." }, 401);
+            }
+            if (upstream.status === 429) {
+              return jsonResponse({ error: "Muitas tentativas de autenticação. Aguarde e tente novamente." }, 429);
+            }
+            return jsonResponse({ error: "Serviço de autenticação temporariamente indisponível." }, 502);
           }
           const session: unknown = await upstream.json();
           if (!session || typeof session !== "object" ||
