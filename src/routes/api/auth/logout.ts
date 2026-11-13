@@ -12,7 +12,10 @@ export const Route = createFileRoute("/api/auth/logout")({
     handlers: {
       POST: async ({ request }) => {
         if (!isSameOriginBrowserRequest(request)) {
-          return Response.json({ error: "Origem da solicitação não permitida." }, { status: 403 });
+          return Response.json(
+            { error: "Origem da solicitação não permitida." },
+            { status: 403, headers: { "cache-control": "no-store" } },
+          );
         }
 
         // Revoke this device's session when possible, but never keep local
