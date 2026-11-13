@@ -27,7 +27,7 @@ export const Route = createFileRoute("/api/youtube-analysis")({
 
         const auth = await authenticateSupabaseRequest(request);
         if (!auth.user) {
-          return jsonResponse({ error: "Entre na sua conta para analisar vídeos do YouTube." }, 401);
+          return jsonResponse({ error: "Entre na sua conta para analisar vídeos do YouTube." }, 401, auth.setCookies);
         }
 
         const contentLength = request.headers.get("content-length");
