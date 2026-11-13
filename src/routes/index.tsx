@@ -87,6 +87,11 @@ function Index() {
   const [clips, setClips] = useState<Clip[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showLoginPreview, setShowLoginPreview] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [youtubeConsent, setYoutubeConsent] = useState(false);
+  const [youtubeAnalysisBusy, setYoutubeAnalysisBusy] = useState(false);
   const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [visualFrames, setVisualFrames] = useState<CapturedVideoFrame[]>([]);
   const [sceneChanges, setSceneChanges] = useState<SceneChange[]>([]);
@@ -225,6 +230,43 @@ function Index() {
       if (audioCaptureAbort.current === controller) audioCaptureAbort.current = null;
       setAudioCaptureProgress(null);
     }
+  };
+
+  const handleLogin = async () => {
+    if (loginBusy) return;
+    setLoginBusy(true);
+    try {
+      const response = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: loginEmail, password: loginPassword }) });
+      const payload = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(payload.error || "Não foi possível entrar.");
+      setLoginPassword("");
+      setShowLoginPreview(false);
+      toast.success("Login realizado. Sua sessão está protegida neste dispositivo.");
+    } catch (error) { toast.error((error as Error).message || "Falha ao entrar."); }
+    finally { setLoginBusy(false); }
+  };
+
+  const handleAnalyzeYouTube = async () => {
+    const parsed = parseYouTubeUrl(youtubeUrl);
+    if (!parsed || !youtubeConsent || youtubeAnalysisBusy) return;
+    setYoutubeAnalysisBusy(true);
+    try {
+      const response = await fetch("/api/youtube-analysis", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: parsed.canonicalUrl, ...(goal.trim() ? { goal: goal.trim() } : {}), consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" } }),
+      });
+      const payload = await response.json().catch(() => ({})) as { ok?: boolean; error?: string; duration?: number; clips?: Array<Omit<Clip, "id">> };
+      if (response.status === 401) { setShowLoginPreview(true); toast.info("Entre na sua conta para iniciar a análise do YouTube."); return; }
+      if (!response.ok || !payload.ok || !payload.duration || !payload.clips?.length) throw new Error(payload.error || "A análise não retornou cortes válidos.");
+      const nextClips: Clip[] = payload.clips.map((clip) => ({ ...clip, id: crypto.randomUUID() }));
+      setSrc(null); setCurrentFile(null); setFileName(`YouTube · ${parsed.videoId}`);
+      setDuration(payload.duration); setSegments([]); setClips(nextClips);
+      setActiveId(nextClips[0]?.id ?? null); currentProjectId.current = null; currentJobId.current = null;
+      setPhase({ kind: "results" });
+      toast.success(`${nextClips.length} cortes encontrados no vídeo do YouTube.`);
+    } catch (error) { toast.error((error as Error).message || "Não foi possível analisar este vídeo."); }
+    finally { setYoutubeAnalysisBusy(false); }
   };
 
   const handleSaveProject = async () => {
@@ -734,12 +776,12 @@ function Index() {
           <h1 className="mt-3 text-center text-3xl font-extrabold tracking-tight">Bem-vindo de volta</h1>
           <p className="mt-2 text-center text-sm text-muted-foreground">Entre para acessar seus projetos e continuar de onde parou.</p>
           <div className="mt-8 space-y-4">
-            <label className="block text-sm font-medium">E-mail<Input className="mt-2 h-12 rounded-xl" type="email" placeholder="voce@email.com" /></label>
-            <label className="block text-sm font-medium">Senha<Input className="mt-2 h-12 rounded-xl" type="password" placeholder="Sua senha" /></label>
-            <Button className="h-12 w-full rounded-xl text-sm font-bold" onClick={() => toast.info("Esta é uma demonstração visual. O login será conectado na próxima etapa.")}>Entrar <ArrowRight className="ml-2 size-4" /></Button>
+            <label className="block text-sm font-medium">E-mail<Input className="mt-2 h-12 rounded-xl" type="email" autoComplete="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} placeholder="voce@email.com" /></label>
+            <label className="block text-sm font-medium">Senha<Input className="mt-2 h-12 rounded-xl" type="password" autoComplete="current-password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} placeholder="Sua senha" /></label>
+            <Button className="h-12 w-full rounded-xl text-sm font-bold" disabled={loginBusy || !loginEmail.trim() || !loginPassword} onClick={() => void handleLogin()}>{loginBusy ? "Entrando…" : "Entrar"} <ArrowRight className="ml-2 size-4" /></Button>
           </div>
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" /> Seus projetos serão privados e protegidos.</div>
-          <p className="mt-8 rounded-xl border border-dashed p-3 text-center text-xs text-muted-foreground">Prévia de interface · autenticação ainda não conectada</p>
+          <p className="mt-8 rounded-xl border border-dashed p-3 text-center text-xs text-muted-foreground">Autenticação Supabase · sessão protegida por cookies HttpOnly.</p>
         </section>
       </main>
     );
@@ -816,7 +858,11 @@ function Index() {
                       }}>Validar link</Button><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => void handleSaveYouTubeProject()}><Save className="mr-1 size-4" /> Salvar</Button></div>
                     </div>
                     {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
-                    {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia oficial incorporada. O ponto inicial compartilhado é preservado; a análise por URL será conectada na etapa de IA.</p></div>}
+                    {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia oficial incorporada. A análise usa somente o link público; o Corta AI Studio não baixa o vídeo.</p></div>}
+                     {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 space-y-3 rounded-xl border bg-background/60 p-3">
+                       <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><input type="checkbox" className="mt-0.5 accent-primary" checked={youtubeConsent} onChange={(event) => setYoutubeConsent(event.target.checked)} /><span>Confirmo que o vídeo está público e autorizo o envio do link ao Gemini no nível gratuito para análise multimodal. Não envie conteúdo privado ou sensível.</span></label>
+                       <Button type="button" className="h-11 w-full rounded-xl" disabled={!youtubeConsent || youtubeAnalysisBusy} onClick={() => void handleAnalyzeYouTube()}><Sparkles className="mr-2 size-4" />{youtubeAnalysisBusy ? "Analisando vídeo…" : "Analisar vídeo e encontrar cortes"}</Button>
+                     </div>}
                   </div>
                   <div className="mt-4"><div className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">ou envie um arquivo</div><UploadDrop onFile={handleFile} /></div>
                 </div>
