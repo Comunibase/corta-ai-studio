@@ -273,3 +273,8 @@
 - [ ] Confirmar que transcrição encerra em até 120 s, devolve 504 em timeout do servidor e 499 quando o usuário cancela.
 - [ ] Confirmar que seleção de cortes encerra em até 90 s e respeita cancelamento do cliente.
 - [ ] Verificar em homologação se esses limites acomodam vídeos/arquivos típicos sem abortar trabalhos legítimos.
+
+
+## Integridade dos tokens de sessão — 13/11/2026
+- [ ] Confirmar que tokens vazios, inválidos e maiores que 8 KiB são rejeitados sem encaminhamento ao provedor.
+- [ ] Confirmar que respostas Supabase com `expires_in` inválido não geram cookies com Max-Age inválido.
