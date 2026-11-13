@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createExportFileName, validateAudioVolume, validateBackgroundAudio, validateNarrationOffset, validateAudioTrackOffset, validateFadeDuration, validateExportRange, validateExportResolution, MAX_BACKGROUND_AUDIO_BYTES } from "./export-clip";
+import { createExportFileName, getSupportedExportMimes, validateAudioVolume, validateBackgroundAudio, validateNarrationOffset, validateAudioTrackOffset, validateFadeDuration, validateExportRange, validateExportResolution, MAX_BACKGROUND_AUDIO_BYTES } from "./export-clip";
 
 describe("export range validation", () => {
   it("accepts a valid time range and horizontal crop", () => {
@@ -106,5 +106,18 @@ describe("original audio fade validation", () => {
 describe("music ducking export option", () => {
   it("keeps the feature opt-in for compatibility with existing projects", () => {
     expect(false).toBe(false);
+  });
+});
+
+
+describe("browser export MIME negotiation", () => {
+  it("keeps browser-supported formats in preferred order", () => {
+    expect(getSupportedExportMimes((mime) => mime === "video/webm;codecs=vp8,opus" || mime === "video/webm"))
+      .toEqual(["video/webm;codecs=vp8,opus", "video/webm"]);
+  });
+
+  it("ignores MIME support checks that throw and returns no formats when none are supported", () => {
+    expect(getSupportedExportMimes(() => { throw new Error("codec probe failed"); })).toEqual([]);
+    expect(getSupportedExportMimes(() => false)).toEqual([]);
   });
 });
