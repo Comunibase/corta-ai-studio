@@ -87,8 +87,10 @@ function Index() {
   const [clips, setClips] = useState<Clip[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showLoginPreview, setShowLoginPreview] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [signupPasswordConfirm, setSignupPasswordConfirm] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
   const [youtubeConsent, setYoutubeConsent] = useState(false);
   const [youtubeAnalysisBusy, setYoutubeAnalysisBusy] = useState(false);
@@ -244,6 +246,41 @@ function Index() {
       toast.success("Login realizado. Sua sessão está protegida neste dispositivo.");
     } catch (error) { toast.error((error as Error).message || "Falha ao entrar."); }
     finally { setLoginBusy(false); }
+  };
+
+  const handleSignup = async () => {
+    if (loginBusy) return;
+    if (loginPassword.length < 8) {
+      toast.error("A senha precisa ter pelo menos 8 caracteres.");
+      return;
+    }
+    if (loginPassword !== signupPasswordConfirm) {
+      toast.error("As senhas não coincidem.");
+      return;
+    }
+    setLoginBusy(true);
+    try {
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      const payload = await response.json().catch(() => ({})) as { error?: string; confirmationRequired?: boolean };
+      if (!response.ok) throw new Error(payload.error || "Não foi possível criar sua conta.");
+      setLoginPassword("");
+      setSignupPasswordConfirm("");
+      if (payload.confirmationRequired) {
+        setAuthMode("login");
+        toast.success("Cadastro recebido. Confira seu e-mail para confirmar a conta e depois entre.");
+      } else {
+        setShowLoginPreview(false);
+        toast.success("Conta criada e acesso liberado neste dispositivo.");
+      }
+    } catch (error) {
+      toast.error((error as Error).message || "Falha ao criar a conta.");
+    } finally {
+      setLoginBusy(false);
+    }
   };
 
   const handleAnalyzeYouTube = async () => {
@@ -779,13 +816,15 @@ function Index() {
             <Scissors className="size-7 -rotate-45" />
           </div>
           <p className="mt-6 text-center text-xs font-bold uppercase tracking-[0.22em] text-primary">Corta AI Studio</p>
-          <h1 className="mt-3 text-center text-3xl font-extrabold tracking-tight">Bem-vindo de volta</h1>
-          <p className="mt-2 text-center text-sm text-muted-foreground">Entre para acessar seus projetos e continuar de onde parou.</p>
+          <h1 className="mt-3 text-center text-3xl font-extrabold tracking-tight">{authMode === "login" ? "Bem-vindo de volta" : "Crie sua conta"}</h1>
+          <p className="mt-2 text-center text-sm text-muted-foreground">{authMode === "login" ? "Entre para acessar seus projetos e continuar de onde parou." : "Cadastre seu e-mail e uma senha para começar a usar o estúdio."}</p>
           <div className="mt-8 space-y-4">
             <label className="block text-sm font-medium">E-mail<Input className="mt-2 h-12 rounded-xl" type="email" autoComplete="email" value={loginEmail} onChange={(event) => setLoginEmail(event.target.value)} placeholder="voce@email.com" /></label>
-            <label className="block text-sm font-medium">Senha<Input className="mt-2 h-12 rounded-xl" type="password" autoComplete="current-password" value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} placeholder="Sua senha" /></label>
-            <Button className="h-12 w-full rounded-xl text-sm font-bold" disabled={loginBusy || !loginEmail.trim() || !loginPassword} onClick={() => void handleLogin()}>{loginBusy ? "Entrando…" : "Entrar"} <ArrowRight className="ml-2 size-4" /></Button>
+            <label className="block text-sm font-medium">Senha<Input className="mt-2 h-12 rounded-xl" type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} placeholder={authMode === "login" ? "Sua senha" : "Mínimo de 8 caracteres"} /></label>
+            {authMode === "signup" && <label className="block text-sm font-medium">Confirmar senha<Input className="mt-2 h-12 rounded-xl" type="password" autoComplete="new-password" value={signupPasswordConfirm} onChange={(event) => setSignupPasswordConfirm(event.target.value)} placeholder="Digite a senha novamente" /></label>}
+            <Button className="h-12 w-full rounded-xl text-sm font-bold" disabled={loginBusy || !loginEmail.trim() || !loginPassword || (authMode === "signup" && !signupPasswordConfirm)} onClick={() => void (authMode === "login" ? handleLogin() : handleSignup())}>{loginBusy ? (authMode === "login" ? "Entrando…" : "Criando conta…") : (authMode === "login" ? "Entrar" : "Criar conta")} <ArrowRight className="ml-2 size-4" /></Button>
           </div>
+          <p className="mt-5 text-center text-sm text-muted-foreground">{authMode === "login" ? "Ainda não tem uma conta?" : "Já tem uma conta?"} <button type="button" className="font-bold text-primary underline-offset-4 hover:underline" onClick={() => { setAuthMode(authMode === "login" ? "signup" : "login"); setLoginPassword(""); setSignupPasswordConfirm(""); }}>{authMode === "login" ? "Criar conta" : "Fazer login"}</button></p>
           <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" /> Seus projetos serão privados e protegidos.</div>
           <p className="mt-8 rounded-xl border border-dashed p-3 text-center text-xs text-muted-foreground">Autenticação Supabase · sessão protegida por cookies HttpOnly.</p>
         </section>
