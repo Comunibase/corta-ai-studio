@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  authenticateSupabaseRequest,
   clearSupabaseSessionCookies,
   createSupabaseSessionCookies,
   getSupabaseAuthConfig,
@@ -97,5 +98,36 @@ describe("server-side Supabase session helpers", () => {
     }));
     const malformed = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ access_token: "only-one-token" }));
     await expect(refreshSupabaseSession("old-refresh", malformed, env)).resolves.toBeNull();
+  });
+
+  it("authenticates requests using a verified access token", async () => {
+    const request = new Request("https://studio.example/api/private", {
+      headers: { cookie: "corta_access_token=valid-token" },
+    });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: "user-123" }));
+    const auth = await authenticateSupabaseRequest(request, fetcher, env);
+    expect(auth.user).toEqual({ id: "user-123" });
+    expect(auth.setCookies).toEqual([]);
+  });
+
+  it("refreshes expired sessions and returns replacement HttpOnly cookies", async () => {
+    const request = new Request("https://studio.example/api/private", {
+      headers: { cookie: "corta_access_token=expired; corta_refresh_token=refresh-token" },
+    });
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ access_token: "new-access", refresh_token: "new-refresh", expires_in: 3600 }))
+      .mockResolvedValueOnce(Response.json({ id: "user-456" }));
+    const auth = await authenticateSupabaseRequest(request, fetcher, env);
+    expect(auth.user).toEqual({ id: "user-456" });
+    expect(auth.setCookies).toHaveLength(2);
+    expect(auth.setCookies.every((value) => value.includes("HttpOnly") && value.includes("Secure"))).toBe(true);
+  });
+
+  it("rejects missing or invalid sessions", async () => {
+    const request = new Request("https://studio.example/api/private");
+    const auth = await authenticateSupabaseRequest(request, vi.fn<typeof fetch>(), env);
+    expect(auth.user).toBeNull();
+    expect(auth.setCookies).toEqual([]);
   });
 });
