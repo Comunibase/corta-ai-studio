@@ -46,7 +46,10 @@ export function createSupabaseSessionCookies(
   session: { access_token: string; refresh_token: string; expires_in?: number },
   secure: boolean,
 ): string[] {
-  const accessAge = Math.max(60, Math.min(session.expires_in ?? SESSION_MAX_AGE, SESSION_MAX_AGE));
+  const requestedAge = typeof session.expires_in === "number" && Number.isFinite(session.expires_in) && session.expires_in > 0
+    ? session.expires_in
+    : SESSION_MAX_AGE;
+  const accessAge = Math.max(60, Math.min(requestedAge, SESSION_MAX_AGE));
   return [
     cookie(ACCESS_COOKIE, session.access_token, accessAge, secure),
     cookie(REFRESH_COOKIE, session.refresh_token, REFRESH_MAX_AGE, secure),
@@ -66,7 +69,7 @@ export async function verifySupabaseAccessToken(
   env: Record<string, string | undefined> = process.env,
 ): Promise<SupabaseUser | null> {
   const config = getSupabaseAuthConfig(env);
-  if (!config || !accessToken.trim()) return null;
+  if (!config || !accessToken.trim() || accessToken.length > 8_192) return null;
   try {
     const response = await fetcher(`${config.url}/auth/v1/user`, {
       method: "GET",
@@ -88,7 +91,7 @@ export async function refreshSupabaseSession(
   env: Record<string, string | undefined> = process.env,
 ) {
   const config = getSupabaseAuthConfig(env);
-  if (!config || !refreshToken.trim()) return null;
+  if (!config || !refreshToken.trim() || refreshToken.length > 8_192) return null;
   try {
     const response = await fetcher(`${config.url}/auth/v1/token?grant_type=refresh_token`, {
       method: "POST",
@@ -119,7 +122,7 @@ export async function revokeSupabaseSession(
   env: Record<string, string | undefined> = process.env,
 ): Promise<boolean> {
   const config = getSupabaseAuthConfig(env);
-  if (!config || !accessToken.trim()) return false;
+  if (!config || !accessToken.trim() || accessToken.length > 8_192) return false;
   try {
     const response = await fetcher(`${config.url}/auth/v1/logout?scope=local`, {
       method: "POST",
