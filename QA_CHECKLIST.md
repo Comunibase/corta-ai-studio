@@ -278,3 +278,12 @@
 ## Integridade dos tokens de sessão — 13/11/2026
 - [ ] Confirmar que tokens vazios, inválidos e maiores que 8 KiB são rejeitados sem encaminhamento ao provedor.
 - [ ] Confirmar que respostas Supabase com `expires_in` inválido não geram cookies com Max-Age inválido.
+
+
+## Exportação — robustez de codec e arquivo final (13/11/2026)
+- [ ] Em navegador que suporta MP4, confirmar que o arquivo exportado é MP4 e que a extensão corresponde ao conteúdo real.
+- [ ] Em navegador sem MP4, confirmar fallback para WebM e reprodução do arquivo.
+- [ ] Simular navegador que anuncia suporte ao codec, mas rejeita a criação do MediaRecorder; confirmar tentativa do próximo codec compatível.
+- [ ] Confirmar que resultado vazio/zero bytes nunca exibe mensagem de sucesso nem inicia download.
+- [ ] Interromper a reprodução durante exportação e confirmar encerramento após 15 segundos com mensagem compreensível, sem travar o editor.
+- [ ] Em Android, confirmar que downloads grandes iniciam e terminam antes da revogação do Blob URL.
