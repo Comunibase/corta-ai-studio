@@ -240,3 +240,15 @@
 - [ ] Validar login real, expiração/refresh, logout, sessão inválida e bloqueio sem autenticação.
 - [ ] Com vídeo público autorizado, validar análise Gemini real, cortes retornados, entrada no editor e comportamento em falhas/timeouts.
 - [ ] Implementar rate limiting distribuído, cotas por usuário e políticas de retenção/exclusão antes do lançamento público.
+
+
+## Etapa 5/9/10 — autenticação e análise YouTube (13/11/2026)
+- [ ] Com um projeto Supabase exclusivo do Corta AI Studio configurado, autenticar com e-mail/senha e confirmar que os cookies de sessão são HttpOnly, Secure em HTTPS e SameSite=Lax.
+- [ ] Confirmar que uma sessão expirada é renovada uma única vez por requisição e que os cookies novos substituem os anteriores.
+- [ ] Sem sessão válida, confirmar HTTP 401 nas rotas de transcrição, seleção de cortes e análise YouTube; a interface deve abrir o login quando o fluxo local exigir autenticação.
+- [ ] Com sessão válida e `GEMINI_API_KEY` autorizada, analisar um vídeo público consentido e confirmar que a duração e todos os cortes retornados ficam dentro da timeline real.
+- [ ] Confirmar que os cortes do YouTube aparecem no editor, que a prévia oficial usa os intervalos corretos e que salvar/reabrir preserva URL, duração e cortes sem baixar o vídeo.
+- [ ] Enviar corpo acima de 8 KiB para login/análise YouTube, inclusive sem `Content-Length`, e confirmar HTTP 413; testar JSON inválido e cancelamento.
+- [ ] Confirmar que erros de validação/provedor preservam cookies de sessão recém-renovados.
+- [ ] Testar credenciais inválidas, conta sem confirmação de e-mail, indisponibilidade Supabase/Gemini e limites do provedor sem expor tokens/chaves em mensagens ou logs.
+- [ ] Repetir os fluxos em Chrome desktop e Android; registrar evidência real no `MANUAL_QA_RUNBOOK.md`. CI não substitui estes testes.
