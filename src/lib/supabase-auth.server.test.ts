@@ -7,6 +7,7 @@ import {
   getSupabaseAuthConfig,
   readSupabaseSession,
   refreshSupabaseSession,
+  revokeSupabaseSession,
   verifySupabaseAccessToken,
 } from "./supabase-auth.server";
 
@@ -98,6 +99,31 @@ describe("server-side Supabase session helpers", () => {
     }));
     const malformed = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ access_token: "only-one-token" }));
     await expect(refreshSupabaseSession("old-refresh", malformed, env)).resolves.toBeNull();
+  });
+
+  it("revokes only the current Supabase session with a bounded request", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(revokeSupabaseSession("valid-token", fetcher, env)).resolves.toBe(true);
+    expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/auth/v1/logout?scope=local", expect.objectContaining({
+      method: "POST",
+      headers: { apikey: "public-anon-key", authorization: "Bearer valid-token" },
+      signal: expect.any(AbortSignal),
+    }));
+  });
+
+  it("keeps local logout possible when remote revocation fails or is not configured", async () => {
+    const failed = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 401 }));
+    await expect(revokeSupabaseSession("revoked-token", failed, env)).resolves.toBe(false);
+    const unavailable = vi.fn<typeof fetch>();
+    await expect(revokeSupabaseSession("token", unavailable, {})).resolves.toBe(false);
+    expect(unavailable).not.toHaveBeenCalled();
+    await expect(revokeSupabaseSession("   ", unavailable, env)).resolves.toBe(false);
+    expect(unavailable).not.toHaveBeenCalled();
+  });
+
+  it("does not let a provider network error prevent the caller from completing logout", async () => {
+    const offline = vi.fn<typeof fetch>().mockRejectedValue(new Error("network unavailable"));
+    await expect(revokeSupabaseSession("valid-token", offline, env)).resolves.toBe(false);
   });
 
   it("authenticates requests using a verified access token", async () => {
