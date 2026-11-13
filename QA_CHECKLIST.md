@@ -266,3 +266,10 @@
 - [ ] Confirmar que chamadas de verificação/renovação Supabase encerram em até 5 segundos quando o provedor não responde.
 - [ ] Confirmar que a rota de transcrição não armazena respostas, transcrições ou erros em cache (`Cache-Control: no-store`).
 - [ ] Validar em homologação, com sessão real, que falhas temporárias do provedor não deixam o usuário em estado inconsistente; a validação depende de projeto Supabase exclusivo autorizado.
+
+
+## Limites de execução de IA — 13/11/2026
+- [ ] Confirmar que análise YouTube encerra em até 180 s e devolve erro 504 compreensível sem perder cookies renovados.
+- [ ] Confirmar que transcrição encerra em até 120 s, devolve 504 em timeout do servidor e 499 quando o usuário cancela.
+- [ ] Confirmar que seleção de cortes encerra em até 90 s e respeita cancelamento do cliente.
+- [ ] Verificar em homologação se esses limites acomodam vídeos/arquivos típicos sem abortar trabalhos legítimos.
