@@ -1,7 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
-import { clearSupabaseSessionCookies } from "@/lib/supabase-auth.server";
+import {
+  clearSupabaseSessionCookies,
+  readSupabaseSession,
+  revokeSupabaseSession,
+} from "@/lib/supabase-auth.server";
 
 export const Route = createFileRoute("/api/auth/logout")({
   server: {
@@ -10,6 +14,12 @@ export const Route = createFileRoute("/api/auth/logout")({
         if (!isSameOriginBrowserRequest(request)) {
           return Response.json({ error: "Origem da solicitação não permitida." }, { status: 403 });
         }
+
+        // Revoke this device's session when possible, but never keep local
+        // credentials just because Supabase is temporarily unavailable.
+        const { accessToken } = readSupabaseSession(request);
+        if (accessToken) await revokeSupabaseSession(accessToken);
+
         const headers = new Headers({ "cache-control": "no-store" });
         for (const value of clearSupabaseSessionCookies(new URL(request.url).protocol === "https:")) {
           headers.append("set-cookie", value);
