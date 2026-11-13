@@ -1691,5 +1691,5 @@ Referências consultadas:
 - [x] Se o vídeo parar de avançar por 15 segundos durante a gravação, a exportação encerra com mensagem clara, evitando spinner infinito.
 - [x] O download mantém o Blob URL por 120 segundos para dar mais tempo a gerenciadores de download lentos, especialmente no Android.
 - [x] Testes unitários cobrem seleção de codecs suportados, ordenação preferencial e falhas no teste de suporte.
-- [ ] CI da atualização mais recente deve passar antes de considerar o código validado.
+- [x] CI do commit de código `c93ae10e7e4df5b23c4a9246c1f1acfe93f264b4` aprovada: 36 arquivos de teste, 450 testes, lint e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43356544135.
 - [ ] Testes reais em Chrome desktop e Android ainda são necessários para confirmar arquivos 720p/1080p reproduzíveis e comportamento do download.
