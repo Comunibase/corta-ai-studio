@@ -806,7 +806,7 @@ function Index() {
             <p className="mt-3 text-sm font-bold">Seu próximo vídeo pode render muito.</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Encontre momentos que merecem virar conteúdo.</p>
           </div>
-          <button className="sidebar-link mt-3 w-full" onClick={() => setShowLoginPreview(true)}><LogIn className="size-4" /> Prévia de login</button>
+          <button className="sidebar-link mt-3 w-full" onClick={() => setShowLoginPreview(true)}><LogIn className="size-4" /> Entrar na conta</button>
           <div className="mt-4 border-t pt-4 text-[11px] text-muted-foreground">Corta AI Studio <span className="float-right">Prévia</span></div>
         </div>
       </aside>
@@ -820,7 +820,7 @@ function Index() {
           <div className="hidden text-sm text-muted-foreground lg:block">Workspace <span className="mx-2 opacity-40">/</span> <span className="font-semibold text-foreground">Visão geral</span></div>
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden rounded-full border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground sm:inline-flex">PRÉVIA DE DESIGN</span>
-            <button className="flex size-9 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-foreground" aria-label="Abrir prévia de login" onClick={() => setShowLoginPreview(true)}><LogIn className="size-4" /></button>
+            <button className="flex size-9 items-center justify-center rounded-full border bg-card text-muted-foreground hover:text-foreground" aria-label="Entrar na conta" onClick={() => setShowLoginPreview(true)}><LogIn className="size-4" /></button>
             {phase.kind === "idle" && <Button variant="ghost" size="sm" className="rounded-xl px-2" onClick={scrollToProjects}><FolderOpen className="mr-1 size-4" /> Biblioteca</Button>}
             {phase.kind !== "idle" && <Button variant="outline" size="sm" className="rounded-xl" onClick={reset}><ArrowLeft className="mr-1 size-4" /> Novo vídeo</Button>}
           </div>
