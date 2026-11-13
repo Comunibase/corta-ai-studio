@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { appendResponseHeader, getRequest, setResponseHeaders, setResponseStatus } from "@tanstack/react-start/server";
+import { getRequest, setCookie, setResponseHeaders, setResponseStatus } from "@tanstack/react-start/server";
 
 import { authenticateSupabaseRequest } from "./supabase-auth.server";
 import { z } from "zod";
@@ -108,7 +108,27 @@ export const findClips = createServerFn({ method: "POST" })
       setResponseStatus(401);
       return { ok: false as const, message: "Entre na sua conta para encontrar cortes." };
     }
-    for (const value of auth.setCookies) appendResponseHeader("set-cookie", value);
+    for (const serialized of auth.setCookies) {
+      const [pair, ...attributes] = serialized.split(";");
+      const separator = pair?.indexOf("=") ?? -1;
+      if (!pair || separator < 1) continue;
+      const name = pair.slice(0, separator).trim();
+      let value: string;
+      try {
+        value = decodeURIComponent(pair.slice(separator + 1).trim());
+      } catch {
+        continue;
+      }
+      const maxAgeAttribute = attributes.find((attribute) => attribute.trim().toLowerCase().startsWith("max-age="));
+      const maxAge = maxAgeAttribute ? Number(maxAgeAttribute.trim().slice("max-age=".length)) : undefined;
+      setCookie(name, value, {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        ...(Number.isSafeInteger(maxAge) && maxAge! >= 0 ? { maxAge } : {}),
+        ...(attributes.some((attribute) => attribute.trim().toLowerCase() === "secure") ? { secure: true } : {}),
+      });
+    }
 
     const { streamText, Output, NoObjectGeneratedError } = await import("ai");
     const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
