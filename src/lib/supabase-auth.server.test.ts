@@ -71,6 +71,7 @@ describe("server-side Supabase session helpers", () => {
     expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/auth/v1/user", {
       method: "GET",
       headers: { apikey: "public-anon-key", authorization: "Bearer valid-token" },
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -96,6 +97,7 @@ describe("server-side Supabase session helpers", () => {
     expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/auth/v1/token?grant_type=refresh_token", expect.objectContaining({
       method: "POST",
       headers: { apikey: "public-anon-key", "content-type": "application/json" },
+      signal: expect.any(AbortSignal),
     }));
     const malformed = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ access_token: "only-one-token" }));
     await expect(refreshSupabaseSession("old-refresh", malformed, env)).resolves.toBeNull();
