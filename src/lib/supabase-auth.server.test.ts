@@ -1,0 +1,101 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  clearSupabaseSessionCookies,
+  createSupabaseSessionCookies,
+  getSupabaseAuthConfig,
+  readSupabaseSession,
+  refreshSupabaseSession,
+  verifySupabaseAccessToken,
+} from "./supabase-auth.server";
+
+const env = {
+  SUPABASE_URL: "https://project.supabase.co/",
+  SUPABASE_ANON_KEY: "public-anon-key",
+};
+
+describe("server-side Supabase session helpers", () => {
+  it("requires a valid HTTPS project URL and public anon key", () => {
+    expect(getSupabaseAuthConfig(env)).toEqual({
+      url: "https://project.supabase.co",
+      anonKey: "public-anon-key",
+    });
+    expect(getSupabaseAuthConfig({ ...env, SUPABASE_URL: "http://example.com" })).toBeNull();
+    expect(getSupabaseAuthConfig({ SUPABASE_URL: env.SUPABASE_URL })).toBeNull();
+  });
+
+  it("stores tokens only in HttpOnly, SameSite=Lax cookies", () => {
+    const cookies = createSupabaseSessionCookies({
+      access_token: "access token",
+      refresh_token: "refresh/token",
+      expires_in: 3600,
+    }, true);
+    expect(cookies).toHaveLength(2);
+    expect(cookies[0]).toContain("corta_access_token=access%20token");
+    expect(cookies[0]).toContain("HttpOnly");
+    expect(cookies[0]).toContain("SameSite=Lax");
+    expect(cookies[0]).toContain("Secure");
+    expect(cookies[1]).toContain("corta_refresh_token=refresh%2Ftoken");
+  });
+
+  it("reads session cookies and safely ignores malformed values", () => {
+    const request = new Request("https://studio.example", {
+      headers: { cookie: "corta_access_token=abc; corta_refresh_token=refresh%2Ftoken" },
+    });
+    expect(readSupabaseSession(request)).toEqual({
+      accessToken: "abc",
+      refreshToken: "refresh/token",
+    });
+    const malformed = new Request("https://studio.example", {
+      headers: { cookie: "corta_access_token=%E0%A4%A" },
+    });
+    expect(readSupabaseSession(malformed).accessToken).toBeNull();
+  });
+
+  it("clears both session cookies", () => {
+    const cookies = clearSupabaseSessionCookies(false);
+    expect(cookies).toHaveLength(2);
+    expect(cookies.every((value) => value.includes("Max-Age=0") && value.includes("HttpOnly"))).toBe(true);
+  });
+
+  it("validates the access token with Supabase instead of trusting client claims", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({ id: "user-123", email: "user@example.com" }),
+    );
+    await expect(verifySupabaseAccessToken("valid-token", fetcher, env)).resolves.toEqual({
+      id: "user-123",
+      email: "user@example.com",
+    });
+    expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/auth/v1/user", {
+      method: "GET",
+      headers: { apikey: "public-anon-key", authorization: "Bearer valid-token" },
+    });
+  });
+
+  it("rejects invalid tokens and malformed user payloads", async () => {
+    const unauthorized = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 401 }));
+    await expect(verifySupabaseAccessToken("expired", unauthorized, env)).resolves.toBeNull();
+    const malformed = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ email: "no-id@example.com" }));
+    await expect(verifySupabaseAccessToken("token", malformed, env)).resolves.toBeNull();
+    await expect(verifySupabaseAccessToken("token", fetch, {})).resolves.toBeNull();
+  });
+
+  it("refreshes a session server-side and rejects malformed provider responses", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      access_token: "new-access",
+      refresh_token: "new-refresh",
+      expires_in: 3600,
+    }));
+    await expect(refreshSupabaseSession("old-refresh", fetcher, env)).resolves.toEqual({
+      access_token: "new-access",
+      refresh_token: "new-refresh",
+      expires_in: 3600,
+    });
+    expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/auth/v1/token?grant_type=refresh_token", expect.objectContaining({
+      method: "POST",
+      headers: { apikey: "public-anon-key", "content-type": "application/json" },
+    }));
+    const malformed = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ access_token: "only-one-token" }));
+    await expect(refreshSupabaseSession("old-refresh", malformed, env)).resolves.toBeNull();
+  });
+});
