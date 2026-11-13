@@ -163,3 +163,13 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 - [ ] Repetir com link inválido, vídeo privado/restrito, vídeo acima de 30 minutos, credencial Gemini ausente e falha temporária do provedor; as mensagens devem ser claras e não expor segredos.
 
 **Aprovação:** a análise autenticada retorna cortes válidos, a tela de resultados renderiza sem Blob local, a prévia oficial salta para o intervalo selecionado e o projeto reabre corretamente. Registrar navegador/dispositivo, URL pública de teste e resultado; não registrar tokens nem links privados.
+
+
+## D.1 Diagnóstico do arquivo exportado — 720p/1080p
+Para cada exportação, registrar também:
+- Formato real (MP4 ou WebM) e MIME do arquivo, conforme as propriedades do arquivo baixado.
+- Tamanho final em bytes (nunca aceitar 0 bytes).
+- Resolução efetiva do vídeo: 720 × 1280 ou 1080 × 1920.
+- Duração reproduzida e sincronização do áudio.
+- Se o download iniciou imediatamente ou demorou; em Android, confirmar que o gerenciador terminou de gravar o arquivo.
+- Se a exportação falhou, registrar se foi erro de codec, interrupção da reprodução, memória ou download. Não compartilhar arquivos privados.
