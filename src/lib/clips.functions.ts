@@ -1,4 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+
+import { authenticateSupabaseRequest } from "./supabase-auth.server";
 import { z } from "zod";
 
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips } from "./clips";
@@ -98,6 +101,10 @@ Responda no idioma falado no vídeo.`;
 export const findClips = createServerFn({ method: "POST" })
   .validator((input: unknown) => findClipsInputSchema.parse(input))
   .handler(async ({ data }) => {
+    const request = getRequest();
+    const auth = await authenticateSupabaseRequest(request);
+    if (!auth.user) return { ok: false as const, message: "Entre na sua conta para encontrar cortes." };
+
     const { streamText, Output, NoObjectGeneratedError } = await import("ai");
     const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
 
