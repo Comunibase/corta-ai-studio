@@ -130,4 +130,24 @@ describe("server-side Supabase session helpers", () => {
     expect(auth.user).toBeNull();
     expect(auth.setCookies).toEqual([]);
   });
+
+  it("clears stale session cookies when access verification and refresh both fail", async () => {
+    const request = new Request("https://studio.example/api/private", {
+      headers: { cookie: "corta_access_token=revoked; corta_refresh_token=expired-refresh" },
+    });
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 400 }));
+    const auth = await authenticateSupabaseRequest(request, fetcher, env);
+    expect(auth.user).toBeNull();
+    expect(auth.setCookies).toHaveLength(2);
+    expect(auth.setCookies.every((value) => value.includes("Max-Age=0") && value.includes("HttpOnly") && value.includes("Secure"))).toBe(true);
+  });
+
+  it("does not emit cookie-clearing headers when no session cookies were sent", async () => {
+    const request = new Request("https://studio.example/api/private");
+    const auth = await authenticateSupabaseRequest(request, vi.fn<typeof fetch>(), env);
+    expect(auth.user).toBeNull();
+    expect(auth.setCookies).toEqual([]);
+  });
 });
