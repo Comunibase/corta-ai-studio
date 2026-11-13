@@ -1,0 +1,106 @@
+const ACCESS_COOKIE = "corta_access_token";
+const REFRESH_COOKIE = "corta_refresh_token";
+const SESSION_MAX_AGE = 60 * 60;
+const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
+
+export type SupabaseUser = { id: string; email?: string };
+
+export function getSupabaseAuthConfig(env: Record<string, string | undefined> = process.env) {
+  const url = env["SUPABASE_URL"]?.trim().replace(/\/$/, "");
+  const anonKey = env["SUPABASE_ANON_KEY"]?.trim();
+  if (!url || !anonKey) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") return null;
+  } catch {
+    return null;
+  }
+  return { url, anonKey };
+}
+
+function parseCookies(header: string | null): Map<string, string> {
+  const cookies = new Map<string, string>();
+  for (const part of (header ?? "").split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 1) continue;
+    const name = part.slice(0, separator).trim();
+    const raw = part.slice(separator + 1).trim();
+    try { cookies.set(name, decodeURIComponent(raw)); } catch { /* Ignore malformed cookie values. */ }
+  }
+  return cookies;
+}
+
+export function readSupabaseSession(request: Request) {
+  const cookies = parseCookies(request.headers.get("cookie"));
+  return {
+    accessToken: cookies.get(ACCESS_COOKIE) ?? null,
+    refreshToken: cookies.get(REFRESH_COOKIE) ?? null,
+  };
+}
+
+function cookie(name: string, value: string, maxAge: number, secure: boolean) {
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
+}
+
+export function createSupabaseSessionCookies(
+  session: { access_token: string; refresh_token: string; expires_in?: number },
+  secure: boolean,
+): string[] {
+  const accessAge = Math.max(60, Math.min(session.expires_in ?? SESSION_MAX_AGE, SESSION_MAX_AGE));
+  return [
+    cookie(ACCESS_COOKIE, session.access_token, accessAge, secure),
+    cookie(REFRESH_COOKIE, session.refresh_token, REFRESH_MAX_AGE, secure),
+  ];
+}
+
+export function clearSupabaseSessionCookies(secure: boolean): string[] {
+  return [
+    cookie(ACCESS_COOKIE, "", 0, secure),
+    cookie(REFRESH_COOKIE, "", 0, secure),
+  ];
+}
+
+export async function verifySupabaseAccessToken(
+  accessToken: string,
+  fetcher: typeof fetch = fetch,
+  env: Record<string, string | undefined> = process.env,
+): Promise<SupabaseUser | null> {
+  const config = getSupabaseAuthConfig(env);
+  if (!config || !accessToken.trim()) return null;
+  try {
+    const response = await fetcher(`${config.url}/auth/v1/user`, {
+      method: "GET",
+      headers: { apikey: config.anonKey, authorization: `Bearer ${accessToken}` },
+    });
+    if (!response.ok) return null;
+    const user: unknown = await response.json();
+    if (!user || typeof user !== "object" || typeof (user as { id?: unknown }).id !== "string") return null;
+    return { id: (user as { id: string }).id, ...(typeof (user as { email?: unknown }).email === "string" ? { email: (user as { email: string }).email } : {}) };
+  } catch {
+    return null;
+  }
+}
+
+export async function refreshSupabaseSession(
+  refreshToken: string,
+  fetcher: typeof fetch = fetch,
+  env: Record<string, string | undefined> = process.env,
+) {
+  const config = getSupabaseAuthConfig(env);
+  if (!config || !refreshToken.trim()) return null;
+  try {
+    const response = await fetcher(`${config.url}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: { apikey: config.anonKey, "content-type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    if (!response.ok) return null;
+    const session: unknown = await response.json();
+    if (!session || typeof session !== "object" ||
+        typeof (session as { access_token?: unknown }).access_token !== "string" ||
+        typeof (session as { refresh_token?: unknown }).refresh_token !== "string") return null;
+    return session as { access_token: string; refresh_token: string; expires_in?: number };
+  } catch {
+    return null;
+  }
+}
