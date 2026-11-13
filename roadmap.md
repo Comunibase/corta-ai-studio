@@ -1682,3 +1682,14 @@ Referências consultadas:
 - [x] Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43355739889.
 - [ ] Testes manuais com sessão Supabase/Gemini reais continuam dependentes de credenciais e projeto exclusivo autorizados.
 - [ ] Rate limiting distribuído, cotas persistentes por usuário e política definitiva de retenção/exclusão permanecem fora da parte concluída sem infraestrutura externa.
+
+
+## Etapa 3 — robustez da exportação local (13/11/2026)
+- [x] Negociação de codec agora tenta todos os formatos suportados pelo navegador em ordem de preferência; se o navegador reporta suporte mas rejeita a criação do MediaRecorder, tenta o próximo formato.
+- [x] A extensão e o MIME do arquivo são derivados do formato realmente escolhido pelo MediaRecorder, não apenas da primeira preferência.
+- [x] Exportação rejeita explicitamente gravações vazias/zero bytes e formatos inesperados, em vez de exibir sucesso e iniciar um download inválido.
+- [x] Se o vídeo parar de avançar por 15 segundos durante a gravação, a exportação encerra com mensagem clara, evitando spinner infinito.
+- [x] O download mantém o Blob URL por 120 segundos para dar mais tempo a gerenciadores de download lentos, especialmente no Android.
+- [x] Testes unitários cobrem seleção de codecs suportados, ordenação preferencial e falhas no teste de suporte.
+- [ ] CI da atualização mais recente deve passar antes de considerar o código validado.
+- [ ] Testes reais em Chrome desktop e Android ainda são necessários para confirmar arquivos 720p/1080p reproduzíveis e comportamento do download.
