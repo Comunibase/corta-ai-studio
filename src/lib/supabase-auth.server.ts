@@ -104,3 +104,21 @@ export async function refreshSupabaseSession(
     return null;
   }
 }
+
+
+export async function authenticateSupabaseRequest(request: Request) {
+  const session = readSupabaseSession(request);
+  let user = session.accessToken ? await verifySupabaseAccessToken(session.accessToken) : null;
+  let refreshed: Awaited<ReturnType<typeof refreshSupabaseSession>> = null;
+  if (!user && session.refreshToken) {
+    refreshed = await refreshSupabaseSession(session.refreshToken);
+    if (refreshed) user = await verifySupabaseAccessToken(refreshed.access_token);
+  }
+  if (!user) return { user: null, setCookies: [] as string[] };
+  return {
+    user,
+    setCookies: refreshed
+      ? createSupabaseSessionCookies(refreshed, new URL(request.url).protocol === "https:")
+      : [],
+  };
+}
