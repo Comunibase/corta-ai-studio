@@ -11,17 +11,28 @@ describe("same-origin browser request guard", () => {
     expect(isSameOriginBrowserRequest(request)).toBe(true);
   });
 
-  it("rejects a different or malformed Origin", () => {
-    const crossOrigin = new Request("https://studio.example/api/transcribe", {
+  it("rejects a different, sibling-subdomain, malformed or non-canonical Origin", () => {
+    for (const origin of [
+      "https://attacker.example",
+      "https://sub.studio.example",
+      "null",
+      "https://studio.example/",
+      "not a url",
+    ]) {
+      const request = new Request("https://studio.example/api/transcribe", {
+        method: "POST",
+        headers: { origin },
+      });
+      expect(isSameOriginBrowserRequest(request)).toBe(false);
+    }
+  });
+
+  it("does not let same-origin Fetch Metadata override a conflicting Origin", () => {
+    const request = new Request("https://studio.example/api/transcribe", {
       method: "POST",
-      headers: { origin: "https://attacker.example" },
+      headers: { origin: "https://attacker.example", "sec-fetch-site": "same-origin" },
     });
-    const malformed = new Request("https://studio.example/api/transcribe", {
-      method: "POST",
-      headers: { origin: "null" },
-    });
-    expect(isSameOriginBrowserRequest(crossOrigin)).toBe(false);
-    expect(isSameOriginBrowserRequest(malformed)).toBe(false);
+    expect(isSameOriginBrowserRequest(request)).toBe(false);
   });
 
   it("rejects cross-site and same-site Fetch Metadata when Origin is absent", () => {
