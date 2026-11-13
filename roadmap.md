@@ -4,7 +4,7 @@
 
 Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até a conclusão; os status serão atualizados conforme cada entrega for implementada e validada. Uma etapa só será marcada como concluída quando houver evidência suficiente (código, testes ou validação prática, conforme o caso).
 
-**Progresso global:** 5 de 12 etapas concluídas; 4 em andamento; 1 bloqueada para integração; 2 pendentes ou aguardando autorização/validação.  
+**Progresso global:** 5 de 12 etapas concluídas; 5 em andamento; 1 bloqueada para configuração externa; 1 pendente de homologação/aprovação.  
 **Última atualização:** 12/11/2026 (etapa 10: validação estrita do arquivo WAV recebido pela rota de transcrição, incluindo RIFF/WAVE, PCM mono 16 kHz/16-bit, tamanho real e rejeição de campos extras; CI no commit `921343111199e3e74d6da2314176729d84e5bbff`: 35 arquivos/427 testes, lint e build de produção aprovados; execução https://github.com/Comunibase/corta-ai-studio/actions/runs/43277776781).  
 **Branch de trabalho:** `preview/novo-visual-roxo`. A branch `main` continua preservada.
 
@@ -14,12 +14,12 @@ Este é o roteiro mestre do projeto. As etapas abaixo permanecem numeradas até 
 | 2 | Pipeline de áudio e transcrição | **CONCLUÍDA** | Decodificação incremental para MP4/MOV/WebM, janelas limitadas, timestamps, cancelamento, fallback e testes automatizados |
 | 3 | Editor de cortes e exportação | **CONCLUÍDA (IMPLEMENTAÇÃO)** | Edição de cortes, reenquadramento com keyframes e easing, exportação vertical 720p/1080p, legendas visuais e SRT, áudio multifaixa, multicâmera e B-roll; homologação real permanece na etapa 11 |
 | 4 | Entrada e fluxo do YouTube | **CONCLUÍDA (FLUXO DE ENTRADA)** | Validação, prévia oficial, preservação de timestamp, salvamento, reabertura e atualização de links existentes; análise por URL pertence à etapa 5 |
-| 5 | Inteligência multimodal (áudio + imagem) | **PREPARAÇÃO LOCAL E ADAPTADORES GEMINI IMPLEMENTADOS; INTEGRAÇÃO BLOQUEADA** | Captura WAV/JPEG, trechos WAV limitados, adaptador de arquivo e de YouTube público, modo agentic, validação de saída e cancelamento; faltam rota autenticada, chave autorizada e validação real em vídeo público |
+| 5 | Inteligência multimodal (áudio + imagem) | **ROTA YOUTUBE AUTENTICADA INTEGRADA; CONFIGURAÇÃO EXTERNA E TESTE REAL PENDENTES** | Captura WAV/JPEG, adaptadores Gemini, rota server-only protegida por sessão Supabase, consentimento explícito e resultados conectados ao editor; faltam projeto Supabase exclusivo, variáveis autorizadas e validação real em vídeo público |
 | 6 | Armazenamento em nuvem | **EM ANDAMENTO — CONTRATO, TESTES E CONFIGURAÇÃO R2 SERVER-ONLY PREPARADOS; INTEGRAÇÃO REAL BLOQUEADA POR AUTENTICAÇÃO/AUTORIZAÇÃO E SERVIÇO EXTERNO** | Validação de metadados/lifecycle/cotas/multipart e leitura tipada das variáveis R2 sem conexão externa; faltam sessão da etapa 9, adaptador S3/R2 operacional, rotas privadas, reserva transacional, retenção/cotas aprovadas e testes reais de upload/download/delete/abort/expiração |
 | 7 | Biblioteca e gestão de projetos | **IMPLEMENTAÇÃO LOCAL E BACKUP PORTÁTIL; CI VERDE; HOMOLOGAÇÃO PENDENTE** | CRUD local, pesquisa sem acento, validação defensiva, reabertura de projetos, duplicação e backup versionado com mídia; faltam testes reais de quota, concorrência, transferência entre dispositivos e recuperação em navegadores diferentes; sincronização cloud pertence à etapa 6 |
 | 8 | Jobs persistentes e retomada local | **IMPLEMENTAÇÃO LOCAL E TESTES AUTOMATIZADOS VERDES; HOMOLOGAÇÃO PRÁTICA PENDENTE** | Checkpoints por bloco, retomada do prefixo contíguo com revalidação de timestamp no Mediabunny, reaproveitamento por timestamp no fallback OfflineAudioContext, gravação aguardada antes de marcar resultados prontos e recuperação de cortes concluídos; homologação prática fica na etapa 11 e persistência remota na etapa 6 |
-| 9 | Login, contas e autorização | **PENDENTE — ETAPA FINAL** | Login real, sessão server-side, isolamento por usuário e proteção de todos os endpoints de IA |
-| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — HARDENING PARCIAL; LANÇAMENTO PÚBLICO BLOQUEADO** | Limites de entrada, cancelamento, validação de payload, validação binária estrita do WAV na transcrição, defesa CSRF best-effort, máximo de 8 cortes, limites de tokens e rascunho de tratamento de dados; `POST /api/transcribe` e `findClips` não exigem sessão e podem consumir gateway sem cota por usuário; faltam autenticação/autorização (etapa 9), rate limiting distribuído, cotas e decisões aprovadas de retenção/exclusão |
+| 9 | Login, contas e autorização | **IMPLEMENTAÇÃO SERVER-SIDE NO CÓDIGO; CONFIGURAÇÃO DO PROJETO EXCLUSIVO PENDENTE** | Login por e-mail/senha via Supabase Auth, cookies HttpOnly, verificação e renovação de sessão; falta provisionar/configurar projeto Supabase exclusivo do Corta AI Studio e validar com conta real. O projeto Supabase de outro app não será reutilizado |
+| 10 | Segurança, privacidade e custos | **EM ANDAMENTO — ENDPOINTS DE IA PROTEGIDOS POR SESSÃO; LANÇAMENTO PÚBLICO BLOQUEADO** | Login, análise YouTube, transcrição e seleção de cortes verificam sessão Supabase no servidor; cookies HttpOnly, limites de entrada, cancelamento, validação de payload, WAV estrito, CSRF, máximo de 8 cortes e limites de tokens; faltam rate limiting distribuído, cotas por usuário, políticas aprovadas de retenção/exclusão e configuração/validação real do provedor |
 | 11 | Testes completos e homologação | **EM ANDAMENTO — HEAD `5165541` COM CI VERDE; HOMOLOGAÇÃO MANUAL PENDENTE** | CI aprovada no HEAD `ccf9b43`: 35 arquivos de teste, 426 testes, lint e build; documentação sincronizada no HEAD `5165541`; faltam execução manual em desktop/Android, gravações multicâmera/B-roll reais, arquivos longos, restauração de backup grande, retomada após encerramento forçado e fluxos ponta a ponta |
 | 12 | Publicação e entrega final | **PENDENTE — APROVAÇÃO** | Revisão final, documentação, configuração autorizada, aprovação do usuário e só então liberar/mesclar |
 
@@ -1604,3 +1604,15 @@ Referências consultadas:
 - [x] Sem Origin, somente `same-origin` e `none` são aceitos; `same-site`, `cross-site`, valores desconhecidos e ausência de metadados são rejeitados.
 - [x] CI no HEAD `7d12302af4c049d24df526d6e4a64bfbb5da67a7`: lint, testes unitários e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43296402092.
 - [ ] Esta proteção reduz risco de CSRF em endpoints sem sessão, mas não substitui autenticação. Login, autorização por usuário, cotas e rate limiting distribuído continuam pendentes da etapa 9 e das decisões de segurança/custos.
+
+
+### Integração de autenticação e YouTube — 13/11/2026
+- [x] Criados helpers server-only para configuração Supabase, cookies HttpOnly, verificação de access token, refresh token e autenticação compartilhada das requisições.
+- [x] Criadas rotas POST de login e logout com defesa de origem; login usa Supabase Auth e não expõe tokens ao JavaScript.
+- [x] Criada rota POST autenticada para análise de URL pública via Gemini; exige consentimento explícito e mantém `GEMINI_API_KEY` no servidor.
+- [x] Interface conectada: login real, ação de analisar vídeo e encaminhamento dos cortes retornados ao editor.
+- [x] `POST /api/transcribe` e `findClips` agora exigem sessão Supabase validada no servidor.
+- [x] Adicionado `.env.example` com nomes de variáveis, sem segredos. O projeto Supabase de outro aplicativo não deve ser reutilizado.
+- [ ] CI do HEAD atual: lint, testes e build ainda precisam terminar com sucesso antes de considerar a implementação validada.
+- [ ] Configurar projeto Supabase exclusivo e variáveis server-side `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `GEMINI_API_KEY`; testar login, refresh, logout e vídeo público real.
+- [ ] Implementar rate limiting distribuído e cotas por usuário antes de exposição pública.
