@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 import { createSupabaseSessionCookies, getSupabaseAuthConfig } from "@/lib/supabase-auth.server";
 
@@ -19,7 +20,14 @@ export const Route = createFileRoute("/api/auth/login")({
           return Response.json({ error: "Autenticação ainda não configurada no servidor." }, { status: 503 });
         }
         let body: unknown;
-        try { body = await request.json(); } catch {
+        try {
+          const boundedBody = await readLimitedBody(request.body, 8_192, request.signal);
+          body = JSON.parse(await boundedBody.text()) as unknown;
+        } catch (error) {
+          if (request.signal.aborted) return new Response(null, { status: 499 });
+          if (error instanceof RangeError) {
+            return Response.json({ error: "Solicitação muito grande." }, { status: 413 });
+          }
           return Response.json({ error: "Informe e-mail e senha válidos." }, { status: 400 });
         }
         const email = body && typeof body === "object" ? (body as { email?: unknown }).email : null;
