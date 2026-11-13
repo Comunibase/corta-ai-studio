@@ -71,6 +71,7 @@ export async function verifySupabaseAccessToken(
     const response = await fetcher(`${config.url}/auth/v1/user`, {
       method: "GET",
       headers: { apikey: config.anonKey, authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) return null;
     const user: unknown = await response.json();
@@ -93,6 +94,7 @@ export async function refreshSupabaseSession(
       method: "POST",
       headers: { apikey: config.anonKey, "content-type": "application/json" },
       body: JSON.stringify({ refresh_token: refreshToken }),
+      signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) return null;
     const session: unknown = await response.json();
