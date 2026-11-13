@@ -1713,3 +1713,5 @@ Referências consultadas:
 - [x] Análise YouTube: leitura do corpo JSON limitada a 10 s, além do limite de 8 KiB e do timeout de 180 s da análise Gemini.
 - [ ] Rate limiting distribuído e cotas por usuário seguem bloqueados até provisionamento/autorização de armazenamento persistente dedicado; não usar contador em memória como proteção de produção.
 - [ ] Aguardar CI do commit deste conjunto.
+
+- [x] Login: respostas inesperadas/5xx do provedor agora retornam 502 em vez de serem confundidas com credenciais inválidas (401); 429 mantém resposta específica de excesso de tentativas.
