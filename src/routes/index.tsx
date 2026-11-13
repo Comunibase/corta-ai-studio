@@ -692,7 +692,13 @@ function Index() {
         }
       }
       if ((e as Error).name === "AbortError" || controller.signal.aborted) return;
-      toast.error((e as Error).message || "Algo deu errado.");
+      const errorMessage = (e as Error).message || "Algo deu errado.";
+      if (errorMessage.toLowerCase().includes("entre na sua conta")) {
+        setShowLoginPreview(true);
+        toast.info("Entre na sua conta para continuar a análise.");
+      } else {
+        toast.error(errorMessage);
+      }
       setPhase({ kind: "idle" });
       setSrc(null);
     }
