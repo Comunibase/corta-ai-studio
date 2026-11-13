@@ -259,3 +259,10 @@
 - [x] Teste automatizado: requisição sem cookies de sessão não recebe cabeçalhos Set-Cookie de limpeza.
 - [ ] Com Supabase exclusivo configurado, revogar uma sessão e confirmar no navegador que cookies antigos são removidos após resposta 401 em transcrição, análise YouTube e seleção de cortes.
 - [ ] Confirmar que sessão expirada com refresh válido continua sendo renovada e que os cookies substitutos permanecem válidos.
+
+
+## Segurança server-side — rodada 13/11/2026
+- [ ] Confirmar que login rejeita content-type diferente de `application/json` e mantém `Cache-Control: no-store` em respostas de sucesso e erro.
+- [ ] Confirmar que chamadas de verificação/renovação Supabase encerram em até 5 segundos quando o provedor não responde.
+- [ ] Confirmar que a rota de transcrição não armazena respostas, transcrições ou erros em cache (`Cache-Control: no-store`).
+- [ ] Validar em homologação, com sessão real, que falhas temporárias do provedor não deixam o usuário em estado inconsistente; a validação depende de projeto Supabase exclusivo autorizado.
