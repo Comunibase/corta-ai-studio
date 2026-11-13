@@ -51,11 +51,12 @@ export const Route = createFileRoute("/api/transcribe")({
           return jsonResponse({ error: { message: "IA não configurada." } }, 500, auth.setCookies);
         }
 
+        const transcriptionSignal = AbortSignal.any([request.signal, AbortSignal.timeout(120_000)]);
         let form: FormData;
         try {
           // Enforce the limit while reading the stream, including requests without
           // Content-Length or with a misleading declared size.
-          const body = await readLimitedBody(request.body, MAX_MULTIPART_BYTES, request.signal);
+          const body = await readLimitedBody(request.body, MAX_MULTIPART_BYTES, transcriptionSignal);
           const boundedRequest = new Request(request.url, {
             method: "POST",
             headers: request.headers,
@@ -65,6 +66,9 @@ export const Route = createFileRoute("/api/transcribe")({
           form = await boundedRequest.formData();
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
+          if (transcriptionSignal.aborted) {
+            return jsonResponse({ error: { message: "O envio excedeu o tempo limite. Tente novamente." } }, 504, auth.setCookies);
+          }
           if (error instanceof RangeError) {
             return jsonResponse({ error: { message: "Envio maior que o limite permitido." } }, 413, auth.setCookies);
           }
@@ -84,13 +88,12 @@ export const Route = createFileRoute("/api/transcribe")({
         const runIdFetch = createLovableAiGatewayRunIdFetch(
           request.headers.get("X-Lovable-AIG-Run-ID") ?? undefined,
         );
-        const transcriptionSignal = AbortSignal.any([request.signal, AbortSignal.timeout(120_000)]);
         try {
           const res = await runIdFetch.fetch(`${AI_GATEWAY_BASE_URL}/audio/transcriptions`, {
             method: "POST",
             headers: { Authorization: `Bearer ${apiKey}`, "X-Lovable-AIG-SDK": "fetch" },
             body: upstream,
-            signal: request.signal,
+            signal: transcriptionSignal,
           });
           const headers = new Headers({
             "content-type": res.headers.get("content-type") ?? "application/json",
