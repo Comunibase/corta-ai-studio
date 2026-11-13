@@ -39,6 +39,7 @@ export const Route = createFileRoute("/api/youtube-analysis")({
           return jsonResponse({ error: "Solicitação muito grande." }, 413, auth.setCookies);
         }
 
+        const bodySignal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
         let input: {
           url?: unknown;
           duration?: unknown;
@@ -46,10 +47,11 @@ export const Route = createFileRoute("/api/youtube-analysis")({
           consent?: { acceptedFreeTierDataUse?: unknown; videoVisibility?: unknown };
         };
         try {
-          const body = await readLimitedBody(request.body, MAX_REQUEST_BYTES, request.signal);
+          const body = await readLimitedBody(request.body, MAX_REQUEST_BYTES, bodySignal);
           input = JSON.parse(await body.text()) as typeof input;
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
+          if (bodySignal.aborted) return jsonResponse({ error: "O envio excedeu o tempo limite. Tente novamente." }, 504, auth.setCookies);
           if (error instanceof RangeError) {
             return jsonResponse({ error: "Solicitação muito grande." }, 413, auth.setCookies);
           }
