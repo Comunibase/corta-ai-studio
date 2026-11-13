@@ -148,3 +148,18 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 - [ ] Repetir em Chrome desktop e Android; registrar dispositivo, navegador, duração, resolução e resultado sem incluir mídia privada ou credenciais.
 
 **Aprovação:** câmeras sincronizadas, transições suaves, camadas na ordem esperada, fades consistentes e exportação reproduzível fora do navegador.
+
+
+## H. Análise de link do YouTube — fluxo completo
+**Pré-requisitos:** projeto Supabase exclusivo do Corta AI Studio, conta de teste autorizada e `GEMINI_API_KEY` configurada no servidor. Usar somente vídeo público que o testador tenha autorização para analisar.
+- [ ] Abrir a tela inicial, inserir um link público válido (watch, youtu.be ou Shorts) e confirmar que o player oficial carrega.
+- [ ] Sem sessão, iniciar análise e confirmar que a tela de login aparece; não deve iniciar chamada ao Gemini.
+- [ ] Entrar com a conta de teste, repetir a análise e aceitar explicitamente o uso do nível gratuito.
+- [ ] Confirmar estado de carregamento, tratamento de cancelamento/erro e que a análise considera o vídeo inteiro, não apenas o timestamp compartilhado.
+- [ ] Confirmar que a tela de resultados aparece mesmo sem arquivo local, lista todos os cortes e que selecionar um corte atualiza o player oficial para o intervalo correto.
+- [ ] Conferir início/fim, duração, título, gancho e score de cada corte; nenhum intervalo pode ultrapassar a duração informada pelo provedor.
+- [ ] Salvar o projeto, voltar à biblioteca, reabrir e confirmar que URL, duração e cortes permanecem.
+- [ ] Confirmar que o app não baixa nem armazena o vídeo do YouTube; enviar o arquivo original autorizado para habilitar edição quadro a quadro e exportação.
+- [ ] Repetir com link inválido, vídeo privado/restrito, vídeo acima de 30 minutos, credencial Gemini ausente e falha temporária do provedor; as mensagens devem ser claras e não expor segredos.
+
+**Aprovação:** a análise autenticada retorna cortes válidos, a tela de resultados renderiza sem Blob local, a prévia oficial salta para o intervalo selecionado e o projeto reabre corretamente. Registrar navegador/dispositivo, URL pública de teste e resultado; não registrar tokens nem links privados.
