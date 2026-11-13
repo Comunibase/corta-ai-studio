@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/youtube-analysis")({
 
         const contentLength = request.headers.get("content-length");
         const declared = contentLength === null ? 0 : Number(contentLength);
-        if (contentLength !== null && (!/^\\d+$/.test(contentLength) || !Number.isSafeInteger(declared))) {
+        if (contentLength !== null && (!/^\d+$/.test(contentLength) || !Number.isSafeInteger(declared))) {
           return jsonResponse({ error: "Tamanho da solicitação inválido." }, 400, auth.setCookies);
         }
         if (declared > MAX_REQUEST_BYTES) {
