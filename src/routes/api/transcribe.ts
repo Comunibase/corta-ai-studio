@@ -20,7 +20,9 @@ export const Route = createFileRoute("/api/transcribe")({
 
         const auth = await authenticateSupabaseRequest(request);
         if (!auth.user) {
-          return Response.json({ error: { message: "Entre na sua conta para transcrever vídeos." } }, { status: 401 });
+          const headers = new Headers({ "cache-control": "no-store" });
+          for (const value of auth.setCookies) headers.append("set-cookie", value);
+          return Response.json({ error: { message: "Entre na sua conta para transcrever vídeos." } }, { status: 401, headers });
         }
 
         const contentType = request.headers.get("content-type") ?? "";
