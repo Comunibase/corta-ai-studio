@@ -1668,3 +1668,10 @@ Referências consultadas:
 - [x] Seleção de cortes por IA tem limite de 90 segundos e recebe o sinal de cancelamento da requisição.
 - [x] Logs de falha na transcrição/seleção deixam de serializar objetos de erro potencialmente verbosos; mensagens internas do provedor não são expostas no log comum.
 - [ ] Confirmar CI do HEAD e homologar os tempos com arquivos reais; os limites poderão ser ajustados com métricas de uso, sem remover a proteção.
+
+
+## Validação defensiva de tokens de sessão — 13/11/2026
+- [x] Access/refresh tokens vazios ou acima de 8 KiB são rejeitados antes de chamar o Supabase.
+- [x] Respostas de refresh e login são verificadas para exigir ambos os tokens não vazios e de tamanho limitado; `expires_in`, quando presente, deve ser numérico, finito e positivo.
+- [x] Tempo de vida do cookie de access token usa fallback seguro se o provedor não fornecer um `expires_in` válido.
+- [x] Testes cobrem tokens vazios, oversized e ausência de chamadas ao provedor para tokens excessivos.
