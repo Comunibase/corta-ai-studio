@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { appendResponseHeader, getRequest, setResponseHeaders, setResponseStatus } from "@tanstack/react-start/server";
 
 import { authenticateSupabaseRequest } from "./supabase-auth.server";
 import { z } from "zod";
@@ -103,7 +103,12 @@ export const findClips = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const request = getRequest();
     const auth = await authenticateSupabaseRequest(request);
-    if (!auth.user) return { ok: false as const, message: "Entre na sua conta para encontrar cortes." };
+    setResponseHeaders({ "cache-control": "no-store" });
+    if (!auth.user) {
+      setResponseStatus(401);
+      return { ok: false as const, message: "Entre na sua conta para encontrar cortes." };
+    }
+    for (const value of auth.setCookies) appendResponseHeader("set-cookie", value);
 
     const { streamText, Output, NoObjectGeneratedError } = await import("ai");
     const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
