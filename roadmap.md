@@ -1675,3 +1675,10 @@ Referências consultadas:
 - [x] Respostas de refresh e login são verificadas para exigir ambos os tokens não vazios e de tamanho limitado; `expires_in`, quando presente, deve ser numérico, finito e positivo.
 - [x] Tempo de vida do cookie de access token usa fallback seguro se o provedor não fornecer um `expires_in` válido.
 - [x] Testes cobrem tokens vazios, oversized e ausência de chamadas ao provedor para tokens excessivos.
+
+
+## Validação automatizada final do hardening — 13/11/2026
+- [x] CI no HEAD de código `525ffae1a2ac5f7bc331318a7b1f936946db7552`: **36 arquivos de teste, 446 testes aprovados, lint sem erros e build de produção aprovado**.
+- [x] Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43355739889.
+- [ ] Testes manuais com sessão Supabase/Gemini reais continuam dependentes de credenciais e projeto exclusivo autorizados.
+- [ ] Rate limiting distribuído, cotas persistentes por usuário e política definitiva de retenção/exclusão permanecem fora da parte concluída sem infraestrutura externa.
