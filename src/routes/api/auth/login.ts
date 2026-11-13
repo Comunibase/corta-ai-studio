@@ -66,7 +66,15 @@ export const Route = createFileRoute("/api/auth/login")({
           const session: unknown = await upstream.json();
           if (!session || typeof session !== "object" ||
               typeof (session as { access_token?: unknown }).access_token !== "string" ||
-              typeof (session as { refresh_token?: unknown }).refresh_token !== "string") {
+              typeof (session as { refresh_token?: unknown }).refresh_token !== "string" ||
+              !(session as { access_token: string }).access_token.trim() ||
+              !(session as { refresh_token: string }).refresh_token.trim() ||
+              (session as { access_token: string }).access_token.length > 8_192 ||
+              (session as { refresh_token: string }).refresh_token.length > 8_192 ||
+              ((session as { expires_in?: unknown }).expires_in !== undefined &&
+                (typeof (session as { expires_in?: unknown }).expires_in !== "number" ||
+                  !Number.isFinite((session as { expires_in: number }).expires_in) ||
+                  (session as { expires_in: number }).expires_in <= 0))) {
             return jsonResponse({ error: "Resposta de autenticação inválida." }, 502);
           }
           const headers = new Headers({ "cache-control": "no-store" });
