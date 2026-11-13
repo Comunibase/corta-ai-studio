@@ -1715,3 +1715,11 @@ Referências consultadas:
 - [ ] Aguardar CI do commit deste conjunto.
 
 - [x] Login: respostas inesperadas/5xx do provedor agora retornam 502 em vez de serem confundidas com credenciais inválidas (401); 429 mantém resposta específica de excesso de tentativas.
+
+
+## Validação estrita da URL de autenticação Supabase — 13/11/2026
+- [x] A configuração agora aceita somente a origem do projeto: URLs com caminho, query, fragmento ou credenciais embutidas são rejeitadas antes de qualquer chamada de autenticação.
+- [x] HTTP permanece permitido apenas para localhost e 127.0.0.1, preservando o desenvolvimento local; produção exige HTTPS.
+- [x] Testes unitários cobrem URLs com componentes inesperados, host parecido malicioso e exceção local.
+- [x] Resposta 403 do logout também envia Cache-Control: no-store, mantendo consistência de cache em respostas de erro.
+- [ ] Aguardar CI no novo HEAD antes de marcar a validação automatizada como concluída.
