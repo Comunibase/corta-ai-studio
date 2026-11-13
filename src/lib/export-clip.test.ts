@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createExportFileName, getSupportedExportMimes, validateAudioVolume, validateBackgroundAudio, validateNarrationOffset, validateAudioTrackOffset, validateFadeDuration, validateExportRange, validateExportResolution, MAX_BACKGROUND_AUDIO_BYTES } from "./export-clip";
+import { createExportFileName, createValidatedExportOutput, getSupportedExportMimes, validateAudioVolume, validateBackgroundAudio, validateNarrationOffset, validateAudioTrackOffset, validateFadeDuration, validateExportRange, validateExportResolution, MAX_BACKGROUND_AUDIO_BYTES } from "./export-clip";
 
 describe("export range validation", () => {
   it("accepts a valid time range and horizontal crop", () => {
@@ -119,5 +119,22 @@ describe("browser export MIME negotiation", () => {
   it("ignores MIME support checks that throw and returns no formats when none are supported", () => {
     expect(getSupportedExportMimes(() => { throw new Error("codec probe failed"); })).toEqual([]);
     expect(getSupportedExportMimes(() => false)).toEqual([]);
+  });
+});
+
+
+describe("validated export output", () => {
+  it("returns the correct extension and MIME for a non-empty MP4 or WebM", () => {
+    const mp4 = createValidatedExportOutput([new Blob(["video-data"])], "video/mp4;codecs=avc1");
+    expect(mp4.ext).toBe("mp4");
+    expect(mp4.blob.type).toBe("video/mp4");
+    const webm = createValidatedExportOutput([new Blob(["video-data"])], "video/webm;codecs=vp8");
+    expect(webm.ext).toBe("webm");
+    expect(webm.blob.type).toBe("video/webm");
+  });
+
+  it("rejects empty recordings and unknown media formats", () => {
+    expect(() => createValidatedExportOutput([], "video/mp4")).toThrow(/sem gerar dados/i);
+    expect(() => createValidatedExportOutput([new Blob(["data"])], "application/octet-stream")).toThrow(/formato de vídeo não reconhecido/i);
   });
 });
