@@ -1644,3 +1644,11 @@ Referências consultadas:
 - [x] Testes unitários cobrem access token revogado + refresh token inválido, cookies Secure/HttpOnly expirados e ausência de cookies quando não há sessão enviada.
 - [ ] Confirmar CI verde no HEAD desta alteração.
 - [ ] Rate limiting distribuído, cotas por usuário e política final de retenção/exclusão continuam pendentes de arquitetura/configuração autorizada; não foram simulados como concluídos.
+
+
+## Etapa 10 — encerramento remoto da sessão no logout (13/11/2026)
+- [x] O logout tenta revogar no Supabase somente a sessão do dispositivo atual (`scope=local`), usando o access token HttpOnly no servidor.
+- [x] A chamada remota tem timeout de 3 segundos e é best-effort: falha, token inválido ou indisponibilidade do provedor não impedem a limpeza imediata dos cookies locais.
+- [x] Testes unitários cobrem chamada autenticada com escopo local, configuração ausente, token vazio, resposta não autorizada e falha de rede.
+- [ ] Aguardar CI do novo HEAD; a validação automatizada ainda não foi confirmada nesta revisão.
+- [ ] Validar logout com sessão real no projeto Supabase exclusivo quando esse projeto e suas credenciais forem autorizados/configurados.
