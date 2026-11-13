@@ -1693,3 +1693,9 @@ Referências consultadas:
 - [x] Testes unitários cobrem seleção de codecs suportados, ordenação preferencial e falhas no teste de suporte.
 - [x] CI do commit de código `c93ae10e7e4df5b23c4a9246c1f1acfe93f264b4` aprovada: 36 arquivos de teste, 450 testes, lint e build de produção aprovados. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/43356544135.
 - [ ] Testes reais em Chrome desktop e Android ainda são necessários para confirmar arquivos 720p/1080p reproduzíveis e comportamento do download.
+
+
+## Correção de validação do Content-Length no login (13/11/2026)
+- [x] Corrigida a expressão regular que valida o cabeçalho `Content-Length`: agora aceita corretamente dígitos decimais, em vez de procurar uma sequência literal com barra invertida.
+- [x] A leitura efetiva do corpo continua limitada em stream a 8 KiB; o cabeçalho é apenas uma verificação antecipada, não substitui o limite real.
+- [ ] Aguardar CI do commit desta correção antes de marcar a alteração como validada.
