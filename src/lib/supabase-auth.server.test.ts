@@ -38,6 +38,12 @@ describe("server-side Supabase session helpers", () => {
     expect(cookies[0]).toContain("SameSite=Lax");
     expect(cookies[0]).toContain("Secure");
     expect(cookies[1]).toContain("corta_refresh_token=refresh%2Ftoken");
+    const invalidExpiry = createSupabaseSessionCookies({
+      access_token: "access",
+      refresh_token: "refresh",
+      expires_in: Number.NaN,
+    }, true);
+    expect(invalidExpiry[0]).toContain("Max-Age=3600");
   });
 
   it("reads session cookies and safely ignores malformed values", () => {
