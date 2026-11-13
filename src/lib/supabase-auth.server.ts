@@ -103,7 +103,15 @@ export async function refreshSupabaseSession(
     const session: unknown = await response.json();
     if (!session || typeof session !== "object" ||
         typeof (session as { access_token?: unknown }).access_token !== "string" ||
-        typeof (session as { refresh_token?: unknown }).refresh_token !== "string") return null;
+        typeof (session as { refresh_token?: unknown }).refresh_token !== "string" ||
+        !(session as { access_token: string }).access_token.trim() ||
+        !(session as { refresh_token: string }).refresh_token.trim() ||
+        (session as { access_token: string }).access_token.length > 8_192 ||
+        (session as { refresh_token: string }).refresh_token.length > 8_192 ||
+        ((session as { expires_in?: unknown }).expires_in !== undefined &&
+          (typeof (session as { expires_in?: unknown }).expires_in !== "number" ||
+            !Number.isFinite((session as { expires_in: number }).expires_in) ||
+            (session as { expires_in: number }).expires_in <= 0))) return null;
     return session as { access_token: string; refresh_token: string; expires_in?: number };
   } catch {
     return null;
