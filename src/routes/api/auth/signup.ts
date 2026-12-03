@@ -43,7 +43,7 @@ export const Route = createFileRoute("/api/auth/signup")({
 
         const email = body && typeof body === "object" ? (body as { email?: unknown }).email : null;
         const password = body && typeof body === "object" ? (body as { password?: unknown }).password : null;
-        if (typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) ||
+        if (typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
             typeof password !== "string" || password.length < 8 || password.length > 256) {
           return jsonResponse({ error: "Use um e-mail válido e uma senha com pelo menos 8 caracteres." }, 400);
         }
