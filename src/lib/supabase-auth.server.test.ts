@@ -29,6 +29,8 @@ describe("server-side Supabase session helpers", () => {
       "https://project.supabase.co#fragment",
       "https://user:pass@project.supabase.co",
       "https://project.supabase.co.evil.example",
+      "https://supabase.co",
+      "https://project.supa-base.co",
     ]) {
       expect(getSupabaseAuthConfig({ ...env, SUPABASE_URL: unsafeUrl })).toBeNull();
     }
