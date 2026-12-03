@@ -20,3 +20,16 @@
 - [ ] Lovable permanece exclusivamente como visualização do preview. Todas as alterações de código e documentação devem ocorrer no GitHub.
 - [ ] Não publicar, mesclar o PR nem alterar `main` sem autorização explícita.
 
+
+## Auditoria de destino de execução e dependências — 03/12/2026
+
+- [x] Revalidado no GitHub: a configuração Vite usa `@lovable.dev/vite-tanstack-config`; o comentário de configuração informa que Nitro usa Cloudflare como destino padrão de build. Isso é apenas um default do build, não evidência de hospedagem/deploy efetivo.
+- [x] Verificados arquivos de configuração comuns de deploy: não foram encontrados `wrangler.toml/json/jsonc`, `netlify.toml`, `vercel.json` ou `Dockerfile`; o workflow existente é CI de lint, testes e build, não deploy.
+- [x] Confirmado que não há ferramenta Supabase conectada para alterar Auth settings/ativar anonymous sign-ins. Não foi feita tentativa de contornar isso via API ou ferramenta não autorizada.
+- [x] As rotas `/api/youtube-analysis`, `/api/transcribe` e `findClips` permanecem protegidas por sessão Supabase. Não foram abertas nem alteradas.
+- [ ] Bloqueio externo para implementar e validar cookies/sessões: identificar o runtime/host real de testes e configurar nele `SUPABASE_URL` e `SUPABASE_ANON_KEY` de forma segura. Não presumir Cloudflare com base no default Nitro.
+- [ ] Confirmar/ativar anonymous sign-ins no projeto Supabase dedicado por meio do painel/controle autorizado; depois testar a criação e renovação de sessão no runtime real.
+- [ ] Antes de liberar IA para sessões anônimas, implementar cotas persistentes por identidade e IP, controles de abuso e política de retenção/limpeza. Não usar rate limit apenas em memória.
+- [ ] Não foi feita alteração funcional de código nesta auditoria. Autenticação tradicional continua preservada e adiada; modo convidado ainda não está implementado nem validado.
+- [x] Mantidas as regras: GitHub é a única fonte de alteração de código; Lovable apenas visualização; PR permanece draft e sem merge; `main` intacta.
+
