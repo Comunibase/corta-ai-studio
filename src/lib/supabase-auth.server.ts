@@ -14,7 +14,7 @@ export function getSupabaseAuthConfig(env: Record<string, string | undefined> = 
     const isLocalHttp = parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
     // Production configuration must point to one real Supabase project host,
     // not merely any hostname containing the text "supabase.co".
-    const isSupabaseHttps = parsed.protocol === "https:" && /^[a-z0-9-]+\\.supabase\\.co$/i.test(parsed.hostname);
+    const isSupabaseHttps = parsed.protocol === "https:" && /^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname);
     if (!isLocalHttp && !isSupabaseHttps) return null;
     // This setting must identify only the project origin. Reject credentials,
     // paths, query strings and fragments rather than silently targeting a
