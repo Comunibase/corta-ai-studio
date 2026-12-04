@@ -774,7 +774,7 @@ function Index() {
       }
       setSegments(segs);
       setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
-      toast.info("Analisando quadros do começo ao fim para melhorar a seleção e o enquadramento.");
+      toast.info("Analisando quadros do começo ao fim para entender pessoas, cenas e contexto visual.");
       const visualFramesForSelection = await captureVideoFrames(file, dur, {
         maxFrames: 10,
         maxWidth: 360,
