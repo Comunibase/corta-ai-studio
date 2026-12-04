@@ -32,20 +32,27 @@ const rawClipSchema = z.object({
  * their suggested clip and the source duration; callers still normalize clip
  * bounds with normalizeClips before exposing results to the editor.
  */
-export function createMultimodalResultSchema(duration: number) {
+export function createMultimodalResultSchema(duration: number, limits: { minClipSeconds?: number; maxClipSeconds?: number; maxClips?: number } = {}) {
   if (!Number.isFinite(duration) || duration < MIN_CLIP_SECONDS || duration > 60 * 60) {
     throw new RangeError("Duração inválida para validar a análise multimodal.");
   }
 
+  const minClipSeconds = limits.minClipSeconds ?? MIN_CLIP_SECONDS;
+  const maxClipSeconds = limits.maxClipSeconds ?? MAX_CLIP_SECONDS;
+  const maxClips = limits.maxClips ?? MAX_CLIPS;
+  if (!Number.isInteger(minClipSeconds) || !Number.isInteger(maxClipSeconds) || minClipSeconds < MIN_CLIP_SECONDS || maxClipSeconds > MAX_CLIP_SECONDS || minClipSeconds > maxClipSeconds || !Number.isInteger(maxClips) || maxClips < 1 || maxClips > MAX_CLIPS) {
+    throw new RangeError("Limites de seleção de cortes inválidos.");
+  }
+
   return z.object({
-    clips: z.array(rawClipSchema).min(1).max(MAX_CLIPS),
+    clips: z.array(rawClipSchema).min(1).max(maxClips),
   }).superRefine(({ clips }, ctx) => {
     clips.forEach((clip, index) => {
-      if (clip.end <= clip.start || clip.end - clip.start < MIN_CLIP_SECONDS || clip.end - clip.start > MAX_CLIP_SECONDS) {
+      if (clip.end <= clip.start || clip.end - clip.start < minClipSeconds || clip.end - clip.start > maxClipSeconds) {
         ctx.addIssue({
           code: "custom",
           path: ["clips", index, "end"],
-          message: "A duração do corte deve ficar entre 10 e 90 segundos.",
+          message: "A duração do corte não respeita os limites configurados.",
         });
       }
       if (clip.end > duration) {
