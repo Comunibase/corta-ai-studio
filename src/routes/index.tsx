@@ -43,6 +43,18 @@ type Phase =
 
 const MAX_SECONDS = 30 * 60;
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("Não foi possível preparar um quadro visual."));
+    }, { once: true });
+    reader.addEventListener("error", () => reject(new Error("Falha ao preparar a análise visual.")), { once: true });
+    reader.readAsDataURL(blob);
+  });
+}
+
 function getDuration(src: string): Promise<number> {
   return new Promise((resolve, reject) => {
     const video = document.createElement("video");
@@ -762,10 +774,25 @@ function Index() {
       }
       setSegments(segs);
       setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
+      toast.info("Analisando quadros do começo ao fim para melhorar a seleção e o enquadramento.");
+      const visualFramesForSelection = await captureVideoFrames(file, dur, {
+        maxFrames: 10,
+        maxWidth: 360,
+        quality: 0.5,
+        maxTotalBytes: 2 * 1024 * 1024,
+        signal: controller.signal,
+      });
+      const visualEvidence = await Promise.all(visualFramesForSelection.map(async (frame) => ({
+        time: frame.time,
+        imageData: await blobToDataUrl(frame.blob),
+      })));
+      if (visualEvidence.some((frame) => frame.imageData.length > 450_000)) {
+        throw new Error("Um quadro visual ficou acima do limite seguro. Tente um vídeo com resolução menor.");
+      }
       const response = await fetch("/api/find-clips", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ duration: dur, segments: segs, goal: jobBase.goal || undefined, minClipSeconds, maxClipSeconds, maxClips, selectionMode }),
+        body: JSON.stringify({ duration: dur, segments: segs, visualEvidence, goal: jobBase.goal || undefined, minClipSeconds, maxClipSeconds, maxClips, selectionMode }),
         signal: controller.signal,
       });
       const res = await response.json().catch(() => null) as { ok?: boolean; message?: string; clips?: Clip[] } | null;
