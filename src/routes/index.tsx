@@ -764,7 +764,7 @@ function Index() {
       }
       setSegments(segs);
       setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
-      const res = await runFindClips({ data: { duration: dur, segments: segs, goal: jobBase.goal || undefined } });
+      const res = await runFindClips({ data: { duration: dur, segments: segs, goal: jobBase.goal || undefined, minClipSeconds, maxClipSeconds, maxClips, selectionMode } });
       if (controller.signal.aborted) return;
       if (!res.ok) throw new Error(res.message);
       if (!res.clips.length) throw new Error("Não foram encontrados cortes nesta tentativa. Você pode retomar a seleção sem reenviar o vídeo.");
@@ -999,19 +999,7 @@ function Index() {
                     <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><UploadCloud className="size-5" /></div>
                   </div>
                   <div className="mt-6"><label className="text-xs font-semibold text-muted-foreground" htmlFor="goal">O que devemos procurar? <span className="font-normal">(opcional)</span></label><Input id="goal" value={goal} maxLength={300} onChange={(e) => setGoal(e.target.value)} placeholder="Ex.: momentos engraçados, dicas práticas, frases marcantes" className="mt-2 h-11 rounded-xl bg-background/70" /></div>
-                  <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/[0.03] p-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold"><Film className="size-4 text-primary" /> Usar link do YouTube</div>
-                    <label htmlFor="youtube-url" className="mt-3 block text-xs font-medium text-muted-foreground">Cole o endereço de um vídeo público</label>
-                    <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                      <Input id="youtube-url" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="h-11 min-w-0 rounded-xl bg-background/70" />
-                      <div className="flex shrink-0 gap-2"><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => {
-                        const parsed = parseYouTubeUrl(youtubeUrl);
-                        if (parsed) toast.success(`Link reconhecido · vídeo ${parsed.videoId}${parsed.startSeconds ? ` · início em ${parsed.startSeconds}s` : ""}`);
-                      }}>Validar link</Button><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => void handleSaveYouTubeProject()}><Save className="mr-1 size-4" /> Salvar</Button></div>
-                    </div>
-                    {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
-                    {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia oficial incorporada. A análise usa somente o link público; o Corta AI Studio não baixa o vídeo.</p></div>}
-                     {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 rounded-xl border bg-background/60 p-3">
+                  <div className="mt-3 rounded-xl border bg-background/60 p-3">
                         <p className="text-xs font-bold">Configurar cortes da IA</p>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
                           <label className="text-xs font-medium text-muted-foreground">Duração mínima
@@ -1038,8 +1026,21 @@ function Index() {
                           </label>
                         </div>
                         <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">A IA respeitará esses limites e poderá entregar menos cortes quando não encontrar momentos suficientes. O formato vertical/horizontal será aplicado na etapa de edição e renderização.</p>
-                      </div>}
-                      {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 space-y-3 rounded-xl border bg-background/60 p-3">
+                      </div>
+
+                  <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/[0.03] p-4">
+                    <div className="flex items-center gap-2 text-sm font-semibold"><Film className="size-4 text-primary" /> Usar link do YouTube</div>
+                    <label htmlFor="youtube-url" className="mt-3 block text-xs font-medium text-muted-foreground">Cole o endereço de um vídeo público</label>
+                    <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                      <Input id="youtube-url" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="h-11 min-w-0 rounded-xl bg-background/70" />
+                      <div className="flex shrink-0 gap-2"><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => {
+                        const parsed = parseYouTubeUrl(youtubeUrl);
+                        if (parsed) toast.success(`Link reconhecido · vídeo ${parsed.videoId}${parsed.startSeconds ? ` · início em ${parsed.startSeconds}s` : ""}`);
+                      }}>Validar link</Button><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => void handleSaveYouTubeProject()}><Save className="mr-1 size-4" /> Salvar</Button></div>
+                    </div>
+                    {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
+                    {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia oficial incorporada. A análise usa somente o link público; o Corta AI Studio não baixa o vídeo.</p></div>}
+                     {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 space-y-3 rounded-xl border bg-background/60 p-3">
                        <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><input type="checkbox" className="mt-0.5 accent-primary" checked={youtubeConsent} onChange={(event) => setYoutubeConsent(event.target.checked)} /><span>Confirmo que o vídeo está público e autorizo o envio do link ao Gemini no nível gratuito para análise multimodal. Não envie conteúdo privado ou sensível.</span></label>
                        <Button type="button" className="h-11 w-full rounded-xl" disabled={!youtubeConsent || youtubeAnalysisBusy} onClick={() => void handleAnalyzeYouTube()}><Sparkles className="mr-2 size-4" />{youtubeAnalysisBusy ? "Analisando vídeo…" : "Analisar vídeo e encontrar cortes"}</Button>
                      </div>}
