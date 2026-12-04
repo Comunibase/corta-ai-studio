@@ -149,6 +149,28 @@ describe("AI system instructions", () => {
   });
 });
 
+describe("hook-aware full-video selection", () => {
+  it("requires a complete pass over the beginning, middle and end of the source", () => {
+    const instructions = buildFindClipsInstructions({ duration: 270, minClipSeconds: 15, maxClipSeconds: 60, maxClips: 12, selectionMode: "best-moments" });
+    expect(instructions).toContain("transcrição COMPLETA");
+    expect(instructions).toContain("do tempo 0 até 270.0s");
+    expect(instructions).toContain("começo, primeiro meio, segundo meio e fim");
+  });
+
+  it("requires setup, a real hook and the full payoff before ending a clip", () => {
+    const instructions = buildFindClipsInstructions({ duration: 270, minClipSeconds: 15, maxClipSeconds: 60, maxClips: 12, selectionMode: "best-moments" });
+    expect(instructions).toContain("preparação/contexto → gancho ou desenvolvimento → payoff");
+    expect(instructions).toContain("Não encerre antes da resposta");
+    expect(instructions).toContain("preservar a preparação e a punchline");
+  });
+
+  it("requires hooks grounded in the transcript instead of invented clickbait", () => {
+    const instructions = buildFindClipsInstructions({ duration: 270, minClipSeconds: 15, maxClipSeconds: 60, maxClips: 12, selectionMode: "best-moments" });
+    expect(instructions).toContain("trecho literal ou quase literal da transcrição");
+    expect(instructions).toContain("não escreva uma chamada publicitária inventada");
+  });
+});
+
 describe("AI usage guardrails", () => {
   it("caps generated output and disables automatic retries to avoid duplicate charges", () => {
     expect(MAX_CLIP_OUTPUT_TOKENS).toBe(6_500);
