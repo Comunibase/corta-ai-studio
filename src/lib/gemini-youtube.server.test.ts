@@ -255,7 +255,7 @@ describe("Gemini YouTube pilot request", () => {
       url: "https://youtu.be/abcdefghijk",
       duration: 10,
       consent,
-    }, "test-api-key", fetcher)).rejects.toThrow(/JSON inválido/);
+    }, "test-api-key", fetcher)).rejects.toThrow(/objeto JSON/);
   });
 
   it("rejects provider output with clips outside the source timeline", async () => {
@@ -291,4 +291,31 @@ describe("Gemini YouTube pilot request", () => {
       url: "https://youtu.be/abcdefghijk", consent,
     }, "test-api-key", fetcher)).rejects.toThrow(/duração válida/);
   });
+
+  it("accepts valid JSON wrapped in a Markdown code fence", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      status: "completed",
+      steps: [{ type: "model_output", content: [{ type: "text", text: ```json
+${JSON.stringify(validResult)}
+``` }] }],
+    }), { status: 200 }));
+    const result = await analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk", duration: 10, consent,
+    }, "test-api-key", fetcher);
+    expect(result.duration).toBe(10);
+  });
+
+  it("extracts a complete JSON object surrounded by short model prose", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      status: "completed",
+      steps: [{ type: "model_output", content: [{ type: "text", text: `Resultado da análise:
+${JSON.stringify(validResult)}
+Análise concluída.` }] }],
+    }), { status: 200 }));
+    const result = await analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk", duration: 10, consent,
+    }, "test-api-key", fetcher);
+    expect(result.clips).toEqual(validResult.clips);
+  });
+
 });
