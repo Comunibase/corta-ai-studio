@@ -4,6 +4,8 @@ import { exportClip, createExportFileName } from "./export-clip";
 import { renderClipsSequentially, type BatchRenderProgress, type BatchRenderItemResult } from "./render-clips-batch";
 import { saveRenderedClip, type RenderedClipAsset } from "./rendered-clip-storage";
 
+export type ProjectBatchExportOutput = { blob: Blob; ext: string; title: string };
+
 export type ProjectBatchExportOptions = {
   projectId: string;
   src: string;
@@ -13,7 +15,7 @@ export type ProjectBatchExportOptions = {
   resolution: 720 | 1080;
   signal?: AbortSignal;
   onProgress?: (progress: BatchRenderProgress) => void;
-  onItemResult?: (result: BatchRenderItemResult<RenderedClipAsset>) => void;
+  onItemResult?: (result: BatchRenderItemResult<ProjectBatchExportOutput>) => void;
 };
 
 /** Render every selected clip with its own saved editing configuration and persist each Blob locally. */
@@ -72,9 +74,9 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
         signal,
         onProgress,
       });
-      return { blob, ext, title: clip.title };
+      return { blob, ext, title: clip.title } satisfies ProjectBatchExportOutput;
     },
-    persist: async (output: { blob: Blob; ext: string; title: string }) => {
+    persist: async (output: ProjectBatchExportOutput) => {
       const mimeType = output.blob.type.split(";")[0]?.trim().toLowerCase();
       if ((mimeType !== "video/mp4" && mimeType !== "video/webm") ||
           (mimeType === "video/mp4" ? "mp4" : "webm") !== output.ext) {
@@ -99,20 +101,6 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
   return renderClipsSequentially(items, {
     signal: options.signal,
     onProgress: options.onProgress,
-    onItemResult: (result) => {
-      if (result.status === "completed" && result.output) {
-        options.onItemResult?.({ ...result, output: {
-          id: crypto.randomUUID(),
-          projectId: options.projectId,
-          clipId: result.id,
-          fileName: "",
-          mimeType: "video/webm",
-          extension: "webm",
-          blob: new Blob(),
-          size: 0,
-          createdAt: Date.now(),
-        } });
-      } else options.onItemResult?.(result as BatchRenderItemResult<RenderedClipAsset>);
-    },
+    onItemResult: options.onItemResult,
   });
 }
