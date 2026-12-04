@@ -104,3 +104,15 @@
 - [ ] Somente depois de aceite funcional explícito do usuário, planejar login/cadastro público e multiusuário.
 
 **Escopo:** este acesso é apenas uma chave privada de homologação, não é sistema de contas. Não habilitar visitantes, usuários anônimos, cotas públicas ou login/cadastro de usuários durante a fase de testes. GitHub continua como fonte de código e Lovable somente para visualização do preview.
+
+
+### Atualização — PR #3 integrado ao preview (04/12/2026)
+
+- [x] CI do PR #3 no HEAD `774075361f14214ec91726c6c2b061bf94384a38`: lint, testes e build de produção aprovados.
+- [x] PR #3 mesclado por squash exclusivamente em `preview/novo-visual-roxo`; merge commit `0e472e0126b1c88f1ae1425c6f23c8e1b79bb5e6`.
+- [x] CI pós-merge do commit `0e472e0126b1c88f1ae1425c6f23c8e1b79bb5e6`: lint, testes e build de produção aprovados.
+- [x] Projeto Lovable Corta AI Studio identificado (ID `bc476874-6ce5-4433-8dd7-e050cd3561a5`) e `latest_commit_sha` confirmado igual ao merge commit; status do preview Lovable `ready`.
+- [ ] Runtime efetivo de hospedagem ainda precisa ser identificado antes de cadastrar variáveis server-side. O README informa que o host/runtime real não está confirmado; o plugin de build Nitro usa Cloudflare como target padrão, mas isso, sozinho, não comprova que exista um Worker publicado ou que esse seja o host ativo.
+- [ ] Configurar no runtime correto `CORTA_PRIVATE_TEST_SECRET`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `GEMINI_API_KEY` (e validar se a transcrição usa `LOVABLE_API_KEY`) sem expor valores no repositório ou no navegador.
+- [ ] Confirmar que a rota `/api/test-session` responde no preview e que a tela privada permite sessão somente após a chave server-side ser configurada.
+- [ ] Iniciar homologação funcional ponta a ponta com mídia própria/autorizada. Não declarar transcrição, análise YouTube ou seleção por IA aprovadas apenas com CI.
