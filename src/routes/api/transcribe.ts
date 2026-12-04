@@ -4,6 +4,7 @@ import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 import { authenticateSupabaseRequest } from "@/lib/supabase-auth.server";
 import { getValidTranscriptionFile } from "@/lib/transcription-upload.server";
+import { consumeAiQuota } from "@/lib/transcription-quota.server";
 
 // Keep well under the gateway's 25 MiB request cap.
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
@@ -77,6 +78,19 @@ export const Route = createFileRoute("/api/transcribe")({
         const file = await getValidTranscriptionFile(form, MAX_AUDIO_BYTES);
         if (!file) {
           return jsonResponse({ error: { message: "Envie somente um arquivo WAV válido no campo file." } }, 400, auth.setCookies);
+        }
+
+        const audioSeconds = Math.max(1, Math.ceil((file.size - 44) / 32_000));
+        const quota = await consumeAiQuota(auth.user.id, "transcription", audioSeconds, auth.user.isAnonymous);
+        if (!quota.ok) {
+          if (quota.reason === "exceeded") {
+            return jsonResponse({
+              error: { message: "Limite diário de transcrição atingido. Tente novamente amanhã ou entre na sua conta para ampliar sua cota." },
+            }, 429, auth.setCookies);
+          }
+          return jsonResponse({
+            error: { message: "O controle de uso da IA está indisponível. A transcrição foi bloqueada por segurança; tente novamente mais tarde." },
+          }, 503, auth.setCookies);
         }
 
         const upstream = new FormData();
