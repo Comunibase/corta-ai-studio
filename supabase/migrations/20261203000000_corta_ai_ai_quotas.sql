@@ -1,6 +1,6 @@
 create table if not exists public.corta_ai_daily_usage (
   user_id uuid not null references auth.users(id) on delete cascade,
-  action text not null check (action in ('transcription', 'clip_selection')),
+  action text not null check (action in ('transcription', 'clip_selection', 'youtube_analysis')),
   usage_date date not null default (now() at time zone 'utc')::date,
   units_used integer not null default 0 check (units_used >= 0),
   request_count integer not null default 0 check (request_count >= 0),
