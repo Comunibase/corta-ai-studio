@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   clearPrivateTestCookie,
@@ -37,6 +37,22 @@ describe("private test sessions", () => {
     const request = new Request("https://studio.example", { headers: { cookie: value ?? "" } });
     await expect(hasValidPrivateTestSession(request, { CORTA_PRIVATE_TEST_SECRET: secret })).resolves.toBe(true);
     await expect(hasValidPrivateTestSession(request, { CORTA_PRIVATE_TEST_SECRET: `${secret}changed` })).resolves.toBe(false);
+  });
+
+  it("rejects a session after its eight-hour expiry", async () => {
+    vi.useFakeTimers();
+    try {
+      const env = { CORTA_PRIVATE_TEST_SECRET: secret };
+      const cookie = await createPrivateTestCookie(secret, false);
+      const request = new Request("https://studio.example", {
+        headers: { cookie: cookie.split(";")[0] ?? "" },
+      });
+      await expect(hasValidPrivateTestSession(request, env)).resolves.toBe(true);
+      vi.advanceTimersByTime(8 * 60 * 60 * 1_000 + 1_000);
+      await expect(hasValidPrivateTestSession(request, env)).resolves.toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("rejects missing, malformed and tampered cookies", async () => {
