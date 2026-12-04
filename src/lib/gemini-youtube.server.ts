@@ -27,7 +27,10 @@ Para cada corte retorne:
 - audioEvidence: 1 a 5 evidências audíveis, com start/end e description
 - visualEvidence: 1 a 5 evidências visuais, com time e description
 Evidências precisam estar dentro do corte e corresponder ao que realmente aparece/soa.
-Retorne somente JSON válido: { "sourceDuration": 120, "clips": [...] }.`;
+Responda exclusivamente com um objeto JSON completo, sem Markdown, sem bloco de código, sem introdução ou conclusão.
+Use exatamente esta estrutura:
+{"sourceDuration":120,"clips":[{"title":"...","hook":"...","start":0,"end":30,"score":85,"reason":"...","hashtags":["#tema","#corte","#shorts"],"audioEvidence":[{"start":5,"end":8,"description":"..."}],"visualEvidence":[{"time":6,"description":"..."}]}]}
+Não inclua vírgulas finais. Não omita campos obrigatórios. Não use comentários.`;
 
 export function buildGeminiYouTubeInteractionBody(request: GeminiYouTubePilotRequest) {
   if (request.duration !== undefined &&
@@ -90,6 +93,54 @@ function extractOutputText(payload: unknown): string {
     .trim();
 }
 
+/**
+ * Gemini may wrap an otherwise valid JSON object in Markdown or short prose.
+ * Extract one balanced top-level object without attempting to repair malformed
+ * or truncated output; schema validation remains authoritative afterwards.
+ */
+function parseModelJson(text: string): unknown {
+  const normalized = text.trim().replace(/^\uFEFF/, "");
+  const unfenced = normalized
+    .replace(/^\`\`\`(?:json)?\\s*/i, "")
+    .replace(/\\s*\`\`\`$/, "")
+    .trim();
+
+  try {
+    return JSON.parse(unfenced);
+  } catch {
+    // Continue only to locate a complete JSON object inside surrounding prose.
+  }
+
+  const start = unfenced.indexOf("{");
+  if (start < 0) throw new Error("Gemini não retornou um objeto JSON.");
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < unfenced.length; index += 1) {
+    const char = unfenced[index]!;
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          return JSON.parse(unfenced.slice(start, index + 1));
+        } catch {
+          throw new Error("Gemini retornou JSON inválido ou incompleto.");
+        }
+      }
+    }
+  }
+  throw new Error("Gemini retornou JSON incompleto; a resposta foi interrompida.");
+}
+
 export class GeminiProviderError extends Error {
   constructor(readonly status: number) {
     super(`Gemini retornou HTTP ${status}.`);
@@ -150,12 +201,7 @@ export async function analyzeYouTubeWithGeminiPilot(
   }
   const text = extractOutputText(payload);
   if (!text) throw new Error("Gemini não retornou conteúdo analisável.");
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error("Gemini retornou JSON inválido.");
-  }
+  const parsed = parseModelJson(text);
   if (!parsed || typeof parsed !== "object") throw new Error("Gemini retornou uma estrutura inválida.");
   const sourceDuration = (parsed as { sourceDuration?: unknown }).sourceDuration;
   if (typeof sourceDuration !== "number" || !Number.isFinite(sourceDuration) ||
