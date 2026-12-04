@@ -295,9 +295,7 @@ describe("Gemini YouTube pilot request", () => {
   it("accepts valid JSON wrapped in a Markdown code fence", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       status: "completed",
-      steps: [{ type: "model_output", content: [{ type: "text", text: ```json
-${JSON.stringify(validResult)}
-``` }] }],
+      steps: [{ type: "model_output", content: [{ type: "text", text: ["```json", JSON.stringify(validResult), "```"].join("\n") }] }],
     }), { status: 200 }));
     const result = await analyzeYouTubeWithGeminiPilot({
       url: "https://youtu.be/abcdefghijk", duration: 10, consent,
