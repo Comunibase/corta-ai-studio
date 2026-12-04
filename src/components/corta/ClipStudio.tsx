@@ -14,6 +14,7 @@ import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, type ClipBrollOverlay } from "@/lib/clips";
+import { cancelClipRenderJob, completeClipRenderJob, createClipRenderJob, failClipRenderJob, startClipRenderJob, updateClipRenderProgress, type ClipRenderJob } from "@/lib/clip-render-jobs";
 
 function maxCameraTransitionDuration(switches: NonNullable<Clip["cameraSwitches"]>, at: number, clipEnd: number): number {
   const next = [...switches].filter((item) => item.at > at).sort((a, b) => a.at - b.at)[0];
@@ -424,6 +425,14 @@ export function ClipStudio({
   const runExport = async () => {
     const controller = new AbortController();
     abort.current = controller;
+    const now = Date.now();
+    let renderJob: ClipRenderJob = createClipRenderJob({
+      id: `render-${clip.id}-${now}`,
+      projectId: "local-editor",
+      clipId: clip.id,
+      now,
+    });
+    renderJob = startClipRenderJob(renderJob, now);
     setExporting(0);
     video.current?.pause();
     musicPreview.current?.pause();
@@ -463,10 +472,24 @@ export function ClipStudio({
         captionStyle,
         resolution,
         signal: controller.signal,
-        onProgress: (p) => setExporting(p),
+        onProgress: (p) => {
+          const percent = Math.min(99, Math.max(0, p * 100));
+          renderJob = updateClipRenderProgress(renderJob, Math.max(renderJob.progress, percent));
+          setExporting(p);
+        },
       });
-      if (!blob || blob.size <= 0) throw new Error("A exportação terminou sem gerar um arquivo válido. Tente novamente.");
-      const url = URL.createObjectURL(blob);
+      const mimeType = blob.type.split(";")[0]?.trim().toLowerCase();
+      if (mimeType !== "video/mp4" && mimeType !== "video/webm") {
+        throw new Error("A exportação gerou um formato de vídeo não reconhecido.");
+      }
+      const extension = mimeType === "video/mp4" ? "mp4" : "webm";
+      if (ext !== extension) throw new Error("A extensão do arquivo não corresponde ao formato de vídeo gerado.");
+      renderJob = completeClipRenderJob(renderJob, {
+        blob,
+        mimeType,
+        extension,
+      });
+      const url = URL.createObjectURL(renderJob.output!.blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = createExportFileName(clip.title, ext);
@@ -479,7 +502,15 @@ export function ClipStudio({
       window.setTimeout(() => URL.revokeObjectURL(url), 120_000);
       toast.success("Corte exportado!");
     } catch (e) {
-      if ((e as Error).name !== "AbortError") toast.error((e as Error).message || "Falha ao exportar");
+      const error = e instanceof Error ? e : new Error("Falha ao exportar");
+      try {
+        renderJob = error.name === "AbortError"
+          ? cancelClipRenderJob(renderJob)
+          : failClipRenderJob(renderJob, error.message);
+      } catch {
+        // Preserve the original export error if lifecycle validation also fails.
+      }
+      if (error.name !== "AbortError") toast.error(error.message || "Falha ao exportar");
     } finally {
       setExporting(null);
       abort.current = null;
