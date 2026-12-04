@@ -49,7 +49,8 @@ export async function consumeAiQuota(
       signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) return { ok: false, reason: "unavailable" };
-    const payload: unknown = await response.json();
+    const raw: unknown = await response.json();
+    const payload = Array.isArray(raw) ? raw[0] : raw;
     if (!payload || typeof payload !== "object" ||
         typeof (payload as { allowed?: unknown }).allowed !== "boolean" ||
         typeof (payload as { remaining_units?: unknown }).remaining_units !== "number" ||
