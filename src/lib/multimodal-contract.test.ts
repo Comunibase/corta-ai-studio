@@ -17,6 +17,18 @@ const validResult = {
 };
 
 describe("createMultimodalResultSchema", () => {
+  it("accepts up to 24 distinct clips in one analysis", () => {
+    const clips = Array.from({ length: 24 }, (_, index) => ({
+      ...validResult.clips[0],
+      start: index * 10,
+      end: index * 10 + 10,
+      audioEvidence: [{ start: index * 10 + 1, end: index * 10 + 2, description: "Fala audível." }],
+      visualEvidence: [{ time: index * 10 + 2, description: "Cena visível." }],
+    }));
+    expect(createMultimodalResultSchema(240).safeParse({ clips }).success).toBe(true);
+    expect(createMultimodalResultSchema(250).safeParse({ clips: [...clips, { ...clips[0], start: 240, end: 250, audioEvidence: [{ start: 241, end: 242, description: "Fala." }], visualEvidence: [{ time: 242, description: "Cena." }] }] }).success).toBe(false);
+  });
+
   it("accepts audio and visual evidence aligned to the clip", () => {
     expect(createMultimodalResultSchema(60).safeParse(validResult).success).toBe(true);
   });
