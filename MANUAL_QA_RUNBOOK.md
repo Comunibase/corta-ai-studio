@@ -150,11 +150,13 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 **Aprovação:** câmeras sincronizadas, transições suaves, camadas na ordem esperada, fades consistentes e exportação reproduzível fora do navegador.
 
 
-## H. Análise de link do YouTube — fluxo completo
-**Pré-requisitos:** projeto Supabase exclusivo do Corta AI Studio, conta de teste autorizada e `GEMINI_API_KEY` configurada no servidor. Usar somente vídeo público que o testador tenha autorização para analisar.
-- [ ] Abrir a tela inicial, inserir um link público válido (watch, youtu.be ou Shorts) e confirmar que o player oficial carrega.
-- [ ] Sem sessão, iniciar análise e confirmar que a tela de login aparece; não deve iniciar chamada ao Gemini.
-- [ ] Entrar com a conta de teste, repetir a análise e aceitar explicitamente o uso do nível gratuito.
+## H. Análise de link do YouTube — BLOQUEADA para homologação sem conta
+**Estado atual (03/12/2026):** o endpoint exige sessão Supabase e a interface abre a tela de login após 401. Isso ainda não atende à decisão de testar sem login. Não executar login/cadastro nesta fase nem remover a autenticação do endpoint para contornar o bloqueio.
+
+**Pré-requisitos para liberar este roteiro:** identidade temporária verificável, quota persistente por identidade/IP, política de expiração/limpeza, CAPTCHA/mitigação de abuso quando aplicável, ambiente de execução identificado e credenciais autorizadas. Usar somente vídeo público e autorizado.
+- [ ] Depois de implementar os controles acima, abrir a tela inicial, inserir um link público válido (watch, youtu.be ou Shorts) e confirmar que o player oficial carrega.
+- [ ] Sem login/cadastro, iniciar análise com identidade temporária e confirmar que a quota é aplicada antes da chamada ao Gemini.
+- [ ] Confirmar que falha/indisponibilidade do backend de quota bloqueia a chamada (fail closed), sem fallback para acesso irrestrito.
 - [ ] Confirmar estado de carregamento, tratamento de cancelamento/erro e que a análise considera o vídeo inteiro, não apenas o timestamp compartilhado.
 - [ ] Confirmar que a tela de resultados aparece mesmo sem arquivo local, lista todos os cortes e que selecionar um corte atualiza o player oficial para o intervalo correto.
 - [ ] Conferir início/fim, duração, título, gancho e score de cada corte; nenhum intervalo pode ultrapassar a duração informada pelo provedor.
@@ -173,3 +175,19 @@ Para cada exportação, registrar também:
 - Duração reproduzida e sincronização do áudio.
 - Se o download iniciou imediatamente ou demorou; em Android, confirmar que o gerenciador terminou de gravar o arquivo.
 - Se a exportação falhou, registrar se foi erro de codec, interrupção da reprodução, memória ou download. Não compartilhar arquivos privados.
+
+
+## Fase atual — homologação local sem conta (03/12/2026)
+
+**Objetivo:** testar o editor e a exportação sem exigir login/cadastro. Esta fase não habilita chamadas de IA sem autenticação/controle de abuso.
+
+1. Abra o preview em uma janela anônima, sem sessão Supabase.
+2. Importe um vídeo de teste autorizado e confirme que a prévia local carrega.
+3. Teste abrir/salvar/reabrir projetos na biblioteca IndexedDB.
+4. Teste edição de cortes, timeline, legendas, enquadramento, áudio, multicâmera e B-roll.
+5. Exporte em 720p e 1080p; abra os arquivos em um reprodutor independente e compare áudio, enquadramento e legendas.
+6. Exporte e importe um backup .corta; confirme que o original permanece intacto.
+7. Registre navegador, versão, dispositivo, sistema, arquivo de teste (tamanho/duração) e resultado nesta ficha no início do documento.
+8. Não marque nenhum item como aprovado sem executar no navegador/dispositivo real.
+
+**Bloqueio de IA:** transcrição (/api/transcribe), seleção de cortes (findClips) e análise YouTube (/api/youtube-analysis) ainda exigem sessão. Não simular sucesso, não ocultar o 401 como se o recurso funcionasse e não abrir essas rotas. A liberação sem conta depende de identidade temporária e quota persistente testadas.
