@@ -95,7 +95,31 @@ describe("server-side Supabase session helpers", () => {
     });
   });
 
-  it("identifies Supabase anonymous users from the verified Auth response", async () => {\n    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: "guest-1", is_anonymous: true }));\n    await expect(verifySupabaseAccessToken("guest-token", fetcher, env)).resolves.toEqual({ id: "guest-1", isAnonymous: true });\n  });\n\n  it("creates only a verified anonymous Supabase session and forwards an optional CAPTCHA token", async () => {\n    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({\n      access_token: "guest-access", refresh_token: "guest-refresh", expires_in: 3600,\n      user: { id: "guest-1", is_anonymous: true },\n    }));\n    await expect(createSupabaseAnonymousSession("captcha-token", fetcher, env)).resolves.toEqual({\n      access_token: "guest-access", refresh_token: "guest-refresh", expires_in: 3600,\n    });\n    expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/auth/v1/signup", expect.objectContaining({\n      method: "POST",\n      headers: { apikey: "public-anon-key", "content-type": "application/json" },\n      body: JSON.stringify({ data: {}, gotrue_meta_security: { captcha_token: "captcha-token" } }),\n    }));\n    const nonAnonymous = vi.fn<typeof fetch>().mockResolvedValue(Response.json({\n      access_token: "access", refresh_token: "refresh", user: { id: "user-1", is_anonymous: false },\n    }));\n    await expect(createSupabaseAnonymousSession(undefined, nonAnonymous, env)).resolves.toBeNull();\n  });\n\n  it("rejects invalid tokens and malformed user payloads", async () => {
+  it("identifies Supabase anonymous users from the verified Auth response", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: "guest-1", is_anonymous: true }));
+    await expect(verifySupabaseAccessToken("guest-token", fetcher, env)).resolves.toEqual({ id: "guest-1", isAnonymous: true });
+  });
+
+  it("creates only a verified anonymous Supabase session and forwards an optional CAPTCHA token", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      access_token: "guest-access", refresh_token: "guest-refresh", expires_in: 3600,
+      user: { id: "guest-1", is_anonymous: true },
+    }));
+    await expect(createSupabaseAnonymousSession("captcha-token", fetcher, env)).resolves.toEqual({
+      access_token: "guest-access", refresh_token: "guest-refresh", expires_in: 3600,
+    });
+    expect(fetcher).toHaveBeenCalledWith("https://project.supabase.co/auth/v1/signup", expect.objectContaining({
+      method: "POST",
+      headers: { apikey: "public-anon-key", "content-type": "application/json" },
+      body: JSON.stringify({ data: {}, gotrue_meta_security: { captcha_token: "captcha-token" } }),
+    }));
+    const nonAnonymous = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      access_token: "access", refresh_token: "refresh", user: { id: "user-1", is_anonymous: false },
+    }));
+    await expect(createSupabaseAnonymousSession(undefined, nonAnonymous, env)).resolves.toBeNull();
+  });
+
+  it("rejects invalid tokens and malformed user payloads", async () => {
     const unauthorized = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 401 }));
     await expect(verifySupabaseAccessToken("expired", unauthorized, env)).resolves.toBeNull();
     const malformed = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ email: "no-id@example.com" }));
