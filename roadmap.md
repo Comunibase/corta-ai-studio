@@ -33,3 +33,23 @@
 - [ ] Não foi feita alteração funcional de código nesta auditoria. Autenticação tradicional continua preservada e adiada; modo convidado ainda não está implementado nem validado.
 - [x] Mantidas as regras: GitHub é a única fonte de alteração de código; Lovable apenas visualização; PR permanece draft e sem merge; `main` intacta.
 
+
+
+## Retomada — fluxo de testes funcionais sem conta (03/12/2026)
+
+- [x] Reinspecionada a branch `preview/novo-visual-roxo` e o PR #1; não houve alteração na `main`.
+- [x] Auditoria do frontend: biblioteca IndexedDB, abertura de projetos locais, edição dos cortes, timeline, ajustes de legendas e exportação no navegador não dependem de sessão Supabase depois que há um projeto/mídia local disponível.
+- [x] Auditoria dos pontos de IA: `/api/transcribe`, `findClips` e `/api/youtube-analysis` validam sessão Supabase no servidor. Sem sessão, transcrição, seleção de cortes e análise de YouTube não executam.
+- [x] Confirmado que a tela de login é acionada pelo frontend após resposta 401; esconder apenas essa tela não habilitaria o processamento e deixaria o usuário sem explicação funcional.
+- [x] Confirmado que as chaves Gemini e Lovable continuam sendo lidas no servidor; não foi encontrada justificativa para expor credenciais no navegador.
+- [ ] Implementar modo de testes sem conta para IA somente depois de existir identidade temporária verificável e cotas persistentes por identidade/IP. Não remover a autenticação dos endpoints nem aceitar chamadas anônimas irrestritas.
+- [ ] Definir backend de quota persistente e política de expiração/limpeza; rate limiting em memória não é suficiente para ambiente serverless/múltiplas instâncias.
+- [ ] Identificar e autorizar o runtime/host real do preview e configurar nele as variáveis do projeto Supabase exclusivo, caso a solução aprovada use identidade anônima Supabase.
+- [ ] Revisar CAPTCHA/limites de criação de identidade temporária e RLS antes de ativar sign-ins anônimos; não criar tabelas nem políticas genéricas sem desenho.
+- [ ] Depois da implementação, adicionar testes automatizados para sessão temporária, limites concorrentes, expiração, falha fechada quando o storage de cotas estiver indisponível e isolamento por identidade/IP.
+- [ ] Homologar no preview sem login: biblioteca, edição, timeline, legendas, backup e exportação local. Registrar dispositivo/navegador no runbook; não marcar testes físicos como aprovados sem execução.
+- [ ] Homologar transcrição, seleção de cortes e YouTube sem login somente após o controle de abuso persistente estar ativo e com credenciais autorizadas.
+- [x] Nenhuma autenticação foi removida, nenhum endpoint foi aberto, nenhum serviço externo/segredo foi configurado e nenhum teste real de provedor foi alegado.
+- [x] PR #1 permanece draft e sem merge; Lovable continua somente como visualização; `main` permanece intacta.
+
+**Bloqueio atual:** não é seguro liberar as rotas de IA sem login enquanto não houver identidade temporária e quota persistente. A próxima implementação funcional depende da escolha/autorização do backend de quota e do ambiente real de execução; até lá, avançar somente nos testes locais que não chamam serviços de IA.
