@@ -32,7 +32,7 @@ declare
   v_date date := (now() at time zone 'utc')::date;
 begin
   if p_user_id is null
-    or p_action not in ('transcription', 'clip_selection')
+    or p_action is null or p_action not in ('transcription', 'clip_selection', 'youtube_analysis')
     or p_units is null or p_units < 1
     or p_daily_limit is null or p_daily_limit < 1
     or p_daily_request_limit is null or p_daily_request_limit < 1
