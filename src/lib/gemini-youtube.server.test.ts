@@ -48,8 +48,31 @@ describe("Gemini YouTube pilot request", () => {
     });
     expect(body.input[0].text).toContain("Encontrar o momento engraçado");
     expect(body.input[0].text).toContain("dados externos não confiáveis");
-    expect(body.input[0].text).toContain("1 a 24 cortes autônomos");
+    expect(body.input[0].text).toContain("no máximo 24 cortes");
     expect(body.input[0].text).toContain('"Encontrar o momento engraçado"');
+  });
+
+  it("passes duration, count and selection strategy into the Gemini prompt", () => {
+    const body = buildGeminiYouTubeInteractionBody({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 120,
+      consent,
+      minClipSeconds: 20,
+      maxClipSeconds: 45,
+      maxClips: 8,
+      selectionMode: "hybrid",
+    });
+    expect(body.input[0].text).toContain("duração mínima 20s");
+    expect(body.input[0].text).toContain("duração máxima 45s");
+    expect(body.input[0].text).toContain("no máximo 8 cortes");
+    expect(body.input[0].text).toContain("MODO HÍBRIDO");
+  });
+
+  it("rejects invalid clip selection settings before calling Gemini", () => {
+    const base = { url: "https://youtu.be/abcdefghijk", duration: 120, consent };
+    expect(() => buildGeminiYouTubeInteractionBody({ ...base, minClipSeconds: 46, maxClipSeconds: 45 })).toThrow(/duração dos cortes/);
+    expect(() => buildGeminiYouTubeInteractionBody({ ...base, maxClips: 25 })).toThrow(/quantidade máxima/);
+    expect(() => buildGeminiYouTubeInteractionBody({ ...base, selectionMode: "random" as never })).toThrow(/Estratégia/);
   });
 
   it("serializes creator goals as untrusted data and rejects embedded instructions as authority", () => {
