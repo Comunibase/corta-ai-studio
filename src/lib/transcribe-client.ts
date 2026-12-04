@@ -228,7 +228,7 @@ export async function transcribeVideo(
   } finally {
     signal.removeEventListener("abort", abortAll);
     if (signal.aborted) abortAll();
-    await iterator.return?.();
+    await iterator.return?.(undefined);
   }
 
   throwIfAborted(signal);

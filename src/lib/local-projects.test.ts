@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isStorageQuotaError } from "./storage-errors";
+import { DEFAULT_CLIP_AUDIO_SETTINGS, type ClipAudioSettings } from "./clips";
 
 import {
   createLocalProjectId,
@@ -245,6 +246,7 @@ describe("local project snapshot validation", () => {
       narration: new Blob(["voice"], { type: "audio/mpeg" }), narrationVolume: 100,
       narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 0,
       backgroundMusicOffset: 15.5, narrationSourceOffset: 3.25, narrationDuration: 18.5,
+      duckMusicDuringNarration: false,
     };
     expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, audioSettings }] })).not.toThrow();
     expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, audioSettings: { ...audioSettings, backgroundMusicOffset: -1 } }] })).toThrow("Configuração de áudio do corte inválida.");
@@ -260,19 +262,20 @@ describe("local project snapshot validation", () => {
     };
     expect(() => validateLocalProject({
       ...validProject,
-      clips: [{ ...validClip, audioSettings: legacyAudioSettings }],
+      clips: [{ ...validClip, audioSettings: legacyAudioSettings as ClipAudioSettings }],
     })).not.toThrow();
   });
 
   it("rejects invalid audio metadata and excessive audio storage", () => {
     expect(() => validateLocalProject({
       ...validProject,
-      clips: [{ ...validClip, audioSettings: { includeOriginal: true, originalVolume: 101 } }],
+      clips: [{ ...validClip, audioSettings: { ...DEFAULT_CLIP_AUDIO_SETTINGS, includeOriginal: true, originalVolume: 101 } }],
     })).toThrow("Configuração de áudio do corte inválida.");
     const tooLarge = new Blob([new Uint8Array(25 * 1024 * 1024 + 1)], { type: "audio/mpeg" });
     expect(() => validateLocalProject({
       ...validProject,
       clips: [{ ...validClip, audioSettings: {
+        ...DEFAULT_CLIP_AUDIO_SETTINGS,
         includeOriginal: true, originalVolume: 100, backgroundMusic: tooLarge,
         backgroundVolume: 20, backgroundFadeIn: 0, backgroundFadeOut: 0,
         narrationVolume: 100, narrationOffset: 0, narrationFadeIn: 0, narrationFadeOut: 0,
@@ -330,7 +333,9 @@ describe("local project snapshot validation", () => {
       file: new Blob(["video"], { type: "video/mp4" }), duration: 60, goal: "",
       segments: [], clips: [validClip], activeId: "clip-1", updatedAt: now,
     };
-    expect(() => validateLocalProject({ ...base, file: undefined })).toThrow("Arquivo de vídeo inválido");
+    const { file: omittedFile, ...withoutFile } = base;
+    void omittedFile;
+    expect(() => validateLocalProject(withoutFile)).toThrow("Arquivo de vídeo inválido");
     expect(() => validateLocalProject({
       ...base, sourceType: "youtube", sourceUrl: "https://attacker.example/video",
     })).toThrow("URL de origem inválida.");
@@ -341,10 +346,9 @@ describe("local project snapshot validation", () => {
       ...base, sourceType: "file", sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-",
     })).toThrow("Um projeto de arquivo local não pode ter URL do YouTube.");
     expect(() => validateLocalProject({
-      ...base,
+      ...withoutFile,
       sourceType: "youtube",
       sourceUrl: "https://www.youtube.com/watch?v=abc123DEF_-",
-      file: undefined,
       duration: 0,
       clips: [validClip],
     })).toThrow("Link do YouTube inválido para salvar como projeto.");

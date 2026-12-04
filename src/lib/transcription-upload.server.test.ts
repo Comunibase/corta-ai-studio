@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getValidTranscriptionFile } from "./transcription-upload.server";
 
-function createPcmWav(): Uint8Array {
+function createPcmWav(): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(46);
   const view = new DataView(bytes.buffer);
   const write = (offset: number, value: string) => {
@@ -27,9 +27,9 @@ function createPcmWav(): Uint8Array {
 function makeFile(data: BlobPart[], name: string, type: string): File {
   const file = new File(data, name, { type });
   const content = data[0];
-  const bytes = content instanceof Uint8Array
-    ? content.slice().buffer
-    : new TextEncoder().encode(String(content ?? "")).buffer;
+  let bytes: ArrayBuffer;
+  if (content instanceof Uint8Array) bytes = new Uint8Array(content).buffer;
+  else bytes = new TextEncoder().encode(String(content ?? "")).buffer;
   // jsdom's File shim omits Blob.arrayBuffer(); provide the standard method
   // used by the server implementation while keeping the test bytes explicit.
   Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.slice(0) });

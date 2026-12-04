@@ -4,12 +4,16 @@ import { SAMPLE_RATE, audioBufferToMono16k, chunkPcm, encodeWav } from "./audio"
 
 
 describe("audioBufferToMono16k", () => {
-  function fakeAudio(channels: Float32Array[], sampleRate: number) {
+  function fakeAudio(channels: Float32Array<ArrayBuffer>[], sampleRate: number) {
     return {
       length: channels[0]?.length ?? 0,
       numberOfChannels: channels.length,
       sampleRate,
-      getChannelData: (channel: number) => channels[channel]!,
+      getChannelData: (channel: number) => {
+        const data = channels[channel];
+        if (!data) throw new RangeError("Missing audio channel");
+        return data;
+      },
     };
   }
 

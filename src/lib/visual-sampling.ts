@@ -41,5 +41,7 @@ export function planVisualSamples(
 /** Return the bounded sampling interval in seconds for UI estimates and logs. */
 export function getVisualSamplingInterval(duration: number, maxSamples = MAX_VISUAL_SAMPLES): number {
   const points = planVisualSamples(duration, maxSamples);
-  return points.length > 1 ? points[1].time - points[0].time : duration;
+  const first = points[0];
+  const second = points[1];
+  return first && second ? second.time - first.time : duration;
 }

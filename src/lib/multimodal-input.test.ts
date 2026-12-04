@@ -25,8 +25,8 @@ describe("buildMultimodalAnalysisInput", () => {
     );
 
     expect(input.frames.map((item) => item.time)).toEqual([2.5, 10.5]);
-    expect(input.frames[0].nearbySpeech.map((item) => item.text)).toEqual(["Abertura do vídeo"]);
-    expect(input.frames[1].nearbySpeech.map((item) => item.text)).toEqual(["Uma frase importante"]);
+    expect(input.frames[0]?.nearbySpeech.map((item) => item.text)).toEqual(["Abertura do vídeo"]);
+    expect(input.frames[1]?.nearbySpeech.map((item) => item.text)).toEqual(["Uma frase importante"]);
   });
 
   it("rejects transcript segments outside the source duration", () => {
@@ -83,6 +83,6 @@ describe("buildMultimodalAnalysisInput", () => {
       [frame(0, 7)],
       1,
     );
-    expect(input.frames[0].nearbySpeech).toHaveLength(0);
+    expect(input.frames[0]?.nearbySpeech).toHaveLength(0);
   });
 });

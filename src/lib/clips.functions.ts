@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setCookie, setResponseHeaders, setResponseStatus } from "@tanstack/react-start/server";
+import { getRequest, setCookie, setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 
-import { authenticateSupabaseRequest } from "./supabase-auth.server";
 import { z } from "zod";
 
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips } from "./clips";
@@ -101,9 +100,10 @@ Responda no idioma falado no vídeo.`;
 export const findClips = createServerFn({ method: "POST" })
   .validator((input: unknown) => findClipsInputSchema.parse(input))
   .handler(async ({ data }) => {
+    const { authenticateSupabaseRequest } = await import("./supabase-auth.server");
     const request = getRequest();
     const auth = await authenticateSupabaseRequest(request);
-    setResponseHeaders({ "cache-control": "no-store" });
+    setResponseHeader("Cache-Control", "no-store");
     for (const serialized of auth.setCookies) {
       const [pair, ...attributes] = serialized.split(";");
       const separator = pair?.indexOf("=") ?? -1;
@@ -121,7 +121,7 @@ export const findClips = createServerFn({ method: "POST" })
         path: "/",
         httpOnly: true,
         sameSite: "lax",
-        ...(Number.isSafeInteger(maxAge) && maxAge! >= 0 ? { maxAge } : {}),
+        ...(typeof maxAge === "number" && Number.isSafeInteger(maxAge) && maxAge >= 0 ? { maxAge } : {}),
         ...(attributes.some((attribute) => attribute.trim().toLowerCase() === "secure") ? { secure: true } : {}),
       });
     }
@@ -165,7 +165,7 @@ export const findClips = createServerFn({ method: "POST" })
       const output = await result.output;
       const clips = normalizeClips(output.clips, data.duration);
       if (!clips.length) return { ok: false as const, message: "Não encontrei bons trechos neste vídeo." };
-      return { ok: true as const, clips };
+      return { ok: true as const, clips: clips.map(({ id, title, hook, start, end, score, reason, hashtags }) => ({ id, title, hook, start, end, score, reason, hashtags })) };
     } catch (error) {
       if (request.signal.aborted) throw error;
       if (NoObjectGeneratedError.isInstance(error)) {

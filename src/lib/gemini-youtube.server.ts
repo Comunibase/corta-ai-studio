@@ -103,7 +103,7 @@ export async function analyzeYouTubeWithGeminiPilot(
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify(body),
-    signal,
+    ...(signal ? { signal } : {}),
   });
   if (!response.ok) throw new Error(`Gemini retornou HTTP ${response.status}.`);
   const payload: unknown = await response.json();

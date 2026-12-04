@@ -8,9 +8,9 @@ export function calculateFrameDifference(left: Uint8ClampedArray, right: Uint8Cl
   let difference = 0;
   const pixels = left.length / 4;
   for (let offset = 0; offset < left.length; offset += 4) {
-    difference += Math.abs(left[offset] - right[offset]);
-    difference += Math.abs(left[offset + 1] - right[offset + 1]);
-    difference += Math.abs(left[offset + 2] - right[offset + 2]);
+    difference += Math.abs((left[offset] ?? 0) - (right[offset] ?? 0));
+    difference += Math.abs((left[offset + 1] ?? 0) - (right[offset + 1] ?? 0));
+    difference += Math.abs((left[offset + 2] ?? 0) - (right[offset + 2] ?? 0));
   }
   return difference / (pixels * 3 * 255);
 }
@@ -63,6 +63,7 @@ export async function detectSceneChanges(
   try {
     for (let frameIndex = 0; frameIndex < frames.length; frameIndex++) {
       const frame = frames[frameIndex];
+      if (!frame) throw new TypeError("Quadro de cena ausente.");
       if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       const bitmap = await createImageBitmap(frame.blob);
       try {

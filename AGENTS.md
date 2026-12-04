@@ -15,3 +15,4 @@
 - Clip export renders in-browser (canvas + MediaRecorder), because the server runtime cannot run ffmpeg.
 - AI gateway helpers live in `src/lib/ai-gateway.server.ts` and are only loaded inside server handlers via dynamic import, keeping the API key server-side.
 - Clip bounds/length rules live in pure `src/lib/clips.ts` (`normalizeClips`) and are covered by `src/test/clips.test.ts`.
+- Clip-selection server functions return only serializable clip metadata, never browser editing media; this keeps Blob-backed tracks out of RPC responses.

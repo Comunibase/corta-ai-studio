@@ -156,12 +156,14 @@ export function adjustClipEdge(
     ...item,
     transitionDuration: Math.min(item.transitionDuration ?? 0, Math.max(0, nextEnd - item.at)),
   }));
-  const clampCropStart = (nextStart: number) => clip.cropKeyframes?.length
-    ? [cropAnchor(nextStart)!, ...clip.cropKeyframes.filter((frame) => frame.at > nextStart)]
-    : clip.cropKeyframes;
-  const clampCropEnd = (nextEnd: number) => clip.cropKeyframes?.length
-    ? [...clip.cropKeyframes.filter((frame) => frame.at < nextEnd), cropAnchor(nextEnd)!]
-    : clip.cropKeyframes;
+  const clampCropStart = (nextStart: number) => {
+    const anchor = cropAnchor(nextStart);
+    return anchor ? [anchor, ...(clip.cropKeyframes ?? []).filter((frame) => frame.at > nextStart)] : clip.cropKeyframes;
+  };
+  const clampCropEnd = (nextEnd: number) => {
+    const anchor = cropAnchor(nextEnd);
+    return anchor ? [...(clip.cropKeyframes ?? []).filter((frame) => frame.at < nextEnd), anchor] : clip.cropKeyframes;
+  };
   const lowerStart = Math.max(0, clip.end - MAX_CLIP_SECONDS);
   const upperStart = Math.max(lowerStart, clip.end - minLength);
   const lowerEnd = Math.min(duration, clip.start + minLength);
@@ -176,11 +178,11 @@ export function adjustClipEdge(
     return {
       ...clip,
       start: roundedStart,
-      captions: clampCaptions(roundedStart, clip.end),
-      brollOverlays: clampBroll(roundedStart, clip.end),
-      wordTimings: clipTimedWordsToRange(clip.wordTimings, roundedStart, clip.end),
-      cameraSwitches: clampCameraStart(roundedStart),
-      cropKeyframes: clampCropStart(roundedStart),
+      ...(clip.captions ? { captions: clampCaptions(roundedStart, clip.end) ?? [] } : {}),
+      ...(clip.brollOverlays ? { brollOverlays: clampBroll(roundedStart, clip.end) ?? [] } : {}),
+      ...(clip.wordTimings ? { wordTimings: clipTimedWordsToRange(clip.wordTimings, roundedStart, clip.end) ?? [] } : {}),
+      ...(clip.cameraSwitches ? { cameraSwitches: clampCameraStart(roundedStart) ?? [] } : {}),
+      ...(clip.cropKeyframes ? { cropKeyframes: clampCropStart(roundedStart) ?? [] } : {}),
     };
   }
   // Floor the source boundary to a tenth before rounding; otherwise 10.09s
@@ -196,11 +198,11 @@ export function adjustClipEdge(
   return {
     ...clip,
     end: nextEnd,
-    captions: clampCaptions(clip.start, nextEnd),
-    brollOverlays: clampBroll(clip.start, nextEnd),
-    wordTimings: clipTimedWordsToRange(clip.wordTimings, clip.start, nextEnd),
-    cameraSwitches: clampCameraEnd(nextEnd),
-    cropKeyframes: clampCropEnd(nextEnd),
+    ...(clip.captions ? { captions: clampCaptions(clip.start, nextEnd) ?? [] } : {}),
+    ...(clip.brollOverlays ? { brollOverlays: clampBroll(clip.start, nextEnd) ?? [] } : {}),
+    ...(clip.wordTimings ? { wordTimings: clipTimedWordsToRange(clip.wordTimings, clip.start, nextEnd) ?? [] } : {}),
+    ...(clip.cameraSwitches ? { cameraSwitches: clampCameraEnd(nextEnd) ?? [] } : {}),
+    ...(clip.cropKeyframes ? { cropKeyframes: clampCropEnd(nextEnd) ?? [] } : {}),
   };
 }
 
@@ -569,8 +571,14 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
       narrationFadeIn: narrationStarted ? 0 : audioSettings.narrationFadeIn };
   }
   return [
-    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions, brollOverlays: leftBroll, wordTimings: leftWordTimings, cameraSwitches: leftCameraSwitches, cropKeyframes: leftCropKeyframes, audioSettings: leftAudioSettings },
-    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll, wordTimings: rightWordTimings, cameraSwitches: rightCameraSwitches, cropKeyframes: rightCropKeyframes, audioSettings: rightAudioSettings },
+    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary,
+      ...(leftCaptions ? { captions: leftCaptions } : {}), ...(leftBroll ? { brollOverlays: leftBroll } : {}),
+      ...(leftWordTimings ? { wordTimings: leftWordTimings } : {}), ...(leftCameraSwitches ? { cameraSwitches: leftCameraSwitches } : {}),
+      ...(leftCropKeyframes ? { cropKeyframes: leftCropKeyframes } : {}), ...(leftAudioSettings ? { audioSettings: leftAudioSettings } : {}) },
+    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary,
+      ...(rightCaptions ? { captions: rightCaptions } : {}), ...(rightBroll ? { brollOverlays: rightBroll } : {}),
+      ...(rightWordTimings ? { wordTimings: rightWordTimings } : {}), ...(rightCameraSwitches ? { cameraSwitches: rightCameraSwitches } : {}),
+      ...(rightCropKeyframes ? { cropKeyframes: rightCropKeyframes } : {}), ...(rightAudioSettings ? { audioSettings: rightAudioSettings } : {}) },
   ];
 }
 

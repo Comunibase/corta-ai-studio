@@ -51,7 +51,7 @@ describe("cloud video lifecycle and quota contracts", () => {
       contentLength: 123,
     });
     expect(ranges.reduce((total, part) => total + part.contentLength, 0)).toBe(size);
-    expect(ranges.every((part, index) => index === 0 || part.start === ranges[index - 1].endExclusive)).toBe(true);
+    expect(ranges.every((part, index) => index === 0 || part.start === ranges[index - 1]?.endExclusive)).toBe(true);
   });
 
   it("rejects invalid ranges and excessive part counts", () => {

@@ -34,14 +34,16 @@ export function getCameraTransitionState(switches: ClipCameraSwitch[], sourceTim
   const ordered = [...switches].sort((a, b) => (a?.at ?? Number.NEGATIVE_INFINITY) - (b?.at ?? Number.NEGATIVE_INFINITY));
   let activeIndex = -1;
   for (let index = 0; index < ordered.length; index++) {
-    if (ordered[index].at <= sourceTime) activeIndex = index;
+    const item = ordered[index];
+    if (item && item.at <= sourceTime) activeIndex = index;
     else break;
   }
   if (activeIndex < 0) return null;
   const active = ordered[activeIndex];
+  if (!active) return null;
   const duration = active.transitionDuration ?? 0;
   if (duration <= 0 || sourceTime >= active.at + duration) return null;
-  const previous = activeIndex > 0 ? ordered[activeIndex - 1].angleId : null;
+  const previous = ordered[activeIndex - 1]?.angleId ?? null;
   return { fromId: previous, toId: active.angleId, progress: Math.max(0, Math.min(1, (sourceTime - active.at) / duration)) };
 }
 

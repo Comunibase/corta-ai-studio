@@ -32,6 +32,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Corta AI Studio" },
       { property: "og:description", content: "Encontre os melhores momentos dos seus vídeos com inteligência artificial." },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
@@ -661,7 +662,7 @@ function Index() {
       goal: goalOverride ?? goal.trim(),
       stage: resumeJob?.segments ? "finding" : "transcribing",
       status: "processing",
-      segments: resumeJob?.segments,
+      ...(resumeJob?.segments ? { segments: resumeJob.segments } : {}),
       completedChunks: resumeJob?.completedChunks ?? [],
       createdAt: resumeJob?.createdAt ?? Date.now(),
       updatedAt: Date.now(),
@@ -683,7 +684,7 @@ function Index() {
     setDuration(dur);
     const controller = new AbortController();
     abort.current = controller;
-    setPhase({ kind: "processing", stage: jobBase.stage, done: 0, total: 1 });
+    setPhase({ kind: "processing", stage: resumeJob?.segments ? "finding" : "transcribing", done: 0, total: 1 });
 
     try {
       let segs = resumeJob?.segments;
@@ -752,9 +753,9 @@ function Index() {
           segments: segs,
           clips: res.clips,
           activeId: nextActiveId,
-          error: undefined,
           updatedAt: Date.now(),
         };
+        delete currentJob.error;
         try {
           await saveLocalJob(currentJob);
           await refreshSavedJobs();
@@ -765,12 +766,14 @@ function Index() {
     } catch (e) {
       if (jobSaved) {
         try {
-          await saveLocalJob({
+          const failedJob: LocalJob = {
             ...currentJob,
             status: controller.signal.aborted || (e as Error).name === "AbortError" ? "interrupted" : "failed",
-            error: controller.signal.aborted || (e as Error).name === "AbortError" ? undefined : (e as Error).message,
             updatedAt: Date.now(),
-          });
+          };
+          if (controller.signal.aborted || (e as Error).name === "AbortError") delete failedJob.error;
+          else failedJob.error = (e as Error).message;
+          await saveLocalJob(failedJob);
           await refreshSavedJobs();
         } catch {
           // Preserve the original processing error; local checkpoint failure is non-fatal.
@@ -869,7 +872,7 @@ function Index() {
           ) : (
             <div className="mt-8 space-y-4">
               <label className="block text-sm font-medium">Chave privada de testes
-                <Input className="mt-2 h-12 rounded-xl" type="password" autoComplete="current-password" value={privateTestKey} onChange={(event) => { setPrivateTestKey(event.target.value); setPrivateTestError(""); }} placeholder="Digite sua chave privada" disabled={privateTestStatus === "checking"} />
+                <Input className="mt-2 h-12 rounded-xl" type="password" autoComplete="current-password" value={privateTestKey} onChange={(event) => { setPrivateTestKey(event.target.value); setPrivateTestError(""); }} placeholder="Digite sua chave privada" />
               </label>
               {privateTestError && <p role="alert" className="text-sm text-destructive">{privateTestError}</p>}
               <Button className="h-12 w-full rounded-xl text-sm font-bold" disabled={privateTestBusy || privateTestKey.length < 1} onClick={() => void handlePrivateTestUnlock()}>{privateTestBusy ? "Validando acesso…" : "Entrar no ambiente de testes"} <ArrowRight className="ml-2 size-4" /></Button>
@@ -1019,8 +1022,8 @@ function Index() {
                           {job.completedChunks?.length ? <span className="mt-1 block text-[11px] text-muted-foreground">{job.completedChunks.length} bloco(s) de áudio já processado(s)</span> : null}
                           {job.error && <span className="mt-1 block truncate text-xs text-destructive">{job.error}</span>}
                         </div>
-                        <Button size="sm" className="rounded-lg" disabled={!canResumeLocalJob(job.id, currentJobId.current, phase.kind === "processing")} onClick={() => void handleResumeJob(job)}>{job.id === currentJobId.current && phase.kind === "processing" ? "Em andamento" : job.status === "ready" ? "Abrir resultados" : "Retomar"}</Button>
-                        <button aria-label={`Excluir análise de ${job.fileName}`} title={currentJobId.current === job.id && phase.kind === "processing" ? "A análise está em andamento" : "Excluir ponto de retomada"} disabled={!canDeleteLocalJob(job.id, currentJobId.current, phase.kind === "processing")} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40" onClick={() => void handleDeleteJob(job.id)}><Trash2 className="size-4" /></button>
+                        <Button size="sm" className="rounded-lg" disabled={!canResumeLocalJob(job.id, currentJobId.current, false)} onClick={() => void handleResumeJob(job)}>{job.status === "ready" ? "Abrir resultados" : "Retomar"}</Button>
+                        <Button variant="ghost" size="icon" aria-label={`Excluir análise de ${job.fileName}`} title="Excluir ponto de retomada" disabled={!canDeleteLocalJob(job.id, currentJobId.current, false)} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40" onClick={() => void handleDeleteJob(job.id)}><Trash2 className="size-4" /></Button>
                       </div>
                     ))}
                   </div>

@@ -117,7 +117,7 @@ describe("adjustClipEdge", () => {
   it("keeps B-roll intervals inside a trimmed clip and advances the source offset", () => {
     const withBroll = { ...base, brollOverlays: [{
       id: "overlay", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }),
-      start: 12, end: 30, sourceOffset: 3, layout: "pip" as const, scale: 35,
+      start: 12, end: 30, sourceOffset: 3, layout: "pip" as const, scale: 35, transitionIn: 0, transitionOut: 0,
     }] };
     const trimmedStart = adjustClipEdge(withBroll, "start", 5, 120);
     expect(trimmedStart.brollOverlays?.[0]).toMatchObject({ start: 15, end: 30, sourceOffset: 6 });
@@ -397,8 +397,8 @@ describe("B-roll splitting", () => {
   it("blocks a split inside an active B-roll fade", () => {
     const fadeIn = { id: "fade-in", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }), start: 15, end: 25, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 2, transitionOut: 0 };
     const fadeOut = { ...fadeIn, id: "fade-out", start: 15, end: 21, transitionIn: 0, transitionOut: 2 };
-    expect(splitClipAt({ ...clip, start: 0, end: 40, brollOverlays: [fadeIn] }, 16)).toBeNull();
-    expect(splitClipAt({ ...clip, start: 0, end: 40, brollOverlays: [fadeOut] }, 20)).toBeNull();
+    expect(splitClipAt({ ...clip(), id: "fade-in-test", start: 0, end: 40, brollOverlays: [fadeIn] }, 16)).toBeNull();
+    expect(splitClipAt({ ...clip(), id: "fade-out-test", start: 0, end: 40, brollOverlays: [fadeOut] }, 20)).toBeNull();
   });
 
   it("clips an overlay at the split and advances its source offset on the second part", () => {
@@ -407,7 +407,9 @@ describe("B-roll splitting", () => {
       reason: "Teste", hashtags: ["#corte", "#video", "#broll"],
       brollOverlays: [{ id: "overlay", name: "Apoio", file: new Blob(["x"], { type: "video/mp4" }), start: 5, end: 15, sourceOffset: 2, layout: "pip" as const, scale: 35, transitionIn: 0.3, transitionOut: 0.3 }],
     };
-    const [first, second] = splitClipAt(clip, 10);
+    const parts = splitClipAt(clip, 10);
+    if (!parts) throw new Error("Expected a valid split");
+    const [first, second] = parts;
     expect(first?.brollOverlays?.[0]).toMatchObject({ start: 5, end: 10, sourceOffset: 2, transitionOut: 0 });
     expect(second?.brollOverlays?.[0]).toMatchObject({ start: 10, end: 15, sourceOffset: 7, transitionIn: 0 });
   });
