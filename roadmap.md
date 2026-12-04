@@ -69,3 +69,24 @@
 - [x] Não foi criado outro projeto Supabase; o projeto dedicado existente foi preservado.
 
 **Estado correto:** Supabase dedicado existe e está saudável; integração do Corta AI ainda não está concluída porque as variáveis do servidor não foram configuradas e o banco permanece vazio.
+
+
+## Correção da transcrição sem cadastro — 04/12/2026
+
+- [x] Confirmada a causa: `POST /api/transcribe` exige sessão Supabase verificada; o frontend não criava uma sessão temporária antes de iniciar o processamento.
+- [x] Criado `POST /api/auth/guest` com criação de usuário anônimo Supabase, verificação de identidade no servidor e cookies HttpOnly.
+- [x] A criação de sessão convidada fica desabilitada por padrão via `CORTA_GUEST_TRANSCRIPTION_ENABLED=false`; não abre endpoints sem autenticação.
+- [x] O frontend solicita uma sessão válida antes de iniciar transcrição ou análise YouTube.
+- [x] Criado controle persistente de cotas por usuário e ação para transcrição, seleção de cortes e análise YouTube; falha fechada quando a função RPC/segredo de servidor não está disponível.
+- [x] Migration aplicada no projeto Supabase dedicado: `20261204015407_corta_ai_ai_quotas`.
+- [x] Verificado no banco: tabela existe, RLS ativo, função RPC executável por `service_role` e não executável por `anon` nem `authenticated`; verificação de segurança não retornou avisos.
+- [x] Criados testes unitários para classificação de usuário anônimo, criação de sessão e cliente de cotas.
+- [x] Branch isolada `fix/transcription-guest-session`; PR #2 aberto como draft direcionado à branch `preview/novo-visual-roxo`. Nenhuma alteração na `main`.
+- [ ] Aguardar/validar CI do PR #2 (lint, testes e build); não declarar aprovado antes do resultado.
+- [ ] Habilitar Anonymous Sign-Ins no Supabase Auth e configurar CAPTCHA/Turnstile com token no cliente. O endpoint já aceita token, mas o widget ainda não foi integrado.
+- [ ] Configurar no runtime real os segredos `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e `LOVABLE_API_KEY`; habilitar `CORTA_GUEST_TRANSCRIPTION_ENABLED=true` somente depois da proteção antiabuso.
+- [ ] Identificar o host/runtime efetivo do preview; não presumir que o alvo padrão Cloudflare do build seja o ambiente publicado.
+- [ ] Homologar no preview com um vídeo real e confirmar a transcrição ponta a ponta, a seleção de cortes e o bloqueio ao atingir a cota.
+- [ ] Planejar limpeza periódica de usuários anônimos antigos; Supabase não os remove automaticamente.
+
+**Limite atual:** o código e a quota persistente estão preparados, mas o modo visitante permanece intencionalmente desativado até a configuração de Auth/CAPTCHA e dos segredos no host real. Não publicar nem mesclar na `main`.
