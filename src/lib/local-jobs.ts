@@ -130,7 +130,7 @@ export function validateLocalJob(job: LocalJob): void {
   }
 
   if (job.clips !== undefined) {
-    if (!Array.isArray(job.clips) || job.clips.length > 8) throw new RangeError("Quantidade de cortes inválida para salvar.");
+    if (!Array.isArray(job.clips) || job.clips.length > 24) throw new RangeError("Quantidade de cortes inválida para salvar.");
     const clipIds = new Set<string>();
     for (const clip of job.clips) {
       if (clip === null || typeof clip !== "object" || Array.isArray(clip)) {
