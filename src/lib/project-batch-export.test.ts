@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Clip } from "./clips";
 
-const exportClip = vi.fn();
-const saveRenderedClip = vi.fn();
+const { exportClip, saveRenderedClip } = vi.hoisted(() => ({ exportClip: vi.fn(), saveRenderedClip: vi.fn() }));
 vi.mock("./export-clip", () => ({
   exportClip: (...args: unknown[]) => exportClip(...args),
   createExportFileName: (title: string, ext: string) => `corta-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.${ext}`,
