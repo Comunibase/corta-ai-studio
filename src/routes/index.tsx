@@ -14,7 +14,7 @@ import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { findClips } from "@/lib/clips.functions";
-import { splitClipAt, timeWords, type Clip, type Segment } from "@/lib/clips";
+import { MAX_CLIPS, splitClipAt, timeWords, type Clip, type Segment } from "@/lib/clips";
 import { buildYouTubeClipEmbedUrl, parseYouTubeUrl } from "@/lib/youtube";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
 import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-evidence";
@@ -347,9 +347,33 @@ function Index() {
       const nextClips: Clip[] = payload.clips.map((clip) => ({ ...clip, id: crypto.randomUUID() }));
       setSrc(null); setCurrentFile(null); setFileName(`YouTube · ${parsed.videoId}`);
       setDuration(payload.duration); setSegments([]); setClips(nextClips);
-      setActiveId(nextClips[0]?.id ?? null); currentProjectId.current = null; currentJobId.current = null;
+      const nextActiveId = nextClips[0]?.id ?? null;
+      setActiveId(nextActiveId); currentProjectId.current = null; currentJobId.current = null;
       setPhase({ kind: "results" });
-      toast.success(`${nextClips.length} cortes encontrados no vídeo do YouTube.`);
+      try {
+        const existing = savedProjects.find((project) =>
+          project.sourceUrl && parseYouTubeUrl(project.sourceUrl)?.videoId === parsed.videoId
+        );
+        const projectId = existing?.id ?? createLocalProjectId();
+        await saveLocalProject({
+          id: projectId,
+          name: existing?.name ?? `YouTube · ${parsed.videoId}`,
+          fileName: `YouTube · ${parsed.videoId}`,
+          sourceType: "youtube",
+          sourceUrl: parsed.canonicalUrl,
+          duration: payload.duration,
+          goal: goal.trim(),
+          segments: [],
+          clips: nextClips,
+          activeId: nextActiveId,
+          updatedAt: Date.now(),
+        });
+        currentProjectId.current = projectId;
+        await refreshSavedProjects();
+        toast.success(`${nextClips.length} cortes encontrados e análise salva na biblioteca deste navegador.`);
+      } catch (saveError) {
+        toast.warning(`${nextClips.length} cortes encontrados, mas não foi possível salvar automaticamente: ${(saveError as Error).message}`);
+      }
     } catch (error) { toast.error((error as Error).message || "Não foi possível analisar este vídeo."); }
     finally { setYoutubeAnalysisBusy(false); }
   };
@@ -1044,36 +1068,7 @@ function Index() {
             </>
           )}
 
-          {phase.kind === "results" && !src && active && parseYouTubeUrl(youtubeUrl) && <section className="pt-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Análise por link público</p>
-                <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">{fileName} · {Math.round(duration)}s</p>
-              </div>
-              <Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()}>
-                <Save className="mr-2 size-4" /> Salvar análise
-              </Button>
-            </div>
-            <div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]">
-              <div className="order-2 space-y-3 lg:order-1">
-                {clips.map((clip, index) => <ClipCard key={clip.id} clip={clip} index={index} active={clip.id === active.id} onSelect={() => { setActiveId(clip.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}
-              </div>
-              <div className="order-1 lg:order-2">
-                <div className="overflow-hidden rounded-2xl border border-border bg-card">
-                  <iframe
-                    title="Prévia do corte no YouTube"
-                    src={buildYouTubeClipEmbedUrl(youtubeUrl, active.start, active.end)}
-                    className="aspect-video w-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                  />
-                  <p className="p-3 text-xs leading-relaxed text-muted-foreground">A prévia usa o player oficial e mostra o intervalo sugerido. Para editar o vídeo e exportar o corte, envie o arquivo original que você tem autorização para usar. O Corta AI Studio não baixa o vídeo do YouTube.</p>
-                </div>
-              </div>
-            </div>
-          </section>}
+          }
 
           {phase.kind === "results" && !src && active && parseYouTubeUrl(youtubeUrl) && <section className="pt-4">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -1199,7 +1194,7 @@ function Index() {
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div><div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]"><div className="order-2 space-y-3 lg:order-1">{clips.map((c, i) => <ClipCard key={c.id} clip={c} index={i} active={c.id === active.id} onSelect={() => { setActiveId(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}</div><div className="order-1 lg:order-2"><ClipStudio src={src} sourceFile={currentFile} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} onSplit={(at) => { if (clips.length >= 8) { toast.error("O limite de 8 cortes por análise foi atingido."); return; } const parts = splitClipAt(active, at); if (!parts) { toast.error("A divisão exige ao menos 10 segundos por parte e não pode cortar dissoluções, fades de B-roll, curvas ease-in-out ou fades de áudio em andamento."); return; } setClips((all) => [...all.map((c) => c.id === active.id ? parts[0] : c), parts[1]]); setActiveId(parts[0].id); toast.success("Corte dividido em duas partes."); }} onApplyStyleToAll={(style) => { setClips((all) => all.map((clip) => ({ ...clip, captionStyle: { ...style } }))); toast.success("Estilo aplicado a todos os cortes."); }} /></div></div></section>}
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div><div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]"><div className="order-2 space-y-3 lg:order-1">{clips.map((c, i) => <ClipCard key={c.id} clip={c} index={i} active={c.id === active.id} onSelect={() => { setActiveId(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}</div><div className="order-1 lg:order-2"><ClipStudio src={src} sourceFile={currentFile} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} onSplit={(at) => { if (clips.length >= MAX_CLIPS) { toast.error(`O limite de ${MAX_CLIPS} cortes por análise foi atingido.`); return; } const parts = splitClipAt(active, at); if (!parts) { toast.error("A divisão exige ao menos 10 segundos por parte e não pode cortar dissoluções, fades de B-roll, curvas ease-in-out ou fades de áudio em andamento."); return; } setClips((all) => [...all.map((c) => c.id === active.id ? parts[0] : c), parts[1]]); setActiveId(parts[0].id); toast.success("Corte dividido em duas partes."); }} onApplyStyleToAll={(style) => { setClips((all) => all.map((clip) => ({ ...clip, captionStyle: { ...style } }))); toast.success("Estilo aplicado a todos os cortes."); }} /></div></div></section>}
         </main>
       </div>
     </div>
