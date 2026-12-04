@@ -138,6 +138,21 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({ ...validProject, updatedAt: Number.MAX_SAFE_INTEGER })).not.toThrow();
   });
 
+  it("persists a project containing 24 generated clips", () => {
+    const clips = Array.from({ length: 24 }, (_, index) => ({
+      ...validClip,
+      id: `clip-${index + 1}`,
+      start: index * 20,
+      end: index * 20 + 15,
+    }));
+    expect(() => validateLocalProject({
+      ...validProject,
+      duration: 480,
+      clips,
+      activeId: "clip-1",
+    })).not.toThrow();
+  });
+
   it("accepts valid local video and YouTube link projects", () => {
     const now = Date.now();
     const localProject = {
