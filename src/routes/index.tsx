@@ -374,9 +374,9 @@ function Index() {
         });
         currentProjectId.current = projectId;
         await refreshSavedProjects();
-        toast.success(`${nextClips.length} cortes encontrados e análise salva na biblioteca deste navegador.`);
+        toast.success(`${nextClips.length} ${nextClips.length === 1 ? "sugestão de corte encontrada" : "sugestões de cortes encontradas"} e análise salva na biblioteca deste navegador.`);
       } catch (saveError) {
-        toast.warning(`${nextClips.length} cortes encontrados, mas não foi possível salvar automaticamente: ${(saveError as Error).message}`);
+        toast.warning(`${nextClips.length} ${nextClips.length === 1 ? "sugestão de corte encontrada" : "sugestões de cortes encontradas"}, mas não foi possível salvar automaticamente: ${(saveError as Error).message}`);
       }
     } catch (error) { toast.error((error as Error).message || "Não foi possível analisar este vídeo."); }
     finally { setYoutubeAnalysisBusy(false); }
@@ -1106,7 +1106,7 @@ function Index() {
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Análise do YouTube concluída</p>
-                <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1>
+                <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} {clips.length === 1 ? "sugestão de corte" : "sugestões de cortes"}</h1>
                 <p className="mt-1 font-mono text-xs text-muted-foreground">{fileName} · {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, "0")}</p>
               </div>
               <Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()}>
