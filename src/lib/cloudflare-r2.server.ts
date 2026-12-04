@@ -49,7 +49,7 @@ export function readCloudflareR2Config(
     ["R2_ACCESS_KEY_ID", accessKeyId],
     ["R2_SECRET_ACCESS_KEY", secretAccessKey],
     ["R2_BUCKET_NAME", bucketName],
-  ].filter(([, value]) => !value).flatMap(([name]) => name ? [name] : []);
+  ].filter(([, value]) => !value).map(([name]) => name);
 
   if (missing.length > 0) return { status: "not-configured", missing };
 

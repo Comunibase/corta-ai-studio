@@ -10,21 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiTestSessionRouteImport } from './routes/api/test-session'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
-import { Route as ApiYoutubeAnalysisRouteImport } from './routes/api/youtube-analysis'
-import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
-import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
-import { Route as ApiAuthSignupRouteImport } from './routes/api/auth/signup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiTestSessionRoute = ApiTestSessionRouteImport.update({
-  id: '/api/test-session',
-  path: '/api/test-session',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
@@ -32,93 +22,31 @@ const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
   path: '/api/transcribe',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiYoutubeAnalysisRoute = ApiYoutubeAnalysisRouteImport.update({
-  id: '/api/youtube-analysis',
-  path: '/api/youtube-analysis',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
-  id: '/api/auth/login',
-  path: '/api/auth/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
-  id: '/api/auth/logout',
-  path: '/api/auth/logout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthSignupRoute = ApiAuthSignupRouteImport.update({
-  id: '/api/auth/signup',
-  path: '/api/auth/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
-  '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
-  '/api/auth/logout': typeof ApiAuthLogoutRoute
-  '/api/auth/signup': typeof ApiAuthSignupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
-  '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
-  '/api/auth/logout': typeof ApiAuthLogoutRoute
-  '/api/auth/signup': typeof ApiAuthSignupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
-  '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
-  '/api/auth/logout': typeof ApiAuthLogoutRoute
-  '/api/auth/signup': typeof ApiAuthSignupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/api/test-session'
-    | '/api/transcribe'
-    | '/api/youtube-analysis'
-    | '/api/auth/login'
-    | '/api/auth/logout'
-    | '/api/auth/signup'
+  fullPaths: '/' | '/api/transcribe'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/api/test-session'
-    | '/api/transcribe'
-    | '/api/youtube-analysis'
-    | '/api/auth/login'
-    | '/api/auth/logout'
-    | '/api/auth/signup'
-  id:
-    | '__root__'
-    | '/'
-    | '/api/test-session'
-    | '/api/transcribe'
-    | '/api/youtube-analysis'
-    | '/api/auth/login'
-    | '/api/auth/logout'
-    | '/api/auth/signup'
+  to: '/' | '/api/transcribe'
+  id: '__root__' | '/' | '/api/transcribe'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ApiTestSessionRoute: typeof ApiTestSessionRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
-  ApiYoutubeAnalysisRoute: typeof ApiYoutubeAnalysisRoute
-  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
-  ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
-  ApiAuthSignupRoute: typeof ApiAuthSignupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -130,13 +58,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/test-session': {
-      id: '/api/test-session'
-      path: '/api/test-session'
-      fullPath: '/api/test-session'
-      preLoaderRoute: typeof ApiTestSessionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/transcribe': {
       id: '/api/transcribe'
       path: '/api/transcribe'
@@ -144,45 +65,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTranscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/youtube-analysis': {
-      id: '/api/youtube-analysis'
-      path: '/api/youtube-analysis'
-      fullPath: '/api/youtube-analysis'
-      preLoaderRoute: typeof ApiYoutubeAnalysisRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/login': {
-      id: '/api/auth/login'
-      path: '/api/auth/login'
-      fullPath: '/api/auth/login'
-      preLoaderRoute: typeof ApiAuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/logout': {
-      id: '/api/auth/logout'
-      path: '/api/auth/logout'
-      fullPath: '/api/auth/logout'
-      preLoaderRoute: typeof ApiAuthLogoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/auth/signup': {
-      id: '/api/auth/signup'
-      path: '/api/auth/signup'
-      fullPath: '/api/auth/signup'
-      preLoaderRoute: typeof ApiAuthSignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ApiTestSessionRoute: ApiTestSessionRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
-  ApiYoutubeAnalysisRoute: ApiYoutubeAnalysisRoute,
-  ApiAuthLoginRoute: ApiAuthLoginRoute,
-  ApiAuthLogoutRoute: ApiAuthLogoutRoute,
-  ApiAuthSignupRoute: ApiAuthSignupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -55,20 +55,17 @@ describe("private video storage adapter guards", () => {
       { partNumber: 1, etag: '"part-one"' },
       { partNumber: 2, etag: '"part-two"' },
     ];
-    const first = parts[0];
-    const second = parts[1];
-    if (!first || !second) throw new Error("Missing multipart fixtures");
     expect(() => validateMultipartCompletionParts(parts, 3)).toThrow(/Manifesto/);
     expect(() => validateMultipartCompletionParts([
-      first,
+      parts[0],
       { partNumber: 1, etag: '"duplicate"' },
     ], 2)).toThrow(/únicas/);
     expect(() => validateMultipartCompletionParts([
-      second,
-      first,
+      parts[1],
+      parts[0],
     ], 2)).toThrow(/únicas/);
     expect(() => validateMultipartCompletionParts([
-      first,
+      parts[0],
       { partNumber: 2, etag: " " },
     ], 2)).toThrow(/ETag/);
     expect(() => validateMultipartCompletionParts(parts, 0)).toThrow(/Manifesto/);

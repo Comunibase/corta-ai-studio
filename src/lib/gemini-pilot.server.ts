@@ -195,7 +195,7 @@ export async function analyzeWithGeminiPilot(
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify(body),
-    ...(signal ? { signal } : {}),
+    signal,
   });
   if (!response.ok) {
     // Do not return upstream response bodies: they may contain sensitive request details.

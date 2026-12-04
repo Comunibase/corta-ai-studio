@@ -51,7 +51,7 @@ function collectBlobReferenceIndexes(value: unknown, indexes: number[] = []): nu
   } else if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
     if (Object.prototype.hasOwnProperty.call(record, "__cortaAiBlobRef")) {
-      indexes.push(record["__cortaAiBlobRef"] as number);
+      indexes.push(record.__cortaAiBlobRef as number);
     } else {
       for (const child of Object.values(record)) collectBlobReferenceIndexes(child, indexes);
     }
@@ -107,8 +107,8 @@ describe("portable local project backups", () => {
           for (const item of value) if (replaceFirstReference(item)) return true;
         } else if (value !== null && typeof value === "object") {
           const record = value as Record<string, unknown>;
-          if (record["__cortaAiBlobRef"] === first) {
-            record["__cortaAiBlobRef"] = second;
+          if (record.__cortaAiBlobRef === first) {
+            record.__cortaAiBlobRef = second;
             return true;
           }
           for (const child of Object.values(record)) if (replaceFirstReference(child)) return true;
@@ -131,7 +131,7 @@ describe("portable local project backups", () => {
         } else if (value !== null && typeof value === "object") {
           const record = value as Record<string, unknown>;
           if (Object.prototype.hasOwnProperty.call(record, "__cortaAiBlobRef")) {
-            record["__cortaAiBlobRef"] = invalidIndex;
+            record.__cortaAiBlobRef = invalidIndex;
             return true;
           }
           for (const child of Object.values(record)) if (replaceFirstReference(child)) return true;
@@ -159,7 +159,7 @@ describe("portable local project backups", () => {
     const archive = await rewriteBackupHeader(exportLocalProjectBackup(validProject()), (header) => {
       let nested: unknown = "goal";
       for (let index = 0; index < 105; index += 1) nested = [nested];
-      (header.project as Record<string, unknown>)["goal"] = nested;
+      (header.project as Record<string, unknown>).goal = nested;
     });
     await expect(importLocalProjectBackup(archive)).rejects.toThrow("Estrutura do backup muito profunda");
   });
@@ -184,7 +184,7 @@ describe("portable local project backups", () => {
         } else if (value !== null && typeof value === "object") {
           const record = value as Record<string, unknown>;
           if (Object.prototype.hasOwnProperty.call(record, "__cortaAiBlobRef")) {
-            record["unexpected"] = "must not be ignored";
+            record.unexpected = "must not be ignored";
             return true;
           }
           for (const child of Object.values(record)) if (addUnexpectedProperty(child)) return true;

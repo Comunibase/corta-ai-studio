@@ -1,7 +1,3 @@
-## Correção do preview — 04/12/2026
-
-- [x] Corrigidos os erros atuais de tipagem; verificação automática com `build OK`, 457 testes aprovados e tela privada aberta sem erros no navegador. Segredo não configurado; sem publicação.
-
 ## Auditoria do modo de testes sem conta — 03/12/2026
 
 - [x] Confirmado no código: `/api/youtube-analysis`, `/api/transcribe` e a server function `findClips` exigem sessão Supabase; hoje retornam 401 quando não há usuário autenticado.

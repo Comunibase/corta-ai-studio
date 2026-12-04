@@ -23,35 +23,26 @@ describe("createMultimodalResultSchema", () => {
 
   it("rejects visual evidence outside the suggested clip", () => {
     const result = structuredClone(validResult);
-    const evidence = result.clips[0]?.visualEvidence[0];
-    if (!evidence) throw new Error("Missing visual fixture");
-    evidence.time = 40;
+    result.clips[0].visualEvidence[0].time = 40;
     expect(createMultimodalResultSchema(60).safeParse(result).success).toBe(false);
   });
 
   it("rejects audio evidence outside the suggested clip", () => {
     const result = structuredClone(validResult);
-    const evidence = result.clips[0]?.audioEvidence[0];
-    if (!evidence) throw new Error("Missing audio fixture");
-    evidence.end = 40;
+    result.clips[0].audioEvidence[0].end = 40;
     expect(createMultimodalResultSchema(60).safeParse(result).success).toBe(false);
   });
 
   it("rejects a clip that exceeds the source duration", () => {
     const result = structuredClone(validResult);
-    const clip = result.clips[0];
-    const evidence = clip?.visualEvidence[0];
-    if (!clip || !evidence) throw new Error("Missing clip fixture");
-    clip.end = 70;
-    evidence.time = 60;
+    result.clips[0].end = 70;
+    result.clips[0].visualEvidence[0].time = 60;
     expect(createMultimodalResultSchema(60).safeParse(result).success).toBe(false);
   });
 
   it("rejects results without visual evidence", () => {
     const result = structuredClone(validResult);
-    const clip = result.clips[0];
-    if (!clip) throw new Error("Missing clip fixture");
-    clip.visualEvidence = [];
+    result.clips[0].visualEvidence = [];
     expect(createMultimodalResultSchema(60).safeParse(result).success).toBe(false);
   });
 

@@ -77,11 +77,6 @@ export function ClipStudio({
   const narrationFadeOut = audioSettings.narrationFadeOut;
   const duckMusicDuringNarration = audioSettings.duckMusicDuringNarration ?? false;
   const updateAudioSettings = (patch: Partial<ClipAudioSettings>) => onChange({ ...clip, audioSettings: { ...audioSettings, ...patch } });
-  const clearAudioSettings = (keys: (keyof ClipAudioSettings)[], patch: Partial<ClipAudioSettings> = {}) => {
-    const next = { ...audioSettings, ...patch };
-    for (const key of keys) delete next[key];
-    onChange({ ...clip, audioSettings: next });
-  };
   const narrationInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
   const [selectedCueIndex, setSelectedCueIndex] = useState(0);
@@ -223,19 +218,19 @@ export function ClipStudio({
   const syncPreviewAudio = (videoTime: number) => {
     const elapsed = videoTime - clip.start;
     const original = video.current;
-    const narration = narrationPreview.current;
     if (original) original.volume = getAudioTrackGain(elapsed, clip.end - clip.start, originalFadeIn, originalFadeOut, originalVolume / 100);
     const music = musicPreview.current;
     if (music && backgroundMusic && Number.isFinite(music.duration) && music.duration > 0) {
       const position = getAudioTrackPosition(videoTime, clip.start, 0, music.duration, true, audioSettings.backgroundMusicOffset ?? 0);
       if (position !== null) {
         if (Math.abs(music.currentTime - position) > 0.35) music.currentTime = position;
-        const narrationActive = !!narrationFile && !!narration && getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0) !== null;
+        const narrationActive = !!narrationFile && getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0) !== null;
         music.volume = getDuckedMusicVolume(getAudioTrackGain(elapsed, clip.end - clip.start, backgroundFadeIn, backgroundFadeOut, backgroundVolume / 100), duckMusicDuringNarration, narrationActive);
         if (!video.current?.paused && music.paused) void music.play().catch(() => undefined);
       } else music.pause();
     } else music?.pause();
 
+    const narration = narrationPreview.current;
     if (narration && narrationFile && Number.isFinite(narration.duration) && narration.duration > 0) {
       const position = getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0);
       if (position !== null) {
@@ -383,7 +378,7 @@ export function ClipStudio({
     const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
     if (!bounds || bounds.width <= 0 || event.button !== 0) return;
     const edgeTarget = (event.target as HTMLElement).closest<HTMLElement>("[data-caption-edge]");
-    const edgeValue = edgeTarget?.dataset["captionEdge"];
+    const edgeValue = edgeTarget?.dataset.captionEdge;
     const edge = edgeValue === "start" || edgeValue === "end" ? edgeValue : "move";
     const cue = captionCues[index];
     if (!cue) return;
@@ -438,7 +433,7 @@ export function ClipStudio({
       const { exportClip, createExportFileName } = await import("@/lib/export-clip");
       const { blob, ext } = await exportClip({
         src,
-        sourceBlob: sourceFile ?? null,
+        sourceBlob: sourceFile,
         start: clip.start,
         end: clip.end,
         cropX: cropBase,
@@ -461,9 +456,9 @@ export function ClipStudio({
         narrationFadeIn,
         narrationFadeOut,
         duckMusicDuringNarration,
-        cameraAngles: clip.cameraAngles ?? [],
-        cameraSwitches: clip.cameraSwitches ?? [],
-        brollOverlays: clip.brollOverlays ?? [],
+        cameraAngles: clip.cameraAngles,
+        cameraSwitches: clip.cameraSwitches,
+        brollOverlays: clip.brollOverlays,
         cropKeyframes,
         captionStyle,
         resolution,
@@ -775,7 +770,7 @@ export function ClipStudio({
             {backgroundMusic ? (
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-xs text-foreground">{backgroundMusicName}</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => { clearAudioSettings(["backgroundMusic", "backgroundMusicName"], { backgroundMusicOffset: 0 }); if (musicInput.current) musicInput.current.value = ""; }} aria-label="Remover música de fundo"><Trash2 className="size-4" /></Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => { updateAudioSettings({ backgroundMusic: undefined, backgroundMusicName: undefined, backgroundMusicOffset: 0 }); if (musicInput.current) musicInput.current.value = ""; }} aria-label="Remover música de fundo"><Trash2 className="size-4" /></Button>
               </div>
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => musicInput.current?.click()}>Adicionar música de fundo</Button>}
             <label className="block text-xs text-muted-foreground">Volume da música <strong>{backgroundVolume}%</strong><input type="range" min="0" max="100" step="1" value={backgroundVolume} onChange={(event) => updateAudioSettings({ backgroundVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
@@ -798,13 +793,13 @@ export function ClipStudio({
                 event.currentTarget.value = "";
                 return;
               }
-              clearAudioSettings(["narrationDuration"], { narration: file, narrationName: file.name, narrationSourceOffset: 0 });
+              updateAudioSettings({ narration: file, narrationName: file.name, narrationDuration: undefined, narrationSourceOffset: 0 });
               setNarrationDuration(0);
             }} />
             {narrationFile ? (
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-xs text-foreground">{narrationName}</span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => { clearAudioSettings(["narration", "narrationName", "narrationDuration"], { narrationSourceOffset: 0 }); setNarrationDuration(0); if (narrationInput.current) narrationInput.current.value = ""; }} aria-label="Remover narração"><Trash2 className="size-4" /></Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => { updateAudioSettings({ narration: undefined, narrationName: undefined, narrationDuration: undefined, narrationSourceOffset: 0 }); setNarrationDuration(0); if (narrationInput.current) narrationInput.current.value = ""; }} aria-label="Remover narração"><Trash2 className="size-4" /></Button>
               </div>
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => narrationInput.current?.click()}>Adicionar narração</Button>}
             <label className="block text-xs text-muted-foreground">Volume da narração <strong>{narrationVolume}%</strong><input type="range" min="0" max="100" step="1" value={narrationVolume} onChange={(event) => updateAudioSettings({ narrationVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>

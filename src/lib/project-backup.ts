@@ -41,7 +41,7 @@ function restoreBlobReferences(value: unknown, blobs: Blob[], usageCounts: numbe
   if (Object.prototype.hasOwnProperty.call(value, BLOB_MARKER)) {
     const index = value[BLOB_MARKER];
     if (Object.keys(value).length !== 1 || !Number.isInteger(index) || (index as number) < 0 || (index as number) >= blobs.length) throw new TypeError("Referência de mídia inválida no backup.");
-    usageCounts[index as number] = (usageCounts[index as number] ?? 0) + 1;
+    usageCounts[index as number] += 1;
     return blobs[index as number];
   }
   const restored: Record<string, unknown> = {};
@@ -61,24 +61,24 @@ export async function importLocalProjectBackup(file: Blob): Promise<LocalProject
   let header: unknown;
   try { header = JSON.parse(await readBlobText(file.slice(PREFIX_BYTES, PREFIX_BYTES + headerLength))) as unknown; }
   catch { throw new TypeError("Não foi possível ler os metadados do backup."); }
-  if (!isRecord(header) || header["format"] !== "CORTA_PROJECT" || header["version"] !== 1 || !Array.isArray(header["blobs"]) || header["blobs"].length > MAX_BLOBS || !("project" in header)) throw new TypeError("Formato ou versão do backup não reconhecidos.");
+  if (!isRecord(header) || header.format !== "CORTA_PROJECT" || header.version !== 1 || !Array.isArray(header.blobs) || header.blobs.length > MAX_BLOBS || !("project" in header)) throw new TypeError("Formato ou versão do backup não reconhecidos.");
   let totalBytes = 0;
-  for (const descriptor of header["blobs"]) {
-    if (!isRecord(descriptor) || !Number.isSafeInteger(descriptor["size"]) || (descriptor["size"] as number) <= 0 || typeof descriptor["type"] !== "string" || descriptor["type"].length > 255) throw new TypeError("Lista de arquivos do backup inválida.");
-    totalBytes += descriptor["size"] as number;
+  for (const descriptor of header.blobs) {
+    if (!isRecord(descriptor) || !Number.isSafeInteger(descriptor.size) || (descriptor.size as number) <= 0 || typeof descriptor.type !== "string" || descriptor.type.length > 255) throw new TypeError("Lista de arquivos do backup inválida.");
+    totalBytes += descriptor.size as number;
     if (totalBytes > MAX_ARCHIVE_BYTES) throw new RangeError("O backup ultrapassa o limite de 1,7 GB.");
   }
   const payloadStart = PREFIX_BYTES + headerLength;
   if (payloadStart + totalBytes !== file.size) throw new TypeError("O tamanho dos arquivos não corresponde ao índice do backup.");
   let offset = payloadStart;
-  const blobs = header["blobs"].map((descriptor) => {
+  const blobs = header.blobs.map((descriptor) => {
     const item = descriptor as { size: number; type: string };
     const blob = file.slice(offset, offset + item.size, item.type);
     offset += item.size;
     return blob;
   });
   const usageCounts = new Array<number>(blobs.length).fill(0);
-  const project = restoreBlobReferences(header["project"], blobs, usageCounts) as LocalProject;
+  const project = restoreBlobReferences(header.project, blobs, usageCounts) as LocalProject;
   if (usageCounts.some((count) => count !== 1)) {
     throw new TypeError("O índice de mídia contém arquivos não referenciados ou referências duplicadas.");
   }
