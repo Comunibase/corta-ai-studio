@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setCookie, setResponseHeaders, setResponseStatus } from "@tanstack/react-start/server";
 
 import { authenticateSupabaseRequest } from "./supabase-auth.server";
+import { consumeAiQuota } from "./transcription-quota.server";
 import { z } from "zod";
 
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips } from "./clips";
@@ -130,6 +131,16 @@ export const findClips = createServerFn({ method: "POST" })
       return { ok: false as const, message: "Entre na sua conta para encontrar cortes." };
     }
 
+    const quota = await consumeAiQuota(auth.user.id, "clip_selection", 1, auth.user.isAnonymous);
+    if (!quota.ok) {
+      setResponseStatus(quota.reason === "exceeded" ? 429 : 503);
+      return {
+        ok: false as const,
+        message: quota.reason === "exceeded"
+          ? "Limite diário de seleções de cortes atingido."
+          : "O controle de uso da IA está indisponível. A seleção foi bloqueada por segurança.",
+      };
+    }
 
     const { streamText, Output, NoObjectGeneratedError } = await import("ai");
     const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
