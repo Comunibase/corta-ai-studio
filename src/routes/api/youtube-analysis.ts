@@ -44,6 +44,10 @@ export const Route = createFileRoute("/api/youtube-analysis")({
           url?: unknown;
           duration?: unknown;
           goal?: unknown;
+          minClipSeconds?: unknown;
+          maxClipSeconds?: unknown;
+          maxClips?: unknown;
+          selectionMode?: unknown;
           consent?: { acceptedFreeTierDataUse?: unknown; videoVisibility?: unknown };
         };
         try {
@@ -64,6 +68,10 @@ export const Route = createFileRoute("/api/youtube-analysis")({
               (typeof input.duration !== "number" || !Number.isFinite(input.duration))) ||
             (input.goal !== undefined &&
               (typeof input.goal !== "string" || input.goal.length > 300)) ||
+            (input.minClipSeconds !== undefined && (typeof input.minClipSeconds !== "number" || !Number.isInteger(input.minClipSeconds))) ||
+            (input.maxClipSeconds !== undefined && (typeof input.maxClipSeconds !== "number" || !Number.isInteger(input.maxClipSeconds))) ||
+            (input.maxClips !== undefined && (typeof input.maxClips !== "number" || !Number.isInteger(input.maxClips))) ||
+            (input.selectionMode !== undefined && !["best-moments", "sequential", "hybrid"].includes(String(input.selectionMode))) ||
             input.consent?.acceptedFreeTierDataUse !== true ||
             input.consent.videoVisibility !== "public") {
           return jsonResponse({
@@ -84,6 +92,10 @@ export const Route = createFileRoute("/api/youtube-analysis")({
             url: input.url,
             ...(typeof input.duration === "number" ? { duration: input.duration } : {}),
             ...(typeof input.goal === "string" ? { goal: input.goal } : {}),
+            ...(typeof input.minClipSeconds === "number" ? { minClipSeconds: input.minClipSeconds } : {}),
+            ...(typeof input.maxClipSeconds === "number" ? { maxClipSeconds: input.maxClipSeconds } : {}),
+            ...(typeof input.maxClips === "number" ? { maxClips: input.maxClips } : {}),
+            ...(typeof input.selectionMode === "string" ? { selectionMode: input.selectionMode as "best-moments" | "sequential" | "hybrid" } : {}),
             consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" },
           }, apiKey, fetch, analysisSignal);
           return jsonResponse({ ok: true, ...result }, 200, auth.setCookies);
