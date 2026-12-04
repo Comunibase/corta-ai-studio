@@ -69,3 +69,17 @@
 - [x] Não foi criado outro projeto Supabase; o projeto dedicado existente foi preservado.
 
 **Estado correto:** Supabase dedicado existe e está saudável; integração do Corta AI ainda não está concluída porque as variáveis do servidor não foram configuradas e o banco permanece vazio.
+
+
+## Diretriz atualizada — testes funcionais privados antes de login/usuários (04/12/2026)
+
+- [x] Decisão mais recente do usuário prevalece sobre as notas anteriores: durante a homologação, o Corta AI será utilizado exclusivamente pelo próprio usuário.
+- [x] Não configurar visitantes, sessões anônimas, cadastro público, múltiplos usuários nem cotas de usuários nesta fase.
+- [x] PR #2 (`fix/transcription-guest-session`) fechado sem merge por mudança de escopo. Branch preservada como histórico; não incorporar suas alterações ao preview ou à main.
+- [x] A migration de cotas já aplicada no Supabase permanece inativa/não utilizada pelo app; não habilitar recursos ou segredos adicionais por causa dela.
+- [ ] Definir e implementar somente o acesso privado necessário ao operador de testes, sem abrir endpoints de IA ao público e sem expor chaves no navegador.
+- [ ] Testar ponta a ponta todas as funcionalidades: upload local, transcrição, análise/seleção inteligente, edição de cortes, legendas, exportação, retomada de tarefas, biblioteca local e análise via YouTube (respeitando consentimento e disponibilidade dos provedores).
+- [ ] Corrigir regressões e repetir os testes até que cada fluxo esteja comprovadamente funcional.
+- [ ] Somente após aceite explícito do usuário, planejar e implementar login/cadastro de usuários, perfis, cotas e controles de abuso para a futura abertura do app.
+
+**Regra de execução:** durante a fase atual, não implementar infraestrutura de visitantes nem sistema multiusuário. Priorizar a validação funcional do produto em ambiente privado. GitHub permanece como fonte das alterações; Lovable apenas para visualizar o preview; não alterar a `main` nem publicar sem autorização.
