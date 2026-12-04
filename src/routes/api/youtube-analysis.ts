@@ -4,6 +4,7 @@ import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 import { authenticateSupabaseRequest } from "@/lib/supabase-auth.server";
 import { analyzeYouTubeWithGeminiPilot } from "@/lib/gemini-youtube.server";
+import { consumeAiQuota } from "@/lib/transcription-quota.server";
 
 const MAX_REQUEST_BYTES = 8_192;
 
@@ -69,6 +70,14 @@ export const Route = createFileRoute("/api/youtube-analysis")({
           return jsonResponse({
             error: "Informe um link válido, confirme que o vídeo é público e autorize o uso do nível gratuito.",
           }, 400, auth.setCookies);
+        }
+
+        const quota = await consumeAiQuota(auth.user.id, "youtube_analysis", 1, auth.user.isAnonymous);
+        if (!quota.ok) {
+          if (quota.reason === "exceeded") {
+            return jsonResponse({ error: "Limite diário de análises do YouTube atingido." }, 429, auth.setCookies);
+          }
+          return jsonResponse({ error: "O controle de uso da IA está indisponível. A análise foi bloqueada por segurança." }, 503, auth.setCookies);
         }
 
         const apiKey = process.env["GEMINI_API_KEY"];
