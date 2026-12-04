@@ -19,7 +19,7 @@ const DB_VERSION = 1;
 const STORE_NAME = "renders";
 const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024;
 
-function validateAsset(asset: RenderedClipAsset): void {
+export function validateRenderedClipAsset(asset: RenderedClipAsset): void {
   if (!asset || typeof asset !== "object") throw new TypeError("Arquivo renderizado inválido.");
   for (const [label, value] of Object.entries({
     id: asset.id, projectId: asset.projectId, clipId: asset.clipId, fileName: asset.fileName,
@@ -82,7 +82,7 @@ function requestResult<T>(request: IDBRequest<T>): Promise<T> {
 }
 
 export async function saveRenderedClip(asset: RenderedClipAsset): Promise<void> {
-  validateAsset(asset);
+  validateRenderedClipAsset(asset);
   const db = await openDatabase();
   try {
     const transaction = db.transaction(STORE_NAME, "readwrite");
@@ -109,7 +109,7 @@ export async function listRenderedClips(projectId: string): Promise<RenderedClip
     const transaction = db.transaction(STORE_NAME, "readonly");
     const rows = await requestResult(transaction.objectStore(STORE_NAME).index("projectId").getAll(projectId));
     return (rows as RenderedClipAsset[]).filter((row) => {
-      try { validateAsset(row); return true; } catch { return false; }
+      try { validateRenderedClipAsset(row); return true; } catch { return false; }
     }).sort((a, b) => a.createdAt - b.createdAt);
   } finally {
     db.close();
@@ -122,7 +122,7 @@ export async function getRenderedClip(id: string): Promise<RenderedClipAsset | u
   try {
     const transaction = db.transaction(STORE_NAME, "readonly");
     const row = await requestResult(transaction.objectStore(STORE_NAME).get(id)) as RenderedClipAsset | undefined;
-    if (row) validateAsset(row);
+    if (row) validateRenderedClipAsset(row);
     return row;
   } finally {
     db.close();
