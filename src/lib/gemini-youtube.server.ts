@@ -101,8 +101,8 @@ function extractOutputText(payload: unknown): string {
 function parseModelJson(text: string): unknown {
   const normalized = text.trim().replace(/^\uFEFF/, "");
   const unfenced = normalized
-    .replace(/^\`\`\`(?:json)?\\s*/i, "")
-    .replace(/\\s*\`\`\`$/, "")
+    .replace(/^\`\`\`(?:json)?\s*/i, "")
+    .replace(/\s*\`\`\`$/, "")
     .trim();
 
   try {
@@ -121,7 +121,7 @@ function parseModelJson(text: string): unknown {
     const char = unfenced[index]!;
     if (inString) {
       if (escaped) escaped = false;
-      else if (char === "\\\\") escaped = true;
+      else if (char === "\\") escaped = true;
       else if (char === '"') inString = false;
       continue;
     }
