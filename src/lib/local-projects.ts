@@ -19,7 +19,7 @@ export function validateLocalProject(project: LocalProject): void {
     throw new TypeError("Identificação do projeto inválida.");
   }
   if (!Array.isArray(project.segments) || project.segments.length > 400) throw new RangeError("Quantidade de trechos inválida.");
-  if (!Array.isArray(project.clips) || project.clips.length > 8) throw new RangeError("Quantidade de cortes inválida.");
+  if (!Array.isArray(project.clips) || project.clips.length > 24) throw new RangeError("Quantidade de cortes inválida.");
   if (project.sourceUrl !== undefined &&
       (typeof project.sourceUrl !== "string" || !project.sourceUrl.trim() || !parseYouTubeUrl(project.sourceUrl))) {
     throw new TypeError("URL de origem inválida.");
