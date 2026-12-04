@@ -3,7 +3,7 @@ const REFRESH_COOKIE = "corta_refresh_token";
 const SESSION_MAX_AGE = 60 * 60;
 const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
 
-export type SupabaseUser = { id: string; email?: string };
+export type SupabaseUser = { id: string; email?: string; isAnonymous: boolean };
 
 export function getSupabaseAuthConfig(env: Record<string, string | undefined> = process.env) {
   const url = env["SUPABASE_URL"]?.trim().replace(/\/$/, "");
@@ -87,7 +87,7 @@ export async function verifySupabaseAccessToken(
     if (!response.ok) return null;
     const user: unknown = await response.json();
     if (!user || typeof user !== "object" || typeof (user as { id?: unknown }).id !== "string") return null;
-    return { id: (user as { id: string }).id, ...(typeof (user as { email?: unknown }).email === "string" ? { email: (user as { email: string }).email } : {}) };
+    return { id: (user as { id: string }).id, ...(typeof (user as { email?: unknown }).email === "string" ? { email: (user as { email: string }).email } : {}), isAnonymous: (user as { is_anonymous?: unknown }).is_anonymous === true };
   } catch {
     return null;
   }
@@ -155,6 +155,52 @@ export async function revokeSupabaseSession(
   }
 }
 
+
+
+export async function createSupabaseAnonymousSession(
+  captchaToken?: string,
+  fetcher: typeof fetch = fetch,
+  env: Record<string, string | undefined> = process.env,
+): Promise<{ access_token: string; refresh_token: string; expires_in?: number } | null> {
+  const config = getSupabaseAuthConfig(env);
+  if (!config || (captchaToken !== undefined && (captchaToken.length < 1 || captchaToken.length > 4_096))) return null;
+  try {
+    const response = await fetcher(`${config.url}/auth/v1/signup`, {
+      method: "POST",
+      headers: { apikey: config.anonKey, "content-type": "application/json" },
+      body: JSON.stringify({
+        data: {},
+        ...(captchaToken ? { gotrue_meta_security: { captcha_token: captchaToken } } : {}),
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return null;
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== "object") return null;
+    const session = payload as {
+      access_token?: unknown;
+      refresh_token?: unknown;
+      expires_in?: unknown;
+      user?: { is_anonymous?: unknown };
+    };
+    if (typeof session.access_token !== "string" || !session.access_token.trim() ||
+        session.access_token.length > 8_192 ||
+        typeof session.refresh_token !== "string" || !session.refresh_token.trim() ||
+        session.refresh_token.length > 8_192 ||
+        session.user?.is_anonymous !== true ||
+        (session.expires_in !== undefined &&
+          (typeof session.expires_in !== "number" || !Number.isFinite(session.expires_in) || session.expires_in <= 0))) {
+      return null;
+    }
+    return {
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+      ...(typeof session.expires_in === "number" ? { expires_in: session.expires_in } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
 
 export async function authenticateSupabaseRequest(
   request: Request,
