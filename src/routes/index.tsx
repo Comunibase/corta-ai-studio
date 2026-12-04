@@ -81,6 +81,10 @@ function Index() {
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [goal, setGoal] = useState("");
+  const [minClipSeconds, setMinClipSeconds] = useState(15);
+  const [maxClipSeconds, setMaxClipSeconds] = useState(60);
+  const [maxClips, setMaxClips] = useState(12);
+  const [selectionMode, setSelectionMode] = useState<"best-moments" | "sequential" | "hybrid">("best-moments");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [duration, setDuration] = useState(0);
   const [segments, setSegments] = useState<Segment[]>([]);
@@ -339,7 +343,7 @@ function Index() {
       const response = await fetch("/api/youtube-analysis", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: parsed.canonicalUrl, ...(goal.trim() ? { goal: goal.trim() } : {}), consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" } }),
+        body: JSON.stringify({ url: parsed.canonicalUrl, ...(goal.trim() ? { goal: goal.trim() } : {}), minClipSeconds, maxClipSeconds, maxClips, selectionMode, consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" } }),
       });
       const payload = await response.json().catch(() => ({})) as { ok?: boolean; error?: string; duration?: number; clips?: Array<Omit<Clip, "id">> };
       if (response.status === 401) { toast.warning("A análise do YouTube por IA ainda não está disponível no modo de testes sem conta. Os recursos locais continuam disponíveis."); return; }
@@ -1007,7 +1011,35 @@ function Index() {
                     </div>
                     {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
                     {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia oficial incorporada. A análise usa somente o link público; o Corta AI Studio não baixa o vídeo.</p></div>}
-                     {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 space-y-3 rounded-xl border bg-background/60 p-3">
+                     {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 rounded-xl border bg-background/60 p-3">
+                        <p className="text-xs font-bold">Configurar cortes da IA</p>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                          <label className="text-xs font-medium text-muted-foreground">Duração mínima
+                            <select aria-label="Duração mínima dos cortes" className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground" value={minClipSeconds} onChange={(event) => setMinClipSeconds(Number(event.target.value))}>
+                              {[10, 15, 20, 30, 45, 60].filter((value) => value <= maxClipSeconds).map((value) => <option key={value} value={value}>{value} segundos</option>)}
+                            </select>
+                          </label>
+                          <label className="text-xs font-medium text-muted-foreground">Duração máxima
+                            <select aria-label="Duração máxima dos cortes" className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground" value={maxClipSeconds} onChange={(event) => setMaxClipSeconds(Number(event.target.value))}>
+                              {[15, 20, 30, 45, 60, 75, 90].filter((value) => value >= minClipSeconds).map((value) => <option key={value} value={value}>{value} segundos</option>)}
+                            </select>
+                          </label>
+                          <label className="text-xs font-medium text-muted-foreground">Quantidade máxima
+                            <select aria-label="Quantidade máxima de cortes" className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground" value={maxClips} onChange={(event) => setMaxClips(Number(event.target.value))}>
+                              {[3, 5, 8, 12, 16, 20, 24].map((value) => <option key={value} value={value}>{value} cortes</option>)}
+                            </select>
+                          </label>
+                          <label className="text-xs font-medium text-muted-foreground">Estratégia de seleção
+                            <select aria-label="Estratégia de seleção dos cortes" className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground" value={selectionMode} onChange={(event) => setSelectionMode(event.target.value as typeof selectionMode)}>
+                              <option value="best-moments">Melhores momentos</option>
+                              <option value="sequential">Divisão sequencial</option>
+                              <option value="hybrid">Híbrida (melhores + cronológica)</option>
+                            </select>
+                          </label>
+                        </div>
+                        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">A IA respeitará esses limites e poderá entregar menos cortes quando não encontrar momentos suficientes. O formato vertical/horizontal será aplicado na etapa de edição e renderização.</p>
+                      </div>}
+                      {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 space-y-3 rounded-xl border bg-background/60 p-3">
                        <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><input type="checkbox" className="mt-0.5 accent-primary" checked={youtubeConsent} onChange={(event) => setYoutubeConsent(event.target.checked)} /><span>Confirmo que o vídeo está público e autorizo o envio do link ao Gemini no nível gratuito para análise multimodal. Não envie conteúdo privado ou sensível.</span></label>
                        <Button type="button" className="h-11 w-full rounded-xl" disabled={!youtubeConsent || youtubeAnalysisBusy} onClick={() => void handleAnalyzeYouTube()}><Sparkles className="mr-2 size-4" />{youtubeAnalysisBusy ? "Analisando vídeo…" : "Analisar vídeo e encontrar cortes"}</Button>
                      </div>}
