@@ -179,6 +179,44 @@ describe("Gemini YouTube pilot request", () => {
     expect(fetcher.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
   });
 
+  it("retries transient 503 responses with bounded exponential backoff and jitter", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("temporary overload", { status: 503 }))
+      .mockResolvedValueOnce(new Response("temporary overload", { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        status: "completed",
+        steps: [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(validResult) }] }],
+      }), { status: 200 }));
+    const sleep = vi.fn(async (_milliseconds: number) => undefined);
+
+    const result = await analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk",
+      duration: 10,
+      consent,
+    }, "test-api-key", fetcher, undefined, { sleep, random: () => 0 });
+
+    expect(result.duration).toBe(10);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(sleep.mock.calls.map(([milliseconds]) => milliseconds)).toEqual([250, 500]);
+  });
+
+  it("does not retry permanent provider errors or retry after the attempt limit", async () => {
+    const forbidden = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response("private provider detail", { status: 403 }),
+    );
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk", duration: 10, consent,
+    }, "test-api-key", forbidden, undefined, { sleep: vi.fn() })).rejects.toThrow("Gemini retornou HTTP 403.");
+    expect(forbidden).toHaveBeenCalledOnce();
+
+    const overloaded = vi.fn<typeof fetch>()
+      .mockResolvedValue(new Response("temporary overload", { status: 503 }));
+    await expect(analyzeYouTubeWithGeminiPilot({
+      url: "https://youtu.be/abcdefghijk", duration: 10, consent,
+    }, "test-api-key", overloaded, undefined, { sleep: vi.fn() })).rejects.toThrow("Gemini retornou HTTP 503.");
+    expect(overloaded).toHaveBeenCalledTimes(3);
+  });
+
   it("does not expose the upstream response body on provider errors", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       new Response("sensitive provider details", { status: 403 }),
