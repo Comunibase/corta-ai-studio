@@ -55,9 +55,9 @@ describe("normalizeClips", () => {
   it("removes heavily overlapping clips and caps the result count", () => {
     const result = normalizeClips(
       Array.from({ length: MAX_CLIPS + 2 }, (_, index) =>
-        clip({ start: index * 100, end: index * 100 + MIN_CLIP_SECONDS + 5, score: 100 - index }),
+        clip({ start: index * 20, end: index * 20 + MIN_CLIP_SECONDS + 5, score: 100 - index }),
       ),
-      1200,
+      600,
     );
     expect(result).toHaveLength(MAX_CLIPS);
   });
