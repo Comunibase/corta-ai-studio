@@ -1,4 +1,4 @@
-type QuotaAction = "transcription" | "clip_selection";
+type QuotaAction = "transcription" | "clip_selection" | "youtube_analysis";
 
 export type QuotaResult =
   | { ok: true; remainingUnits: number; remainingRequests: number }
@@ -9,6 +9,7 @@ const LIMITS: Record<QuotaAction, { guestUnits: number; guestRequests: number; a
   transcription: { guestUnits: 600, guestRequests: 60, accountUnits: 3_600, accountRequests: 300 },
   // Number of AI clip-selection operations per UTC day.
   clip_selection: { guestUnits: 5, guestRequests: 5, accountUnits: 30, accountRequests: 30 },
+  youtube_analysis: { guestUnits: 2, guestRequests: 2, accountUnits: 10, accountRequests: 10 },
 };
 
 export async function consumeAiQuota(
