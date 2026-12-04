@@ -86,6 +86,10 @@ function Index() {
   const [segments, setSegments] = useState<Segment[]>([]);
   const [clips, setClips] = useState<Clip[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [privateTestStatus, setPrivateTestStatus] = useState<"checking" | "disabled" | "locked" | "ready" | "error">("checking");
+  const [privateTestKey, setPrivateTestKey] = useState("");
+  const [privateTestBusy, setPrivateTestBusy] = useState(false);
+  const [privateTestError, setPrivateTestError] = useState("");
   const [showLoginPreview, setShowLoginPreview] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [loginEmail, setLoginEmail] = useState("");
@@ -142,6 +146,18 @@ function Index() {
   useEffect(() => {
     void refreshSavedProjects();
     void refreshSavedJobs();
+    let active = true;
+    void fetch("/api/test-session", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Não foi possível verificar o acesso privado.");
+        return response.json() as Promise<{ enabled?: boolean; authenticated?: boolean }>;
+      })
+      .then((result) => {
+        if (!active) return;
+        setPrivateTestStatus(!result.enabled ? "disabled" : result.authenticated ? "ready" : "locked");
+      })
+      .catch(() => { if (active) setPrivateTestStatus("error"); });
+    return () => { active = false; };
   }, []);
 
   const handleCaptureVisualFrames = async () => {
@@ -231,6 +247,38 @@ function Index() {
     } finally {
       if (audioCaptureAbort.current === controller) audioCaptureAbort.current = null;
       setAudioCaptureProgress(null);
+    }
+  };
+
+  const handlePrivateTestUnlock = async () => {
+    if (privateTestBusy || !privateTestKey.trim()) return;
+    setPrivateTestBusy(true);
+    setPrivateTestError("");
+    try {
+      const response = await fetch("/api/test-session", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: privateTestKey }),
+      });
+      const payload = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(payload.error || "Não foi possível liberar o acesso de testes.");
+      setPrivateTestKey("");
+      setPrivateTestStatus("ready");
+      toast.success("Acesso privado liberado neste navegador por até 8 horas.");
+    } catch (error) {
+      setPrivateTestError((error as Error).message || "Falha ao validar a chave privada.");
+    } finally {
+      setPrivateTestBusy(false);
+    }
+  };
+
+  const handlePrivateTestLock = async () => {
+    try {
+      await fetch("/api/test-session", { method: "DELETE" });
+    } finally {
+      setPrivateTestStatus("locked");
+      setPrivateTestKey("");
+      setPrivateTestError("");
     }
   };
 
@@ -802,6 +850,37 @@ function Index() {
     }
   };
 
+  if (privateTestStatus !== "ready") {
+    return (
+      <main className="login-preview relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12">
+        <div className="login-orb login-orb-one" />
+        <div className="login-orb login-orb-two" />
+        <section className="login-card relative z-10 w-full max-w-md rounded-[28px] border p-8 shadow-2xl sm:p-10">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
+            <LockKeyhole className="size-7" />
+          </div>
+          <p className="mt-6 text-center text-xs font-bold uppercase tracking-[0.22em] text-primary">Corta AI Studio · Homologação</p>
+          <h1 className="mt-3 text-center text-3xl font-extrabold tracking-tight">Acesso privado</h1>
+          <p className="mt-2 text-center text-sm text-muted-foreground">Ambiente de testes exclusivo. Não há cadastro público nem contas de visitantes.</p>
+          {privateTestStatus === "checking" ? (
+            <p role="status" className="mt-8 text-center text-sm text-muted-foreground">Verificando a configuração segura…</p>
+          ) : privateTestStatus === "disabled" ? (
+            <p role="alert" className="mt-8 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm leading-relaxed text-muted-foreground">O acesso privado ainda não foi configurado no servidor do preview. Configure <code>CORTA_PRIVATE_TEST_SECRET</code> nas variáveis secretas do ambiente e recarregue esta página.</p>
+          ) : (
+            <div className="mt-8 space-y-4">
+              <label className="block text-sm font-medium">Chave privada de testes
+                <Input className="mt-2 h-12 rounded-xl" type="password" autoComplete="current-password" value={privateTestKey} onChange={(event) => { setPrivateTestKey(event.target.value); setPrivateTestError(""); }} placeholder="Digite sua chave privada" disabled={privateTestStatus === "checking"} />
+              </label>
+              {privateTestError && <p role="alert" className="text-sm text-destructive">{privateTestError}</p>}
+              <Button className="h-12 w-full rounded-xl text-sm font-bold" disabled={privateTestBusy || privateTestKey.length < 1} onClick={() => void handlePrivateTestUnlock()}>{privateTestBusy ? "Validando acesso…" : "Entrar no ambiente de testes"} <ArrowRight className="ml-2 size-4" /></Button>
+            </div>
+          )}
+          <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" /> Sessão assinada no servidor · cookie HttpOnly · expira em 8 horas</div>
+        </section>
+      </main>
+    );
+  }
+
   if (showLoginPreview) {
     return (
       <main className="login-preview relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12">
@@ -864,7 +943,8 @@ function Index() {
           <div className="hidden text-sm text-muted-foreground lg:block">Workspace <span className="mx-2 opacity-40">/</span> <span className="font-semibold text-foreground">Visão geral</span></div>
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden rounded-full border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground sm:inline-flex">PRÉVIA DE DESIGN</span>
-            <span className="rounded-full border px-3 py-2 text-xs text-muted-foreground">Modo de testes</span>
+            <span className="rounded-full border px-3 py-2 text-xs text-muted-foreground">Modo de testes privado</span>
+            <Button variant="ghost" size="sm" className="rounded-xl px-2" onClick={() => void handlePrivateTestLock()}>Bloquear acesso</Button>
             {phase.kind === "idle" && <Button variant="ghost" size="sm" className="rounded-xl px-2" onClick={scrollToProjects}><FolderOpen className="mr-1 size-4" /> Biblioteca</Button>}
             {phase.kind !== "idle" && <Button variant="outline" size="sm" className="rounded-xl" onClick={reset}><ArrowLeft className="mr-1 size-4" /> Novo vídeo</Button>}
           </div>
