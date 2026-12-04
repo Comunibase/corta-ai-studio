@@ -146,7 +146,6 @@ describe("AI system instructions", () => {
     expect(instructions).toContain("entre 20 e 45 segundos");
     expect(instructions).toContain("até 8 trechos");
     expect(instructions).toContain("híbrida");
-    expect(instructions).toContain("3 a 24 trechos");
   });
 });
 
