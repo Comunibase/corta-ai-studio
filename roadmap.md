@@ -53,3 +53,19 @@
 - [x] PR #1 permanece draft e sem merge; Lovable continua somente como visualização; `main` permanece intacta.
 
 **Bloqueio atual:** não é seguro liberar as rotas de IA sem login enquanto não houver identidade temporária e quota persistente. A próxima implementação funcional depende da escolha/autorização do backend de quota e do ambiente real de execução; até lá, avançar somente nos testes locais que não chamam serviços de IA.
+
+
+## Auditoria Supabase — confirmação do projeto dedicado (03/12/2026)
+
+- [x] Confirmado na organização Supabase o projeto exclusivo `corta-ai-studio` (ref `iervzrytwkkebdgksguc`), região `sa-east-1`, status `ACTIVE_HEALTHY` e URL `https://iervzrytwkkebdgksguc.supabase.co`.
+- [x] Confirmado que o projeto `hitmaker-studio-ai` é outro projeto, com ref distinta; não reutilizar nem migrar dados entre eles.
+- [x] Confirmada a existência de chave publishable ativa para o Corta AI; não copiar chave de serviço/segredo para cliente ou repositório.
+- [x] Confirmado que o projeto Supabase está provisionado, mas ainda não inicializado para o app: schema `public` sem tabelas, sem migrations aplicadas e sem Edge Functions.
+- [x] Confirmado no código da branch que a autenticação server-side depende de `SUPABASE_URL` e `SUPABASE_ANON_KEY`; o arquivo `.env.example` agora aponta para a URL correta do projeto exclusivo.
+- [ ] Configurar `SUPABASE_URL` e `SUPABASE_ANON_KEY` no ambiente de execução real do servidor Corta AI. O acesso disponível nesta sessão não permite gravar secrets no host; não colocar credenciais privadas no GitHub nem usar Lovable como ambiente de desenvolvimento.
+- [ ] Verificar/ativar o provedor de autenticação anônima no Supabase e configurar proteção antiabuso (CAPTCHA/Turnstile e limites), após definir a experiência temporária.
+- [ ] Desenhar e aplicar migrations de cotas persistentes com RLS e isolamento por identidade antes de liberar endpoints de IA sem login.
+- [ ] Testar cadastro, login, refresh, logout e identidade temporária no ambiente real, sem marcar a conexão como concluída antes dos testes.
+- [x] Não foi criado outro projeto Supabase; o projeto dedicado existente foi preservado.
+
+**Estado correto:** Supabase dedicado existe e está saudável; integração do Corta AI ainda não está concluída porque as variáveis do servidor não foram configuradas e o banco permanece vazio.
