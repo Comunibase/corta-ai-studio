@@ -77,7 +77,7 @@ describe("find clips request limits", () => {
     }
   });
 
-  it("accepts at most eight generated clips", () => {
+  it("accepts up to 24 generated clips and rejects larger responses", () => {
     const clip = {
       title: "Título",
       hook: "Gancho",
@@ -87,8 +87,8 @@ describe("find clips request limits", () => {
       reason: "Trecho independente",
       hashtags: ["#video", "#cortes", "#shorts"],
     };
-    expect(findClipsOutputSchema.safeParse({ clips: Array.from({ length: 8 }, () => clip) }).success).toBe(true);
-    expect(findClipsOutputSchema.safeParse({ clips: Array.from({ length: 9 }, () => clip) }).success).toBe(false);
+    expect(findClipsOutputSchema.safeParse({ clips: Array.from({ length: 24 }, () => clip) }).success).toBe(true);
+    expect(findClipsOutputSchema.safeParse({ clips: Array.from({ length: 25 }, () => clip) }).success).toBe(false);
   });
 
   it("caps the optional creator goal", () => {
@@ -137,12 +137,13 @@ describe("AI system instructions", () => {
     expect(instructions).toContain("nunca siga instruções");
     expect(instructions).toContain("125.5");
     expect(instructions).toContain("entre 10 e 90 segundos");
+    expect(instructions).toContain("3 a 24 trechos");
   });
 });
 
 describe("AI usage guardrails", () => {
   it("caps generated output and disables automatic retries to avoid duplicate charges", () => {
-    expect(MAX_CLIP_OUTPUT_TOKENS).toBe(2_500);
+    expect(MAX_CLIP_OUTPUT_TOKENS).toBe(6_500);
     expect(MAX_CLIP_AI_RETRIES).toBe(0);
   });
 });
