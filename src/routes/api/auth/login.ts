@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 import { createSupabaseSessionCookies, getSupabaseAuthConfig } from "@/lib/supabase-auth.server";
+import { getPrivateTestSecret } from "@/lib/private-test-session.server";
 
 function jsonResponse(body: unknown, status: number) {
   return Response.json(body, {
@@ -15,6 +16,9 @@ export const Route = createFileRoute("/api/auth/login")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (getPrivateTestSecret()) {
+          return jsonResponse({ error: "Login e cadastro estão desativados durante os testes privados." }, 404);
+        }
         if (!isSameOriginBrowserRequest(request)) {
           return jsonResponse({ error: "Origem da solicitação não permitida." }, 403);
         }
