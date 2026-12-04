@@ -287,3 +287,21 @@
 - [ ] Confirmar que resultado vazio/zero bytes nunca exibe mensagem de sucesso nem inicia download.
 - [ ] Interromper a reprodução durante exportação e confirmar encerramento após 15 segundos com mensagem compreensível, sem travar o editor.
 - [ ] Em Android, confirmar que downloads grandes iniciam e terminam antes da revogação do Blob URL.
+
+
+## Testes funcionais sem conta — fase atual (03/12/2026)
+
+**Regra:** não solicitar login/cadastro para os testes locais. Não contornar a autenticação dos endpoints de IA; sem identidade temporária e quota persistente, esses endpoints devem continuar bloqueados.
+
+- [ ] Abrir o preview em janela anônima/sem sessão e confirmar que a tela inicial e a biblioteca local carregam sem redirecionar para login.
+- [ ] Importar um vídeo de teste autorizado, abrir a prévia e confirmar que nome/duração são exibidos.
+- [ ] Abrir um projeto local existente e testar edição dos cortes, timeline, legendas, enquadramento, áudio, multicâmera e B-roll.
+- [ ] Salvar, fechar/reabrir o projeto e confirmar persistência no mesmo navegador.
+- [ ] Exportar um corte local em 720p e 1080p e verificar o arquivo fora do navegador.
+- [ ] Exportar/importar backup `.corta` e confirmar restauração sem sobrescrever o projeto original.
+- [ ] Confirmar que essas operações locais não exibem nem exigem tela de login.
+- [ ] Confirmar que transcrição, seleção de cortes por IA e análise YouTube não iniciam chamadas sem uma identidade de teste autorizada; a resposta deve ser tratada como bloqueio de configuração, não como convite para criar conta durante esta fase.
+- [ ] Depois que houver quota persistente e identidade temporária, testar concorrência, limites por identidade/IP, expiração e falha fechada do controle de quota antes de liberar IA sem conta.
+- [ ] Só então executar transcrição, seleção de cortes e análise YouTube no preview sem login, usando mídia pública/autorizada e registrando consumo/limites.
+
+**Critério de aprovação desta fase:** todos os fluxos locais de edição/exportação funcionam sem conta. Nenhum endpoint caro de IA fica público ou sem controle de abuso. Testes que dependem de navegador/dispositivo real permanecem pendentes até serem executados e registrados.
