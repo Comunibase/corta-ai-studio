@@ -75,6 +75,18 @@ function getDuration(src: string): Promise<number> {
   });
 }
 
+async function ensureGuestSession(): Promise<void> {
+  const response = await fetch("/api/auth/guest", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({})) as { error?: string };
+    throw new Error(payload.error || "Não foi possível iniciar uma sessão temporária segura.");
+  }
+}
+
 function Index() {
   const runFindClips = useServerFn(findClips);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -288,6 +300,7 @@ function Index() {
     if (!parsed || !youtubeConsent || youtubeAnalysisBusy) return;
     setYoutubeAnalysisBusy(true);
     try {
+      await ensureGuestSession();
       const response = await fetch("/api/youtube-analysis", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -574,6 +587,12 @@ function Index() {
     if (pendingUploadUrl.current) {
       URL.revokeObjectURL(pendingUploadUrl.current);
       pendingUploadUrl.current = null;
+    }
+    try {
+      await ensureGuestSession();
+    } catch (error) {
+      toast.error((error as Error).message || "A sessão temporária não está disponível.");
+      return;
     }
     const url = URL.createObjectURL(file);
     pendingUploadUrl.current = url;
