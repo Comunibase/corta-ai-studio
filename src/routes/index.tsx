@@ -1068,7 +1068,6 @@ function Index() {
             </>
           )}
 
-          }
 
           {phase.kind === "results" && !src && active && parseYouTubeUrl(youtubeUrl) && <section className="pt-4">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
