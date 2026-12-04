@@ -9,11 +9,11 @@ const env = {
 
 describe("consumeAiQuota", () => {
   it("sends guest transcription limits to the private server RPC", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json([{
       allowed: true,
       remaining_units: 580,
       remaining_requests: 59,
-    }));
+    }]));
     await expect(consumeAiQuota("user-1", "transcription", 20, true, fetcher, env))
       .resolves.toEqual({ ok: true, remainingUnits: 580, remainingRequests: 59 });
     expect(fetcher).toHaveBeenCalledWith(
@@ -40,7 +40,7 @@ describe("consumeAiQuota", () => {
       allowed: true,
       remaining_units: 3_500,
       remaining_requests: 299,
-    }));
+    }]));
     await consumeAiQuota("user-2", "transcription", 100, false, fetcher, env);
     expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toMatchObject({
       p_daily_limit: 3_600,
@@ -53,7 +53,7 @@ describe("consumeAiQuota", () => {
       allowed: false,
       remaining_units: 0,
       remaining_requests: 0,
-    }));
+    }]));
     await expect(consumeAiQuota("user-1", "transcription", 20, true, fetcher, env))
       .resolves.toEqual({ ok: false, reason: "exceeded" });
   });
