@@ -64,7 +64,7 @@ export const Route = createFileRoute("/api/find-clips")({
         }
 
         try {
-          const { streamText, Output, NoObjectGeneratedError } = await import("ai");
+          const { streamText, Output } = await import("ai");
           const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("@/lib/ai-gateway.server");
           const data = parsed.data;
           const provider = createResponsesProvider(apiKey);
@@ -98,9 +98,6 @@ export const Route = createFileRoute("/api/find-clips")({
         } catch (error) {
           if (request.signal.aborted || (error as Error)?.name === "AbortError") {
             return new Response(null, { status: 499 });
-          }
-          if (NoObjectGeneratedError.isInstance(error)) {
-            return jsonResponse({ ok: false, message: "A IA não retornou cortes válidos. Tente novamente." }, 502, auth.setCookies);
           }
           const { status, message } = describeAiError(error);
           const safeStatus = [402, 403, 429, 502, 503, 504].includes(status) ? status : 502;
