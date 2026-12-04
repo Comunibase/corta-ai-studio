@@ -40,7 +40,7 @@ describe("Gemini YouTube pilot request", () => {
       thinking_level: "low",
       max_output_tokens: MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS,
     });
-    expect(MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS).toBe(3_500);
+    expect(MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS).toBe(7_000);
     expect(body.input[1]).toEqual({
       type: "video",
       uri: "https://www.youtube.com/watch?v=abcdefghijk",
@@ -48,6 +48,7 @@ describe("Gemini YouTube pilot request", () => {
     });
     expect(body.input[0].text).toContain("Encontrar o momento engraçado");
     expect(body.input[0].text).toContain("dados externos não confiáveis");
+    expect(body.input[0].text).toContain("1 a 24 cortes autônomos");
     expect(body.input[0].text).toContain('"Encontrar o momento engraçado"');
   });
 
