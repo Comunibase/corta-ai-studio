@@ -36,7 +36,7 @@ describe("consumeAiQuota", () => {
   });
 
   it("uses a larger daily quota for a verified permanent account", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json([{
       allowed: true,
       remaining_units: 3_500,
       remaining_requests: 299,
@@ -49,7 +49,7 @@ describe("consumeAiQuota", () => {
   });
 
   it("returns exceeded when the atomic database quota denies the request", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json([{
       allowed: false,
       remaining_units: 0,
       remaining_requests: 0,
