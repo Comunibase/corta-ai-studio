@@ -11,7 +11,7 @@ import {
 } from "@/lib/clips.functions";
 import { normalizeClips } from "@/lib/clips";
 
-const MAX_REQUEST_BYTES = 512 * 1024;
+const MAX_REQUEST_BYTES = 6 * 1024 * 1024;
 
 function jsonResponse(body: unknown, status: number, cookies: string[] = []) {
   const headers = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
@@ -69,11 +69,19 @@ export const Route = createFileRoute("/api/find-clips")({
           const data = parsed.data;
           const provider = createResponsesProvider(apiKey);
           const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]);
+          const multimodalContent = [
+            { type: "text" as const, text: buildFindClipsPrompt(data) },
+            ...(data.visualEvidence ?? []).flatMap((frame) => [
+              { type: "text" as const, text: `Quadro do vídeo no tempo ${frame.time.toFixed(1)} segundos. Analise posição das pessoas, rostos, número de participantes, orientação e composição visual.` },
+              { type: "image" as const, image: frame.imageData },
+            ]),
+          ];
           const result = streamText({
             model: provider.responses(CHAT_MODEL),
             abortSignal: signal,
-            instructions: buildFindClipsInstructions(data),
-            prompt: buildFindClipsPrompt(data),
+            instructions: `${buildFindClipsInstructions(data)}
+EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, para identificar pessoas, rostos, quantidade de participantes, mudanças de cena e contexto visual. Não invente ações que os quadros não comprovem. Associe cada quadro ao seu timestamp.`,
+            messages: [{ role: "user", content: multimodalContent }],
             output: Output.object({ schema: findClipsOutputSchema }),
             maxOutputTokens: 6_500,
             maxRetries: 0,
