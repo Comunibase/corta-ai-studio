@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft, ArrowRight, Clock3, Copy, Download, Film, FolderOpen, LayoutDashboard, LockKeyhole, Pencil,
   LogIn, Scissors, Settings2, Sparkles, UploadCloud, WandSparkles, Save, Trash2, HardDrive,
@@ -14,7 +13,6 @@ import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
 import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { findClips } from "@/lib/clips.functions";
 import { MAX_CLIPS, splitClipAt, timeWords, type Clip, type Segment } from "@/lib/clips";
 import { buildYouTubeClipEmbedUrl, parseYouTubeUrl } from "@/lib/youtube";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
@@ -77,7 +75,6 @@ function getDuration(src: string): Promise<number> {
 }
 
 function Index() {
-  const runFindClips = useServerFn(findClips);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
@@ -765,9 +762,15 @@ function Index() {
       }
       setSegments(segs);
       setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
-      const res = await runFindClips({ data: { duration: dur, segments: segs, goal: jobBase.goal || undefined, minClipSeconds, maxClipSeconds, maxClips, selectionMode } });
+      const response = await fetch("/api/find-clips", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ duration: dur, segments: segs, goal: jobBase.goal || undefined, minClipSeconds, maxClipSeconds, maxClips, selectionMode }),
+        signal: controller.signal,
+      });
+      const res = await response.json().catch(() => null) as { ok?: boolean; message?: string; clips?: Clip[] } | null;
       if (controller.signal.aborted) return;
-      if (!res.ok) throw new Error(res.message);
+      if (!response.ok || !res?.ok || !Array.isArray(res.clips)) throw new Error(res?.message || `Falha na seleção de cortes (HTTP ${response.status}).`);
       if (!res.clips.length) throw new Error("Não foram encontrados cortes nesta tentativa. Você pode retomar a seleção sem reenviar o vídeo.");
       setClips(res.clips);
       const nextActiveId = res.clips[0]?.id ?? null;
