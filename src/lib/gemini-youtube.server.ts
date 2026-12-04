@@ -90,22 +90,59 @@ function extractOutputText(payload: unknown): string {
     .trim();
 }
 
+export class GeminiProviderError extends Error {
+  constructor(readonly status: number) {
+    super(`Gemini retornou HTTP ${status}.`);
+    this.name = "GeminiProviderError";
+  }
+}
+
+type GeminiRetryOptions = {
+  maxAttempts?: number;
+  sleep?: (milliseconds: number) => Promise<void>;
+  random?: () => number;
+};
+
+const RETRYABLE_GEMINI_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+const DEFAULT_RETRY_OPTIONS: Required<GeminiRetryOptions> = {
+  maxAttempts: 3,
+  sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  random: Math.random,
+};
+
 /** Server-only pilot. Call only after authentication and per-run consent are enforced. */
 export async function analyzeYouTubeWithGeminiPilot(
   request: GeminiYouTubePilotRequest,
   apiKey: string,
   fetcher: typeof fetch = fetch,
   signal?: AbortSignal,
+  retryOptions: GeminiRetryOptions = {},
 ): Promise<{ duration: number; clips: MultimodalResult["clips"] }> {
   if (!apiKey.trim()) throw new Error("GEMINI_API_KEY não configurada.");
   const body = buildGeminiYouTubeInteractionBody(request);
-  const response = await fetcher("https://generativelanguage.googleapis.com/v1beta/interactions", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify(body),
-    signal,
-  });
-  if (!response.ok) throw new Error(`Gemini retornou HTTP ${response.status}.`);
+  const retry = { ...DEFAULT_RETRY_OPTIONS, ...retryOptions };
+  const maxAttempts = Math.max(1, Math.min(3, Math.floor(retry.maxAttempts)));
+  let response: Response | undefined;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    if (signal?.aborted) throw signal.reason ?? new DOMException("Aborted", "AbortError");
+    response = await fetcher("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify(body),
+      signal,
+    });
+    if (response.ok) break;
+
+    const error = new GeminiProviderError(response.status);
+    if (!RETRYABLE_GEMINI_STATUSES.has(response.status) || attempt === maxAttempts) throw error;
+
+    const exponentialDelay = Math.min(4_000, 500 * (2 ** (attempt - 1)));
+    const jitteredDelay = Math.round(exponentialDelay * (0.5 + retry.random() * 0.5));
+    await retry.sleep(jitteredDelay);
+  }
+
+  if (!response?.ok) throw new Error("Gemini não respondeu após as tentativas permitidas.");
   const payload: unknown = await response.json();
   if (!payload || typeof payload !== "object" ||
       (payload as { status?: unknown }).status !== "completed") {
