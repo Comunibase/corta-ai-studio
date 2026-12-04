@@ -83,3 +83,24 @@
 - [ ] Somente após aceite explícito do usuário, planejar e implementar login/cadastro de usuários, perfis, cotas e controles de abuso para a futura abertura do app.
 
 **Regra de execução:** durante a fase atual, não implementar infraestrutura de visitantes nem sistema multiusuário. Priorizar a validação funcional do produto em ambiente privado. GitHub permanece como fonte das alterações; Lovable apenas para visualizar o preview; não alterar a `main` nem publicar sem autorização.
+
+
+## Acesso privado para homologação — PR #3 (04/12/2026)
+
+- [x] Criada branch isolada `feature/private-test-mode` a partir de `preview/novo-visual-roxo`.
+- [x] Implementada chave de acesso exclusiva do operador, validada somente no servidor.
+- [x] Implementada sessão assinada com HMAC-SHA256, cookie HttpOnly/SameSite=Strict/Secure em HTTPS e expiração em 8 horas.
+- [x] Integrado o modo privado ao autenticador compartilhado pelas rotas de transcrição, seleção inteligente de cortes e análise YouTube.
+- [x] Criada tela inicial de chave privada; sem e-mail, senha, cadastro de visitantes ou multiusuário.
+- [x] Adicionado comando para bloquear a sessão no navegador.
+- [x] Login/cadastro Supabase retornam 404 enquanto o segredo privado de homologação estiver configurado.
+- [x] Adicionados testes unitários para segredo, comparação da chave, assinatura, adulteração do cookie e autenticação do operador sem conta Supabase.
+- [x] Criado PR #3 como draft para `preview/novo-visual-roxo`; sem merge e sem alterações na `main`.
+- [ ] Aguardar CI completo (lint, testes e build) e corrigir qualquer falha antes de pedir merge no preview.
+- [ ] Configurar `CORTA_PRIVATE_TEST_SECRET` como segredo no runtime efetivo do preview. Gerar valor aleatório forte (ex.: `openssl rand -hex 32`); nunca colocar o valor no GitHub nem em variável `VITE_*`.
+- [ ] Confirmar que o preview recebe a variável server-side e mostra a tela de acesso privado.
+- [ ] Após merge autorizado na branch de preview e atualização do preview, operador informa a chave na tela; sessão dura até 8 horas.
+- [ ] Testar ponta a ponta upload, transcrição, seleção de cortes, análise YouTube, edição, legendas, retomada, biblioteca local e exportação.
+- [ ] Somente depois de aceite funcional explícito do usuário, planejar login/cadastro público e multiusuário.
+
+**Escopo:** este acesso é apenas uma chave privada de homologação, não é sistema de contas. Não habilitar visitantes, usuários anônimos, cotas públicas ou login/cadastro de usuários durante a fase de testes. GitHub continua como fonte de código e Lovable somente para visualização do preview.
