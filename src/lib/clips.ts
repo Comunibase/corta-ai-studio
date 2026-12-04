@@ -69,7 +69,7 @@ export type Clip = {
 
 export const MIN_CLIP_SECONDS = 10;
 export const MAX_CLIP_SECONDS = 90;
-export const MAX_CLIPS = 8;
+export const MAX_CLIPS = 24;
 
 export function clipTimedWordsToRange(words: TimedWord[] | undefined, start: number, end: number): TimedWord[] | undefined {
   if (words === undefined) return undefined;
