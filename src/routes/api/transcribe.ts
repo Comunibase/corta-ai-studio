@@ -57,13 +57,14 @@ export const Route = createFileRoute("/api/transcribe")({
           // Enforce the limit while reading the stream, including requests without
           // Content-Length or with a misleading declared size.
           const body = await readLimitedBody(request.body, MAX_MULTIPART_BYTES, transcriptionSignal);
-          const boundedRequest = new Request(request.url, {
-            method: "POST",
-            headers: request.headers,
-            body,
-            signal: transcriptionSignal,
+          // Rebuild only the multipart parser input. Some server runtimes expose
+          // request.headers through a Headers-like adapter that is not iterable,
+          // so passing it directly into Request() throws "headers is not iterable".
+          // Preserve the original boundary-bearing Content-Type explicitly.
+          const multipartResponse = new Response(body, {
+            headers: { "content-type": contentType },
           });
-          form = await boundedRequest.formData();
+          form = await multipartResponse.formData();
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (transcriptionSignal.aborted) {
