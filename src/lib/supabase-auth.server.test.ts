@@ -1,3 +1,4 @@
+import { createPrivateTestCookie } from "./private-test-session.server";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -70,6 +71,20 @@ describe("server-side Supabase session helpers", () => {
       headers: { cookie: "corta_access_token=%E0%A4%A" },
     });
     expect(readSupabaseSession(malformed).accessToken).toBeNull();
+  });
+
+  it("accepts a valid private test cookie without requiring a Supabase account", async () => {
+    const secret = "test-only-secret-with-at-least-32-characters";
+    const cookie = await createPrivateTestCookie(secret, true);
+    const request = new Request("https://studio.example/api/transcribe", {
+      headers: { cookie: cookie.split(";")[0] ?? "" },
+    });
+    await expect(authenticateSupabaseRequest(request, fetch, {
+      CORTA_PRIVATE_TEST_SECRET: secret,
+    })).resolves.toEqual({
+      user: { id: "private-test-operator", email: "private-test@local" },
+      setCookies: [],
+    });
   });
 
   it("clears both session cookies", () => {

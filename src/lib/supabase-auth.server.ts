@@ -1,3 +1,5 @@
+import { hasValidPrivateTestSession } from "@/lib/private-test-session.server";
+
 const ACCESS_COOKIE = "corta_access_token";
 const REFRESH_COOKIE = "corta_refresh_token";
 const SESSION_MAX_AGE = 60 * 60;
@@ -161,6 +163,12 @@ export async function authenticateSupabaseRequest(
   fetcher: typeof fetch = fetch,
   env: Record<string, string | undefined> = process.env,
 ) {
+  if (await hasValidPrivateTestSession(request, env)) {
+    return {
+      user: { id: "private-test-operator", email: "private-test@local" },
+      setCookies: [],
+    };
+  }
   const session = readSupabaseSession(request);
   let user = session.accessToken ? await verifySupabaseAccessToken(session.accessToken, fetcher, env) : null;
   let refreshed: Awaited<ReturnType<typeof refreshSupabaseSession>> = null;
