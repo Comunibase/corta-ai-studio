@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 import { authenticateSupabaseRequest } from "@/lib/supabase-auth.server";
-import { analyzeYouTubeWithGeminiPilot } from "@/lib/gemini-youtube.server";
+import { analyzeYouTubeWithGeminiPilot, GeminiProviderError } from "@/lib/gemini-youtube.server";
 
 const MAX_REQUEST_BYTES = 8_192;
 
@@ -93,7 +93,8 @@ export const Route = createFileRoute("/api/youtube-analysis")({
             return jsonResponse({ error: "A análise excedeu o tempo limite. Tente novamente." }, 504, auth.setCookies);
           }
           const message = error instanceof Error ? error.message : "Falha ao analisar o vídeo.";
-          return jsonResponse({ error: message }, 422, auth.setCookies);
+          const status = error instanceof GeminiProviderError ? error.status : 422;
+          return jsonResponse({ error: message }, status, auth.setCookies);
         }
       },
     },
