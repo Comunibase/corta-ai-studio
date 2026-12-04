@@ -101,6 +101,16 @@ describe("find clips request limits", () => {
   it("caps the optional creator goal", () => {
     expect(findClipsInputSchema.safeParse(makeRequest({ goal: "x".repeat(301) })).success).toBe(false);
   });
+  it("accepts a bounded set of timestamped visual frames", () => {
+    const visualEvidence = [{ time: 12.5, imageData: "data:image/jpeg;base64,ZmFrZQ==" }];
+    expect(findClipsInputSchema.safeParse(makeRequest({ visualEvidence })).success).toBe(true);
+  });
+
+  it("rejects excessive visual frame count and oversized image payloads", () => {
+    const frame = { time: 1, imageData: "data:image/jpeg;base64,ZmFrZQ==" };
+    expect(findClipsInputSchema.safeParse(makeRequest({ visualEvidence: Array.from({ length: 13 }, (_, index) => ({ ...frame, time: index })) })).success).toBe(false);
+    expect(findClipsInputSchema.safeParse(makeRequest({ visualEvidence: [{ time: 1, imageData: "data:image/jpeg;base64," + "A".repeat(450_001) }] })).success).toBe(false);
+  });
 });
 
 describe("AI prompt formatting", () => {
