@@ -12,7 +12,19 @@ export function createLovableAiGatewayRunIdFetch(initialRunId?: string) {
   return {
     getRunId: () => runId,
     fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
-      const headers = new Headers(init?.headers);
+      // Avoid relying on a Headers adapter being iterable. Some server runtimes
+      // pass a Headers-like object with forEach(), but no iterator.
+      const headers = new Headers();
+      const source = init?.headers;
+      if (source && typeof (source as Headers).forEach === "function") {
+        (source as Headers).forEach((value, name) => headers.set(name, value));
+      } else if (Array.isArray(source)) {
+        for (const [name, value] of source) headers.set(name, value);
+      } else if (source && typeof source === "object") {
+        for (const [name, value] of Object.entries(source)) {
+          if (typeof value === "string") headers.set(name, value);
+        }
+      }
       if (runId && !headers.has(LOVABLE_AIG_RUN_ID_HEADER)) headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
       const response = await fetch(input, { ...init, headers });
       runId ??= response.headers.get(LOVABLE_AIG_RUN_ID_HEADER)?.trim() || undefined;
