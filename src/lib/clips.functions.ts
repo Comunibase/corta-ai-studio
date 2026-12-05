@@ -68,6 +68,17 @@ export const findClipsOutputSchema = z.object({
       score: z.number().finite().min(0).max(100),
       reason: z.string().trim().min(1).max(300),
       hashtags: z.array(z.string().trim().min(1).max(40)).min(3).max(5),
+      cropKeyframes: z.array(z.object({
+        at: z.number().finite().min(0).max(1800),
+        x: z.number().finite().min(0).max(100),
+        easing: z.enum(["linear", "ease-in-out", "hold"]).optional(),
+      })).max(12).optional(),
+    }).superRefine((clip, ctx) => {
+      for (const [index, frame] of (clip.cropKeyframes ?? []).entries()) {
+        if (frame.at < clip.start || frame.at > clip.end) {
+          ctx.addIssue({ code: "custom", path: ["cropKeyframes", index, "at"], message: "O keyframe precisa estar dentro do corte." });
+        }
+      }
     }),
   ).max(24),
 });
@@ -123,6 +134,7 @@ CAMPOS:
 - score: potencial de retenção/compartilhamento de 0 a 100, considerando gancho, clareza, payoff e autonomia.
 - reason: explique em uma frase qual é a preparação, onde está o payoff e por que o corte funciona.
 - hashtags: 3 a 5 hashtags específicas e relevantes.
+- cropKeyframes (opcional): use somente quando os quadros visuais anexados mostrarem claramente uma pessoa/rosto para acompanhar. Para cada quadro útil dentro do intervalo do corte, retorne {at, x}, usando o timestamp absoluto do vídeo e x de 0 a 100 como posição horizontal do assunto principal no quadro original. Inclua um keyframe quando o assunto mudar de posição; não invente posições em tempos sem evidência visual. Se não houver pessoa identificável ou evidência suficiente, omita cropKeyframes e mantenha o enquadramento central padrão.
 Retorne os melhores cortes, não uma quantidade fixa. Se houver material suficiente, prefira variedade temporal e temática. Responda no idioma falado no vídeo.`;
 }
 
