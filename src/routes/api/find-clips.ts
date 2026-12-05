@@ -23,10 +23,13 @@ export const Route = createFileRoute("/api/find-clips")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        let stage = "origin-check";
+        try {
         if (!isSameOriginBrowserRequest(request)) {
           return jsonResponse({ ok: false, message: "Origem da solicitação não permitida." }, 403);
         }
 
+        stage = "authentication";
         const auth = await authenticateSupabaseRequest(request);
         if (!auth.user) {
           return jsonResponse({ ok: false, message: "A sessão privada expirou. Libere novamente o acesso de testes." }, 401, auth.setCookies);
@@ -38,6 +41,7 @@ export const Route = createFileRoute("/api/find-clips")({
         }
 
         let raw: unknown;
+        stage = "reading-request-body";
         try {
           const body = await readLimitedBody(
             request.body,
@@ -53,6 +57,7 @@ export const Route = createFileRoute("/api/find-clips")({
           return jsonResponse({ ok: false, message: "Não foi possível ler os dados da transcrição." }, 400, auth.setCookies);
         }
 
+        stage = "validating-selection-input";
         const parsed = findClipsInputSchema.safeParse(raw);
         if (!parsed.success) {
           return jsonResponse({ ok: false, message: "A transcrição ou as configurações de corte são inválidas." }, 400, auth.setCookies);
@@ -63,6 +68,7 @@ export const Route = createFileRoute("/api/find-clips")({
           return jsonResponse({ ok: false, message: "IA não configurada no servidor." }, 503, auth.setCookies);
         }
 
+        stage = "calling-ai-gateway";
         try {
           const { streamText, Output } = await import("ai");
           const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("@/lib/ai-gateway.server");
@@ -114,6 +120,14 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
             message: error instanceof Error ? error.message.slice(0, 240) : "Unknown failure",
           });
           return jsonResponse({ ok: false, message }, safeStatus, auth.setCookies);
+        }
+        } catch (error) {
+          console.error("find-clips unexpected route failure", {
+            stage,
+            name: error instanceof Error ? error.name : "UnknownError",
+            message: error instanceof Error ? error.message.slice(0, 300) : "Unknown failure",
+          });
+          return jsonResponse({ ok: false, message: "Erro interno durante a seleção. A falha foi registrada para diagnóstico; tente novamente em instantes." }, 500);
         }
       },
     },
