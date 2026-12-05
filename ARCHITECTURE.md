@@ -185,3 +185,22 @@ O Corta AI não será considerado pronto porque a CI passou ou porque o preview 
 - Trabalhar na branch `preview/novo-visual-roxo` ou em feature branch derivada dela.
 - Não alterar `main`, publicar ou mesclar PR sem autorização explícita.
 - Não repetir etapas concluídas nem declarar homologação sem evidência.
+
+
+## Auditoria do runtime efetivo — 05/12/2026
+
+- O projeto Lovable `bc476874-6ce5-4433-8dd7-e050cd3561a5` aponta para o preview `https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app` e informa `latest_commit_sha` igual ao HEAD da branch de preview no momento da consulta.
+- O projeto Lovable está com `is_published=false`; o agente está `needs_attention` por `out_of_credits`. Portanto, não há publicação de produção confirmada nem rebuild disponível confirmado nesta auditoria.
+- O preview não pôde ser aberto pela ferramenta de inspeção web nesta sessão; isso não prova indisponibilidade para o usuário, apenas ausência de verificação externa por esse canal.
+- `vite.config.ts` usa `@lovable.dev/vite-tanstack-config`; o comentário do pacote informa Nitro com Cloudflare como target padrão de build. Isso descreve o target de build, não comprova Worker publicado, domínio, bindings, secrets ou limites do runtime ativo.
+- `src/server.ts` exporta um handler compatível com `fetch(request, env, ctx)`, mas esse formato também não comprova implantação ou configuração de Cloudflare.
+- `package.json` contém scripts de desenvolvimento, teste e build; o workflow `.github/workflows/ci.yml` executa somente lint, testes e build. Não existe workflow de deploy identificado nessa branch.
+- Não foram encontrados `wrangler.toml/json/jsonc`, `Dockerfile`, `fly.toml`, `render.yaml` ou configuração equivalente nos arquivos inspecionados. Não há evidência suficiente para atribuir a hospedagem a Cloudflare, Render, Railway, Fly.io ou outro host.
+
+### Decisão operacional
+
+1. Manter Lovable somente como preview visual, sem tentar transformá-lo em ambiente de execução do worker.
+2. Não instalar FFmpeg nem criar fila/worker ainda.
+3. Antes de escolher o runtime, obter confirmação do host que realmente serve as rotas server-side do preview e se ele oferece configuração de secrets, logs, limites de duração, memória, disco e deploy de funções.
+4. Se o preview não oferecer processamento longo e controlável, manter o app web separado e hospedar o worker FFmpeg em runtime de container próprio, conectado por API autenticada e fila durável.
+5. Não publicar, configurar credenciais ou criar serviços externos sem confirmação do usuário e acesso autorizado.
