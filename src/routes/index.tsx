@@ -776,9 +776,9 @@ function Index() {
       setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
       toast.info("Analisando quadros do começo ao fim para entender pessoas, cenas e contexto visual.");
       const visualFramesForSelection = await captureVideoFrames(file, dur, {
-        maxFrames: 10,
+        maxFrames: 24,
         maxWidth: 360,
-        quality: 0.5,
+        quality: 0.4,
         maxTotalBytes: 2 * 1024 * 1024,
         signal: controller.signal,
       });
