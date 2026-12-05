@@ -184,7 +184,7 @@ export const findClips = createServerFn({ method: "POST" })
     try {
       const provider = createResponsesProvider(apiKey);
       const aiSignal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]);
-      const result = generateText({
+      const result = await generateText({
         model: provider.responses(CHAT_MODEL),
         abortSignal: aiSignal,
         instructions,
