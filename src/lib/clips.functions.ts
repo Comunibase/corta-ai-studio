@@ -17,7 +17,7 @@ export const findClipsInputSchema = z.object({
   maxClipSeconds: z.number().int().min(10).max(90).default(60),
   maxClips: z.number().int().min(1).max(24).default(12),
   selectionMode: z.enum(["best-moments", "sequential", "hybrid"]).default("best-moments"),
-  visualEvidence: z.array(z.object({ time: z.number().finite().min(0).max(1800), imageData: z.string().max(450_000).startsWith("data:image/jpeg;base64,") })).max(12).optional(),
+  visualEvidence: z.array(z.object({ time: z.number().finite().min(0).max(1800), imageData: z.string().max(450_000).startsWith("data:image/jpeg;base64,") })).max(24).optional(),
   segments: z
     .array(
       z.object({
