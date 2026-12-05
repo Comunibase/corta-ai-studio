@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/transcribe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        // This is only a CSRF defense; real session authentication is still required.
+        // Enforce same-origin requests before validating the temporary private test session.
         if (!isSameOriginBrowserRequest(request)) {
           return jsonResponse({ error: { message: "Origem da solicitação não permitida." } }, 403);
         }
