@@ -58,6 +58,7 @@ export type Clip = {
   id: string;
   title: string;
   hook: string;
+  exportUrl?: string;
   start: number;
   end: number;
   score: number;
