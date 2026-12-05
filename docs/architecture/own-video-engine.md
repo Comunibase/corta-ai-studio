@@ -75,13 +75,14 @@ O produto deve entregar arquivos MP4 finais, não apenas timestamps, sugestões 
 1. **Desacoplar OpusClip — concluído no código:** removida a chamada à API e removido o endpoint server-side externo. A interface não promete mais gerar cortes por URL antes do motor próprio estar pronto.
 2. **Exportação MP4 própria — primeira implementação:** o editor continua compondo os quadros localmente e agora converte a saída WebM temporária para MP4 com Mediabunny quando o navegador não grava MP4 diretamente. Foram adicionados testes para validações e cancelamento prévio; ainda falta teste real em navegadores/dispositivos.
 3. **Acesso de testes para processamento — corrigido no código:** os endpoints de transcrição e seleção usam a sessão privada temporária, sem exigir login Supabase definitivo. A configuração de `CORTA_PRIVATE_TEST_SECRET` continua obrigatória no ambiente de preview.
-4. Consolidar o pipeline próprio de vídeo enviado: ingestão, job, evidências, seleção e renderização com worker/FFmpeg onde necessário.
-5. Implementar armazenamento e worker assíncrono com retomada.
-6. Melhorar a seleção editorial com avaliação de gancho/setup/payoff e cobertura integral.
-7. Implementar rastreamento de assunto e crop 9:16 automático.
-8. Substituir o gateway de IA da Lovable por um provedor configurável e independente, medindo custo por minuto antes de comercialização.
-9. Implementar ingestão de YouTube por caminho autorizado, sem contornar controles da plataforma.
-10. Testar custo por minuto, limites, concorrência e qualidade antes de preparar comercialização.
+4. **Diversidade temporal da seleção — implementada no código:** após a IA propor candidatos, o backend reserva vagas por regiões da linha do tempo e preenche as restantes por pontuação. A resposta é ordenada cronologicamente. Testes unitários cobrem distribuição no começo, meio e fim; ainda depende da execução verde da CI e validação com vídeos reais.
+5. Consolidar o pipeline próprio de vídeo enviado: ingestão, job, evidências, seleção e renderização com worker/FFmpeg onde necessário.
+6. Implementar armazenamento e worker assíncrono com retomada.
+7. Melhorar a seleção editorial com avaliação de gancho/setup/payoff e cobertura integral.
+8. Implementar rastreamento de assunto e crop 9:16 automático.
+9. Substituir o gateway de IA da Lovable por um provedor configurável e independente, medindo custo por minuto antes de comercialização.
+10. Implementar ingestão de YouTube por caminho autorizado, sem contornar controles da plataforma.
+11. Testar custo por minuto, limites, concorrência e qualidade antes de preparar comercialização.
 
 ## Regra de execução
 
