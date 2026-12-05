@@ -217,3 +217,16 @@ O Corta AI não será considerado pronto porque a CI passou ou porque o preview 
 - [x] PR #1 continua aberto em rascunho, sem merge; `main` permanece intacta. Nenhum segredo, serviço externo ou configuração de hospedagem foi alterado.
 
 **Próxima dependência real:** identificar o host que serve as rotas do preview e obter acesso autorizado à configuração server-side. Só então configurar a chave privada e os provedores e iniciar os testes ponta a ponta com mídia autorizada.
+
+## Revisão estática complementar das entradas de IA — 05/12/2026
+
+- [x] Reinspecionada a leitura limitada de corpos: o limite é aplicado durante o consumo do stream, inclusive sem `Content-Length` ou com valor declarado incorreto; cancelamento é propagado ao leitor.
+- [x] Reinspecionada a transcrição: aceita somente multipart, um único arquivo no campo `file`, WAV PCM mono canônico de 16 kHz/16-bit, tamanho entre 46 bytes e 8 MiB; o conteúdo é validado antes de ser encaminhado ao gateway.
+- [x] Reinspecionada a seleção de cortes: exige JSON, valida entrada por schema, limita o corpo a 6 MiB, aplica timeout/cancelamento e limita retries do SDK a zero.
+- [x] Reinspecionada a análise YouTube: limita corpo a 8 KiB, exige vídeo público e consentimento explícito, valida URL pelo parser YouTube, aplica timeout de 180 s e valida duração/estrutura/timestamps do resultado antes de retornar.
+- [x] O adaptador Gemini não inclui o corpo de erro do provedor na exceção pública; retries ficam restritos a status transitórios e no máximo três tentativas.
+- [ ] Ainda faltam testes de integração que invoquem os handlers HTTP reais e verifiquem status, headers, autenticação, corpo excessivo sem `Content-Length`, cancelamento e ausência de chamada ao provedor quando a entrada é inválida.
+- [ ] Ainda falta homologação real no preview com sessão privada e chaves server-side; os testes unitários e a revisão estática não comprovam conectividade nem comportamento do runtime.
+- [ ] O diagnóstico detalhado de erro da rota de seleção de cortes deve permanecer restrito ao operador privado; antes de expor qualquer interface pública, remover detalhes internos da resposta ao cliente e manter apenas códigos/IDs de correlação sanitizados.
+
+**Resultado desta rodada:** não foi encontrada evidência suficiente para alterar a lógica de entrada sem risco de duplicar validações já existentes. O próximo avanço seguro é cobrir os handlers HTTP com testes de integração e, em paralelo, identificar o runtime efetivo para executar homologação ponta a ponta. Nenhum segredo ou serviço externo foi configurado nesta rodada.
