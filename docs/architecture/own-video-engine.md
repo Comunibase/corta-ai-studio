@@ -1,6 +1,6 @@
 # Corta AI — arquitetura do motor próprio
 
-Status: proposta técnica aprovada para implementação no branch `preview/novo-visual-roxo`.
+Status: arquitetura versionada; implementação incremental em andamento no branch `preview/novo-visual-roxo`.
 Data: 2026-12-05.
 
 ## Decisão de produto
@@ -72,13 +72,14 @@ O produto deve entregar arquivos MP4 finais, não apenas timestamps, sugestões 
 
 ## Fases de implementação
 
-1. Desacoplar e retirar OpusClip do fluxo de produto.
-2. Consolidar o pipeline próprio de vídeo enviado: ingestão, job, evidências, seleção e renderização FFmpeg.
-3. Implementar armazenamento e worker assíncrono com retomada.
-4. Melhorar a seleção editorial com avaliação de gancho/setup/payoff e cobertura integral.
-5. Implementar rastreamento de assunto e crop 9:16.
-6. Implementar ingestão de YouTube por caminho autorizado, sem contornar controles da plataforma.
-7. Testar custo por minuto, limites, concorrência e qualidade antes de preparar comercialização.
+1. **Desacoplar OpusClip — concluído no código:** removida a chamada à API e removido o endpoint server-side externo. A interface não promete mais gerar cortes por URL antes do motor próprio estar pronto.
+2. **Exportação MP4 própria — primeira implementação:** o editor continua compondo os quadros localmente e agora converte a saída WebM temporária para MP4 com Mediabunny quando o navegador não grava MP4 diretamente. Foram adicionados testes para validações e cancelamento prévio; ainda falta teste real em navegadores/dispositivos.
+3. Consolidar o pipeline próprio de vídeo enviado: ingestão, job, evidências, seleção e renderização com worker/FFmpeg onde necessário.
+4. Implementar armazenamento e worker assíncrono com retomada.
+5. Melhorar a seleção editorial com avaliação de gancho/setup/payoff e cobertura integral.
+6. Implementar rastreamento de assunto e crop 9:16 automático.
+7. Implementar ingestão de YouTube por caminho autorizado, sem contornar controles da plataforma.
+8. Testar custo por minuto, limites, concorrência e qualidade antes de preparar comercialização.
 
 ## Regra de execução
 
