@@ -127,7 +127,11 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
             name: error instanceof Error ? error.name : "UnknownError",
             message: error instanceof Error ? error.message.slice(0, 300) : "Unknown failure",
           });
-          return jsonResponse({ ok: false, message: "Erro interno durante a seleção. A falha foi registrada para diagnóstico; tente novamente em instantes." }, 500);
+          return jsonResponse({
+            ok: false,
+            message: "Erro interno durante a seleção.",
+            diagnostic: { stage, errorType: error instanceof Error ? error.name : "UnknownError" },
+          }, 500);
         }
       },
     },
