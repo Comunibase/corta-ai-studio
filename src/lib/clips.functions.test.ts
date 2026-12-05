@@ -155,7 +155,7 @@ describe("AI system instructions", () => {
     expect(instructions).toContain("125.5");
     expect(instructions).toContain("entre 20 e 45 segundos");
     expect(instructions).toContain("até 8 cortes realmente publicáveis");
-    expect(instructions).toContain("híbrida");
+    expect(instructions).toContain("cobertura equilibrada do começo, meio e fim");
   });
 });
 
