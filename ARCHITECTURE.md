@@ -230,3 +230,16 @@ O Corta AI não será considerado pronto porque a CI passou ou porque o preview 
 - [ ] O diagnóstico detalhado de erro da rota de seleção de cortes deve permanecer restrito ao operador privado; antes de expor qualquer interface pública, remover detalhes internos da resposta ao cliente e manter apenas códigos/IDs de correlação sanitizados.
 
 **Resultado desta rodada:** não foi encontrada evidência suficiente para alterar a lógica de entrada sem risco de duplicar validações já existentes. O próximo avanço seguro é cobrir os handlers HTTP com testes de integração e, em paralelo, identificar o runtime efetivo para executar homologação ponta a ponta. Nenhum segredo ou serviço externo foi configurado nesta rodada.
+
+
+## Testes de integração HTTP das rotas de IA — 05/12/2026
+
+- [x] Adicionado `src/routes/api/ai-routes.integration.test.ts`, invocando os handlers HTTP de transcrição, seleção de cortes e análise YouTube com dependências externas simuladas.
+- [x] Coberta a exigência de sessão privada antes de qualquer chamada ao provedor nas três rotas; também são verificados same-origin, limite de corpo YouTube sem depender de `Content-Length`, consentimento explícito e rejeição de entradas inválidas.
+- [x] A verificação de ausência de chamada à IA na seleção de cortes foi conectada aos spies reais de criação do provider e de `generateText`, evitando uma asserção sem efeito.
+- [x] CI no HEAD `6e5721a801a07a2f6ee0fdeb370715a5e2e13d1c`: **43 arquivos de teste, 508 testes aprovados, lint e build de produção aprovados**. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/47545111702.
+- [ ] Estes testes são de handlers com provedores simulados; não comprovam chamadas reais a Gemini/Lovable AI Gateway, configuração de segredos, navegador ou ambiente de hospedagem.
+- [ ] O runtime que serve as rotas continua sem identificação comprovada. A árvore do repositório não contém configuração de deploy identificável; o target Cloudflare padrão do Nitro continua sendo somente uma configuração de build.
+- [ ] O projeto Lovable aponta para o HEAD `6e5721a`, mas está `needs_attention/out_of_credits`; não há rebuild/atualização da prévia confirmado nesta consulta.
+
+**Próxima ação segura:** obter evidência do host/runtime efetivo e seus controles de ambiente. Não configurar segredo, serviço, worker ou deploy até esse runtime estar identificado e autorizado. A homologação real no preview continua pendente.
