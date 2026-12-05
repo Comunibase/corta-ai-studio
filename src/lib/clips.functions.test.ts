@@ -77,6 +77,17 @@ describe("find clips request limits", () => {
     }
   });
 
+  it("accepts valid crop keyframes and rejects keyframes outside the clip", () => {
+    const clip = {
+      title: "Título", hook: "Gancho", start: 10, end: 40, score: 90,
+      reason: "Trecho completo", hashtags: ["#video", "#cortes", "#shorts"],
+      cropKeyframes: [{ at: 12, x: 35 }, { at: 30, x: 68, easing: "ease-in-out" as const }],
+    };
+    expect(findClipsOutputSchema.safeParse({ clips: [clip] }).success).toBe(true);
+    expect(findClipsOutputSchema.safeParse({ clips: [{ ...clip, cropKeyframes: [{ at: 45, x: 50 }] }] }).success).toBe(false);
+    expect(findClipsOutputSchema.safeParse({ clips: [{ ...clip, cropKeyframes: [{ at: 12, x: 120 }] }] }).success).toBe(false);
+  });
+
   it("accepts up to 24 generated clips and rejects larger responses", () => {
     const clip = {
       title: "Título",
