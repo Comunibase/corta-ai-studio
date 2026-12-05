@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
-import { authenticateSupabaseRequest } from "@/lib/supabase-auth.server";
+import { hasValidPrivateTestSession } from "@/lib/private-test-session.server";
 import { analyzeYouTubeWithGeminiPilot, GeminiProviderError } from "@/lib/gemini-youtube.server";
 
 const MAX_REQUEST_BYTES = 8_192;
@@ -25,18 +25,17 @@ export const Route = createFileRoute("/api/youtube-analysis")({
           return jsonResponse({ error: "Origem da solicitação não permitida." }, 403);
         }
 
-        const auth = await authenticateSupabaseRequest(request);
-        if (!auth.user) {
-          return jsonResponse({ error: "Entre na sua conta para analisar vídeos do YouTube." }, 401, auth.setCookies);
+        if (!await hasValidPrivateTestSession(request)) {
+          return jsonResponse({ error: "Libere o acesso privado de testes antes de analisar vídeos do YouTube." }, 401);
         }
 
         const contentLength = request.headers.get("content-length");
         const declared = contentLength === null ? 0 : Number(contentLength);
         if (contentLength !== null && (!/^\d+$/.test(contentLength) || !Number.isSafeInteger(declared))) {
-          return jsonResponse({ error: "Tamanho da solicitação inválido." }, 400, auth.setCookies);
+          return jsonResponse({ error: "Tamanho da solicitação inválido." }, 400);
         }
         if (declared > MAX_REQUEST_BYTES) {
-          return jsonResponse({ error: "Solicitação muito grande." }, 413, auth.setCookies);
+          return jsonResponse({ error: "Solicitação muito grande." }, 413);
         }
 
         const bodySignal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
@@ -55,11 +54,11 @@ export const Route = createFileRoute("/api/youtube-analysis")({
           input = JSON.parse(await body.text()) as typeof input;
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
-          if (bodySignal.aborted) return jsonResponse({ error: "O envio excedeu o tempo limite. Tente novamente." }, 504, auth.setCookies);
+          if (bodySignal.aborted) return jsonResponse({ error: "O envio excedeu o tempo limite. Tente novamente." }, 504);
           if (error instanceof RangeError) {
-            return jsonResponse({ error: "Solicitação muito grande." }, 413, auth.setCookies);
+            return jsonResponse({ error: "Solicitação muito grande." }, 413);
           }
-          return jsonResponse({ error: "Dados da análise inválidos." }, 400, auth.setCookies);
+          return jsonResponse({ error: "Dados da análise inválidos." }, 400);
         }
 
         if (!input || typeof input !== "object" || Array.isArray(input) ||
@@ -76,14 +75,14 @@ export const Route = createFileRoute("/api/youtube-analysis")({
             input.consent.videoVisibility !== "public") {
           return jsonResponse({
             error: "Informe um link válido, confirme que o vídeo é público e autorize o uso do nível gratuito.",
-          }, 400, auth.setCookies);
+          }, 400);
         }
 
         const apiKey = process.env["GEMINI_API_KEY"];
         if (!apiKey) {
           return jsonResponse({
             error: "Análise do YouTube indisponível: GEMINI_API_KEY não configurada no servidor.",
-          }, 503, auth.setCookies);
+          }, 503);
         }
 
         const analysisSignal = AbortSignal.any([request.signal, AbortSignal.timeout(180_000)]);
@@ -98,15 +97,15 @@ export const Route = createFileRoute("/api/youtube-analysis")({
             ...(typeof input.selectionMode === "string" ? { selectionMode: input.selectionMode as "best-moments" | "sequential" | "hybrid" } : {}),
             consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" },
           }, apiKey, fetch, analysisSignal);
-          return jsonResponse({ ok: true, ...result }, 200, auth.setCookies);
+          return jsonResponse({ ok: true, ...result }, 200);
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (analysisSignal.aborted) {
-            return jsonResponse({ error: "A análise excedeu o tempo limite. Tente novamente." }, 504, auth.setCookies);
+            return jsonResponse({ error: "A análise excedeu o tempo limite. Tente novamente." }, 504);
           }
           const message = error instanceof Error ? error.message : "Falha ao analisar o vídeo.";
           const status = error instanceof GeminiProviderError ? error.status : 422;
-          return jsonResponse({ error: message }, status, auth.setCookies);
+          return jsonResponse({ error: message }, status);
         }
       },
     },
