@@ -171,7 +171,7 @@ export const findClips = createServerFn({ method: "POST" })
     }
 
 
-    const { streamText, Output, NoObjectGeneratedError } = await import("ai");
+    const { generateText, Output, NoObjectGeneratedError } = await import("ai");
     const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
 
     const apiKey = process.env["LOVABLE_API_KEY"];
@@ -184,7 +184,7 @@ export const findClips = createServerFn({ method: "POST" })
     try {
       const provider = createResponsesProvider(apiKey);
       const aiSignal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]);
-      const result = streamText({
+      const result = generateText({
         model: provider.responses(CHAT_MODEL),
         abortSignal: aiSignal,
         instructions,
@@ -192,15 +192,7 @@ export const findClips = createServerFn({ method: "POST" })
         output: Output.object({ schema: findClipsOutputSchema }),
         maxOutputTokens: MAX_CLIP_OUTPUT_TOKENS,
         maxRetries: MAX_CLIP_AI_RETRIES,
-        providerOptions: {
-          openai: {
-            forceReasoning: true,
-            reasoningEffort: "low",
-            reasoningSummary: "auto",
-            store: false,
-            include: ["reasoning.encrypted_content"],
-          },
-        },
+        providerOptions: { openai: { store: false } },
       });
       const output = await result.output;
       const clips = normalizeClips(output.clips, data.duration).filter((clip) => clip.end - clip.start >= data.minClipSeconds && clip.end - clip.start <= data.maxClipSeconds).slice(0, data.maxClips);
