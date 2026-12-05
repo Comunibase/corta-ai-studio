@@ -129,6 +129,7 @@ function Index() {
   const [projectQuery, setProjectQuery] = useState("");
   const [importingBackup, setImportingBackup] = useState(false);
   const projectBackupInput = useRef<HTMLInputElement>(null);
+  const youtubeSourceInput = useRef<HTMLInputElement>(null);
   const [savedJobs, setSavedJobs] = useState<LocalJob[]>([]);
   const [invalidSavedJobCount, setInvalidSavedJobCount] = useState(0);
   const currentProjectId = useRef<string | null>(null);
@@ -390,6 +391,46 @@ function Index() {
       }
     } catch (error) { toast.error((error as Error).message || "Não foi possível analisar este vídeo."); }
     finally { setYoutubeAnalysisBusy(false); }
+  };
+
+  const handleAttachYouTubeSource = async (file: File) => {
+    if (!file.type.startsWith("video/")) {
+      toast.error("Escolha o arquivo de vídeo original (MP4, MOV ou WebM).");
+      return;
+    }
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      toast.error(`O arquivo passa de ${MAX_FILE_MB} MB.`);
+      return;
+    }
+    let objectUrl: string | null = null;
+    try {
+      objectUrl = URL.createObjectURL(file);
+      const fileDuration = await getDuration(objectUrl);
+      if (!Number.isFinite(fileDuration) || fileDuration <= 0 || fileDuration > MAX_SECONDS) {
+        throw new Error("Não consegui validar a duração do arquivo. Use um vídeo de até 30 minutos.");
+      }
+      if (Math.abs(fileDuration - duration) > 2) {
+        throw new Error("Este arquivo parece ser diferente do vídeo analisado: a duração não corresponde. Envie o arquivo original usado no link do YouTube.");
+      }
+      if (clips.some((clip) => clip.end > fileDuration)) {
+        throw new Error("Um dos intervalos sugeridos ultrapassa a duração deste arquivo. Confira se é a mesma versão do vídeo.");
+      }
+
+      setSrc(objectUrl);
+      setCurrentFile(file);
+      setFileName(file.name);
+      setDuration(fileDuration);
+      setSegments([]);
+      setPhase({ kind: "results" });
+      currentProjectId.current = null;
+      currentJobId.current = null;
+      toast.success("Arquivo original associado aos cortes. Agora você pode editar e exportar cada MP4.");
+      objectUrl = null;
+    } catch (error) {
+      toast.error((error as Error).message || "Não foi possível associar o arquivo original.");
+    } finally {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    }
   };
 
   const handleSaveProject = async () => {
@@ -1172,8 +1213,22 @@ function Index() {
                 {clips.map((clip, index) => <ClipCard key={clip.id} clip={clip} index={index} active={clip.id === active.id} onSelect={() => setActiveId(clip.id)} />)}
               </div>
             </div>
-            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-              Os intervalos foram identificados e podem ser pré-visualizados no player oficial. Para editar o vídeo quadro a quadro e exportar arquivos MP4 em 720p ou 1080p, envie também o arquivo original que você tem autorização para usar. O Corta AI Studio não baixa vídeos do YouTube.
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+              <p className="text-sm leading-relaxed text-muted-foreground">A análise por link identifica os intervalos e permite pré-visualizá-los no player oficial. Para transformar esses intervalos em arquivos MP4 reais, envie o arquivo original do mesmo vídeo. Os tempos encontrados serão reaproveitados: a IA não precisará analisar tudo novamente. O Corta AI Studio não baixa vídeos do YouTube.</p>
+              <input
+                ref={youtubeSourceInput}
+                type="file"
+                accept="video/*,.mp4,.mov,.webm"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void handleAttachYouTubeSource(file);
+                }}
+              />
+              <Button type="button" className="mt-3 h-11 w-full rounded-xl sm:w-auto" onClick={() => youtubeSourceInput.current?.click()}>
+                <UploadCloud className="mr-2 size-4" /> Enviar arquivo original para gerar os cortes
+              </Button>
             </div>
           </section>}
 
