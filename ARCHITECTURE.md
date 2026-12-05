@@ -1,0 +1,187 @@
+# Arquitetura técnica — Corta AI Studio
+
+Status: desenho de arquitetura baseado na branch `preview/novo-visual-roxo`. Este documento não declara serviços externos provisionados nem funcionalidades homologadas.
+
+## 1. Estado comprovado
+
+- Aplicação web em React + TanStack Start, com endpoints server-side.
+- Upload de vídeo local e processamento inicial no navegador.
+- Extração de áudio em blocos, transcrição e seleção de cortes por IA.
+- Editor com timeline, legendas, reenquadramento/crop, multicâmera, B-roll, música e narração.
+- Prévia e exportação atuais executadas no navegador; o MP4 é produzido/conferido pelo fluxo Mediabunny.
+- Biblioteca e checkpoints locais em IndexedDB; backup portátil `.corta`.
+- Análise YouTube por rota server-side Gemini, com consentimento e vídeo público; o resultado é um conjunto de cortes/timestamps exibido no player oficial. Para edição quadro a quadro e exportação, o arquivo original precisa ser fornecido localmente.
+- A transcrição e a seleção de cortes usam atualmente o Lovable AI Gateway. A chave é lida no servidor.
+- Há contratos/helpers para armazenamento remoto e ciclo de vida de uploads, mas nenhum bucket, endpoint de upload ou sincronização está ativo.
+- O Supabase dedicado existe, mas a integração do runtime não está concluída; o README e o roadmap registram schema público sem tabelas/migrations de aplicação na última auditoria.
+- O destino real de hospedagem ainda não foi identificado. O target Cloudflare presente como padrão de build Nitro não comprova publicação em Cloudflare.
+- Não há evidência de worker FFmpeg, fila durável de renderização ou armazenamento remoto de arquivos finais.
+
+## 2. Arquitetura lógica desejada
+
+```text
+[Web App / Editor]
+  |-- upload e leitura local
+  |-- biblioteca IndexedDB + checkpoints
+  |-- player / timeline / legendas / composição
+  |
+  +--> [API de análise]
+  |      |-- transcrição em blocos
+  |      |-- seleção editorial de cortes
+  |      +-- análise YouTube (rota separada e consentida)
+  |
+  +--> [API de projetos e jobs - futura]
+           |
+           +--> [Banco transacional: Supabase - após configuração]
+           |       projetos, jobs, estados, propriedade, tentativas
+           |
+           +--> [Object Storage privado: R2 ou alternativa autorizada]
+           |       mídia fonte, proxies, assets, MP4 final
+           |
+           +--> [Fila durável - a escolher conforme runtime]
+                   |
+                   +--> [Worker de mídia isolado]
+                           FFmpeg, composição, legendas,
+                           crop, áudio e codificação MP4
+```
+
+A aplicação web continua sendo a interface e o plano de controle. O worker é o plano de execução de mídia. Não executar FFmpeg pesado dentro de uma requisição HTTP curta nem depender do navegador para trabalhos longos.
+
+## 3. Responsabilidades por módulo
+
+### A. Web app e editor
+- Manter o editor e os recursos já construídos.
+- Validar formato, tamanho, duração e parâmetros antes de iniciar tarefas.
+- Mostrar progresso, estado, falhas recuperáveis e ações de cancelar/retomar.
+- Manter a biblioteca local e os backups como capacidade independente da nuvem.
+- Não armazenar chaves privadas nem credenciais de provedores no bundle do navegador.
+
+### B. API server-side
+- Autenticar a sessão privada de homologação no estágio atual.
+- Validar origem, payload, limites e propriedade do recurso.
+- Criar/consultar/cancelar jobs e emitir URLs temporárias somente quando o armazenamento remoto estiver aprovado.
+- Orquestrar chamadas de IA por adaptadores de provedor; não acoplar a lógica editorial a um gateway específico.
+- Não aceitar ownerId, caminho de storage ou endpoint de provedor arbitrários vindos do cliente.
+
+### C. Banco transacional
+Quando ativado, persistir metadados e estados, não blobs grandes:
+- projeto e proprietário;
+- job, tipo, estado, progresso, timestamps e tentativa;
+- referência ao objeto de entrada/saída;
+- perfil de exportação e parâmetros validados;
+- erros operacionais sanitizados e histórico de transições.
+
+Estados mínimos sugeridos: `queued`, `uploading`, `processing`, `rendering`, `completed`, `failed`, `cancel_requested`, `cancelled`, `expired`.
+
+Toda transição deve ser validada no servidor. A conclusão exige verificação do objeto final no storage, incluindo chave, tamanho e MIME reais; metadados declarados pelo navegador não bastam.
+
+### D. Object storage privado
+- Bucket privado, sem leitura pública.
+- Chaves geradas pelo servidor e separadas por proprietário/projeto/job.
+- Upload simples ou multipart com manifesto validado, idempotência e abort.
+- Download por URL assinada de curta duração.
+- Limpeza de multipart abandonado, arquivos temporários e saídas expiradas.
+- Cotas com reserva atômica no banco para evitar ultrapassagem por uploads concorrentes.
+
+R2 é uma opção já preparada nos contratos do projeto, mas não está autorizado/configurado como serviço ativo. A escolha final depende do runtime, credenciais e política de retenção aprovados.
+
+### E. Fila e worker de mídia
+- Fila durável com entrega pelo menos uma vez; handlers idempotentes.
+- Worker isolado em runtime compatível com FFmpeg e com limites explícitos de CPU, RAM, disco e duração.
+- Buscar mídia por URL assinada ou stream autorizado; validar tamanho e checksum.
+- Renderizar em arquivo temporário e só publicar o resultado após validação completa.
+- Reportar progresso por etapas; suportar cancelamento cooperativo, timeout, retry limitado e retomada segura.
+- Remover temporários em sucesso, falha e cancelamento.
+
+Perfis iniciais: vertical 9:16 e horizontal 16:9; resoluções 720p e 1080p. Preservar a lógica editorial e de composição já existente, evitando duplicar regras entre preview e render final.
+
+### F. Adaptadores de IA
+- Separar transcrição, seleção editorial e análise YouTube.
+- Manter prompts, schemas e validações no domínio do Corta AI.
+- Tornar o provedor configurável por servidor, com timeout, limites, telemetria sanitizada e erros tipados.
+- Não trocar o provedor atual nem adicionar uma quarta IA nesta etapa sem teste de qualidade, custo, disponibilidade e autorização.
+- A análise de URL YouTube permanece sujeita a acesso público, consentimento e limitações do provedor. Não baixar nem contornar restrições da plataforma.
+
+## 4. Fluxos de produto
+
+### Vídeo local
+1. Usuário seleciona arquivo local.
+2. App valida arquivo e cria projeto local.
+3. Extrai áudio/quadros e gera checkpoints.
+4. Transcreve e seleciona cortes.
+5. Usuário revisa/edita no editor.
+6. Exportação atual no navegador continua disponível como caminho existente, sujeita à homologação.
+7. Futuro caminho de renderização remota: upload privado -> job durável -> worker -> validação MP4 -> download assinado.
+
+### Link do YouTube
+1. Validar URL e exigir confirmação de vídeo público/consentimento.
+2. Chamar o adaptador Gemini server-side.
+3. Mostrar cortes e timestamps no player oficial.
+4. Para edição completa/exportação, solicitar o arquivo original autorizado.
+5. Não alegar que a análise por URL já produziu um MP4.
+
+## 5. Segurança e privacidade
+
+- Fase atual: somente operador privado de homologação; não implementar visitantes, sessões anônimas, multiusuário ou cadastro público.
+- Manter segredo de acesso, tokens e chaves exclusivamente no servidor.
+- Nenhum endpoint caro pode ser aberto sem autenticação, cotas e proteção contra abuso.
+- Aplicar autorização por proprietário em todo acesso futuro a projetos/arquivos.
+- Definir retenção, exclusão, exportação, região e política de recuperação antes de ativar nuvem.
+- Não registrar conteúdo integral de mídia, transcrições ou segredos em logs.
+- Não enviar vídeos privados/sensíveis a provedores externos sem autorização específica.
+
+## 6. Dependências externas que bloqueiam a implementação do worker
+
+1. Identificar e autorizar o runtime/host real de hospedagem.
+2. Confirmar que esse runtime aceita processos de mídia longos ou escolher um worker/container separado.
+3. Definir banco e migrations mínimas para jobs/propriedade/quotas.
+4. Escolher e autorizar storage privado; definir região, retenção, limites e exclusão.
+5. Escolher fila durável compatível com o runtime.
+6. Cadastrar segredos no ambiente real, nunca no Git.
+7. Definir política de custo/limites por vídeo, duração e resolução.
+
+Não presumir Cloudflare Workers, Supabase Edge Functions, R2 ou qualquer outro serviço como já conectado. O target de build, por si só, não confirma runtime operacional.
+
+## 7. Plano de implementação sem retrocesso
+
+### Etapa A — fechar base e inventário
+- [x] CI do commit `2983a9d047b9c6aea207dd60721484dad57b4d91`: lint, testes unitários e build aprovados.
+- [x] Inventariar os fluxos locais, YouTube, IndexedDB, exportação browser e contratos de storage.
+- [x] Registrar limites reais e dependências ainda ausentes neste documento.
+- [ ] Confirmar o estado do preview após a CI e executar a homologação manual no dispositivo-alvo.
+
+### Etapa B — estabilizar o produto atual
+- [ ] Executar o roteiro manual de upload, transcrição, seleção, editor, legendas, retomada, backup e exportação em desktop e Android.
+- [ ] Registrar falhas com arquivo de teste, navegador, etapa e evidência; corrigir sem reimplementar o que já está coberto.
+- [ ] Homologar o fluxo YouTube separadamente, com vídeo público e consentimento, sem confundir timestamps com arquivo exportável.
+- [ ] Remover a dependência do Lovable AI Gateway somente após escolher e testar uma rota de provedor autorizada, preservando contratos e prompts.
+
+### Etapa C — preparar runtime e serviços
+- [ ] Identificar runtime efetivo e seus limites.
+- [ ] Aprovar storage, banco, fila, região, retenção e política de custos.
+- [ ] Criar migrations e políticas mínimas somente depois das decisões.
+- [ ] Configurar segredos no ambiente real e validar acesso privado.
+
+### Etapa D — worker e renderização remota
+- [ ] Implementar fila durável e máquina de estados idempotente.
+- [ ] Implementar worker FFmpeg isolado e pipeline de upload/download privado.
+- [ ] Renderizar MP4 9:16/16:9 em 720p/1080p.
+- [ ] Validar áudio, legendas, crop, multicâmera e B-roll contra a prévia.
+- [ ] Testar cancelamento, retry, retomada, concorrência, arquivos grandes e limpeza.
+
+### Etapa E — homologação e abertura
+- [ ] Homologar em Android e desktop com arquivos reais autorizados.
+- [ ] Corrigir regressões até todos os fluxos prioritários passarem.
+- [ ] Só após aceite explícito, desenhar login/cadastro público, multiusuário, cotas e publicação.
+
+## 8. Critério de conclusão
+
+O Corta AI não será considerado pronto porque a CI passou ou porque o preview abre. A conclusão exige: fluxos ponta a ponta aprovados com mídia real; MP4 reproduzível fora do navegador; áudio/legendas/enquadramento consistentes com a prévia; retomada/cancelamento seguros; isolamento de dados; e execução comprovada no runtime escolhido.
+
+## 9. Regras de trabalho do repositório
+
+- Alterações de código e documentação somente pelo GitHub.
+- Lovable somente para visualizar o preview.
+- Trabalhar na branch `preview/novo-visual-roxo` ou em feature branch derivada dela.
+- Não alterar `main`, publicar ou mesclar PR sem autorização explícita.
+- Não repetir etapas concluídas nem declarar homologação sem evidência.
