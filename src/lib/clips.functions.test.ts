@@ -195,7 +195,7 @@ describe("hook-aware full-video selection", () => {
 
   it("does not force a fixed number of clips or fill empty regions artificially", () => {
     const instructions = buildFindClipsInstructions({ duration: 900, minClipSeconds: 15, maxClipSeconds: 60, maxClips: 12, selectionMode: "best-moments" });
-    expect(instructions).toContain("não force cortes em regiões sem conteúdo aproveitável");
+    expect(instructions).toContain("Não force cortes em regiões sem conteúdo aproveitável");
     expect(instructions).toContain("não crie cortes artificiais apenas para preencher cotas");
     expect(instructions).toContain("Retorne os melhores cortes, não uma quantidade fixa");
   });
