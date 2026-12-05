@@ -260,6 +260,50 @@ export function normalizeClips(raw: RawClip[], duration: number): Clip[] {
   return out.sort((a, b) => b.score - a.score).slice(0, MAX_CLIPS);
 }
 
+/**
+ * Select high-scoring clips while reserving slots across the full source timeline.
+ * Candidates are expected to be normalized (valid bounds and overlap-filtered).
+ */
+export function selectClipsAcrossTimeline<T extends { start: number; end: number; score: number }>(
+  clips: T[],
+  maxClips: number,
+  duration: number,
+): T[] {
+  if (!Number.isFinite(duration) || duration <= 0 || maxClips <= 0) return [];
+  const limit = Math.min(Math.floor(maxClips), clips.length);
+  if (limit <= 0) return [];
+
+  const chronological = [...clips].sort((a, b) => a.start - b.start);
+  const bucketCount = Math.min(limit, Math.max(3, Math.ceil(limit / 2)));
+  const buckets: T[][] = Array.from({ length: bucketCount }, () => []);
+  for (const clip of chronological) {
+    const midpoint = (clip.start + clip.end) / 2;
+    const index = Math.min(bucketCount - 1, Math.floor((midpoint / duration) * bucketCount));
+    buckets[index]?.push(clip);
+  }
+
+  const selected: T[] = [];
+  const selectedIds = new Set<T>();
+  // Reserve one slot per populated time region before filling remaining slots by score.
+  for (const bucket of buckets) {
+    if (selected.length >= limit) break;
+    const best = [...bucket].sort((a, b) => b.score - a.score)[0];
+    if (best && !selectedIds.has(best)) {
+      selected.push(best);
+      selectedIds.add(best);
+    }
+  }
+
+  for (const clip of [...clips].sort((a, b) => b.score - a.score)) {
+    if (selected.length >= limit) break;
+    if (!selectedIds.has(clip)) {
+      selected.push(clip);
+      selectedIds.add(clip);
+    }
+  }
+  return selected.sort((a, b) => a.start - b.start);
+}
+
 export type TimedWord = { word: string; start: number; end: number };
 
 /** Approximate per-word timing by spreading each segment's words across its time window by length. */
