@@ -127,10 +127,19 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
             name: error instanceof Error ? error.name : "UnknownError",
             message: error instanceof Error ? error.message.slice(0, 300) : "Unknown failure",
           });
+          const rawMessage = error instanceof Error ? error.message : "Unknown failure";
+          const safeMessage = rawMessage
+            .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [redacted]")
+            .replace(/(api[_-]?key|token|secret|password)[=: ]+[^\\s,;]+/gi, "$1=[redacted]")
+            .slice(0, 240);
           return jsonResponse({
             ok: false,
             message: "Erro interno durante a seleção.",
-            diagnostic: { stage, errorType: error instanceof Error ? error.name : "UnknownError" },
+            diagnostic: {
+              stage,
+              errorType: error instanceof Error ? error.name : "UnknownError",
+              detail: safeMessage || "No additional error detail",
+            },
           }, 500);
         }
       },
