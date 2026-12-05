@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { authenticateSupabaseRequest } from "@/lib/supabase-auth.server";
+import { hasValidPrivateTestSession } from "@/lib/private-test-session.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 import { readLimitedBody } from "@/lib/limited-body.server";
 import {
@@ -30,14 +30,13 @@ export const Route = createFileRoute("/api/find-clips")({
         }
 
         stage = "authentication";
-        const auth = await authenticateSupabaseRequest(request);
-        if (!auth.user) {
-          return jsonResponse({ ok: false, message: "A sessão privada expirou. Libere novamente o acesso de testes." }, 401, auth.setCookies);
+        if (!await hasValidPrivateTestSession(request)) {
+          return jsonResponse({ ok: false, message: "Libere o acesso privado de testes antes de selecionar cortes." }, 401);
         }
 
         const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
         if (contentType !== "application/json") {
-          return jsonResponse({ ok: false, message: "Formato de solicitação inválido." }, 415, auth.setCookies);
+          return jsonResponse({ ok: false, message: "Formato de solicitação inválido." }, 415);
         }
 
         let raw: unknown;
@@ -52,20 +51,20 @@ export const Route = createFileRoute("/api/find-clips")({
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (error instanceof RangeError) {
-            return jsonResponse({ ok: false, message: "A transcrição excede o limite permitido para seleção." }, 413, auth.setCookies);
+            return jsonResponse({ ok: false, message: "A transcrição excede o limite permitido para seleção." }, 413);
           }
-          return jsonResponse({ ok: false, message: "Não foi possível ler os dados da transcrição." }, 400, auth.setCookies);
+          return jsonResponse({ ok: false, message: "Não foi possível ler os dados da transcrição." }, 400);
         }
 
         stage = "validating-selection-input";
         const parsed = findClipsInputSchema.safeParse(raw);
         if (!parsed.success) {
-          return jsonResponse({ ok: false, message: "A transcrição ou as configurações de corte são inválidas." }, 400, auth.setCookies);
+          return jsonResponse({ ok: false, message: "A transcrição ou as configurações de corte são inválidas." }, 400);
         }
 
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (!apiKey) {
-          return jsonResponse({ ok: false, message: "IA não configurada no servidor." }, 503, auth.setCookies);
+          return jsonResponse({ ok: false, message: "IA não configurada no servidor." }, 503);
         }
 
         stage = "calling-ai-gateway";
@@ -98,9 +97,9 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
             .filter((clip) => clip.end - clip.start >= data.minClipSeconds && clip.end - clip.start <= data.maxClipSeconds)
             .slice(0, data.maxClips);
           if (!clips.length) {
-            return jsonResponse({ ok: false, message: "Não encontrei bons trechos neste vídeo." }, 422, auth.setCookies);
+            return jsonResponse({ ok: false, message: "Não encontrei bons trechos neste vídeo." }, 422);
           }
-          return jsonResponse({ ok: true, clips }, 200, auth.setCookies);
+          return jsonResponse({ ok: true, clips }, 200);
         } catch (error) {
           if (request.signal.aborted || (error as Error)?.name === "AbortError") {
             return new Response(null, { status: 499 });
@@ -138,7 +137,7 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
               status: errorRecord.statusCode ?? errorRecord.status ?? status,
               detail: safeDetail,
             },
-          }, safeStatus, auth.setCookies);
+          }, safeStatus);
         }
         } catch (error) {
           console.error("find-clips unexpected route failure", {
