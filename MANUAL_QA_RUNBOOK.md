@@ -151,9 +151,9 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 
 
 ## H. Análise de link do YouTube — BLOQUEADA para homologação sem conta
-**Estado atual (03/12/2026):** o endpoint exige sessão Supabase e a interface abre a tela de login após 401. Isso ainda não atende à decisão de testar sem login. Não executar login/cadastro nesta fase nem remover a autenticação do endpoint para contornar o bloqueio.
+**Estado atual do código (05/12/2026):** `/api/youtube-analysis` chama `authenticateSupabaseRequest`. Esse autenticador aceita a sessão privada assinada do operador (`CORTA_PRIVATE_TEST_SECRET`) e, na ausência dela, tenta validar uma sessão Supabase. Portanto, a rota YouTube também aceita a sessão privada; não exige exclusivamente uma conta Supabase. A mesma autenticação compartilhada protege `findClips`. Já `/api/transcribe` valida diretamente a sessão privada. Isso é acesso privado de operador, não modo público/visitante nem identidade multiusuário.
 
-**Pré-requisitos para liberar este roteiro:** identidade temporária verificável, quota persistente por identidade/IP, política de expiração/limpeza, CAPTCHA/mitigação de abuso quando aplicável, ambiente de execução identificado e credenciais autorizadas. Usar somente vídeo público e autorizado.
+**Pré-requisitos para executar o teste real:** identificar o runtime do preview, configurar nele os segredos server-side autorizados (`CORTA_PRIVATE_TEST_SECRET`, `GEMINI_API_KEY` e `LOVABLE_API_KEY`, conforme o fluxo) e confirmar a sessão privada no próprio preview. Usar somente vídeo público e autorizado e respeitar o consentimento do nível gratuito. Não habilitar visitantes, cadastro ou múltiplos usuários nesta fase.
 - [ ] Depois de implementar os controles acima, abrir a tela inicial, inserir um link público válido (watch, youtu.be ou Shorts) e confirmar que o player oficial carrega.
 - [ ] Sem login/cadastro, iniciar análise com identidade temporária e confirmar que a quota é aplicada antes da chamada ao Gemini.
 - [ ] Confirmar que falha/indisponibilidade do backend de quota bloqueia a chamada (fail closed), sem fallback para acesso irrestrito.
@@ -190,4 +190,4 @@ Para cada exportação, registrar também:
 7. Registre navegador, versão, dispositivo, sistema, arquivo de teste (tamanho/duração) e resultado nesta ficha no início do documento.
 8. Não marque nenhum item como aprovado sem executar no navegador/dispositivo real.
 
-**Bloqueio de IA:** transcrição (/api/transcribe), seleção de cortes (findClips) e análise YouTube (/api/youtube-analysis) ainda exigem sessão. Não simular sucesso, não ocultar o 401 como se o recurso funcionasse e não abrir essas rotas. A liberação sem conta depende de identidade temporária e quota persistente testadas.
+**Acesso de IA na fase privada:** transcrição (`/api/transcribe`), seleção de cortes (`findClips`) e análise YouTube (`/api/youtube-analysis`) aceitam a sessão privada assinada do operador. A sessão é compartilhada pelo autenticador server-side, expira em 8 horas e não representa contas individuais. Sem `CORTA_PRIVATE_TEST_SECRET` válido, a transcrição retorna 401 e as outras rotas exigem uma sessão Supabase válida. Não abrir endpoints ao público nem implementar visitantes/multiusuário nesta fase.
