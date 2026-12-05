@@ -154,9 +154,9 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 **Estado atual do código (05/12/2026):** `/api/youtube-analysis`, `/api/transcribe` e `findClips` validam diretamente a sessão privada assinada do operador (`CORTA_PRIVATE_TEST_SECRET`). As três rotas de IA rejeitam sessão Supabase comum nesta fase. A sessão privada não é modo público/visitante nem identidade multiusuário.
 
 **Pré-requisitos para executar o teste real:** identificar o runtime do preview, configurar nele os segredos server-side autorizados (`CORTA_PRIVATE_TEST_SECRET`, `GEMINI_API_KEY` e `LOVABLE_API_KEY`, conforme o fluxo) e confirmar a sessão privada no próprio preview. Usar somente vídeo público e autorizado e respeitar o consentimento do nível gratuito. Não habilitar visitantes, cadastro ou múltiplos usuários nesta fase.
-- [ ] Depois de implementar os controles acima, abrir a tela inicial, inserir um link público válido (watch, youtu.be ou Shorts) e confirmar que o player oficial carrega.
-- [ ] Sem login/cadastro, iniciar análise com identidade temporária e confirmar que a quota é aplicada antes da chamada ao Gemini.
-- [ ] Confirmar que falha/indisponibilidade do backend de quota bloqueia a chamada (fail closed), sem fallback para acesso irrestrito.
+- [ ] Depois de configurar e confirmar a sessão privada do operador no preview, inserir um link público válido (watch, youtu.be ou Shorts) e confirmar que o player oficial carrega.
+- [ ] Com a sessão privada ativa, iniciar a análise e confirmar que a chamada autenticada chega ao Gemini somente após validar o consentimento exigido.
+- [ ] Sem sessão privada válida, confirmar resposta 401 antes de qualquer chamada ao Gemini; não deve existir fallback para sessão anônima ou acesso irrestrito.
 - [ ] Confirmar estado de carregamento, tratamento de cancelamento/erro e que a análise considera o vídeo inteiro, não apenas o timestamp compartilhado.
 - [ ] Confirmar que a tela de resultados aparece mesmo sem arquivo local, lista todos os cortes e que selecionar um corte atualiza o player oficial para o intervalo correto.
 - [ ] Conferir início/fim, duração, título, gancho e score de cada corte; nenhum intervalo pode ultrapassar a duração informada pelo provedor.
