@@ -69,9 +69,9 @@ export const Route = createFileRoute("/api/find-clips")({
         }
 
         stage = "calling-ai-gateway";
+        const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("@/lib/ai-gateway.server");
         try {
           const { streamText, Output } = await import("ai");
-          const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("@/lib/ai-gateway.server");
           const data = parsed.data;
           const provider = createResponsesProvider(apiKey);
           const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]);
