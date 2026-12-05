@@ -102,7 +102,6 @@ export const Route = createFileRoute("/api/transcribe")({
           res.headers.forEach((value, name) => {
             if (name.toLowerCase().startsWith("x-lovable-aig-")) headers.set(name, value);
           });
-          for (const value of auth.setCookies) headers.append("set-cookie", value);
           return new Response(res.body, { status: res.status, headers });
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
