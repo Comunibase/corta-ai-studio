@@ -82,7 +82,7 @@ export const Route = createFileRoute("/api/find-clips")({
               { type: "image" as const, image: frame.imageData },
             ]),
           ];
-          const result = generateText({
+          const result = await generateText({
             model: provider.responses(CHAT_MODEL),
             abortSignal: signal,
             instructions: `${buildFindClipsInstructions(data)}
