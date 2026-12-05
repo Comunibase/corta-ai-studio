@@ -440,7 +440,7 @@ export function ClipStudio({
     setPlaying(false);
     try {
       const { exportClip, createExportFileName } = await import("@/lib/export-clip");
-      const { blob, ext } = await exportClip({
+      const rendered = await exportClip({
         src,
         sourceBlob: sourceFile,
         start: clip.start,
@@ -478,6 +478,16 @@ export function ClipStudio({
           setExporting(p);
         },
       });
+      const { ensureMp4Export } = await import("@/lib/ensure-mp4-export");
+      const blob = await ensureMp4Export(rendered.blob, {
+        signal: controller.signal,
+        onProgress: (progress) => {
+          const percent = Math.min(99, Math.max(renderJob.progress, 90 + progress * 9));
+          renderJob = updateClipRenderProgress(renderJob, percent);
+          setExporting(percent / 100);
+        },
+      });
+      const ext = "mp4";
       const mimeType = blob.type.split(";")[0]?.trim().toLowerCase();
       if (mimeType !== "video/mp4" && mimeType !== "video/webm") {
         throw new Error("A exportação gerou um formato de vídeo não reconhecido.");
