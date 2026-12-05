@@ -489,11 +489,10 @@ export function ClipStudio({
       });
       const ext = "mp4";
       const mimeType = blob.type.split(";")[0]?.trim().toLowerCase();
-      if (mimeType !== "video/mp4" && mimeType !== "video/webm") {
-        throw new Error("A exportação gerou um formato de vídeo não reconhecido.");
+      if (mimeType !== "video/mp4") {
+        throw new Error("A exportação não foi finalizada em MP4. O arquivo não será entregue com uma extensão incorreta.");
       }
-      const extension = mimeType === "video/mp4" ? "mp4" : "webm";
-      if (ext !== extension) throw new Error("A extensão do arquivo não corresponde ao formato de vídeo gerado.");
+      const extension = "mp4";
       renderJob = completeClipRenderJob(renderJob, {
         blob,
         mimeType,
