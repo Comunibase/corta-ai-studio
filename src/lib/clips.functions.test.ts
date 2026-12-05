@@ -119,7 +119,7 @@ describe("find clips request limits", () => {
 
   it("rejects excessive visual frame count and oversized image payloads", () => {
     const frame = { time: 1, imageData: "data:image/jpeg;base64,ZmFrZQ==" };
-    expect(findClipsInputSchema.safeParse(makeRequest({ visualEvidence: Array.from({ length: 13 }, (_, index) => ({ ...frame, time: index })) })).success).toBe(false);
+    expect(findClipsInputSchema.safeParse(makeRequest({ visualEvidence: Array.from({ length: 25 }, (_, index) => ({ ...frame, time: index })) })).success).toBe(false);
     expect(findClipsInputSchema.safeParse(makeRequest({ visualEvidence: [{ time: 1, imageData: "data:image/jpeg;base64," + "A".repeat(450_001) }] })).success).toBe(false);
   });
 });
