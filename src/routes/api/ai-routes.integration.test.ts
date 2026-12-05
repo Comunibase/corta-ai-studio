@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const authState = vi.hoisted(() => ({ allowed: true }));
-const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), select: vi.fn(), youtube: vi.fn() }));
+const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), createResponsesProvider: vi.fn(), generateText: vi.fn(), youtube: vi.fn() }));
 
 vi.mock("@/lib/private-test-session.server", () => ({
   hasValidPrivateTestSession: vi.fn(async () => authState.allowed),
@@ -14,10 +14,13 @@ vi.mock("@/lib/ai-gateway.server", () => ({
   createLovableAiGatewayRunIdFetch: vi.fn(() => ({
     fetch: providerState.transcribe,
   })),
-  createResponsesProvider: vi.fn(() => ({
-    responses: vi.fn(() => "mock-model"),
-  })),
+  createResponsesProvider: providerState.createResponsesProvider,
   describeAiError: vi.fn(() => ({ status: 502, message: "Falha simulada." })),
+}));
+
+vi.mock("ai", () => ({
+  generateText: providerState.generateText,
+  Output: { object: vi.fn(({ schema }) => schema) },
 }));
 
 vi.mock("@/lib/gemini-youtube.server", () => ({
@@ -70,7 +73,8 @@ function context(req: Request) {
 afterEach(() => {
   authState.allowed = true;
   providerState.transcribe.mockReset();
-  providerState.select.mockReset();
+  providerState.createResponsesProvider.mockReset();
+  providerState.generateText.mockReset();
   providerState.youtube.mockReset();
   delete process.env["LOVABLE_API_KEY"];
   delete process.env["GEMINI_API_KEY"];
@@ -87,7 +91,8 @@ describe("AI HTTP route handlers", () => {
 
     expect(responses.map((response) => response.status)).toEqual([401, 401, 401]);
     expect(providerState.transcribe).not.toHaveBeenCalled();
-    expect(providerState.select).not.toHaveBeenCalled();
+    expect(providerState.createResponsesProvider).not.toHaveBeenCalled();
+    expect(providerState.generateText).not.toHaveBeenCalled();
     expect(providerState.youtube).not.toHaveBeenCalled();
   });
 
@@ -140,7 +145,8 @@ describe("AI HTTP route handlers", () => {
     const response = await findClips(context(request("/api/find-clips", "{}", "application/json")));
 
     expect(response.status).toBe(400);
-    expect(providerState.select).not.toHaveBeenCalled();
+    expect(providerState.createResponsesProvider).not.toHaveBeenCalled();
+    expect(providerState.generateText).not.toHaveBeenCalled();
   });
 
   it("rejects malformed multipart transcription without calling the transcription provider", async () => {
