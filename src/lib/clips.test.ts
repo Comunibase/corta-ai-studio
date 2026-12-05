@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -19,6 +19,36 @@ const clip = (overrides: Partial<{
   reason: "Tem uma ideia completa e um bom gancho.",
   hashtags: ["cortes", "#video", "destaque"],
   ...overrides,
+});
+
+describe("selectClipsAcrossTimeline", () => {
+  it("reserves high-quality clips from early, middle, and late regions", () => {
+    const candidates = [
+      { start: 5, end: 25, score: 99 },
+      { start: 35, end: 55, score: 95 },
+      { start: 110, end: 130, score: 91 },
+      { start: 155, end: 175, score: 89 },
+      { start: 220, end: 240, score: 88 },
+      { start: 270, end: 290, score: 87 },
+    ];
+    const result = selectClipsAcrossTimeline(candidates, 4, 300);
+    expect(result.map((item) => item.start)).toEqual([5, 110, 155, 270]);
+  });
+
+  it("fills remaining slots by score when some timeline regions have no candidates", () => {
+    const candidates = [
+      { start: 10, end: 30, score: 90 },
+      { start: 20, end: 40, score: 85 },
+      { start: 30, end: 50, score: 80 },
+    ];
+    expect(selectClipsAcrossTimeline(candidates, 3, 300)).toHaveLength(3);
+  });
+
+  it("returns no candidates for invalid duration or limit", () => {
+    const candidates = [{ start: 10, end: 30, score: 90 }];
+    expect(selectClipsAcrossTimeline(candidates, 0, 300)).toEqual([]);
+    expect(selectClipsAcrossTimeline(candidates, 2, 0)).toEqual([]);
+  });
 });
 
 describe("normalizeClips", () => {
