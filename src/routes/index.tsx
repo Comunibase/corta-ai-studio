@@ -795,10 +795,10 @@ function Index() {
         body: JSON.stringify({ duration: dur, segments: segs, visualEvidence, goal: jobBase.goal || undefined, minClipSeconds, maxClipSeconds, maxClips, selectionMode }),
         signal: controller.signal,
       });
-      const res = await response.json().catch(() => null) as { ok?: boolean; message?: string; clips?: Clip[]; diagnostic?: { stage?: string; errorType?: string; detail?: string } } | null;
+      const res = await response.json().catch(() => null) as { ok?: boolean; message?: string; clips?: Clip[]; diagnostic?: { stage?: string; errorType?: string; status?: number; detail?: string } } | null;
       if (controller.signal.aborted) return;
       if (!response.ok || !res?.ok || !Array.isArray(res.clips)) {
-        const diagnostic = res?.diagnostic?.stage ? ` [etapa: ${res.diagnostic.stage}; tipo: ${res.diagnostic.errorType ?? "unknown"}; detalhe: ${res.diagnostic.detail ?? "indisponível"}]` : "";
+        const diagnostic = res?.diagnostic?.stage ? ` [etapa: ${res.diagnostic.stage}; HTTP: ${res.diagnostic.status ?? "n/d"}; tipo: ${res.diagnostic.errorType ?? "unknown"}; detalhe: ${res.diagnostic.detail ?? "indisponível"}]` : "";
         throw new Error(`${res?.message || `Falha na seleção de cortes (HTTP ${response.status}).`}${diagnostic}`);
       }
       if (!res.clips.length) throw new Error("Não foram encontrados cortes nesta tentativa. Você pode retomar a seleção sem reenviar o vídeo.");
