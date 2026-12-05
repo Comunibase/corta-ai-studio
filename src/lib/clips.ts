@@ -274,7 +274,7 @@ export function selectClipsAcrossTimeline<T extends { start: number; end: number
   if (limit <= 0) return [];
 
   const chronological = [...clips].sort((a, b) => a.start - b.start);
-  const bucketCount = Math.min(limit, Math.max(3, Math.ceil(limit / 2)));
+  const bucketCount = Math.min(limit, Math.max(4, Math.ceil(limit / 2)));
   const buckets: T[][] = Array.from({ length: bucketCount }, () => []);
   for (const clip of chronological) {
     const midpoint = (clip.start + clip.end) / 2;
