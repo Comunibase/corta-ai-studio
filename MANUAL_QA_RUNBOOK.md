@@ -150,8 +150,8 @@ Para cada falha, anote passo, navegador, dispositivo, tamanho/duração do arqui
 **Aprovação:** câmeras sincronizadas, transições suaves, camadas na ordem esperada, fades consistentes e exportação reproduzível fora do navegador.
 
 
-## H. Análise de link do YouTube — BLOQUEADA para homologação sem conta
-**Estado atual do código (05/12/2026):** `/api/youtube-analysis` chama `authenticateSupabaseRequest`. Esse autenticador aceita a sessão privada assinada do operador (`CORTA_PRIVATE_TEST_SECRET`) e, na ausência dela, tenta validar uma sessão Supabase. Portanto, a rota YouTube também aceita a sessão privada; não exige exclusivamente uma conta Supabase. A mesma autenticação compartilhada protege `findClips`. Já `/api/transcribe` valida diretamente a sessão privada. Isso é acesso privado de operador, não modo público/visitante nem identidade multiusuário.
+## H. Análise de link do YouTube — BLOQUEADA até configurar o acesso privado no runtime
+**Estado atual do código (05/12/2026):** `/api/youtube-analysis`, `/api/transcribe` e `findClips` validam diretamente a sessão privada assinada do operador (`CORTA_PRIVATE_TEST_SECRET`). As três rotas de IA rejeitam sessão Supabase comum nesta fase. A sessão privada não é modo público/visitante nem identidade multiusuário.
 
 **Pré-requisitos para executar o teste real:** identificar o runtime do preview, configurar nele os segredos server-side autorizados (`CORTA_PRIVATE_TEST_SECRET`, `GEMINI_API_KEY` e `LOVABLE_API_KEY`, conforme o fluxo) e confirmar a sessão privada no próprio preview. Usar somente vídeo público e autorizado e respeitar o consentimento do nível gratuito. Não habilitar visitantes, cadastro ou múltiplos usuários nesta fase.
 - [ ] Depois de implementar os controles acima, abrir a tela inicial, inserir um link público válido (watch, youtu.be ou Shorts) e confirmar que o player oficial carrega.
@@ -190,4 +190,4 @@ Para cada exportação, registrar também:
 7. Registre navegador, versão, dispositivo, sistema, arquivo de teste (tamanho/duração) e resultado nesta ficha no início do documento.
 8. Não marque nenhum item como aprovado sem executar no navegador/dispositivo real.
 
-**Acesso de IA na fase privada:** transcrição (`/api/transcribe`), seleção de cortes (`findClips`) e análise YouTube (`/api/youtube-analysis`) aceitam a sessão privada assinada do operador. A sessão é compartilhada pelo autenticador server-side, expira em 8 horas e não representa contas individuais. Sem `CORTA_PRIVATE_TEST_SECRET` válido, a transcrição retorna 401 e as outras rotas exigem uma sessão Supabase válida. Não abrir endpoints ao público nem implementar visitantes/multiusuário nesta fase.
+**Acesso de IA na fase privada:** transcrição (`/api/transcribe`), seleção de cortes (`findClips`) e análise YouTube (`/api/youtube-analysis`) exigem a sessão privada assinada do operador. O cookie HttpOnly expira em 8 horas e não representa contas individuais. Sem `CORTA_PRIVATE_TEST_SECRET` válido e sessão correspondente, as três rotas retornam 401, mesmo que exista uma sessão Supabase comum. Não abrir endpoints ao público nem implementar visitantes/multiusuário nesta fase.
