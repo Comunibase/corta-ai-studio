@@ -156,8 +156,8 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
           });
           const rawMessage = error instanceof Error ? error.message : "Unknown failure";
           const safeMessage = rawMessage
-            .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [redacted]")
-            .replace(/(api[_-]?key|token|secret|password)[=: ]+[^\\s,;]+/gi, "$1=[redacted]")
+            .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
+            .replace(/(api[_-]?key|token|secret|password)[=: ]+[^\s,;]+/gi, "$1=[redacted]")
             .slice(0, 240);
           return jsonResponse({
             ok: false,
