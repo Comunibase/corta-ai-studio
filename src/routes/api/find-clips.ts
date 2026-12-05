@@ -115,11 +115,38 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
           }
           const { status, message } = describeAiError(error);
           const safeStatus = [402, 403, 429, 502, 503, 504].includes(status) ? status : 502;
+          const errorRecord = error && typeof error === "object"
+            ? error as { name?: unknown; message?: unknown; statusCode?: unknown; status?: unknown; responseBody?: unknown }
+            : {};
+          let detail = typeof errorRecord.message === "string" ? errorRecord.message : "Unknown AI gateway failure";
+          if (typeof errorRecord.responseBody === "string") {
+            try {
+              const body = JSON.parse(errorRecord.responseBody) as { error?: { message?: unknown }; message?: unknown };
+              const providerDetail = body?.error?.message ?? body?.message;
+              if (typeof providerDetail === "string" && providerDetail.trim()) detail = providerDetail;
+            } catch {
+              // Keep the SDK message when the gateway body is not JSON.
+            }
+          }
+          const safeDetail = detail
+            .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
+            .replace(/(api[_-]?key|token|secret|password)[=: ]+[^\s,;]+/gi, "$1=[redacted]")
+            .slice(0, 240);
           console.error("find-clips route failed", {
-            name: error instanceof Error ? error.name : "UnknownError",
-            message: error instanceof Error ? error.message.slice(0, 240) : "Unknown failure",
+            name: typeof errorRecord.name === "string" ? errorRecord.name : "UnknownError",
+            status: errorRecord.statusCode ?? errorRecord.status ?? status,
+            detail: safeDetail,
           });
-          return jsonResponse({ ok: false, message }, safeStatus, auth.setCookies);
+          return jsonResponse({
+            ok: false,
+            message,
+            diagnostic: {
+              stage: "calling-ai-gateway",
+              errorType: typeof errorRecord.name === "string" ? errorRecord.name : "UnknownError",
+              status: errorRecord.statusCode ?? errorRecord.status ?? status,
+              detail: safeDetail,
+            },
+          }, safeStatus, auth.setCookies);
         }
         } catch (error) {
           console.error("find-clips unexpected route failure", {
