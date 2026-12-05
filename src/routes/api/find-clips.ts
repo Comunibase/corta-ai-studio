@@ -9,7 +9,7 @@ import {
   findClipsInputSchema,
   findClipsOutputSchema,
 } from "@/lib/clips.functions";
-import { normalizeClips } from "@/lib/clips";
+import { normalizeClips, selectClipsAcrossTimeline } from "@/lib/clips";
 
 const MAX_REQUEST_BYTES = 6 * 1024 * 1024;
 
@@ -94,12 +94,12 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
           });
           const output = await result.output;
           const clips = normalizeClips(output.clips, data.duration)
-            .filter((clip) => clip.end - clip.start >= data.minClipSeconds && clip.end - clip.start <= data.maxClipSeconds)
-            .slice(0, data.maxClips);
-          if (!clips.length) {
+            .filter((clip) => clip.end - clip.start >= data.minClipSeconds && clip.end - clip.start <= data.maxClipSeconds);
+          const distributedClips = selectClipsAcrossTimeline(clips, data.maxClips, data.duration);
+          if (!distributedClips.length) {
             return jsonResponse({ ok: false, message: "Não encontrei bons trechos neste vídeo." }, 422);
           }
-          return jsonResponse({ ok: true, clips }, 200);
+          return jsonResponse({ ok: true, clips: distributedClips }, 200);
         } catch (error) {
           if (request.signal.aborted || (error as Error)?.name === "AbortError") {
             return new Response(null, { status: 499 });
