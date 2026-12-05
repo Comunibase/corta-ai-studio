@@ -71,8 +71,8 @@ export async function hasValidPrivateTestSession(
     }
     return difference === 0;
   } catch {
-    // A crypto runtime failure must not crash the entire API request. Fall back
-    // to the regular Supabase session check in authenticateSupabaseRequest.
+    // A crypto runtime failure must fail closed. Callers that require the
+    // private operator session must not treat a failed signature check as auth.
     return false;
   }
 }
