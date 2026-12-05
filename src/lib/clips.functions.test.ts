@@ -192,6 +192,21 @@ describe("hook-aware full-video selection", () => {
   });
 });
 
+
+  it("does not force a fixed number of clips or fill empty regions artificially", () => {
+    const instructions = buildFindClipsInstructions({ duration: 900, minClipSeconds: 15, maxClipSeconds: 60, maxClips: 12, selectionMode: "best-moments" });
+    expect(instructions).toContain("não force cortes em regiões sem conteúdo aproveitável");
+    expect(instructions).toContain("não crie cortes artificiais apenas para preencher cotas");
+    expect(instructions).toContain("Retorne os melhores cortes, não uma quantidade fixa");
+  });
+
+  it("requires each selected clip to stand alone and explain its narrative payoff", () => {
+    const instructions = buildFindClipsInstructions({ duration: 900, minClipSeconds: 15, maxClipSeconds: 60, maxClips: 12, selectionMode: "best-moments" });
+    expect(instructions).toContain("começo, desenvolvimento e fechamento compreensíveis sem depender de contexto externo");
+    expect(instructions).toContain("explique em uma frase qual é a preparação, onde está o payoff");
+    expect(instructions).toContain("Evite sobreposição e cortes redundantes sobre a mesma ideia");
+  });
+
 describe("AI usage guardrails", () => {
   it("caps generated output and disables automatic retries to avoid duplicate charges", () => {
     expect(MAX_CLIP_OUTPUT_TOKENS).toBe(6_500);
