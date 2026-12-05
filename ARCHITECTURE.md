@@ -204,3 +204,16 @@ O Corta AI não será considerado pronto porque a CI passou ou porque o preview 
 3. Antes de escolher o runtime, obter confirmação do host que realmente serve as rotas server-side do preview e se ele oferece configuração de secrets, logs, limites de duração, memória, disco e deploy de funções.
 4. Se o preview não oferecer processamento longo e controlável, manter o app web separado e hospedar o worker FFmpeg em runtime de container próprio, conectado por API autenticada e fila durável.
 5. Não publicar, configurar credenciais ou criar serviços externos sem confirmação do usuário e acesso autorizado.
+
+## Auditoria complementar de sessão privada e rotas de IA — 05/12/2026
+
+- [x] Reconfirmado no HEAD atual que `/api/transcribe`, `/api/find-clips` e `/api/youtube-analysis` verificam a sessão HMAC privada do operador antes de chamar os provedores; as três também aplicam verificação same-origin.
+- [x] O endpoint `/api/test-session` limita o corpo de autenticação a 1 KiB, aplica timeout de leitura de 5 segundos, usa comparação de chave sem saída antecipada e emite cookie HttpOnly/SameSite=Strict com validade de 8 horas.
+- [x] A sessão falha fechada quando o segredo está ausente/inválido, o cookie está malformado/expirado/adulterado ou a operação criptográfica falha.
+- [x] A suíte existente cobre assinatura, expiração, adulteração, segredo mínimo, comparação da chave e limpeza do cookie. Não foram encontrados testes dedicados que invoquem diretamente os handlers das rotas API.
+- [ ] O endpoint de autenticação privada ainda não possui rate limiting. Para a homologação exclusiva de um operador, manter o segredo gerado aleatoriamente com alta entropia (mínimo de 32 caracteres); antes de qualquer exposição pública, aplicar limite de tentativas no host/edge ou em mecanismo compartilhado e persistente. Não simular proteção distribuída com contador em memória.
+- [ ] O runtime que executa as rotas server-side continua sem identificação comprovada. Portanto, não é possível aplicar ou validar configuração de secrets, limite na borda, logs ou métricas do host nesta etapa.
+- [x] CI do HEAD `d5a50cc357769b75d3c5ceae5122a22659973942`: workflow run `47483077944` concluído com sucesso; job de lint, testes unitários e build de produção aprovado.
+- [x] PR #1 continua aberto em rascunho, sem merge; `main` permanece intacta. Nenhum segredo, serviço externo ou configuração de hospedagem foi alterado.
+
+**Próxima dependência real:** identificar o host que serve as rotas do preview e obter acesso autorizado à configuração server-side. Só então configurar a chave privada e os provedores e iniciar os testes ponta a ponta com mídia autorizada.
