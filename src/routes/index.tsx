@@ -346,121 +346,9 @@ function Index() {
     }
   };
 
-  const handleAnalyzeYouTube = async () => {
-    const parsed = parseYouTubeUrl(youtubeUrl);
-    if (!parsed || !youtubeConsent || youtubeAnalysisBusy) return;
-    setYoutubeAnalysisBusy(true);
-    try {
-      const response = await fetch("/api/opus-clips", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          url: parsed.canonicalUrl,
-          layout: youtubeLayout,
-          ...(goal.trim() ? { goal: goal.trim() } : {}),
-          minClipSeconds,
-          maxClipSeconds,
-          consent: true,
-        }),
-      });
-      const created = await response.json().catch(() => ({})) as { ok?: boolean; error?: string; code?: string; projectId?: string };
-      if (response.status === 401) {
-        toast.warning("Entre na sua conta para gerar os cortes.");
-        return;
-      }
-      if (!response.ok || !created.ok || !created.projectId) {
-        throw new Error(created.error || "Não foi possível iniciar a geração dos cortes.");
-      }
-
-      toast.info("Vídeo enviado para análise e edição automática. Aguardando os MP4…");
-      const startedAt = Date.now();
-      let rawClips: Array<Record<string, unknown>> = [];
-      while (Date.now() - startedAt < 180_000) {
-        const statusResponse = await fetch(`/api/opus-clips?projectId=${encodeURIComponent(created.projectId)}`, {
-          headers: { accept: "application/json" },
-        });
-        const statusPayload = await statusResponse.json().catch(() => ({})) as { ok?: boolean; ready?: boolean; clips?: Array<Record<string, unknown>>; error?: string };
-        if (!statusResponse.ok) throw new Error(statusPayload.error || "Não foi possível consultar a geração dos cortes.");
-        if (statusPayload.ready && statusPayload.clips?.length) {
-          rawClips = statusPayload.clips;
-          break;
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, 5_000));
-      }
-      if (!rawClips.length) {
-        throw new Error("A edição ainda está em processamento. Tente abrir o projeto novamente em instantes; a solicitação não foi descartada.");
-      }
-
-      const nextClips: Clip[] = rawClips.flatMap((item, index) => {
-        const ranges = Array.isArray(item.timeRanges) && Array.isArray(item.timeRanges[0])
-          ? item.timeRanges[0] as unknown[]
-          : [];
-        const rawStart = Number(ranges[0] ?? 0);
-        const rawEnd = Number(ranges[1] ?? item.durationMs ?? 30_000);
-        const divisor = rawEnd > 10_000 ? 1000 : 1;
-        const clipStart = Math.max(0, rawStart / divisor);
-        const clipEnd = Math.max(clipStart + 1, rawEnd / divisor);
-        const exportUrl = typeof item.uriForExport === "string" ? item.uriForExport : "";
-        if (!exportUrl) return [];
-        const scoreValue = Number(item.viralityScore ?? item.score ?? 0);
-        const title = typeof item.title === "string" ? item.title : `Corte ${index + 1}`;
-        const hook = typeof item.text === "string" ? item.text : typeof item.description === "string" ? item.description : "Corte selecionado e renderizado automaticamente.";
-        const hashtags = typeof item.hashtags === "string" ? item.hashtags.split(/\s+/).filter(Boolean) : [];
-        return [{
-          id: crypto.randomUUID(),
-          title,
-          hook,
-          start: clipStart,
-          end: clipEnd,
-          score: Number.isFinite(scoreValue) ? scoreValue : 0,
-          reason: typeof item.description === "string" ? item.description : "Selecionado e renderizado pelo motor OpusClip.",
-          hashtags,
-          exportUrl,
-        }];
-      });
-      if (!nextClips.length) throw new Error("O serviço concluiu a análise, mas não retornou arquivos MP4 exportáveis.");
-
-      const sourceDuration = Math.max(...nextClips.map((clip) => clip.end));
-      setSrc(null);
-      setCurrentFile(null);
-      setFileName(`YouTube · ${parsed.videoId}`);
-      setDuration(sourceDuration);
-      setSegments([]);
-      setClips(nextClips);
-      const nextActiveId = nextClips[0]?.id ?? null;
-      setActiveId(nextActiveId);
-      currentProjectId.current = null;
-      currentJobId.current = null;
-      setPhase({ kind: "results" });
-      try {
-        const existing = savedProjects.find((project) =>
-          project.sourceUrl && parseYouTubeUrl(project.sourceUrl)?.videoId === parsed.videoId
-        );
-        const projectId = existing?.id ?? createLocalProjectId();
-        await saveLocalProject({
-          id: projectId,
-          name: existing?.name ?? `YouTube · ${parsed.videoId}`,
-          fileName: `YouTube · ${parsed.videoId}`,
-          sourceType: "youtube",
-          sourceUrl: parsed.canonicalUrl,
-          duration: sourceDuration,
-          goal: goal.trim(),
-          segments: [],
-          clips: nextClips,
-          activeId: nextActiveId,
-          updatedAt: Date.now(),
-        });
-        currentProjectId.current = projectId;
-        await refreshSavedProjects();
-        toast.success(`${nextClips.length} cortes gerados e MP4s prontos para baixar.`);
-      } catch (saveError) {
-        toast.warning(`${nextClips.length} cortes gerados, mas não foi possível salvar o projeto: ${(saveError as Error).message}`);
-      }
-    } catch (error) {
-      toast.error((error as Error).message || "Não foi possível gerar os cortes deste vídeo.");
-    } finally {
-      setYoutubeAnalysisBusy(false);
-    }
+  const handleAnalyzeYouTube = () => {
+    if (!parseYouTubeUrl(youtubeUrl)) return;
+    toast.info("O processamento próprio de links do YouTube será habilitado após concluirmos o motor de vídeo. Por enquanto, envie o arquivo MP4/MOV/WebM para gerar e exportar os cortes sem depender de serviços externos.");
   };
 
   const handleSaveProject = async () => {
@@ -1144,15 +1032,15 @@ function Index() {
                       }}>Validar link</Button><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => void handleSaveYouTubeProject()}><Save className="mr-1 size-4" /> Salvar</Button></div>
                     </div>
                     {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
-                    {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia do link. O vídeo será processado pelo motor de cortes e renderização conectado ao Corta AI.</p></div>}
+                    {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia do link. O link será processado pelo motor próprio do Corta AI após a conclusão desta etapa.</p></div>}
                      {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 space-y-3 rounded-xl border bg-background/60 p-3">
-                       <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><input type="checkbox" className="mt-0.5 accent-primary" checked={youtubeConsent} onChange={(event) => setYoutubeConsent(event.target.checked)} /><span>Confirmo que tenho autorização para processar este vídeo e concordo com o envio do link ao OpusClip para gerar e renderizar os cortes.</span></label>
+                       <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><input type="checkbox" className="mt-0.5 accent-primary" checked={youtubeConsent} onChange={(event) => setYoutubeConsent(event.target.checked)} /><span>Confirmo que tenho autorização para processar este vídeo. O processamento pelo link será feito pelo motor próprio do Corta AI quando essa etapa estiver concluída.</span></label>
                        <label className="block text-xs font-medium text-muted-foreground">Formato dos MP4</label>
                        <select value={youtubeLayout} onChange={(event) => setYoutubeLayout(event.target.value as "portrait" | "landscape")} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm">
                          <option value="portrait">Vertical 9:16</option>
                          <option value="landscape">Horizontal 16:9</option>
                        </select>
-                       <Button type="button" className="h-11 w-full rounded-xl" disabled={!youtubeConsent || youtubeAnalysisBusy} onClick={() => void handleAnalyzeYouTube()}><Sparkles className="mr-2 size-4" />{youtubeAnalysisBusy ? "Gerando cortes e MP4…" : "Gerar cortes em MP4"}</Button>
+                       <Button type="button" className="h-11 w-full rounded-xl" disabled={!youtubeConsent} onClick={() => void handleAnalyzeYouTube()}><Sparkles className="mr-2 size-4" />"Processamento pelo link em breve"</Button>
                      </div>}
                   </div>
                   <div className="mt-4"><div className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">ou envie um arquivo</div><UploadDrop onFile={handleFile} /></div>
