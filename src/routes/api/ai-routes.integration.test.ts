@@ -1,0 +1,173 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const authState = vi.hoisted(() => ({ allowed: true }));
+const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), select: vi.fn(), youtube: vi.fn() }));
+
+vi.mock("@/lib/private-test-session.server", () => ({
+  hasValidPrivateTestSession: vi.fn(async () => authState.allowed),
+}));
+
+vi.mock("@/lib/ai-gateway.server", () => ({
+  AI_GATEWAY_BASE_URL: "https://gateway.invalid",
+  TRANSCRIBE_MODEL: "test-transcription-model",
+  CHAT_MODEL: "test-chat-model",
+  createLovableAiGatewayRunIdFetch: vi.fn(() => ({
+    fetch: providerState.transcribe,
+  })),
+  createResponsesProvider: vi.fn(() => ({
+    responses: vi.fn(() => "mock-model"),
+  })),
+  describeAiError: vi.fn(() => ({ status: 502, message: "Falha simulada." })),
+}));
+
+vi.mock("@/lib/gemini-youtube.server", () => ({
+  analyzeYouTubeWithGeminiPilot: providerState.youtube,
+  GeminiProviderError: class GeminiProviderError extends Error {
+    constructor(readonly status: number) {
+      super("Gemini provider error");
+    }
+  },
+}));
+
+import { Route as TranscribeRoute } from "@/routes/api/transcribe";
+import { Route as FindClipsRoute } from "@/routes/api/find-clips";
+import { Route as YouTubeRoute } from "@/routes/api/youtube-analysis";
+
+type PostRoute = {
+  options: {
+    server: {
+      handlers: {
+        POST: (context: { request: Request }) => Promise<Response>;
+      };
+    };
+  };
+};
+
+function postHandler(route: unknown) {
+  return (route as PostRoute).options.server.handlers.POST;
+}
+
+const transcribe = postHandler(TranscribeRoute);
+const findClips = postHandler(FindClipsRoute);
+const youtubeAnalysis = postHandler(YouTubeRoute);
+
+function request(path: string, body: BodyInit, contentType: string) {
+  return new Request(`https://studio.example${path}`, {
+    method: "POST",
+    headers: {
+      origin: "https://studio.example",
+      "sec-fetch-site": "same-origin",
+      "content-type": contentType,
+    },
+    body,
+  });
+}
+
+function context(req: Request) {
+  return { request: req };
+}
+
+afterEach(() => {
+  authState.allowed = true;
+  providerState.transcribe.mockReset();
+  providerState.select.mockReset();
+  providerState.youtube.mockReset();
+  delete process.env["LOVABLE_API_KEY"];
+  delete process.env["GEMINI_API_KEY"];
+});
+
+describe("AI HTTP route handlers", () => {
+  it("blocks all three AI endpoints before provider work when the private operator session is missing", async () => {
+    authState.allowed = false;
+    const responses = await Promise.all([
+      transcribe(context(request("/api/transcribe", "x", "multipart/form-data; boundary=test"))),
+      findClips(context(request("/api/find-clips", "{}", "application/json"))),
+      youtubeAnalysis(context(request("/api/youtube-analysis", "{}", "application/json"))),
+    ]);
+
+    expect(responses.map((response) => response.status)).toEqual([401, 401, 401]);
+    expect(providerState.transcribe).not.toHaveBeenCalled();
+    expect(providerState.select).not.toHaveBeenCalled();
+    expect(providerState.youtube).not.toHaveBeenCalled();
+  });
+
+  it("rejects cross-origin requests before authentication or provider work", async () => {
+    const req = new Request("https://studio.example/api/youtube-analysis", {
+      method: "POST",
+      headers: {
+        origin: "https://attacker.example",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/json",
+      },
+      body: "{}",
+    });
+
+    const response = await youtubeAnalysis(context(req));
+
+    expect(response.status).toBe(403);
+    expect(providerState.youtube).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized YouTube JSON while streaming, even without Content-Length", async () => {
+    process.env["GEMINI_API_KEY"] = "test-only-key";
+    const body = JSON.stringify({ url: "https://www.youtube.com/watch?v=abcdefghijk", padding: "x".repeat(9_000) });
+    const response = await youtubeAnalysis(context(
+      request("/api/youtube-analysis", body, "application/json"),
+    ));
+
+    expect(response.headers.get("content-length")).toBeNull();
+    expect(response.status).toBe(413);
+    expect(providerState.youtube).not.toHaveBeenCalled();
+  });
+
+  it("rejects YouTube analysis without explicit public-video and free-tier consent", async () => {
+    process.env["GEMINI_API_KEY"] = "test-only-key";
+    const response = await youtubeAnalysis(context(request(
+      "/api/youtube-analysis",
+      JSON.stringify({
+        url: "https://www.youtube.com/watch?v=abcdefghijk",
+        consent: { acceptedFreeTierDataUse: false, videoVisibility: "public" },
+      }),
+      "application/json",
+    )));
+
+    expect(response.status).toBe(400);
+    expect(providerState.youtube).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid clip-selection input without calling the AI gateway", async () => {
+    process.env["LOVABLE_API_KEY"] = "test-only-key";
+    const response = await findClips(context(request("/api/find-clips", "{}", "application/json")));
+
+    expect(response.status).toBe(400);
+    expect(providerState.select).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed multipart transcription without calling the transcription provider", async () => {
+    process.env["LOVABLE_API_KEY"] = "test-only-key";
+    const form = new FormData();
+    form.append("file", "not-a-WAV-file");
+    const req = new Request("https://studio.example/api/transcribe", {
+      method: "POST",
+      headers: {
+        origin: "https://studio.example",
+        "sec-fetch-site": "same-origin",
+      },
+      body: form,
+    });
+
+    const response = await transcribe(context(req));
+
+    expect(response.status).toBe(400);
+    expect(providerState.transcribe).not.toHaveBeenCalled();
+  });
+
+  it("returns stable no-store JSON headers for authentication failures", async () => {
+    authState.allowed = false;
+    const response = await findClips(context(request("/api/find-clips", "{}", "application/json")));
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    await expect(response.json()).resolves.toMatchObject({ ok: false });
+  });
+});
