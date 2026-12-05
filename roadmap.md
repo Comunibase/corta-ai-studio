@@ -126,3 +126,16 @@
 - [ ] Próxima etapa: homologar o fluxo local atual no preview e identificar o runtime real antes de implementar fila, storage remoto ou worker FFmpeg.
 - [x] Nenhum serviço externo foi provisionado, nenhuma credencial foi criada e nenhum worker foi declarado como existente.
 - [x] PR #1 permanece aberto em rascunho; `main` não foi alterada. GitHub segue como fonte de código e Lovable somente como visualização.
+
+
+## Auditoria do runtime — 05/12/2026
+
+- [x] Consultado o projeto Lovable: preview associado ao projeto correto e `latest_commit_sha` sincronizado com o HEAD da branch no momento da consulta.
+- [x] Confirmado `is_published=false` e status do agente `needs_attention/out_of_credits`; não há publicação de produção confirmada nem rebuild confirmado.
+- [x] Reinspecionados `vite.config.ts`, `src/server.ts`, `package.json` e `.github/workflows/ci.yml`: target Nitro Cloudflare é apenas default de build; workflow é CI, sem deploy.
+- [x] Não há configuração de deploy/worker/container identificada nos arquivos inspecionados; runtime efetivo das rotas server-side continua sem confirmação.
+- [x] Registrados os achados e a decisão operacional em `ARCHITECTURE.md`.
+- [ ] Identificar, com evidência do painel/host, onde o preview executa as rotas server-side e quais limites/secrets/logs esse runtime oferece.
+- [ ] Se não houver execução longa e controlável no runtime do app, selecionar um host separado de container para o worker FFmpeg; só então definir fila e storage.
+- [x] Nenhum FFmpeg, worker, bucket, fila, segredo ou serviço externo foi instalado/configurado nesta auditoria.
+- [x] PR #1 continua draft; `main` não foi alterada; Lovable permanece somente visualização.
