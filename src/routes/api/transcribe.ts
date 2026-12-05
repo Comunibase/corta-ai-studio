@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
-import { authenticateSupabaseRequest } from "@/lib/supabase-auth.server";
+import { hasValidPrivateTestSession } from "@/lib/private-test-session.server";
 import { getValidTranscriptionFile } from "@/lib/transcription-upload.server";
 
 // Keep well under the gateway's 25 MiB request cap.
@@ -24,23 +24,22 @@ export const Route = createFileRoute("/api/transcribe")({
           return jsonResponse({ error: { message: "Origem da solicitação não permitida." } }, 403);
         }
 
-        const auth = await authenticateSupabaseRequest(request);
-        if (!auth.user) {
-          return jsonResponse({ error: { message: "Entre na sua conta para transcrever vídeos." } }, 401, auth.setCookies);
+        if (!await hasValidPrivateTestSession(request)) {
+          return jsonResponse({ error: { message: "Libere o acesso privado de testes antes de transcrever vídeos." } }, 401);
         }
 
         const contentType = request.headers.get("content-type") ?? "";
         if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
-          return jsonResponse({ error: { message: "Envie o áudio em formato multipart/form-data." } }, 415, auth.setCookies);
+          return jsonResponse({ error: { message: "Envie o áudio em formato multipart/form-data." } }, 415);
         }
 
         const contentLength = request.headers.get("content-length");
         const declared = contentLength === null ? 0 : Number(contentLength);
         if (contentLength !== null && (!/^\d+$/.test(contentLength) || !Number.isSafeInteger(declared))) {
-          return jsonResponse({ error: { message: "Tamanho do envio inválido." } }, 400, auth.setCookies);
+          return jsonResponse({ error: { message: "Tamanho do envio inválido." } }, 400);
         }
         if (declared > MAX_AUDIO_BYTES + 64 * 1024) {
-          return jsonResponse({ error: { message: "Trecho de áudio grande demais." } }, 413, auth.setCookies);
+          return jsonResponse({ error: { message: "Trecho de áudio grande demais." } }, 413);
         }
 
         const { AI_GATEWAY_BASE_URL, TRANSCRIBE_MODEL, createLovableAiGatewayRunIdFetch } = await import(
@@ -48,7 +47,7 @@ export const Route = createFileRoute("/api/transcribe")({
         );
         const apiKey = process.env["LOVABLE_API_KEY"];
         if (!apiKey) {
-          return jsonResponse({ error: { message: "IA não configurada." } }, 500, auth.setCookies);
+          return jsonResponse({ error: { message: "IA não configurada." } }, 500);
         }
 
         const transcriptionSignal = AbortSignal.any([request.signal, AbortSignal.timeout(120_000)]);
@@ -68,16 +67,16 @@ export const Route = createFileRoute("/api/transcribe")({
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (transcriptionSignal.aborted) {
-            return jsonResponse({ error: { message: "O envio excedeu o tempo limite. Tente novamente." } }, 504, auth.setCookies);
+            return jsonResponse({ error: { message: "O envio excedeu o tempo limite. Tente novamente." } }, 504);
           }
           if (error instanceof RangeError) {
-            return jsonResponse({ error: { message: "Envio maior que o limite permitido." } }, 413, auth.setCookies);
+            return jsonResponse({ error: { message: "Envio maior que o limite permitido." } }, 413);
           }
-          return jsonResponse({ error: { message: "Envio inválido." } }, 400, auth.setCookies);
+          return jsonResponse({ error: { message: "Envio inválido." } }, 400);
         }
         const file = await getValidTranscriptionFile(form, MAX_AUDIO_BYTES);
         if (!file) {
-          return jsonResponse({ error: { message: "Envie somente um arquivo WAV válido no campo file." } }, 400, auth.setCookies);
+          return jsonResponse({ error: { message: "Envie somente um arquivo WAV válido no campo file." } }, 400);
         }
 
         const upstream = new FormData();
@@ -108,10 +107,10 @@ export const Route = createFileRoute("/api/transcribe")({
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (transcriptionSignal.aborted) {
-            return jsonResponse({ error: { message: "A transcrição excedeu o tempo limite. Tente novamente." } }, 504, auth.setCookies);
+            return jsonResponse({ error: { message: "A transcrição excedeu o tempo limite. Tente novamente." } }, 504);
           }
           console.error("transcribe failed");
-          return jsonResponse({ error: { message: "Falha ao transcrever o áudio." } }, 502, auth.setCookies);
+          return jsonResponse({ error: { message: "Falha ao transcrever o áudio." } }, 502);
         }
       },
     },
