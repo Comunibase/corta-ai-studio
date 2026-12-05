@@ -65,12 +65,11 @@ export const Route = createFileRoute("/api/opus-clips")({
 
         const signal = AbortSignal.any([request.signal, AbortSignal.timeout(45_000)]);
         try {
+          const headers = opusHeaders(apiKey);
+          headers.set("content-type", "application/json");
           const upstream = await fetch(`${OPUS_API}/clip-projects`, {
             method: "POST",
-            headers: new Headers({
-              ...Object.fromEntries(opusHeaders(apiKey)),
-              "content-type": "application/json",
-            }),
+            headers,
             body: JSON.stringify({
               videoUrl: parsed.canonicalUrl,
               curationPref: {
@@ -99,7 +98,7 @@ export const Route = createFileRoute("/api/opus-clips")({
             return jsonResponse({ error: "O serviço aceitou a solicitação, mas não retornou o identificador do projeto." }, 502, auth.setCookies);
           }
           return jsonResponse({ ok: true, projectId, status: "processing", provider: "opusclip" }, 202, auth.setCookies);
-        } catch (error) {
+        } catch {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (signal.aborted) return jsonResponse({ error: "O envio ao motor de cortes excedeu o tempo limite." }, 504, auth.setCookies);
           return jsonResponse({ error: "Não foi possível iniciar a geração dos cortes no momento." }, 502, auth.setCookies);
