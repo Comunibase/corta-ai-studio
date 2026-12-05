@@ -62,13 +62,19 @@ export async function hasValidPrivateTestSession(
   const expiresAt = Number(expiresText);
   const now = Math.floor(Date.now() / 1000);
   if (!Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + PRIVATE_TEST_SESSION_SECONDS + 60) return false;
-  const expected = await signPrivateTestPayload(`${expiresText}.${nonce}`, secret);
-  // Compare fixed-length hexadecimal signatures without an early exit.
-  let difference = 0;
-  for (let index = 0; index < expected.length; index += 1) {
-    difference |= expected.charCodeAt(index) ^ (signature ?? "").charCodeAt(index);
+  try {
+    const expected = await signPrivateTestPayload(`${expiresText}.${nonce}`, secret);
+    // Compare fixed-length hexadecimal signatures without an early exit.
+    let difference = 0;
+    for (let index = 0; index < expected.length; index += 1) {
+      difference |= expected.charCodeAt(index) ^ (signature ?? "").charCodeAt(index);
+    }
+    return difference === 0;
+  } catch {
+    // A crypto runtime failure must not crash the entire API request. Fall back
+    // to the regular Supabase session check in authenticateSupabaseRequest.
+    return false;
   }
-  return difference === 0;
 }
 
 export function privateTestCredentialsMatch(
