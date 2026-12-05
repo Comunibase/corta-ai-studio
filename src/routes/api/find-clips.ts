@@ -80,7 +80,7 @@ export const Route = createFileRoute("/api/find-clips")({
             model: provider.responses(CHAT_MODEL),
             abortSignal: signal,
             instructions: `${buildFindClipsInstructions(data)}
-EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, para identificar pessoas, rostos, quantidade de participantes, mudanças de cena e contexto visual. Não invente ações que os quadros não comprovem. Associe cada quadro ao seu timestamp.`,
+EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, para identificar pessoas, rostos, quantidade de participantes, mudanças de cena e contexto visual. Não invente ações que os quadros não comprovem. Associe cada quadro ao seu timestamp. Para cada corte, gere cropKeyframes com o timestamp absoluto e a posição horizontal do assunto principal (0–100) nos quadros que caem dentro daquele corte; gere keyframes adicionais apenas quando os quadros comprovarem deslocamento do assunto. A posição deve manter o rosto/corpo principal dentro do recorte vertical 9:16, sem cortar cabeça. Se houver duas pessoas em diálogo, prefira uma posição que preserve ambas ou não gere keyframes quando não for possível enquadrar com segurança.`,
             messages: [{ role: "user", content: multimodalContent }],
             output: Output.object({ schema: findClipsOutputSchema }),
             maxOutputTokens: 6_500,
