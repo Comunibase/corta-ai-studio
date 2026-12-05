@@ -116,3 +116,13 @@
 - [ ] Configurar no runtime correto `CORTA_PRIVATE_TEST_SECRET`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `GEMINI_API_KEY` (e validar se a transcrição usa `LOVABLE_API_KEY`) sem expor valores no repositório ou no navegador.
 - [ ] Confirmar que a rota `/api/test-session` responde no preview e que a tela privada permite sessão somente após a chave server-side ser configurada.
 - [ ] Iniciar homologação funcional ponta a ponta com mídia própria/autorizada. Não declarar transcrição, análise YouTube ou seleção por IA aprovadas apenas com CI.
+
+
+## Estrutura da arquitetura técnica — 05/12/2026
+
+- [x] Inventariados os fluxos e limites atuais da aplicação, análise local, análise YouTube, biblioteca IndexedDB, exportação browser e contratos de armazenamento.
+- [x] Criado `ARCHITECTURE.md` com arquitetura lógica, responsabilidades, estados de job, fluxos de produto, segurança, dependências externas, plano de implementação e critérios de conclusão.
+- [x] Confirmado que o commit `2983a9d047b9c6aea207dd60721484dad57b4d91` passou em lint, testes unitários e build nas execuções de push e pull request.
+- [ ] Próxima etapa: homologar o fluxo local atual no preview e identificar o runtime real antes de implementar fila, storage remoto ou worker FFmpeg.
+- [x] Nenhum serviço externo foi provisionado, nenhuma credencial foi criada e nenhum worker foi declarado como existente.
+- [x] PR #1 permanece aberto em rascunho; `main` não foi alterada. GitHub segue como fonte de código e Lovable somente como visualização.
