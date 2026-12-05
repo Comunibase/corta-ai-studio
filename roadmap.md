@@ -139,3 +139,16 @@
 - [ ] Se não houver execução longa e controlável no runtime do app, selecionar um host separado de container para o worker FFmpeg; só então definir fila e storage.
 - [x] Nenhum FFmpeg, worker, bucket, fila, segredo ou serviço externo foi instalado/configurado nesta auditoria.
 - [x] PR #1 continua draft; `main` não foi alterada; Lovable permanece somente visualização.
+
+
+## Revisão de autenticação privada e roteiro de IA — 05/12/2026
+
+- [x] Reinspecionadas as rotas atuais: `/api/transcribe` valida diretamente a sessão privada assinada; `findClips` e `/api/youtube-analysis` usam `authenticateSupabaseRequest`, que também aceita a sessão privada do operador antes de tentar Supabase.
+- [x] Corrigida a documentação contraditória do runbook: análise YouTube e seleção de cortes não exigem exclusivamente uma conta Supabase quando a sessão privada de operador está válida.
+- [x] Corrigida a descrição da fase atual: o acesso de IA é privado, exclusivo do operador, não é acesso público/visitante e não implementa multiusuário.
+- [x] Atualizado `.env.example` para documentar `LOVABLE_API_KEY`, exigida no servidor por transcrição e seleção de cortes, além de `GEMINI_API_KEY` para análise YouTube.
+- [x] Confirmado que o teste automatizado de `authenticateSupabaseRequest` já cobre a aceitação de cookie privado válido sem conta Supabase; não foi criada uma segunda implementação de autenticação nem duplicada cobertura equivalente.
+- [ ] Identificar o runtime real do preview e configurar nele, de forma privada, `CORTA_PRIVATE_TEST_SECRET`, `GEMINI_API_KEY` e `LOVABLE_API_KEY`; não colocar valores no repositório.
+- [ ] Executar no preview os testes ponta a ponta de transcrição, seleção inteligente e YouTube com mídia autorizada. CI não substitui chamadas reais aos provedores.
+- [ ] Rate limiting distribuído/cotas por usuário permanecem fora do escopo da homologação privada de operador; serão necessários antes de qualquer abertura pública/multiusuário.
+- [x] Nenhuma autenticação foi removida, nenhum endpoint foi aberto ao público, nenhum segredo foi configurado, Lovable não foi alterado, PR #1 permanece draft e `main` permanece intacta.
