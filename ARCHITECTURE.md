@@ -225,11 +225,11 @@ O Corta AI não será considerado pronto porque a CI passou ou porque o preview 
 - [x] Reinspecionada a seleção de cortes: exige JSON, valida entrada por schema, limita o corpo a 6 MiB, aplica timeout/cancelamento e limita retries do SDK a zero.
 - [x] Reinspecionada a análise YouTube: limita corpo a 8 KiB, exige vídeo público e consentimento explícito, valida URL pelo parser YouTube, aplica timeout de 180 s e valida duração/estrutura/timestamps do resultado antes de retornar.
 - [x] O adaptador Gemini não inclui o corpo de erro do provedor na exceção pública; retries ficam restritos a status transitórios e no máximo três tentativas.
-- [ ] Ainda faltam testes de integração que invoquem os handlers HTTP reais e verifiquem status, headers, autenticação, corpo excessivo sem `Content-Length`, cancelamento e ausência de chamada ao provedor quando a entrada é inválida.
+- [x] A lacuna de testes de handlers HTTP foi fechada na rodada de 05/12/2026; ver a seção “Testes de integração HTTP das rotas de IA” abaixo. A cobertura adicionada não substitui homologação do runtime nem chamadas reais aos provedores.
 - [ ] Ainda falta homologação real no preview com sessão privada e chaves server-side; os testes unitários e a revisão estática não comprovam conectividade nem comportamento do runtime.
 - [ ] O diagnóstico detalhado de erro da rota de seleção de cortes deve permanecer restrito ao operador privado; antes de expor qualquer interface pública, remover detalhes internos da resposta ao cliente e manter apenas códigos/IDs de correlação sanitizados.
 
-**Resultado desta rodada:** não foi encontrada evidência suficiente para alterar a lógica de entrada sem risco de duplicar validações já existentes. O próximo avanço seguro é cobrir os handlers HTTP com testes de integração e, em paralelo, identificar o runtime efetivo para executar homologação ponta a ponta. Nenhum segredo ou serviço externo foi configurado nesta rodada.
+**Resultado da revisão estática:** não foi encontrada evidência suficiente para alterar a lógica de entrada sem risco de duplicar validações já existentes. A cobertura de handlers HTTP foi adicionada posteriormente e está registrada na seção abaixo. A dependência restante é identificar o runtime efetivo para executar homologação ponta a ponta. Nenhum segredo ou serviço externo foi configurado.
 
 
 ## Testes de integração HTTP das rotas de IA — 05/12/2026
