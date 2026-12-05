@@ -71,7 +71,7 @@ export const Route = createFileRoute("/api/find-clips")({
         stage = "calling-ai-gateway";
         const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("@/lib/ai-gateway.server");
         try {
-          const { streamText, Output } = await import("ai");
+          const { generateText, Output } = await import("ai");
           const data = parsed.data;
           const provider = createResponsesProvider(apiKey);
           const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]);
@@ -82,7 +82,7 @@ export const Route = createFileRoute("/api/find-clips")({
               { type: "image" as const, image: frame.imageData },
             ]),
           ];
-          const result = streamText({
+          const result = generateText({
             model: provider.responses(CHAT_MODEL),
             abortSignal: signal,
             instructions: `${buildFindClipsInstructions(data)}
@@ -91,15 +91,7 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
             output: Output.object({ schema: findClipsOutputSchema }),
             maxOutputTokens: 6_500,
             maxRetries: 0,
-            providerOptions: {
-              openai: {
-                forceReasoning: true,
-                reasoningEffort: "low",
-                reasoningSummary: "auto",
-                store: false,
-                include: ["reasoning.encrypted_content"],
-              },
-            },
+            providerOptions: { openai: { store: false } },
           });
           const output = await result.output;
           const clips = normalizeClips(output.clips, data.duration)
