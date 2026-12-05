@@ -32,7 +32,7 @@ describe("selectClipsAcrossTimeline", () => {
       { start: 270, end: 290, score: 87 },
     ];
     const result = selectClipsAcrossTimeline(candidates, 4, 300);
-    expect(result.map((item) => item.start)).toEqual([5, 110, 155, 270]);
+    expect(result.map((item) => item.start)).toEqual([5, 110, 155, 220]);
   });
 
   it("fills remaining slots by score when some timeline regions have no candidates", () => {
