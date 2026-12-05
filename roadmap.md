@@ -143,12 +143,22 @@
 
 ## Revisão de autenticação privada e roteiro de IA — 05/12/2026
 
-- [x] Reinspecionadas as rotas atuais: `/api/transcribe` valida diretamente a sessão privada assinada; `findClips` e `/api/youtube-analysis` usam `authenticateSupabaseRequest`, que também aceita a sessão privada do operador antes de tentar Supabase.
-- [x] Corrigida a documentação contraditória do runbook: análise YouTube e seleção de cortes não exigem exclusivamente uma conta Supabase quando a sessão privada de operador está válida.
+- [x] Reinspecionadas as rotas atuais: `/api/transcribe`, `findClips` e `/api/youtube-analysis` validam diretamente a sessão privada assinada do operador. Nenhuma dessas rotas de IA aceita uma sessão Supabase comum nesta fase.
+- [x] Corrigida a autenticação da análise YouTube para seguir o mesmo acesso privado de operador usado pela transcrição e seleção de cortes; sessão Supabase comum não libera chamadas de IA durante a homologação.
 - [x] Corrigida a descrição da fase atual: o acesso de IA é privado, exclusivo do operador, não é acesso público/visitante e não implementa multiusuário.
 - [x] Atualizado `.env.example` para documentar `LOVABLE_API_KEY`, exigida no servidor por transcrição e seleção de cortes, além de `GEMINI_API_KEY` para análise YouTube.
-- [x] Confirmado que o teste automatizado de `authenticateSupabaseRequest` já cobre a aceitação de cookie privado válido sem conta Supabase; não foi criada uma segunda implementação de autenticação nem duplicada cobertura equivalente.
+- [x] Mantidos os testes unitários da sessão privada e a validação direta nas três rotas de IA; não foi criada uma segunda implementação de autenticação nem habilitado login comum para homologação.
 - [ ] Identificar o runtime real do preview e configurar nele, de forma privada, `CORTA_PRIVATE_TEST_SECRET`, `GEMINI_API_KEY` e `LOVABLE_API_KEY`; não colocar valores no repositório.
 - [ ] Executar no preview os testes ponta a ponta de transcrição, seleção inteligente e YouTube com mídia autorizada. CI não substitui chamadas reais aos provedores.
 - [ ] Rate limiting distribuído/cotas por usuário permanecem fora do escopo da homologação privada de operador; serão necessários antes de qualquer abertura pública/multiusuário.
 - [x] Nenhuma autenticação foi removida, nenhum endpoint foi aberto ao público, nenhum segredo foi configurado, Lovable não foi alterado, PR #1 permanece draft e `main` permanece intacta.
+
+
+### Alinhamento das rotas de IA ao operador privado — 05/12/2026
+
+- [x] A auditoria do código encontrou uma diferença: a rota YouTube ainda aceitava sessão Supabase comum, enquanto transcrição e seleção de cortes exigiam a sessão privada do operador.
+- [x] `/api/youtube-analysis` agora valida diretamente `hasValidPrivateTestSession`, alinhada às outras duas rotas de IA.
+- [x] Resposta 401 da análise YouTube orienta liberar o acesso privado de testes; cookies Supabase não são emitidos nessa rota.
+- [x] Nenhuma rota de IA aceita login/cadastro Supabase comum durante esta fase privada.
+- [ ] Validar a sessão no preview real após identificar o runtime e configurar o segredo server-side; teste real de provedor continua pendente.
+- [x] Nenhuma credencial foi adicionada ao repositório; PR #1 segue draft e `main` permanece intacta.
