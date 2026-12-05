@@ -1226,21 +1226,25 @@ function Index() {
             <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
               <div className="overflow-hidden rounded-2xl border border-border bg-card">
                 <div className="aspect-video bg-black">
-                  <iframe
-                    key={active.id}
-                    src={buildYouTubeClipEmbedUrl(youtubeUrl, active.start, active.end)}
-                    title={`Prévia do corte: ${active.title}`}
-                    className="h-full w-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                  />
+                  {active.exportUrl ? (
+                    <video key={active.id} src={active.exportUrl} controls playsInline className="h-full w-full" />
+                  ) : (
+                    <iframe
+                      key={active.id}
+                      src={buildYouTubeClipEmbedUrl(youtubeUrl, active.start, active.end)}
+                      title={`Prévia do corte: ${active.title}`}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen
+                    />
+                  )}
                 </div>
                 <div className="p-4">
                   <p className="text-xs font-bold uppercase tracking-wider text-primary">Corte selecionado</p>
                   <h2 className="mt-1 text-xl font-bold">{active.title}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">{active.hook}</p>
-                  <p className="mt-3 font-mono text-xs text-muted-foreground">{active.start.toFixed(1)}s – {active.end.toFixed(1)}s · {Math.round(active.score)} pontos</p>
+                  <p className="mt-3 font-mono text-xs text-muted-foreground">{active.start.toFixed(1)}s – {active.end.toFixed(1)}s{active.score > 0 ? ` · ${Math.round(active.score)} pontos` : ""}</p>
                 </div>
               </div>
               <div className="space-y-3">
@@ -1249,7 +1253,7 @@ function Index() {
               </div>
             </div>
             <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-              Os intervalos foram identificados e podem ser pré-visualizados no player oficial. Para editar o vídeo quadro a quadro e exportar arquivos MP4 em 720p ou 1080p, envie também o arquivo original que você tem autorização para usar. O Corta AI Studio não baixa vídeos do YouTube.
+              Os cortes foram processados e renderizados pelo motor conectado. Cada cartão oferece o MP4 final para baixar; a prévia acima reproduz o arquivo renderizado.
             </div>
           </section>}
 
