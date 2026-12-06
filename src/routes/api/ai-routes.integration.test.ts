@@ -96,20 +96,47 @@ describe("AI HTTP route handlers", () => {
     expect(providerState.youtube).not.toHaveBeenCalled();
   });
 
-  it("rejects cross-origin requests before authentication or provider work", async () => {
-    const req = new Request("https://studio.example/api/youtube-analysis", {
-      method: "POST",
-      headers: {
-        origin: "https://attacker.example",
-        "sec-fetch-site": "same-origin",
-        "content-type": "application/json",
-      },
-      body: "{}",
-    });
+  it("rejects cross-origin requests on all three AI endpoints before authentication or provider work", async () => {
+    const requests = [
+      new Request("https://studio.example/api/transcribe", {
+        method: "POST",
+        headers: {
+          origin: "https://attacker.example",
+          "sec-fetch-site": "same-origin",
+          "content-type": "multipart/form-data; boundary=test",
+        },
+        body: "--test--",
+      }),
+      new Request("https://studio.example/api/find-clips", {
+        method: "POST",
+        headers: {
+          origin: "https://attacker.example",
+          "sec-fetch-site": "same-origin",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+      new Request("https://studio.example/api/youtube-analysis", {
+        method: "POST",
+        headers: {
+          origin: "https://attacker.example",
+          "sec-fetch-site": "same-origin",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+    ];
 
-    const response = await youtubeAnalysis(context(req));
+    const responses = await Promise.all([
+      transcribe(context(requests[0])),
+      findClips(context(requests[1])),
+      youtubeAnalysis(context(requests[2])),
+    ]);
 
-    expect(response.status).toBe(403);
+    expect(responses.map((response) => response.status)).toEqual([403, 403, 403]);
+    expect(providerState.transcribe).not.toHaveBeenCalled();
+    expect(providerState.createResponsesProvider).not.toHaveBeenCalled();
+    expect(providerState.generateText).not.toHaveBeenCalled();
     expect(providerState.youtube).not.toHaveBeenCalled();
   });
 
