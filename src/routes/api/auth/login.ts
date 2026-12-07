@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/auth/login")({
         let body: unknown;
         try {
           const boundedBody = await readLimitedBody(request.body, 8_192, loginSignal);
-          body = JSON.parse(await boundedBody.text()) as unknown;
+          body = JSON.parse(new TextDecoder().decode(boundedBody)) as unknown;
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (loginSignal.aborted) return jsonResponse({ error: "O envio excedeu o tempo limite. Tente novamente." }, 504);
