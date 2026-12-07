@@ -51,7 +51,7 @@ export const Route = createFileRoute("/api/youtube-analysis")({
         };
         try {
           const body = await readLimitedBody(request.body, MAX_REQUEST_BYTES, bodySignal);
-          input = JSON.parse(await body.text()) as typeof input;
+          input = JSON.parse(new TextDecoder().decode(body)) as typeof input;
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (bodySignal.aborted) return jsonResponse({ error: "O envio excedeu o tempo limite. Tente novamente." }, 504);
