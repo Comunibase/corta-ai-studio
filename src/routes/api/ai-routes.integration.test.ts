@@ -260,6 +260,51 @@ describe("AI HTTP route handlers", () => {
     expect(providerState.transcribe).not.toHaveBeenCalled();
   });
 
+  it("does not expose provider error messages or credentials from clip selection", async () => {
+    process.env["LOVABLE_API_KEY"] = "test-only-key";
+    providerState.createResponsesProvider.mockReturnValue({ responses: vi.fn(() => "test-model") });
+    providerState.generateText.mockRejectedValue(new Error("Bearer super-secret-token api_key=private-key"));
+    const response = await findClips(context(request(
+      "/api/find-clips",
+      JSON.stringify({
+        transcript: "fala de teste",
+        duration: 60,
+        minClipSeconds: 10,
+        maxClipSeconds: 30,
+        maxClips: 2,
+      }),
+      "application/json",
+    )));
+    const body = await response.text();
+
+    expect(response.status).toBe(502);
+    expect(body).not.toContain("super-secret-token");
+    expect(body).not.toContain("private-key");
+    expect(body).not.toContain("Bearer");
+    expect(body).not.toContain("detail");
+    expect(body).toContain("Falha ao selecionar os cortes.");
+  });
+
+  it("does not expose provider exception messages or credentials from YouTube analysis", async () => {
+    process.env["GEMINI_API_KEY"] = "test-only-key";
+    providerState.youtube.mockRejectedValue(new Error("Bearer youtube-secret api_key=private-key"));
+    const response = await youtubeAnalysis(context(request(
+      "/api/youtube-analysis",
+      JSON.stringify({
+        url: "https://www.youtube.com/watch?v=abcdefghijk",
+        consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" },
+      }),
+      "application/json",
+    )));
+    const body = await response.text();
+
+    expect(response.status).toBe(502);
+    expect(body).not.toContain("youtube-secret");
+    expect(body).not.toContain("private-key");
+    expect(body).not.toContain("Bearer");
+    expect(body).toContain("Não foi possível analisar o vídeo.");
+  });
+
   it("returns stable no-store JSON headers for authentication failures", async () => {
     authState.allowed = false;
     const response = await findClips(context(request("/api/find-clips", "{}", "application/json")));
