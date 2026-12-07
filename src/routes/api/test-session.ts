@@ -39,12 +39,14 @@ export const Route = createFileRoute("/api/test-session")({
           return response({ error: "Tamanho da solicitação inválido." }, 400);
         }
         if (length > 1_024) return response({ error: "Solicitação muito grande." }, 413);
+        const sessionSignal = AbortSignal.any([request.signal, AbortSignal.timeout(5_000)]);
         let body: unknown;
         try {
-          const bounded = await readLimitedBody(request.body, 1_024, AbortSignal.any([request.signal, AbortSignal.timeout(5_000)]));
+          const bounded = await readLimitedBody(request.body, 1_024, sessionSignal);
           body = JSON.parse(new TextDecoder().decode(bounded)) as unknown;
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
+          if (sessionSignal.aborted) return response({ error: "A validação da sessão excedeu o tempo limite. Tente novamente." }, 504);
           if (error instanceof RangeError) return response({ error: "Solicitação muito grande." }, 413);
           return response({ error: "Informe uma chave de acesso válida." }, 400);
         }
