@@ -180,6 +180,43 @@ describe("AI HTTP route handlers", () => {
     expect(providerState.generateText).not.toHaveBeenCalled();
   });
 
+  it("returns 499 for client-cancelled requests before invoking AI providers", async () => {
+    process.env["LOVABLE_API_KEY"] = "test-only-key";
+    process.env["GEMINI_API_KEY"] = "test-only-key";
+
+    const makeCancelledRequest = (path: string, body: BodyInit, contentType: string) => {
+      const controller = new AbortController();
+      const req = new Request(`https://studio.example${path}`, {
+        method: "POST",
+        headers: {
+          origin: "https://studio.example",
+          "sec-fetch-site": "same-origin",
+          "content-type": contentType,
+        },
+        body,
+        signal: controller.signal,
+      });
+      controller.abort();
+      return req;
+    };
+
+    const responses = await Promise.all([
+      transcribe(context(makeCancelledRequest(
+        "/api/transcribe",
+        new Uint8Array([1, 2, 3]),
+        "multipart/form-data; boundary=test",
+      ))),
+      findClips(context(makeCancelledRequest("/api/find-clips", "{}", "application/json"))),
+      youtubeAnalysis(context(makeCancelledRequest("/api/youtube-analysis", "{}", "application/json"))),
+    ]);
+
+    expect(responses.map((response) => response.status)).toEqual([499, 499, 499]);
+    expect(providerState.transcribe).not.toHaveBeenCalled();
+    expect(providerState.createResponsesProvider).not.toHaveBeenCalled();
+    expect(providerState.generateText).not.toHaveBeenCalled();
+    expect(providerState.youtube).not.toHaveBeenCalled();
+  });
+
   it("rejects YouTube analysis without explicit public-video and free-tier consent", async () => {
     process.env["GEMINI_API_KEY"] = "test-only-key";
     const response = await youtubeAnalysis(context(request(
