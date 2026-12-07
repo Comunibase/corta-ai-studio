@@ -75,7 +75,7 @@ describe("bounded-body route decoding", () => {
 
   it("decodes login JSON before forwarding credentials to Supabase", async () => {
     state.privateSecret = "";
-    const fetchMock = vi.fn(async () => Response.json({
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({
       access_token: "access-token",
       refresh_token: "refresh-token",
       expires_in: 3600,
