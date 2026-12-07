@@ -152,6 +152,33 @@ describe("AI HTTP route handlers", () => {
     expect(providerState.youtube).not.toHaveBeenCalled();
   });
 
+  it("rejects oversized transcription multipart bodies while streaming without Content-Length", async () => {
+    const oversizedBody = new Uint8Array(8 * 1024 * 1024 + 64 * 1024 + 1);
+    const req = request(
+      "/api/transcribe",
+      oversizedBody,
+      "multipart/form-data; boundary=test",
+    );
+
+    expect(req.headers.get("content-length")).toBeNull();
+    const response = await transcribe(context(req));
+
+    expect(response.status).toBe(413);
+    expect(providerState.transcribe).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized clip-selection JSON while streaming without Content-Length", async () => {
+    const oversizedBody = new Uint8Array(6 * 1024 * 1024 + 1);
+    const req = request("/api/find-clips", oversizedBody, "application/json");
+
+    expect(req.headers.get("content-length")).toBeNull();
+    const response = await findClips(context(req));
+
+    expect(response.status).toBe(413);
+    expect(providerState.createResponsesProvider).not.toHaveBeenCalled();
+    expect(providerState.generateText).not.toHaveBeenCalled();
+  });
+
   it("rejects YouTube analysis without explicit public-video and free-tier consent", async () => {
     process.env["GEMINI_API_KEY"] = "test-only-key";
     const response = await youtubeAnalysis(context(request(
