@@ -25,6 +25,34 @@ describe("readLimitedBody", () => {
     expect(text).toBe("abcdef");
   });
 
+  it("preserves JSON from a native Request body stream", async () => {
+    const original = JSON.stringify({ duration: 60, segments: [{ start: 0, end: 15, text: "fala válida" }] });
+    const req = new Request("https://studio.example/api/find-clips", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: original,
+    });
+
+    await expect(req.clone().text()).resolves.toBe(original);
+    const body = await readLimitedBody(req.body, 6 * 1024 * 1024);
+    expect(await body.text()).toBe(original);
+    expect(JSON.parse(await body.text())).toEqual(JSON.parse(original));
+  });
+
+  it("preserves JSON from an explicitly encoded byte Request body with the route timeout signal", async () => {
+    const original = JSON.stringify({ url: "https://youtu.be/abcdefghijk", duration: 60 });
+    const req = new Request("https://studio.example/api/youtube-analysis", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: new TextEncoder().encode(original),
+    });
+    const signal = AbortSignal.any([req.signal, AbortSignal.timeout(10_000)]);
+
+    await expect(req.clone().text()).resolves.toBe(original);
+    const body = await readLimitedBody(req.body, 8_192, signal);
+    expect(await body.text()).toBe(original);
+  });
+
   it("rejects a body that exceeds the limit", async () => {
     await expect(readLimitedBody(streamOf("abc", "def"), 5)).rejects.toThrow(RangeError);
   });
