@@ -15,14 +15,8 @@ function streamOf(...parts: string[]) {
 describe("readLimitedBody", () => {
   it("reads a request body within the configured limit", async () => {
     const body = await readLimitedBody(streamOf("abc", "def"), 6);
-    expect(body.size).toBe(6);
-    const text = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(reader.error);
-      reader.readAsText(body);
-    });
-    expect(text).toBe("abcdef");
+    expect(body.byteLength).toBe(6);
+    expect(new TextDecoder().decode(body)).toBe("abcdef");
   });
 
   it("preserves JSON from a native Request body stream", async () => {
@@ -35,7 +29,7 @@ describe("readLimitedBody", () => {
 
     await expect(req.clone().text()).resolves.toBe(original);
     const body = await readLimitedBody(req.body, 6 * 1024 * 1024);
-    const bodyText = await body.text();
+    const bodyText = new TextDecoder().decode(body);
     expect(bodyText).toBe(original);
     expect(JSON.parse(bodyText)).toEqual(JSON.parse(original));
   });
@@ -51,7 +45,7 @@ describe("readLimitedBody", () => {
 
     await expect(req.clone().text()).resolves.toBe(original);
     const body = await readLimitedBody(req.body, 8_192, signal);
-    expect(await body.text()).toBe(original);
+    expect(new TextDecoder().decode(body)).toBe(original);
   });
 
   it("rejects a body that exceeds the limit", async () => {
@@ -82,7 +76,7 @@ describe("readLimitedBody", () => {
 
   it("accepts an empty request body", async () => {
     const body = await readLimitedBody(null, 0);
-    expect(body.size).toBe(0);
+    expect(body.byteLength).toBe(0);
   });
 
   it("rejects invalid limits", async () => {
