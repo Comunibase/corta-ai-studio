@@ -35,8 +35,9 @@ describe("readLimitedBody", () => {
 
     await expect(req.clone().text()).resolves.toBe(original);
     const body = await readLimitedBody(req.body, 6 * 1024 * 1024);
-    expect(await body.text()).toBe(original);
-    expect(JSON.parse(await body.text())).toEqual(JSON.parse(original));
+    const bodyText = await body.text();
+    expect(bodyText).toBe(original);
+    expect(JSON.parse(bodyText)).toEqual(JSON.parse(original));
   });
 
   it("preserves JSON from an explicitly encoded byte Request body with the route timeout signal", async () => {
