@@ -107,4 +107,42 @@ describe("bounded-body route decoding", () => {
     expect(response.status).toBe(404);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it("rejects non-JSON login bodies without contacting Supabase and disables caching", async () => {
+    state.privateSecret = "";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request("https://studio.example/api/auth/login", {
+      method: "POST",
+      headers: {
+        origin: "https://studio.example",
+        "sec-fetch-site": "same-origin",
+        "content-type": "text/plain",
+      },
+      body: "email=operator@example.com",
+    });
+
+    const response = await login({ request });
+
+    expect(response.status).toBe(415);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("marks successful login responses as non-cacheable", async () => {
+    state.privateSecret = "";
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({
+      access_token: "access-token",
+      refresh_token: "refresh-token",
+      expires_in: 3600,
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await login({
+      request: jsonRequest("/api/auth/login", { email: "operator@example.com", password: "correct-password" }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
 });
