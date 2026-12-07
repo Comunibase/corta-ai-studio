@@ -55,6 +55,9 @@ const findClips = postHandler(FindClipsRoute);
 const youtubeAnalysis = postHandler(YouTubeRoute);
 
 function request(path: string, body: BodyInit, contentType: string) {
+  // Use explicit bytes for JSON strings so the test exercises the same bounded
+  // byte-stream path as browser uploads, independent of runtime string streams.
+  const requestBody = typeof body === "string" ? new TextEncoder().encode(body) : body;
   return new Request(`https://studio.example${path}`, {
     method: "POST",
     headers: {
@@ -62,7 +65,7 @@ function request(path: string, body: BodyInit, contentType: string) {
       "sec-fetch-site": "same-origin",
       "content-type": contentType,
     },
-    body,
+    body: requestBody,
   });
 }
 
