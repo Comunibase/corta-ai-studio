@@ -262,7 +262,7 @@
 
 
 ## Segurança server-side — rodada 13/11/2026
-- [ ] Confirmar que login rejeita content-type diferente de `application/json` e mantém `Cache-Control: no-store` em respostas de sucesso e erro.
+- [x] Testes de integração confirmam que login rejeita content-type diferente de `application/json` sem chamar o Supabase e mantém `Cache-Control: no-store` em respostas de sucesso e erro (07/12/2026).
 - [ ] Confirmar que chamadas de verificação/renovação Supabase encerram em até 5 segundos quando o provedor não responde.
 - [ ] Confirmar que a rota de transcrição não armazena respostas, transcrições ou erros em cache (`Cache-Control: no-store`).
 - [ ] Validar em homologação, com sessão real, que falhas temporárias do provedor não deixam o usuário em estado inconsistente; a validação depende de projeto Supabase exclusivo autorizado.
@@ -315,3 +315,20 @@
 - [x] Testes de integração verificam bloqueio por sessão/origem, corpos excessivos, erros de provedor sanitizados e ausência de exposição de credenciais.
 - [x] CI no HEAD `fe2b8733398e6a3122ef14ba0e7fc1e55fd7f935`: lint, 517 testes aprovados e build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/47911240843.
 - [ ] Confirmar no preview real, com sessão privada e credenciais server-side autorizadas, transcrição de áudio real, seleção de cortes e análise YouTube; CI não substitui chamadas reais aos provedores.
+
+
+## Fechamento de validação automatizada — biblioteca, retomada, editor e sessão privada (07/12/2026)
+
+- [x] Revisado o estado dos testes automatizados de biblioteca IndexedDB: filtragem/ordenação, validação defensiva, quota, indisponibilidade, conexão bloqueada, backups portáteis, integridade de referências binárias, proteção contra prototype pollution e profundidade excessiva.
+- [x] Revisado o estado dos testes automatizados de retomada: validação de checkpoints, blocos concluídos, transcrição obrigatória antes da seleção, estado pronto consistente, prevenção de worker duplicado na aba e exclusão segura.
+- [x] Revisado o estado dos testes automatizados do editor/exportação: edição de câmera/crop/B-roll, animação/exportação de legendas, SRT, exportação MP4/WebM, validação de arquivos e jobs de renderização.
+- [x] Revisado o estado dos testes automatizados de sessão privada: segredo server-side, limites do segredo, cookie HMAC-SHA256, HttpOnly/SameSite/Secure, expiração, adulteração e falha fechada.
+- [x] Integração de rotas: sessão privada decodifica JSON e emite cookie; login Supabase valida e-mail normalizado e encaminha credenciais sem devolver tokens; login fica desabilitado no modo privado.
+- [x] Integração de rotas: login rejeita corpo não JSON sem chamar o Supabase e aplica `Cache-Control: no-store` em respostas de erro e sucesso.
+- [x] Integração de rotas: timeout da leitura do corpo da sessão privada retorna HTTP 504; teste usa mock de timeout isolado para não afetar os demais casos.
+- [x] CI do HEAD `512da1edcd033e2a42dfa873fd15286502f2c6db`: lint, 45 arquivos de teste/523 testes e build de produção aprovados nas execuções de push e pull request. Push: https://github.com/Comunibase/corta-ai-studio/actions/runs/47929919673. PR: https://github.com/Comunibase/corta-ai-studio/actions/runs/47929910328.
+- [ ] Biblioteca local: teste manual em navegador real para criar, renomear, duplicar, pesquisar, reabrir, excluir e restaurar backup `.corta`, inclusive transferência para outro dispositivo.
+- [ ] Retomada: teste manual com vídeo real, interrupção abrupta, retomada, revalidação do último bloco e recuperação sem reenviar blocos concluídos em desktop/Android.
+- [ ] Editor/exportação: homologar drag de legendas por mouse/toque, multicâmera, crop, B-roll simultâneo, áudio e downloads MP4 720p/1080p em navegador real.
+- [ ] Sessão privada: identificar o runtime efetivo do preview, configurar segredo e credenciais server-side autorizados e validar sessão/cookie no próprio preview.
+- [ ] Não marcar as etapas 3, 7, 8 ou 9 como 100% enquanto os itens manuais acima não forem executados e registrados no `MANUAL_QA_RUNBOOK.md`.
