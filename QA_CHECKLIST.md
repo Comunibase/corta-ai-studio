@@ -305,3 +305,13 @@
 - [ ] Só então executar transcrição, seleção de cortes e análise YouTube no preview sem login, usando mídia pública/autorizada e registrando consumo/limites.
 
 **Critério de aprovação desta fase:** todos os fluxos locais de edição/exportação funcionam sem conta. Nenhum endpoint caro de IA fica público ou sem controle de abuso. Testes que dependem de navegador/dispositivo real permanecem pendentes até serem executados e registrados.
+
+
+## Atualização de validação automatizada — correção de leitura de requisições e headers (07/12/2026)
+- [x] Leitura limitada do corpo é aplicada durante o consumo do stream e retorna bytes independentes de métodos específicos de Blob; testes cobrem JSON nativo, bytes explícitos, limite, corpo vazio e cancelamento.
+- [x] Rotas de seleção de cortes e análise YouTube decodificam os bytes explicitamente antes de interpretar JSON.
+- [x] Rota de transcrição reconstrói o parser multipart com Content-Type original e boundary explícito, sem repassar um adapter de headers do runtime.
+- [x] Adapter do gateway normaliza arrays de tuplas antes de adapters com `forEach`, além de objetos e Headers-like sem iterador.
+- [x] Testes de integração verificam bloqueio por sessão/origem, corpos excessivos, erros de provedor sanitizados e ausência de exposição de credenciais.
+- [x] CI no HEAD `fe2b8733398e6a3122ef14ba0e7fc1e55fd7f935`: lint, 517 testes aprovados e build de produção aprovado. Execução: https://github.com/Comunibase/corta-ai-studio/actions/runs/47911240843.
+- [ ] Confirmar no preview real, com sessão privada e credenciais server-side autorizadas, transcrição de áudio real, seleção de cortes e análise YouTube; CI não substitui chamadas reais aos provedores.
