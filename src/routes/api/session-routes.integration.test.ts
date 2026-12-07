@@ -73,6 +73,19 @@ describe("bounded-body route decoding", () => {
     expect(response.headers.get("set-cookie")).toContain("corta_private_test=signed-session");
   });
 
+  it("returns 504 when private-session body reading reaches its server timeout", async () => {
+    const timeout = new AbortController();
+    timeout.abort();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+
+    const response = await testSession({
+      request: jsonRequest("/api/test-session", { key: state.validPrivateKey }),
+    });
+
+    expect(response.status).toBe(504);
+    await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining("tempo limite") });
+  });
+
   it("decodes login JSON before forwarding credentials to Supabase", async () => {
     state.privateSecret = "";
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({
