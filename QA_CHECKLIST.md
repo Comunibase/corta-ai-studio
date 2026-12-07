@@ -332,3 +332,8 @@
 - [ ] Editor/exportação: homologar drag de legendas por mouse/toque, multicâmera, crop, B-roll simultâneo, áudio e downloads MP4 720p/1080p em navegador real.
 - [ ] Sessão privada: identificar o runtime efetivo do preview, configurar segredo e credenciais server-side autorizados e validar sessão/cookie no próprio preview.
 - [ ] Não marcar as etapas 3, 7, 8 ou 9 como 100% enquanto os itens manuais acima não forem executados e registrados no `MANUAL_QA_RUNBOOK.md`.
+
+## Confirmação final da CI — checklist consolidado (07/12/2026)
+- [x] CI de push no HEAD `a9d6aff742de3ec49f024331bf0cbb3439d48ec3`: lint, testes automatizados e build de produção aprovados. Run: https://github.com/Comunibase/corta-ai-studio/actions/runs/47930215105.
+- [x] CI de pull request no mesmo HEAD: lint, testes automatizados e build de produção aprovados. Run: https://github.com/Comunibase/corta-ai-studio/actions/runs/47930223508.
+- [ ] Esta aprovação não substitui a homologação manual de editor/exportação, biblioteca, retomada e sessão privada descrita no `MANUAL_QA_RUNBOOK.md`.
