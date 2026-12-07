@@ -51,7 +51,8 @@ export const Route = createFileRoute("/api/auth/login")({
           }
           return jsonResponse({ error: "Informe e-mail e senha válidos." }, 400);
         }
-        const email = body && typeof body === "object" ? (body as { email?: unknown }).email : null;
+        const rawEmail = body && typeof body === "object" ? (body as { email?: unknown }).email : null;
+        const email = typeof rawEmail === "string" ? rawEmail.trim() : rawEmail;
         const password = body && typeof body === "object" ? (body as { password?: unknown }).password : null;
         if (typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
             typeof password !== "string" || password.length < 1 || password.length > 256) {
@@ -61,7 +62,7 @@ export const Route = createFileRoute("/api/auth/login")({
           const upstream = await fetch(`${config.url}/auth/v1/token?grant_type=password`, {
             method: "POST",
             headers: { apikey: config.anonKey, "content-type": "application/json" },
-            body: JSON.stringify({ email: email.trim(), password }),
+            body: JSON.stringify({ email, password }),
             signal: loginSignal,
           });
           if (!upstream.ok) {
