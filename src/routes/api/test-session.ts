@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/test-session")({
         let body: unknown;
         try {
           const bounded = await readLimitedBody(request.body, 1_024, AbortSignal.any([request.signal, AbortSignal.timeout(5_000)]));
-          body = JSON.parse(await bounded.text()) as unknown;
+          body = JSON.parse(new TextDecoder().decode(bounded)) as unknown;
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (error instanceof RangeError) return response({ error: "Solicitação muito grande." }, 413);
