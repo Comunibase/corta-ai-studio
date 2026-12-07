@@ -153,6 +153,7 @@ describe("AI HTTP route handlers", () => {
   });
 
   it("rejects oversized transcription multipart bodies while streaming without Content-Length", async () => {
+    process.env["LOVABLE_API_KEY"] = "test-only-key";
     const oversizedBody = new Uint8Array(8 * 1024 * 1024 + 64 * 1024 + 1);
     const req = request(
       "/api/transcribe",
