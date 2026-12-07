@@ -47,7 +47,7 @@ export const Route = createFileRoute("/api/find-clips")({
             MAX_REQUEST_BYTES,
             AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
           );
-          raw = JSON.parse(await body.text()) as unknown;
+          raw = JSON.parse(new TextDecoder().decode(body)) as unknown;
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (error instanceof RangeError) {
