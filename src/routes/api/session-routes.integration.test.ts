@@ -76,7 +76,7 @@ describe("bounded-body route decoding", () => {
   it("returns 504 when private-session body reading reaches its server timeout", async () => {
     const timeout = new AbortController();
     timeout.abort();
-    vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+    vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(timeout.signal);
 
     const response = await testSession({
       request: jsonRequest("/api/test-session", { key: state.validPrivateKey }),
