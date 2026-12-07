@@ -81,7 +81,7 @@ export const Route = createFileRoute("/api/youtube-analysis")({
         const apiKey = process.env["GEMINI_API_KEY"];
         if (!apiKey) {
           return jsonResponse({
-            error: "Análise do YouTube indisponível: GEMINI_API_KEY não configurada no servidor.",
+            error: "Análise do YouTube temporariamente indisponível. Tente novamente mais tarde.",
           }, 503);
         }
 
@@ -103,9 +103,10 @@ export const Route = createFileRoute("/api/youtube-analysis")({
           if (analysisSignal.aborted) {
             return jsonResponse({ error: "A análise excedeu o tempo limite. Tente novamente." }, 504);
           }
-          const message = error instanceof Error ? error.message : "Falha ao analisar o vídeo.";
-          const status = error instanceof GeminiProviderError ? error.status : 422;
-          return jsonResponse({ error: message }, status);
+          const upstreamStatus = error instanceof GeminiProviderError ? error.status : 502;
+          const status = [400, 401, 403, 429, 502, 503, 504].includes(upstreamStatus) ? upstreamStatus : 502;
+          // Provider exception messages may contain request details or credentials.
+          return jsonResponse({ error: "Não foi possível analisar o vídeo. Tente novamente." }, status);
         }
       },
     },
