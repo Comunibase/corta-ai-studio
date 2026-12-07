@@ -104,60 +104,35 @@ EVIDÊNCIA VISUAL: use os quadros anexados, distribuídos pela linha do tempo, p
           if (request.signal.aborted || (error as Error)?.name === "AbortError") {
             return new Response(null, { status: 499 });
           }
-          const { status, message } = describeAiError(error);
+          const { status } = describeAiError(error);
           const safeStatus = [402, 403, 429, 502, 503, 504].includes(status) ? status : 502;
           const errorRecord = error && typeof error === "object"
-            ? error as { name?: unknown; message?: unknown; statusCode?: unknown; status?: unknown; responseBody?: unknown }
+            ? error as { name?: unknown; statusCode?: unknown; status?: unknown }
             : {};
-          let detail = typeof errorRecord.message === "string" ? errorRecord.message : "Unknown AI gateway failure";
-          if (typeof errorRecord.responseBody === "string") {
-            try {
-              const body = JSON.parse(errorRecord.responseBody) as { error?: { message?: unknown }; message?: unknown };
-              const providerDetail = body?.error?.message ?? body?.message;
-              if (typeof providerDetail === "string" && providerDetail.trim()) detail = providerDetail;
-            } catch {
-              // Keep the SDK message when the gateway body is not JSON.
-            }
-          }
-          const safeDetail = detail
-            .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
-            .replace(/(api[_-]?key|token|secret|password)[=: ]+[^\s,;]+/gi, "$1=[redacted]")
-            .slice(0, 240);
-          console.error("find-clips route failed", {
-            name: typeof errorRecord.name === "string" ? errorRecord.name : "UnknownError",
-            status: errorRecord.statusCode ?? errorRecord.status ?? status,
-            detail: safeDetail,
+          const errorType = typeof errorRecord.name === "string" ? errorRecord.name.slice(0, 80) : "UnknownError";
+          const upstreamStatus = errorRecord.statusCode ?? errorRecord.status ?? status;
+          // Never return or log provider messages, response bodies, headers, or credentials.
+          console.error("find-clips provider failure", {
+            name: errorType,
+            status: typeof upstreamStatus === "number" ? upstreamStatus : safeStatus,
           });
           return jsonResponse({
             ok: false,
-            message,
+            message: "Falha ao selecionar os cortes. Tente novamente.",
             diagnostic: {
               stage: "calling-ai-gateway",
-              errorType: typeof errorRecord.name === "string" ? errorRecord.name : "UnknownError",
-              status: errorRecord.statusCode ?? errorRecord.status ?? status,
-              detail: safeDetail,
+              errorType,
+              status: typeof upstreamStatus === "number" ? upstreamStatus : safeStatus,
             },
           }, safeStatus);
         }
         } catch (error) {
-          console.error("find-clips unexpected route failure", {
-            stage,
-            name: error instanceof Error ? error.name : "UnknownError",
-            message: error instanceof Error ? error.message.slice(0, 300) : "Unknown failure",
-          });
-          const rawMessage = error instanceof Error ? error.message : "Unknown failure";
-          const safeMessage = rawMessage
-            .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
-            .replace(/(api[_-]?key|token|secret|password)[=: ]+[^\s,;]+/gi, "$1=[redacted]")
-            .slice(0, 240);
+          const errorType = error instanceof Error ? error.name.slice(0, 80) : "UnknownError";
+          console.error("find-clips unexpected route failure", { stage, errorType });
           return jsonResponse({
             ok: false,
             message: "Erro interno durante a seleção.",
-            diagnostic: {
-              stage,
-              errorType: error instanceof Error ? error.name : "UnknownError",
-              detail: safeMessage || "No additional error detail",
-            },
+            diagnostic: { stage, errorType },
           }, 500);
         }
       },
