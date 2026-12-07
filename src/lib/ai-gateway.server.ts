@@ -16,10 +16,10 @@ export function createLovableAiGatewayRunIdFetch(initialRunId?: string) {
       // pass a Headers-like object with forEach(), but no iterator.
       const headers = new Headers();
       const source = init?.headers;
-      if (source && typeof (source as Headers).forEach === "function") {
-        (source as Headers).forEach((value, name) => headers.set(name, value));
-      } else if (Array.isArray(source)) {
+      if (Array.isArray(source)) {
         for (const [name, value] of source) headers.set(name, value);
+      } else if (source && typeof (source as Headers).forEach === "function") {
+        (source as Headers).forEach((value, name) => headers.set(name, value));
       } else if (source && typeof source === "object") {
         for (const [name, value] of Object.entries(source)) {
           if (typeof value === "string") headers.set(name, value);
