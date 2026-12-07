@@ -267,8 +267,8 @@ describe("AI HTTP route handlers", () => {
     const response = await findClips(context(request(
       "/api/find-clips",
       JSON.stringify({
-        transcript: "fala de teste",
         duration: 60,
+        segments: [{ start: 0, end: 15, text: "fala de teste com contexto suficiente para selecionar um corte." }],
         minClipSeconds: 10,
         maxClipSeconds: 30,
         maxClips: 2,
@@ -291,7 +291,8 @@ describe("AI HTTP route handlers", () => {
     const response = await youtubeAnalysis(context(request(
       "/api/youtube-analysis",
       JSON.stringify({
-        url: "https://www.youtube.com/watch?v=abcdefghijk",
+        url: "https://youtu.be/abcdefghijk",
+        duration: 60,
         consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" },
       }),
       "application/json",
