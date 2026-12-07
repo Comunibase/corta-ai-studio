@@ -1,5 +1,5 @@
 /**
- * Read a request body into a bounded Blob.
+ * Read a request body into a bounded byte array.
  *
  * Content-Length is optional and may be inaccurate, so enforce the limit while
  * consuming the stream instead of relying only on request headers.
@@ -8,12 +8,12 @@ export async function readLimitedBody(
   stream: ReadableStream<Uint8Array> | null,
   maxBytes: number,
   signal?: AbortSignal,
-): Promise<Blob> {
+): Promise<Uint8Array> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
     throw new RangeError("O limite do corpo da requisição é inválido.");
   }
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-  if (!stream) return new Blob();
+  if (!stream) return new Uint8Array();
 
   const reader = stream.getReader();
   let aborted = false;
@@ -23,7 +23,7 @@ export async function readLimitedBody(
   };
   signal?.addEventListener("abort", onAbort, { once: true });
   if (signal?.aborted) onAbort();
-  const chunks: BlobPart[] = [];
+  const chunks: Uint8Array[] = [];
   let total = 0;
   try {
     while (true) {
@@ -36,12 +36,18 @@ export async function readLimitedBody(
         await reader.cancel().catch(() => undefined);
         throw new RangeError("O corpo da requisição excedeu o limite permitido.");
       }
-      // Copy each chunk to an owned ArrayBuffer accepted by BlobPart typings.
-      chunks.push(value.slice().buffer as ArrayBuffer);
+      chunks.push(value.slice());
     }
   } finally {
     signal?.removeEventListener("abort", onAbort);
     reader.releaseLock();
   }
-  return new Blob(chunks);
+
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
 }
