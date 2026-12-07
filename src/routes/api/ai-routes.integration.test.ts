@@ -277,7 +277,7 @@ describe("AI HTTP route handlers", () => {
     )));
     const body = await response.text();
 
-    expect(response.status).toBe(502);
+    expect(response.status, body).toBe(502);
     expect(body).not.toContain("super-secret-token");
     expect(body).not.toContain("private-key");
     expect(body).not.toContain("Bearer");
@@ -299,7 +299,7 @@ describe("AI HTTP route handlers", () => {
     )));
     const body = await response.text();
 
-    expect(response.status).toBe(502);
+    expect(response.status, body).toBe(502);
     expect(body).not.toContain("youtube-secret");
     expect(body).not.toContain("private-key");
     expect(body).not.toContain("Bearer");
