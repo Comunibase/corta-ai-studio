@@ -172,3 +172,14 @@
 - [ ] Teste real Gemini/YouTube no preview continua bloqueado: runtime não identificado e nenhuma chave de provedor configurada. Não configurar serviços pagos nesta fase.
 - [x] Percentuais preservados: etapas 1, 2 e 4 continuam em 100%; etapa 5 está em 5/8 = 62,5% pela checklist atualizada. Nenhuma regressão observada nessas etapas.
 - [x] Trabalho restrito a `preview/novo-visual-roxo`; `main` intacta, sem merge nem publicação.
+
+
+## Continuação — etapas 6 e 7 (08/12/2026)
+
+- [x] Auditoria do código confirmou que a configuração R2, URL guard e validador multipart já tinham testes puros; nenhum bucket, chave ou conexão externa foi criado.
+- [x] Reforçado o teste de URL de upload para aceitar exatamente o TTL de 5 minutos e rejeitar expiração acima do limite.
+- [x] Busca da biblioteca cobre os dois sentidos da normalização de acentos; o teste de integridade confirma que linhas inválidas são contadas e preservadas pela leitura somente readonly.
+- [x] CI do commit `9707d15857944c6666e947ddad93abb52fc2b80f`: **46 arquivos de teste, 537 testes aprovados, lint com 0 erros e build de produção aprovado**; lint reportou 7 avisos. Push: https://github.com/Comunibase/corta-ai-studio/actions/runs/48115943111. PR: https://github.com/Comunibase/corta-ai-studio/actions/runs/48115964026.
+- [ ] Permanecem pendentes as operações reais de R2, inspeção de segredos em runtime e homologações em navegador/dispositivo.
+- [x] Etapas 1, 2 e 4 preservadas em 100%; Etapa 5 em 5/8 (62,5%); Etapa 6 em 6/9 (66,7%); Etapa 7 em 7/14 (50%).
+- [x] Sem bucket, chave, usuário público, merge ou publicação; `main` permanece intacta.

@@ -1,18 +1,22 @@
 ## Etapa 6 — configuração Cloudflare R2 (preparação local; sem credenciais)
-- [ ] Sem variáveis R2, confirmar que o servidor informa somente os nomes ausentes e não tenta conexão.
-- [ ] Com variáveis válidas em ambiente de teste autorizado, confirmar que endpoint deriva do Account ID e usa o host `.r2.cloudflarestorage.com`.
+
+**Progresso: 6/9 (66,7% na preparação e nas guardas automatizadas; R2 real continua pendente).**
+- [x] Teste unitário confirma que, sem variáveis R2, a configuração retorna apenas os nomes ausentes e não abre conexão.
+- [x] Teste unitário com configuração sintética confirma que o endpoint deriva do Account ID e usa `.r2.cloudflarestorage.com`; não acessa bucket real.
 - [ ] Confirmar que nenhuma rota, bundle de navegador, log ou mensagem de erro expõe Access Key ID ou Secret Access Key.
-- [ ] Confirmar que endpoint arbitrário enviado pelo cliente não altera o destino R2.
-- [ ] Confirmar que Access Key ID e Secret Access Key contendo caracteres de controle são rejeitadas antes de qualquer inicialização do cliente S3.
-- [ ] Confirmar que URLs temporárias de upload/download usam HTTPS, não incluem credenciais embutidas e expiram dentro dos TTLs máximos (5 min upload; 2 min download).
-- [ ] Confirmar que manifesto multipart rejeita partes ausentes, duplicadas, fora de ordem e ETags inválidas antes de concluir o upload.
+- [x] Teste unitário confirma que endpoint arbitrário fornecido pelo chamador é ignorado; o host continua derivado do Account ID.
+- [x] Testes unitários confirmam que o parser rejeita caracteres de controle nas duas chaves antes de devolver uma configuração válida.
+- [x] Guardas de URL assinada testadas: exigem HTTPS, rejeitam credenciais embutidas e respeitam TTLs de 5 min para upload e 2 min para download, incluindo o limite superior do upload.
+- [x] Testes unitários confirmam que o validador do manifesto multipart rejeita partes ausentes, duplicadas, fora de ordem e ETags inválidas.
 - [ ] Após autenticação e autorização, testar bucket privado, upload simples/multipart, HEAD, download assinado, exclusão, abort multipart e limpeza por expiração.
 - [ ] Testar concorrência/idempotência de cotas e isolamento entre duas contas distintas.
 
 
 ## Etapa 7 — biblioteca local e backup portátil
+
+**Progresso: 7/14 (50% dos itens desta seção; homologações físicas continuam pendentes).**
 - [ ] Em Chrome desktop, criar, renomear, duplicar, reabrir e excluir projetos; confirmar que a duplicação recebe novo UUID e preserva os arquivos.
-- [ ] Pesquisar por nome, nome de arquivo e URL, incluindo termos com e sem acentos; confirmar ordenação por atualização.
+- [x] Testes unitários confirmam ordenação por atualização e busca por nome, arquivo e URL, com diferenças de caixa e acento nos dois sentidos.
 - [ ] Importar um backup `.corta` e confirmar que ele restaura vídeo original, câmeras, B-roll, música, narração, legendas e metadados como um novo projeto, sem sobrescrever o original.
 - [ ] Testar backup grande próximo do limite em dispositivo com memória limitada; confirmar mensagem compreensível se faltar espaço.
 - [ ] Testar IndexedDB indisponível, quota cheia, duas abas abertas e recuperação após fechar/reabrir o navegador.
@@ -21,10 +25,13 @@
 - [x] Reconhecimento de quota do IndexedDB não depende de `instanceof DOMException`; testes cobrem erros de outro realm e o nome legado do Firefox.
 - [ ] Homologar o cenário de duas abas em navegador real; o teste unitário acima cobre apenas o tratamento dos eventos, não o bloqueio real entre abas.
 - [ ] Transferir backup para outro navegador/dispositivo e confirmar a restauração; a biblioteca local não sincroniza automaticamente.
-- [ ] Confirmar que registros inválidos são reportados/preservados e não apagados automaticamente.
+- [x] Teste unitário confirma que o helper reporta/conta registros inválidos sem mutar ou apagar as linhas; a leitura da biblioteca usa transação somente leitura.
 - [x] Testes unitários confirmam que o importador rejeita blobs órfãos, referências duplicadas e referências fora do intervalo; cada arquivo binário deve corresponder a exatamente uma referência do projeto.
 - [x] Testes unitários cobrem propriedades sensíveis a prototype pollution e estruturas excessivamente profundas no backup.
 - [ ] Homologar a mesma proteção com arquivos `.corta` reais, incluindo backups grandes e corrompidos.
+
+
+**CI dos controles automatizados:** commit `9707d15857944c6666e947ddad93abb52fc2b80f` aprovado; 46 arquivos/537 testes, lint sem erros (7 avisos) e build aprovado. [Push run 48115943111](https://github.com/Comunibase/corta-ai-studio/actions/runs/48115943111); [PR run 48115964026](https://github.com/Comunibase/corta-ai-studio/actions/runs/48115964026). Não representa integração real com R2 nem homologação em dispositivo.
 
 ## Etapa 8 — retomada de jobs locais
 - [ ] Iniciar transcrição de vídeo real e interromper o navegador durante o processamento; reabrir e confirmar retomada sem reenviar blocos concluídos.
