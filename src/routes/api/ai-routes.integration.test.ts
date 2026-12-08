@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { encodeWav } from "@/lib/audio";
 
 const authState = vi.hoisted(() => ({ allowed: true }));
 const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), createResponsesProvider: vi.fn(), generateText: vi.fn(), youtube: vi.fn(), geminiClips: vi.fn() }));
@@ -385,15 +384,42 @@ describe("AI HTTP route handlers", () => {
   it("does not cache successful transcription streams or server errors", async () => {
     process.env["LOVABLE_API_KEY"] = "test-only-key";
     const transcriptionRequest = () => {
-      const form = new FormData();
-      form.append("file", new File([encodeWav(new Float32Array([0]))], "chunk.wav", { type: "audio/wav" }));
+      const boundary = "corta-test-boundary";
+      const wav = new Uint8Array(46);
+      const view = new DataView(wav.buffer);
+      const write = (offset: number, value: string) => {
+        for (let index = 0; index < value.length; index++) view.setUint8(offset + index, value.charCodeAt(index));
+      };
+      write(0, "RIFF");
+      view.setUint32(4, wav.length - 8, true);
+      write(8, "WAVE");
+      write(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, 16_000, true);
+      view.setUint32(28, 32_000, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      write(36, "data");
+      view.setUint32(40, 2, true);
+
+      const encoder = new TextEncoder();
+      const prefix = encoder.encode(`--${boundary}\\r\\nContent-Disposition: form-data; name="file"; filename="chunk.wav"\\r\\nContent-Type: audio/wav\\r\\n\\r\\n`);
+      const suffix = encoder.encode(`\\r\\n--${boundary}--\\r\\n`);
+      const body = new Uint8Array(prefix.length + wav.length + suffix.length);
+      body.set(prefix);
+      body.set(wav, prefix.length);
+      body.set(suffix, prefix.length + wav.length);
+
       return context(new Request("https://studio.example/api/transcribe", {
         method: "POST",
         headers: {
           origin: "https://studio.example",
           "sec-fetch-site": "same-origin",
+          "content-type": `multipart/form-data; boundary=${boundary}`,
         },
-        body: form,
+        body,
       }));
     };
 
