@@ -61,9 +61,9 @@ describe("Gemini clip selection adapter", () => {
     }, consent)).toThrow();
     expect(() => buildGeminiClipSelectionBody({
       ...input,
-      visualEvidence: Array.from({ length: 15 }, (_, index) => ({
+      visualEvidence: Array.from({ length: 24 }, (_, index) => ({
         time: index,
-        imageData: "data:image/jpeg;base64," + "A".repeat(440_000),
+        imageData: "data:image/jpeg;base64," + "A".repeat(400_000),
       })),
     }, consent)).toThrow(/limite/);
   });
