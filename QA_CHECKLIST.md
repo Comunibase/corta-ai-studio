@@ -271,7 +271,7 @@
 ## Segurança server-side — rodada 13/11/2026
 - [x] Testes de integração confirmam que login rejeita content-type diferente de `application/json` sem chamar o Supabase e mantém `Cache-Control: no-store` em respostas de sucesso e erro (07/12/2026).
 - [ ] Confirmar que chamadas de verificação/renovação Supabase encerram em até 5 segundos quando o provedor não responde.
-- [ ] Confirmar que a rota de transcrição não armazena respostas, transcrições ou erros em cache (`Cache-Control: no-store`).
+- [x] Teste de integração confirma `Cache-Control: no-store, no-transform` no fluxo de transcrição transmitido e `no-store` em falha genérica; upload/parser e provedor são isolados por mocks. CI no commit `e99063793c810f5e070e15d3e61964bb8fe4f39b` (46 arquivos/539 testes, lint 0 erros/7 avisos, build aprovado): [push 48121099448](https://github.com/Comunibase/corta-ai-studio/actions/runs/48121099448), [PR 48121117856](https://github.com/Comunibase/corta-ai-studio/actions/runs/48121117856).
 - [ ] Validar em homologação, com sessão real, que falhas temporárias do provedor não deixam o usuário em estado inconsistente; a validação depende de projeto Supabase exclusivo autorizado.
 
 
