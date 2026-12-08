@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Lint, tests and production build
+    name: Lint, typecheck, tests and production build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,6 +33,9 @@ jobs:
 
       - name: Run lint
         run: bun run lint
+
+      - name: Run TypeScript check
+        run: bun run typecheck
 
       - name: Run unit tests
         run: bun run test
