@@ -748,10 +748,27 @@ function Index() {
       if (visualEvidence.some((frame) => frame.imageData.length > 450_000)) {
         throw new Error("Um quadro visual ficou acima do limite seguro. Tente um vídeo com resolução menor.");
       }
+      const consented = window.confirm(
+        "A seleção inteligente enviará a transcrição e até 24 quadros JPEG selecionados deste vídeo ao Google Gemini. Você confirma o uso do nível gratuito? O Google informa que dados enviados nesse nível podem ser usados para melhorar seus produtos. Use somente vídeos próprios, públicos ou de teste, sem conteúdo privado ou sensível."
+      );
+      if (!consented) {
+        toast.info("Seleção cancelada. Nenhum dado foi enviado ao Gemini.");
+        return;
+      }
       const response = await fetch("/api/find-clips", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ duration: dur, segments: segs, visualEvidence, goal: jobBase.goal || undefined, minClipSeconds, maxClipSeconds, maxClips, selectionMode }),
+        body: JSON.stringify({
+          duration: dur,
+          segments: segs,
+          visualEvidence,
+          goal: jobBase.goal || undefined,
+          minClipSeconds,
+          maxClipSeconds,
+          maxClips,
+          selectionMode,
+          consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+        }),
         signal: controller.signal,
       });
       const res = await response.json().catch(() => null) as { ok?: boolean; message?: string; clips?: Clip[]; diagnostic?: { stage?: string; errorType?: string; status?: number; detail?: string } } | null;
