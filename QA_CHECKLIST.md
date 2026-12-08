@@ -337,3 +337,15 @@
 - [x] CI de push no HEAD `a9d6aff742de3ec49f024331bf0cbb3439d48ec3`: lint, testes automatizados e build de produção aprovados. Run: https://github.com/Comunibase/corta-ai-studio/actions/runs/47930215105.
 - [x] CI de pull request no mesmo HEAD: lint, testes automatizados e build de produção aprovados. Run: https://github.com/Comunibase/corta-ai-studio/actions/runs/47930223508.
 - [ ] Esta aprovação não substitui a homologação manual de editor/exportação, biblioteca, retomada e sessão privada descrita no `MANUAL_QA_RUNBOOK.md`.
+
+
+## Seleção de cortes — migração para Gemini (08/12/2026)
+- [x] A rota `findClips` usa o adaptador server-side Gemini `gemini-3.5-flash-lite`; a chave é lida somente no servidor.
+- [x] Consentimento explícito para envio de transcrição e quadros JPEG em teste no nível gratuito; o vídeo inteiro não é enviado.
+- [x] Limite agregado de imagens inline de 6 MiB validado antes da chamada ao provedor.
+- [x] Testes automatizados cobrem consentimento, MIME/tamanho de imagens, schema de saída, status HTTP, ausência de chave e cancelamento.
+- [x] Corrigida a fixture do teste de limite agregado: o conjunto anterior (~4,95 MiB) não ultrapassava o limite; o novo conjunto (~7,2 MiB) ultrapassa.
+- [x] CI no HEAD `b8be532b46703d50910a3285750890fc82bd406c`: execuções push `47970249902` e pull_request `47970257380` concluídas com sucesso; lint, testes e build de produção aprovados.
+- [ ] Configurar `GEMINI_API_KEY` no runtime server-side autorizado; nenhuma chave foi confirmada/configurada nesta etapa.
+- [ ] Executar seleção Gemini real no preview com mídia própria/autorizada e consentimento explícito; verificar cortes, timestamps, crop keyframes, cancelamento e erros do provedor.
+- [ ] Confirmar runtime e atualização efetiva do preview; CI verde não comprova execução real do provedor.
