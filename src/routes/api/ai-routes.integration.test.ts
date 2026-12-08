@@ -405,8 +405,8 @@ describe("AI HTTP route handlers", () => {
       view.setUint32(40, 2, true);
 
       const encoder = new TextEncoder();
-      const prefix = encoder.encode(`--${boundary}\\r\\nContent-Disposition: form-data; name="file"; filename="chunk.wav"\\r\\nContent-Type: audio/wav\\r\\n\\r\\n`);
-      const suffix = encoder.encode(`\\r\\n--${boundary}--\\r\\n`);
+      const prefix = encoder.encode(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="chunk.wav"\r\nContent-Type: audio/wav\r\n\r\n`);
+      const suffix = encoder.encode(`\r\n--${boundary}--\r\n`);
       const body = new Uint8Array(prefix.length + wav.length + suffix.length);
       body.set(prefix);
       body.set(wav, prefix.length);
