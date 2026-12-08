@@ -242,18 +242,9 @@
 - [ ] Implementar rate limiting distribuído, cotas por usuário e políticas de retenção/exclusão antes do lançamento público.
 
 
-## Etapa 5/9/10 — autenticação e análise YouTube (13/11/2026)
-- [ ] Com um projeto Supabase exclusivo do Corta AI Studio configurado, autenticar com e-mail/senha e confirmar que os cookies de sessão são HttpOnly, Secure em HTTPS e SameSite=Lax.
-- [ ] Confirmar que uma sessão expirada é renovada uma única vez por requisição e que os cookies novos substituem os anteriores.
-- [ ] Sem sessão válida, confirmar HTTP 401 nas rotas de transcrição, seleção de cortes e análise YouTube; a interface deve abrir o login quando o fluxo local exigir autenticação.
-- [ ] Com sessão válida e `GEMINI_API_KEY` autorizada, analisar um vídeo público consentido e confirmar que a duração e todos os cortes retornados ficam dentro da timeline real.
-- [ ] Confirmar que os cortes do YouTube aparecem no editor, que a prévia oficial usa os intervalos corretos e que salvar/reabrir preserva URL, duração e cortes sem baixar o vídeo.
-- [ ] Enviar corpo acima de 8 KiB para login/análise YouTube, inclusive sem `Content-Length`, e confirmar HTTP 413; testar JSON inválido e cancelamento.
-- [ ] Confirmar que erros de validação/provedor preservam cookies de sessão recém-renovados.
-- [ ] Testar credenciais inválidas, conta sem confirmação de e-mail, indisponibilidade Supabase/Gemini e limites do provedor sem expor tokens/chaves em mensagens ou logs.
-- [ ] Repetir os fluxos em Chrome desktop e Android; registrar evidência real no `MANUAL_QA_RUNBOOK.md`. CI não substitui estes testes.
+## Etapa 5/9/10 — autenticação e análise YouTube (histórico de 13/11/2026)
 
-
+**Roteiro substituído:** esta lista descrevia login Supabase por e-mail/senha. A diretriz privada de 04/12/2026 passou a usar sessão exclusiva do operador e manteve login/cadastro de usuários desativados durante a homologação. Os itens abaixo foram retirados do fluxo ativo; consulte a seção atual da Etapa 5 no final deste arquivo.
 ## Etapa 10 — limpeza de sessão inválida
 - [x] Teste automatizado: access token revogado + refresh token rejeitado retornam cookies de sessão expirados (HttpOnly; Secure em HTTPS).
 - [x] Teste automatizado: requisição sem cookies de sessão não recebe cabeçalhos Set-Cookie de limpeza.
@@ -339,13 +330,17 @@
 - [ ] Esta aprovação não substitui a homologação manual de editor/exportação, biblioteca, retomada e sessão privada descrita no `MANUAL_QA_RUNBOOK.md`.
 
 
-## Seleção de cortes — migração para Gemini (08/12/2026)
-- [x] A rota `findClips` usa o adaptador server-side Gemini `gemini-3.5-flash-lite`; a chave é lida somente no servidor.
-- [x] Consentimento explícito para envio de transcrição e quadros JPEG em teste no nível gratuito; o vídeo inteiro não é enviado.
-- [x] Limite agregado de imagens inline de 6 MiB validado antes da chamada ao provedor.
-- [x] Testes automatizados cobrem consentimento, MIME/tamanho de imagens, schema de saída, status HTTP, ausência de chave e cancelamento.
-- [x] Corrigida a fixture do teste de limite agregado: o conjunto anterior (~4,95 MiB) não ultrapassava o limite; o novo conjunto (~7,2 MiB) ultrapassa.
-- [x] CI no HEAD `b8be532b46703d50910a3285750890fc82bd406c`: execuções push `47970249902` e pull_request `47970257380` concluídas com sucesso; lint, testes e build de produção aprovados.
-- [ ] Configurar `GEMINI_API_KEY` no runtime server-side autorizado; nenhuma chave foi confirmada/configurada nesta etapa.
-- [ ] Executar seleção Gemini real no preview com mídia própria/autorizada e consentimento explícito; verificar cortes, timestamps, crop keyframes, cancelamento e erros do provedor.
-- [ ] Confirmar runtime e atualização efetiva do preview; CI verde não comprova execução real do provedor.
+## Etapa 5 — sessão privada e análise Gemini (08/12/2026)
+
+**Progresso da Etapa 5: 5/8 (62,5% dos itens da checklist atualizada).** Os três itens abertos dependem do runtime real do preview, credenciais autorizadas e homologação manual; nenhum serviço pago foi configurado.
+
+- [x] Sessão privada de operador permanece server-side, assinada por HMAC, com cookie HttpOnly e expiração de 8 horas; testes cobrem segredo ausente/curto, cookie adulterado e expiração.
+- [x] As três rotas de IA rejeitam sessão privada ausente antes de chamar provedores; o teste de integração confirma resposta 401 e ausência de chamadas.
+- [x] Análise YouTube e seleção de cortes usam adaptadores Gemini server-side; consentimento explícito, duração/saída estruturada, ausência de chave e erros de provedor têm cobertura automatizada.
+- [x] Limites de corpo sem `Content-Length`, JSON inválido e cancelamento são cobertos: login/YouTube rejeitam entrada inválida sem chamar Supabase/Gemini; CI no HEAD `f30b3f4e5a2c77d8e77c41d330e8c2a0973f52e8` passou (46 arquivos, 536 testes, lint sem erros, build de produção).
+- [x] Execução de CI: [run 47986962757](https://github.com/Comunibase/corta-ai-studio/actions/runs/47986962757), push na branch de preview.
+- [ ] Identificar, com evidência do host, o runtime efetivo do preview e confirmar a atualização do app; o destino Nitro Cloudflare não comprova deploy.
+- [ ] Configurar `CORTA_PRIVATE_TEST_SECRET` e `GEMINI_API_KEY` somente no ambiente server-side autorizado. A chave Gemini não foi configurada por instrução para não configurar serviços pagos.
+- [ ] Homologar no preview com sessão privada, mídia própria/autorizada e consentimento: executar análise Gemini, conferir cortes/timestamps, salvar/reabrir o projeto e registrar testes em Chrome desktop/Android no `MANUAL_QA_RUNBOOK.md`.
+
+**Escopo mantido:** sem login/cadastro público, sem chamada real a provedor nesta rodada, sem merge/publicação e sem alteração da `main`.

@@ -162,3 +162,13 @@
 - [x] Nenhuma rota de IA aceita login/cadastro Supabase comum durante esta fase privada.
 - [ ] Validar a sessão no preview real após identificar o runtime e configurar o segredo server-side; teste real de provedor continua pendente.
 - [x] Nenhuma credencial foi adicionada ao repositório; PR #1 segue draft e `main` permanece intacta.
+
+
+## Etapa 5 — cobertura automatizada das requisições (08/12/2026)
+
+- [x] Adicionados testes de integração para login com corpo acima de 8 KiB sem `Content-Length` (413), JSON malformado (400) e cancelamento (499), sem chamada ao Supabase.
+- [x] Adicionado teste para JSON malformado na análise YouTube (400, sem chamada ao Gemini); os testes existentes já cobrem corpo excessivo sem `Content-Length`, cancelamento e consentimento.
+- [x] CI no commit `f30b3f4e5a2c77d8e77c41d330e8c2a0973f52e8`: **46 arquivos de teste, 536 testes aprovados, lint com 0 erros e build de produção aprovado**. Lint reportou 7 avisos; run de push: https://github.com/Comunibase/corta-ai-studio/actions/runs/47986962757.
+- [ ] Teste real Gemini/YouTube no preview continua bloqueado: runtime não identificado e nenhuma chave de provedor configurada. Não configurar serviços pagos nesta fase.
+- [x] Percentuais preservados: etapas 1, 2 e 4 continuam em 100%; etapa 5 está em 5/8 = 62,5% pela checklist atualizada. Nenhuma regressão observada nessas etapas.
+- [x] Trabalho restrito a `preview/novo-visual-roxo`; `main` intacta, sem merge nem publicação.
