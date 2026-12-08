@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const authState = vi.hoisted(() => ({ allowed: true }));
-const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), createResponsesProvider: vi.fn(), generateText: vi.fn(), youtube: vi.fn() }));
+const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), createResponsesProvider: vi.fn(), generateText: vi.fn(), youtube: vi.fn(), geminiClips: vi.fn() }));
 
 vi.mock("@/lib/private-test-session.server", () => ({
   hasValidPrivateTestSession: vi.fn(async () => authState.allowed),
@@ -21,6 +21,15 @@ vi.mock("@/lib/ai-gateway.server", () => ({
 vi.mock("ai", () => ({
   generateText: providerState.generateText,
   Output: { object: vi.fn(({ schema }) => schema) },
+}));
+
+vi.mock("@/lib/gemini-clip-selection.server", () => ({
+  selectClipsWithGemini: providerState.geminiClips,
+  GeminiClipSelectionProviderError: class GeminiClipSelectionProviderError extends Error {
+    constructor(readonly status: number) {
+      super("Gemini clip selection error");
+    }
+  },
 }));
 
 vi.mock("@/lib/gemini-youtube.server", () => ({
@@ -79,6 +88,7 @@ afterEach(() => {
   providerState.createResponsesProvider.mockReset();
   providerState.generateText.mockReset();
   providerState.youtube.mockReset();
+  providerState.geminiClips.mockReset();
   delete process.env["LOVABLE_API_KEY"];
   delete process.env["GEMINI_API_KEY"];
 });
@@ -97,6 +107,7 @@ describe("AI HTTP route handlers", () => {
     expect(providerState.createResponsesProvider).not.toHaveBeenCalled();
     expect(providerState.generateText).not.toHaveBeenCalled();
     expect(providerState.youtube).not.toHaveBeenCalled();
+    expect(providerState.geminiClips).not.toHaveBeenCalled();
   });
 
   it("rejects cross-origin requests on all three AI endpoints before authentication or provider work", async () => {
@@ -264,9 +275,8 @@ describe("AI HTTP route handlers", () => {
   });
 
   it("does not expose provider error messages or credentials from clip selection", async () => {
-    process.env["LOVABLE_API_KEY"] = "test-only-key";
-    providerState.createResponsesProvider.mockReturnValue({ responses: vi.fn(() => "test-model") });
-    providerState.generateText.mockRejectedValue(new Error("Bearer super-secret-token api_key=private-key"));
+    process.env["GEMINI_API_KEY"] = "test-only-key";
+    providerState.geminiClips.mockRejectedValue(new Error("Bearer super-secret-token api_key=private-key"));
     const response = await findClips(context(request(
       "/api/find-clips",
       JSON.stringify({
@@ -275,6 +285,7 @@ describe("AI HTTP route handlers", () => {
         minClipSeconds: 10,
         maxClipSeconds: 30,
         maxClips: 2,
+        consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
       }),
       "application/json",
     )));
@@ -307,6 +318,55 @@ describe("AI HTTP route handlers", () => {
     expect(body).not.toContain("private-key");
     expect(body).not.toContain("Bearer");
     expect(body).toContain("Não foi possível analisar o vídeo.");
+  });
+
+  it("requires explicit Gemini free-tier consent before selection", async () => {
+    process.env["GEMINI_API_KEY"] = "test-only-key";
+    const response = await findClips(context(request(
+      "/api/find-clips",
+      JSON.stringify({
+        duration: 60,
+        segments: [{ start: 0, end: 15, text: "fala de teste." }],
+        minClipSeconds: 10,
+        maxClipSeconds: 30,
+        maxClips: 2,
+      }),
+      "application/json",
+    )));
+    expect(response.status).toBe(400);
+    expect(providerState.geminiClips).not.toHaveBeenCalled();
+  });
+
+  it("routes valid clip selection to Gemini without requiring Lovable credits", async () => {
+    process.env["GEMINI_API_KEY"] = "test-only-key";
+    providerState.geminiClips.mockResolvedValue({
+      clips: [{
+        title: "Corte de teste",
+        hook: "Uma fala forte",
+        start: 0,
+        end: 15,
+        score: 90,
+        reason: "Tem começo e conclusão.",
+        hashtags: ["#video", "#cortes", "#shorts"],
+      }],
+    });
+    const response = await findClips(context(request(
+      "/api/find-clips",
+      JSON.stringify({
+        duration: 60,
+        segments: [{ start: 0, end: 15, text: "fala de teste com contexto suficiente." }],
+        minClipSeconds: 10,
+        maxClipSeconds: 30,
+        maxClips: 2,
+        consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
+      }),
+      "application/json",
+    )));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ ok: true, clips: [{ title: "Corte de teste" }] });
+    expect(providerState.geminiClips).toHaveBeenCalledOnce();
+    expect(providerState.createResponsesProvider).not.toHaveBeenCalled();
+    expect(providerState.generateText).not.toHaveBeenCalled();
   });
 
   it("returns stable no-store JSON headers for authentication failures", async () => {
