@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { encodeWav } from "@/lib/audio";
+
 const authState = vi.hoisted(() => ({ allowed: true }));
 const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), createResponsesProvider: vi.fn(), generateText: vi.fn(), youtube: vi.fn(), geminiClips: vi.fn() }));
 
@@ -377,6 +379,43 @@ describe("AI HTTP route handlers", () => {
     expect(providerState.geminiClips).toHaveBeenCalledOnce();
     expect(providerState.createResponsesProvider).not.toHaveBeenCalled();
     expect(providerState.generateText).not.toHaveBeenCalled();
+  });
+
+
+  it("does not cache successful transcription streams or server errors", async () => {
+    process.env["LOVABLE_API_KEY"] = "test-only-key";
+    const transcriptionRequest = () => {
+      const form = new FormData();
+      form.append("file", new File([encodeWav(new Float32Array([0]))], "chunk.wav", { type: "audio/wav" }));
+      return context(new Request("https://studio.example/api/transcribe", {
+        method: "POST",
+        headers: {
+          origin: "https://studio.example",
+          "sec-fetch-site": "same-origin",
+        },
+        body: form,
+      }));
+    };
+
+    providerState.transcribe.mockResolvedValueOnce(new Response("fala transcrita", {
+      status: 200,
+      headers: { "content-type": "text/plain" },
+    }));
+    const success = await transcribe(transcriptionRequest());
+
+    expect(success.status).toBe(200);
+    expect(success.headers.get("cache-control")).toBe("no-store, no-transform");
+    await expect(success.text()).resolves.toBe("fala transcrita");
+
+    providerState.transcribe.mockRejectedValueOnce(new Error("Bearer provider-secret api_key=private"));
+    const failure = await transcribe(transcriptionRequest());
+    const failureBody = await failure.text();
+
+    expect(failure.status).toBe(502);
+    expect(failure.headers.get("cache-control")).toBe("no-store");
+    expect(failureBody).toContain("Falha ao transcrever o áudio.");
+    expect(failureBody).not.toContain("provider-secret");
+    expect(failureBody).not.toContain("private");
   });
 
   it("returns stable no-store JSON headers for authentication failures", async () => {
