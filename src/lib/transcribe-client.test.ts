@@ -263,4 +263,61 @@ describe("transcribeVideo chunk resume", () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(onChunkComplete).toHaveBeenCalledTimes(4);
   });
+  it("reuses timestamp-aligned and silent checkpoints when the fallback decodes from time zero", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "fala nova" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onChunkComplete = vi.fn();
+    const fallbackChunks = [
+      { index: 0, start: 0, end: 15, samples: new Float32Array(16_000), silent: true },
+      { index: 1, start: 15, end: 30, samples: new Float32Array(16_000), silent: false },
+      { index: 2, start: 30, end: 45, samples: new Float32Array(16_000), silent: true },
+      { index: 3, start: 45, end: 60, samples: new Float32Array(16_000), silent: false },
+    ];
+    vi.mocked(decodeToMonoChunks).mockImplementation(async function* () {
+      // OfflineAudioContext cannot seek, so this fallback yields from time zero.
+      yield* fallbackChunks;
+    });
+
+    const file = new File(["video"], "video.mp4", { type: "video/mp4" });
+    const segments = await transcribeVideo(
+      file,
+      vi.fn(),
+      new AbortController().signal,
+      {
+        completedChunks: [
+          { index: 0, start: 0, end: 15, segment: null },
+          { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "fala salva" } },
+        ],
+        onChunkComplete,
+      },
+    );
+
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(
+      file,
+      expect.any(AbortSignal),
+      { startIndex: 1, startTimestamp: 15 },
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onChunkComplete).toHaveBeenCalledTimes(2);
+    expect(onChunkComplete).toHaveBeenCalledWith({
+      index: 2,
+      start: 30,
+      end: 45,
+      segment: null,
+    });
+    expect(onChunkComplete).toHaveBeenCalledWith({
+      index: 3,
+      start: 45,
+      end: 60,
+      segment: { start: 45, end: 60, text: "fala nova" },
+    });
+    expect(segments).toEqual([
+      { start: 15, end: 30, text: "fala salva" },
+      { start: 45, end: 60, text: "fala nova" },
+    ]);
+  });
+
 });
