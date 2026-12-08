@@ -96,6 +96,7 @@ describe("local project library helpers", () => {
   it("sorts newest first and searches name, filename and source URL", () => {
     expect(filterLocalProjects(projects, "").map((project) => project.id)).toEqual(["newer", "youtube", "older"]);
     expect(filterLocalProjects(projects, "FERIAS")).toHaveLength(1);
+    expect(filterLocalProjects(projects, "férias")).toHaveLength(1);
     expect(filterLocalProjects(projects, "video")).toHaveLength(1);
     expect(filterLocalProjects(projects, "entrevista")).toHaveLength(1);
     expect(filterLocalProjects(projects, "youtube.com/watch")).toHaveLength(1);

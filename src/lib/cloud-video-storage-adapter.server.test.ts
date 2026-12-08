@@ -13,6 +13,19 @@ describe("private video storage adapter guards", () => {
     expect(SIGNED_DOWNLOAD_URL_TTL_SECONDS).toBe(120);
   });
 
+  it("rejects upload URLs that exceed the five-minute lifetime", () => {
+    const now = 1_000_000;
+    const expiresAt = now + SIGNED_UPLOAD_URL_TTL_SECONDS * 1_000;
+    const signed = { url: "https://storage.example/upload", expiresAt };
+
+    expect(validateSignedStorageUrl(signed, now, SIGNED_UPLOAD_URL_TTL_SECONDS)).toEqual(signed);
+    expect(() => validateSignedStorageUrl(
+      { ...signed, expiresAt: expiresAt + 1 },
+      now,
+      SIGNED_UPLOAD_URL_TTL_SECONDS,
+    )).toThrow(/validade/);
+  });
+
   it("accepts HTTPS URLs only within the server-defined expiry window", () => {
     const now = 1_000_000;
     const signed = { url: "https://storage.example/object?signature=opaque", expiresAt: now + 120_000 };
