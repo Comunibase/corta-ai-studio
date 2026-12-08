@@ -3,9 +3,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const authState = vi.hoisted(() => ({ allowed: true }));
 const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), createResponsesProvider: vi.fn(), generateText: vi.fn(), youtube: vi.fn(), geminiClips: vi.fn() }));
+const uploadState = vi.hoisted(() => ({ allowValidFile: false }));
 
 vi.mock("@/lib/private-test-session.server", () => ({
   hasValidPrivateTestSession: vi.fn(async () => authState.allowed),
+}));
+
+vi.mock("@/lib/transcription-upload.server", () => ({
+  getValidTranscriptionFile: vi.fn(async () => uploadState.allowValidFile
+    ? new File(["synthetic audio"], "chunk.wav", { type: "audio/wav" })
+    : null),
 }));
 
 vi.mock("@/lib/ai-gateway.server", () => ({
@@ -85,6 +92,7 @@ function context(req: Request) {
 
 afterEach(() => {
   authState.allowed = true;
+  uploadState.allowValidFile = false;
   providerState.transcribe.mockReset();
   providerState.createResponsesProvider.mockReset();
   providerState.generateText.mockReset();
@@ -382,6 +390,7 @@ describe("AI HTTP route handlers", () => {
 
 
   it("does not cache successful transcription streams or server errors", async () => {
+    uploadState.allowValidFile = true;
     process.env["LOVABLE_API_KEY"] = "test-only-key";
     const transcriptionRequest = () => {
       const boundary = "corta-test-boundary";
