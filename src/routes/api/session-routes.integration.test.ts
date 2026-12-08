@@ -141,6 +141,68 @@ describe("bounded-body route decoding", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("rejects oversized login JSON without Content-Length", async () => {
+    state.privateSecret = "";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const request = jsonRequest("/api/auth/login", {
+      email: "operator@example.com",
+      password: "correct-password",
+      padding: "x".repeat(9_000),
+    });
+
+    expect(request.headers.get("content-length")).toBeNull();
+    const response = await login({ request });
+
+    expect(response.status).toBe(413);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed login JSON without contacting Supabase", async () => {
+    state.privateSecret = "";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request("https://studio.example/api/auth/login", {
+      method: "POST",
+      headers: {
+        origin: "https://studio.example",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/json",
+      },
+      body: "{",
+    });
+
+    const response = await login({ request });
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 499 for a cancelled login request without contacting Supabase", async () => {
+    state.privateSecret = "";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const controller = new AbortController();
+    const request = new Request("https://studio.example/api/auth/login", {
+      method: "POST",
+      headers: {
+        origin: "https://studio.example",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ email: "operator@example.com", password: "correct-password" }),
+      signal: controller.signal,
+    });
+    controller.abort();
+
+    const response = await login({ request });
+
+    expect(response.status).toBe(499);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("marks successful login responses as non-cacheable", async () => {
     state.privateSecret = "";
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({

@@ -231,6 +231,16 @@ describe("AI HTTP route handlers", () => {
     expect(providerState.youtube).not.toHaveBeenCalled();
   });
 
+  it("rejects malformed YouTube JSON without calling Gemini", async () => {
+    process.env["GEMINI_API_KEY"] = "test-only-key";
+    const response = await youtubeAnalysis(context(
+      request("/api/youtube-analysis", "{", "application/json"),
+    ));
+
+    expect(response.status).toBe(400);
+    expect(providerState.youtube).not.toHaveBeenCalled();
+  });
+
   it("rejects YouTube analysis without explicit public-video and free-tier consent", async () => {
     process.env["GEMINI_API_KEY"] = "test-only-key";
     const response = await youtubeAnalysis(context(request(
