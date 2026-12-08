@@ -183,3 +183,11 @@
 - [ ] Permanecem pendentes as operações reais de R2, inspeção de segredos em runtime e homologações em navegador/dispositivo.
 - [x] Etapas 1, 2 e 4 preservadas em 100%; Etapa 5 em 5/8 (62,5%); Etapa 6 em 6/9 (66,7%); Etapa 7 em 7/14 (50%).
 - [x] Sem bucket, chave, usuário público, merge ou publicação; `main` permanece intacta.
+
+## Continuação — Etapa 8 (08/12/2026)
+
+- [x] Teste de retomada na suíte unitária cobre fallback desde o início, reuso por timestamp e bloco silencioso sem chamada ao provedor; nenhum áudio real foi enviado.
+- [x] CI no commit `ba1311f1603fd7e227197fcd956ebafe6baac1e3`: 46 arquivos/538 testes aprovados, lint sem erros (7 avisos) e build de produção aprovado. [Push run 48117969218](https://github.com/Comunibase/corta-ai-studio/actions/runs/48117969218); [PR run 48117984021](https://github.com/Comunibase/corta-ai-studio/actions/runs/48117984021).
+- [ ] A Etapa 8 continua em 1/7 (14,3%) pela QA checklist: vídeo real interrompido, Mediabunny/OfflineAudioContext em navegador real, fechamento da aba durante checkpoint, reabertura de cortes e homologação desktop/Android seguem pendentes.
+- [x] Etapas 1, 2 e 4 mantidas em 100%; Etapa 5 em 5/8 (62,5%); Etapa 6 em 6/9 (66,7%); Etapa 7 em 7/14 (50%).
+- [x] Nenhum serviço pago, usuário público, merge ou publicação configurado; `main` permanece intacta.

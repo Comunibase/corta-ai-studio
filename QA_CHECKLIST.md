@@ -34,6 +34,9 @@
 **CI dos controles automatizados:** commit `9707d15857944c6666e947ddad93abb52fc2b80f` aprovado; 46 arquivos/537 testes, lint sem erros (7 avisos) e build aprovado. [Push run 48115943111](https://github.com/Comunibase/corta-ai-studio/actions/runs/48115943111); [PR run 48115964026](https://github.com/Comunibase/corta-ai-studio/actions/runs/48115964026). Não representa integração real com R2 nem homologação em dispositivo.
 
 ## Etapa 8 — retomada de jobs locais
+
+**Progresso: 1/7 (14,3% dos cenários listados).** A cobertura unitária complementar abaixo não substitui interrupção real do navegador nem homologação com mídia em desktop/Android.
+
 - [ ] Iniciar transcrição de vídeo real e interromper o navegador durante o processamento; reabrir e confirmar retomada sem reenviar blocos concluídos.
 - [ ] Testar retomada no caminho Mediabunny com blocos contíguos, lacuna de checkpoint e revalidação do último bloco por timestamp.
 - [ ] Testar fallback OfflineAudioContext e confirmar reaproveitamento por índice/timestamp, inclusive bloco silencioso.
@@ -41,6 +44,12 @@
 - [x] Validação impede retomar etapa de seleção/revisão sem transcrição persistida; a interface bloqueia um segundo worker para o mesmo job já ativo nesta aba.
 - [ ] Confirmar recuperação de cortes concluídos sem repetir transcrição/análise.
 - [ ] Repetir em Chrome Android e desktop; registrar navegador, tamanho/duração do arquivo e comportamento observado.
+
+**Cobertura automatizada complementar (não substitui os cenários físicos acima):**
+- [x] `transcribe-client.test.ts` cobre reaproveitamento de blocos completos, envio apenas do trecho pendente, lacuna que força leitura desde o início e reprocessamento quando timestamps não alinham.
+- [x] Fallback que decodifica desde o início reaproveita checkpoints alinhados; bloco silencioso é salvo com segmento nulo sem chamada remota; callbacks de checkpoint precisam terminar antes da transcrição resolver.
+- [x] `audio-stream.test.ts` cobre continuidade de índices/timestamps no assembler e lacunas reais no fluxo de amostras.
+- [x] CI do commit `ba1311f1603fd7e227197fcd956ebafe6baac1e3`: 46 arquivos/538 testes aprovados, lint com 0 erros e 7 avisos, build de produção aprovado. [Push run 48117969218](https://github.com/Comunibase/corta-ai-studio/actions/runs/48117969218); [PR run 48117984021](https://github.com/Comunibase/corta-ai-studio/actions/runs/48117984021).
 
 ## Etapa 6 — adapter privado de armazenamento (testes de integração futuros)
 - [ ] Após etapa 9 e autorização explícita do provedor, validar upload simples e multipart em bucket privado.
