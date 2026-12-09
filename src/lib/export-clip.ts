@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, isClipFramingMode, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
@@ -36,6 +36,7 @@ export type ExportOptions = {
   brollOverlays?: ClipBrollOverlay[] | undefined;
   cropKeyframes?: CropKeyframe[] | undefined;
   framingMode?: ClipFramingMode | undefined;
+  orientation?: ClipOrientation | undefined;
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: ((p: number) => void) | undefined;
@@ -213,6 +214,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   validateExportRange(opts.start, opts.end, opts.cropX);
   const framingMode = opts.framingMode ?? DEFAULT_CLIP_FRAMING_MODE;
   if (!isClipFramingMode(framingMode)) throw new Error("O modo de enquadramento é inválido.");
+  const orientation = opts.orientation ?? DEFAULT_CLIP_ORIENTATION;
+  if (!isClipOrientation(orientation)) throw new Error("A orientação de exportação é inválida.");
   validateExportResolution(opts.resolution);
   if (!validateCaptionCues(opts.captionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
@@ -391,7 +394,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
 
     const canvas = document.createElement("canvas");
     const W = opts.resolution;
-    const H = Math.round(W * 16 / 9);
+    const H = Math.round(W * (orientation === "vertical" ? 16 / 9 : 9 / 16));
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext("2d");
