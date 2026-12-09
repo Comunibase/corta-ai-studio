@@ -290,4 +290,6 @@
 - [x] A escolha de orientação foi propagada para o fluxo de lote; cada item renderiza na mesma proporção selecionada.
 - [x] `ensureMp4Export` agora também é aplicado no lote, com persistência estritamente `video/mp4`/`.mp4`.
 - [x] Commit [208a382](https://github.com/Comunibase/corta-ai-studio/commit/208a3821f2b401049c596ef9ea091608e462902f) aprovado no push [2020](https://github.com/Comunibase/corta-ai-studio/actions/runs/48361868326) e PR [2021](https://github.com/Comunibase/corta-ai-studio/actions/runs/48361883104).
-- [ ] QA externo de lote horizontal e Android permanecem pendentes; percentuais não mudam.
+- [x] QA real no preview Lovable: lote `Horizontal · 16:9` em 720p concluiu 5/5 cortes, 0 falhas; os cinco resultados foram persistidos como `MP4`/`.mp4`.
+- [x] Commit [56d19cc](https://github.com/Comunibase/corta-ai-studio/commit/56d19cc04b6b6098fe44b28b64b8964478604a04) aguarda a limpeza de mídia/AudioContext entre exportações; CI push [48368800714](https://github.com/Comunibase/corta-ai-studio/actions/runs/48368800714) e PR [48368817788](https://github.com/Comunibase/corta-ai-studio/actions/runs/48368817788) verdes.
+- [ ] Reprodução em player independente e Android permanecem pendentes; percentuais não mudam.
