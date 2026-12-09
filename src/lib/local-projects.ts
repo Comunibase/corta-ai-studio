@@ -1,4 +1,4 @@
-import { validateCaptionCues, validateCaptionStyle, type Clip, type Segment } from "./clips";
+import { isClipFramingMode, validateCaptionCues, validateCaptionStyle, type Clip, type Segment } from "./clips";
 import { parseYouTubeUrl } from "./youtube";
 import { isStorageQuotaError } from "./storage-errors";
 
@@ -90,6 +90,7 @@ export function validateLocalProject(value: unknown): void {
       }
     }
     if (clip.cropX !== undefined && (!Number.isFinite(clip.cropX) || clip.cropX < 0 || clip.cropX > 100)) throw new TypeError("Enquadramento base inválido.");
+    if (clip.framingMode !== undefined && !isClipFramingMode(clip.framingMode)) throw new TypeError("Modo de enquadramento inválido.");
     if (clip.cropKeyframes !== undefined) {
       if (!Array.isArray(clip.cropKeyframes) || clip.cropKeyframes.length > 20) throw new RangeError("Cada corte pode ter até 20 keyframes de enquadramento.");
       const frameTimes = new Set<number>();
