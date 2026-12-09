@@ -1,6 +1,7 @@
 import type { Clip, TimedWord } from "./clips";
-import { buildCaptionCues, DEFAULT_CAPTION_STYLE, DEFAULT_CLIP_AUDIO_SETTINGS } from "./clips";
+import { buildCaptionCues, DEFAULT_CAPTION_STYLE, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_ORIENTATION } from "./clips";
 import { exportClip, createExportFileName } from "./export-clip";
+import { ensureMp4Export } from "./ensure-mp4-export";
 import { renderClipsSequentially, type BatchRenderProgress, type BatchRenderItemResult } from "./render-clips-batch";
 import { saveRenderedClip, type RenderedClipAsset } from "./rendered-clip-storage";
 
@@ -13,6 +14,7 @@ export type ProjectBatchExportOptions = {
   clips: Clip[];
   words: TimedWord[];
   resolution: 720 | 1080;
+  orientation?: "vertical" | "horizontal";
   signal?: AbortSignal;
   onProgress?: (progress: BatchRenderProgress) => void;
   onItemResult?: (result: BatchRenderItemResult<ProjectBatchExportOutput>) => void;
@@ -27,6 +29,7 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
   if (!Array.isArray(options.clips) || options.clips.length === 0) {
     throw new Error("Este projeto não contém cortes para exportar.");
   }
+  const orientation = options.orientation ?? DEFAULT_CLIP_ORIENTATION;
 
   const items = options.clips.map((clip) => ({
     id: clip.id,
@@ -47,6 +50,8 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
         end: clip.end,
         cropX: clip.cropX ?? 50,
         cropKeyframes: clip.cropKeyframes,
+        framingMode: clip.framingMode,
+        orientation,
         captionCues,
         timedWords,
         captions: true,
@@ -74,12 +79,15 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
         signal,
         onProgress,
       });
-      return { blob, ext, title: clip.title } satisfies ProjectBatchExportOutput;
+      const mp4 = await ensureMp4Export(blob, {
+        signal,
+        onProgress: (progress) => onProgress(0.9 + progress * 0.1),
+      });
+      return { blob: mp4, ext: "mp4", title: clip.title } satisfies ProjectBatchExportOutput;
     },
     persist: async (output: ProjectBatchExportOutput) => {
       const mimeType = output.blob.type.split(";")[0]?.trim().toLowerCase();
-      if ((mimeType !== "video/mp4" && mimeType !== "video/webm") ||
-          (mimeType === "video/mp4" ? "mp4" : "webm") !== output.ext) {
+      if (mimeType !== "video/mp4" || output.ext !== "mp4") {
         throw new Error("O formato do arquivo renderizado não corresponde à extensão.");
       }
       const asset: RenderedClipAsset = {
