@@ -446,3 +446,10 @@
 - [ ] Exportar um corte horizontal real e validar o arquivo em reprodutor independente; repetir a matriz Android permanece pendente.
 - [x] Percentuais preservados: Etapas 1, 2 e 4 em **100%**; Etapa 5 em **100% no escopo do preview desktop**; Etapa 6 em **66,7%**; Etapa 7 em **50%**; Etapa 8 em **14,3%**.
 - [x] Nenhum merge, publicação, serviço pago, usuário público ou alteração na `main` foi realizado.
+
+## Exportação em lote alinhada ao formato escolhido — 09/12/2026
+
+- [x] O exportador em lote agora oferece `Vertical · 9:16` e `Horizontal · 16:9`, usando a mesma orientação em cada corte.
+- [x] O lote converte qualquer render temporário para MP4 antes de salvar e rejeita MIME/extensão WebM; o progresso separa renderização e conversão.
+- [x] Testes unitários do lote cobrem propagação da orientação e conversão MP4; CI push ([run 48361868326](https://github.com/Comunibase/corta-ai-studio/actions/runs/48361868326)) e PR ([run 48361883104](https://github.com/Comunibase/corta-ai-studio/actions/runs/48361883104)) passaram.
+- [ ] Ainda falta baixar um lote horizontal real e validar os arquivos em reprodutor independente/Android.
