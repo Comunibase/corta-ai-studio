@@ -41,6 +41,15 @@ type Phase =
   | { kind: "processing"; stage: Stage; done: number; total: number }
   | { kind: "results" };
 
+type YouTubeAnalysisClip = Pick<Clip, "title" | "hook" | "start" | "end" | "score" | "reason" | "hashtags">;
+
+type YouTubeAnalysisPayload = {
+  ok?: boolean;
+  error?: string;
+  duration?: number;
+  clips?: YouTubeAnalysisClip[];
+};
+
 const MAX_SECONDS = 30 * 60;
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -347,9 +356,66 @@ function Index() {
     }
   };
 
-  const handleAnalyzeYouTube = () => {
-    if (!parseYouTubeUrl(youtubeUrl)) return;
-    toast.info("O processamento próprio de links do YouTube será habilitado após concluirmos o motor de vídeo. Por enquanto, envie o arquivo MP4/MOV/WebM para gerar e exportar os cortes sem depender de serviços externos.");
+  const handleAnalyzeYouTube = async () => {
+    const parsed = parseYouTubeUrl(youtubeUrl);
+    if (!parsed || youtubeAnalysisBusy) return;
+
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    setYoutubeAnalysisBusy(true);
+    setPhase({ kind: "processing", stage: "finding", done: 0, total: 1 });
+    setFileName(`YouTube · ${parsed.videoId}`);
+    setDuration(0);
+    setSegments([]);
+    setClips([]);
+    setActiveId(null);
+    setCurrentFile(null);
+    currentProjectId.current = null;
+    currentJobId.current = null;
+    if (src?.startsWith("blob:")) URL.revokeObjectURL(src);
+    setSrc(null);
+
+    try {
+      const response = await fetch("/api/youtube-analysis", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          url: parsed.canonicalUrl,
+          ...(goal.trim() ? { goal: goal.trim() } : {}),
+          minClipSeconds,
+          maxClipSeconds,
+          maxClips,
+          selectionMode,
+          consent: { acceptedFreeTierDataUse: true, videoVisibility: "public" },
+        }),
+        signal: controller.signal,
+      });
+      const payload = await response.json().catch(() => null) as YouTubeAnalysisPayload | null;
+      if (!response.ok || !payload?.ok || !Array.isArray(payload.clips) ||
+          typeof payload.duration !== "number" || !Number.isFinite(payload.duration)) {
+        throw new Error(payload?.error || `Falha na análise do YouTube (HTTP ${response.status}).`);
+      }
+
+      const normalizedClips: Clip[] = payload.clips.map((clip, index) => ({
+        ...clip,
+        id: `youtube-${parsed.videoId}-${index + 1}`,
+      }));
+      if (!normalizedClips.length) throw new Error("A análise não encontrou cortes aproveitáveis.");
+
+      setDuration(payload.duration);
+      setClips(normalizedClips);
+      setActiveId(normalizedClips[0]?.id ?? null);
+      setPhase({ kind: "results" });
+      toast.success(`Análise concluída: ${normalizedClips.length} corte(s) sugerido(s).`);
+    } catch (error) {
+      if ((error as Error).name === "AbortError" || controller.signal.aborted) return;
+      setPhase({ kind: "idle" });
+      toast.error((error as Error).message || "Não foi possível analisar o vídeo do YouTube.");
+    } finally {
+      if (abort.current === controller) abort.current = null;
+      setYoutubeAnalysisBusy(false);
+    }
   };
 
   const handleSaveProject = async () => {
@@ -1052,13 +1118,13 @@ function Index() {
                     {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
                     {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia do link. O link será processado pelo motor próprio do Corta AI após a conclusão desta etapa.</p></div>}
                      {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 space-y-3 rounded-xl border bg-background/60 p-3">
-                       <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><input type="checkbox" className="mt-0.5 accent-primary" checked={youtubeConsent} onChange={(event) => setYoutubeConsent(event.target.checked)} /><span>Confirmo que tenho autorização para processar este vídeo. O processamento pelo link será feito pelo motor próprio do Corta AI quando essa etapa estiver concluída.</span></label>
+                       <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><input type="checkbox" className="mt-0.5 accent-primary" checked={youtubeConsent} onChange={(event) => setYoutubeConsent(event.target.checked)} /><span>Confirmo que tenho autorização para processar este vídeo. O vídeo público será analisado pelo Gemini após confirmar o uso do nível gratuito. Use somente mídia própria ou autorizada.</span></label>
                        <label className="block text-xs font-medium text-muted-foreground">Formato dos MP4</label>
                        <select value={youtubeLayout} onChange={(event) => setYoutubeLayout(event.target.value as "portrait" | "landscape")} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm">
                          <option value="portrait">Vertical 9:16</option>
                          <option value="landscape">Horizontal 16:9</option>
                        </select>
-                       <Button type="button" className="h-11 w-full rounded-xl" disabled={!youtubeConsent} onClick={() => void handleAnalyzeYouTube()}><Sparkles className="mr-2 size-4" />"Processamento pelo link em breve"</Button>
+                       <Button type="button" className="h-11 w-full rounded-xl" disabled={!youtubeConsent || youtubeAnalysisBusy} onClick={() => void handleAnalyzeYouTube()}><Sparkles className="mr-2 size-4" />{youtubeAnalysisBusy ? "Analisando com Gemini…" : "Analisar com Gemini"}</Button>
                      </div>}
                   </div>
                   <div className="mt-4"><div className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">ou envie um arquivo</div><UploadDrop onFile={handleFile} /></div>
