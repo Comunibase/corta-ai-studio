@@ -13,7 +13,7 @@ import { getActiveBrollOverlayIds, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
-import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, type ClipBrollOverlay } from "@/lib/clips";
+import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, type ClipBrollOverlay } from "@/lib/clips";
 import { cancelClipRenderJob, completeClipRenderJob, createClipRenderJob, failClipRenderJob, startClipRenderJob, updateClipRenderProgress, type ClipRenderJob } from "@/lib/clip-render-jobs";
 
 function maxCameraTransitionDuration(switches: NonNullable<Clip["cameraSwitches"]>, at: number, clipEnd: number): number {
@@ -415,6 +415,8 @@ export function ClipStudio({
   };
   const cropKeyframes = clip.cropKeyframes ?? [];
   const cropBase = clip.cropX ?? 50;
+  const framingMode = clip.framingMode ?? DEFAULT_CLIP_FRAMING_MODE;
+  const isFullComposition = framingMode === "full";
   const cropX = getCropXAtTime(cropKeyframes, time, cropBase, clip.start);
   const clipDuration = Math.max(0.1, clip.end - clip.start);
   const progress = Math.min(1, Math.max(0, (time - clip.start) / clipDuration));
@@ -469,6 +471,7 @@ export function ClipStudio({
         cameraSwitches: clip.cameraSwitches,
         brollOverlays: clip.brollOverlays,
         cropKeyframes,
+        framingMode,
         captionStyle,
         resolution,
         signal: controller.signal,
@@ -563,10 +566,10 @@ export function ClipStudio({
               .map((id) => (clip.brollOverlays ?? []).find((item) => item.id === id))
               .filter((item): item is ClipBrollOverlay => !!item && item.layout === "pip");
             const activePipIndex = activePipOverlays.findIndex((item) => item.id === overlay.id);
-            return <video key={overlay.id} ref={(element) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); }} playsInline muted preload="metadata" className={overlay.layout === "full" ? "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" : "pointer-events-none absolute right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity"} style={{ objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", bottom: overlay.layout === "pip" ? `calc(1rem + ${Math.max(0, activePipIndex) * 30}% )` : undefined, maxHeight: overlay.layout === "pip" && activePipOverlays.length >= 3 ? "28%" : undefined, objectFit: "cover", opacity: activeBrollIds.includes(overlay.id) ? getBrollOpacity(overlay, time) : 0, zIndex: (overlay.layout === "pip" ? 40 : 20) + Math.max(0, activeBrollIds.indexOf(overlay.id)) }} aria-hidden="true" />;
+            return <video key={overlay.id} ref={(element) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); }} playsInline muted preload="metadata" className={overlay.layout === "full" ? `pointer-events-none absolute inset-0 h-full w-full ${isFullComposition ? "object-contain" : "object-cover"} transition-opacity` : "pointer-events-none absolute right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity"} style={{ objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", bottom: overlay.layout === "pip" ? `calc(1rem + ${Math.max(0, activePipIndex) * 30}% )` : undefined, maxHeight: overlay.layout === "pip" && activePipOverlays.length >= 3 ? "28%" : undefined, objectFit: overlay.layout === "full" && isFullComposition ? "contain" : "cover", opacity: activeBrollIds.includes(overlay.id) ? getBrollOpacity(overlay, time) : 0, zIndex: (overlay.layout === "pip" ? 40 : 20) + Math.max(0, activeBrollIds.indexOf(overlay.id)) }} aria-hidden="true" />;
           })}
           {(clip.cameraAngles ?? []).map((angle) => (
-            <video key={angle.id} ref={(element) => { if (element) cameraAngleRefs.current.set(angle.id, element); else cameraAngleRefs.current.delete(angle.id); }} playsInline muted preload="metadata" className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" style={{ objectPosition: `${cropX}% 50%`, opacity: cameraTransition ? (cameraTransition.fromId === angle.id ? 1 - cameraTransition.progress : cameraTransition.toId === angle.id ? cameraTransition.progress : 0) : activeCameraId === angle.id ? 1 : 0, zIndex: cameraTransition?.fromId === angle.id ? 2 : cameraTransition?.toId === angle.id ? 3 : 1 }} aria-hidden="true" />
+            <video key={angle.id} ref={(element) => { if (element) cameraAngleRefs.current.set(angle.id, element); else cameraAngleRefs.current.delete(angle.id); }} playsInline muted preload="metadata" className={`pointer-events-none absolute inset-0 h-full w-full ${isFullComposition ? "object-contain" : "object-cover"} transition-opacity`} style={{ objectPosition: `${cropX}% 50%`, objectFit: isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === angle.id ? 1 - cameraTransition.progress : cameraTransition.toId === angle.id ? cameraTransition.progress : 0) : activeCameraId === angle.id ? 1 : 0, zIndex: cameraTransition?.fromId === angle.id ? 2 : cameraTransition?.toId === angle.id ? 3 : 1 }} aria-hidden="true" />
           ))}
           <video
             ref={video}
@@ -575,8 +578,8 @@ export function ClipStudio({
             preload="metadata"
             onTimeUpdate={onTime}
             onClick={toggle}
-            className="h-full w-full object-cover transition-opacity"
-            style={{ objectPosition: `${cropX}% 50%`, opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
+            className={`h-full w-full ${isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
+            style={{ objectPosition: `${cropX}% 50%`, objectFit: isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
           {caption && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>
@@ -1038,12 +1041,15 @@ export function ClipStudio({
           </div>
           <div>
             <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Enquadramento</p>
+            <label className="mt-2 block text-xs text-muted-foreground">Modo da câmera<select aria-label="Modo de enquadramento" value={framingMode} onChange={(event) => onChange({ ...clip, framingMode: event.target.value as ClipFramingMode })} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"><option value="full">Composição total · preserva a cena inteira</option><option value="focus">Foco no assunto · preenche o vertical</option></select></label>
+            <p className="mt-2 text-[10px] text-muted-foreground">{isFullComposition ? "A cena inteira fica visível, com barras de composição discretas. O recorte horizontal é ignorado neste modo." : "Use o controle para deslocar o foco horizontal e adicionar movimento entre pontos da piada."}</p>
             <Slider
               className="mt-3"
               value={[cropX]}
               min={0}
               max={100}
               step={1}
+              disabled={isFullComposition}
               onValueChange={([value]) => {
                 const x = value ?? 50;
                 const at = Math.round(time * 10) / 10;
@@ -1057,8 +1063,8 @@ export function ClipStudio({
               aria-label="Enquadramento horizontal"
             />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[10px] text-muted-foreground">Posição atual: {Math.round(cropX)}%</span>
-              <Button type="button" size="sm" variant="outline" onClick={() => {
+              <span className="text-[10px] text-muted-foreground">{isFullComposition ? "Composição total ativa" : `Posição atual: ${Math.round(cropX)}%`}</span>
+              <Button type="button" size="sm" variant="outline" disabled={isFullComposition} onClick={() => {
                 const at = Math.round(time * 10) / 10;
                 const existing = cropKeyframes.find((frame) => Math.abs(frame.at - at) < 0.15);
                 if (!existing && cropKeyframes.length >= 20) { toast.error("O limite é de 20 keyframes por corte."); return; }
