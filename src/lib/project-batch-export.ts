@@ -77,11 +77,11 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
         captionStyle: clip.captionStyle ?? DEFAULT_CAPTION_STYLE,
         resolution: options.resolution,
         signal,
-        onProgress,
+        onProgress: (progress) => onProgress(progress * 90),
       });
       const mp4 = await ensureMp4Export(blob, {
         signal,
-        onProgress: (progress) => onProgress(0.9 + progress * 0.1),
+        onProgress: (progress) => onProgress(90 + progress * 10),
       });
       return { blob: mp4, ext: "mp4", title: clip.title } satisfies ProjectBatchExportOutput;
     },
