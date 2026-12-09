@@ -231,3 +231,10 @@ Para cada exportação, registrar também:
 6. Para homologação completa, abra o arquivo baixado em reprodutor independente e valide MIME MP4, resolução, duração, áudio e legendas. Repetir em Android continua pendente.
 
 **Resultado desta rodada:** no preview Lovable, a seleção horizontal foi aplicada e a prévia mediu 320 × 180 (`aspect-video`), com resolução exibida como 1920 × 1080 e botão `Exportar horizontal`. O CI push/PR do commit `f5b2718374bd683fa3eeab7495a0772394d6eb55` passou.
+
+## Exportação em lote — orientação e MP4 — 09/12/2026
+
+1. Na seção `Exportar todos os cortes`, selecione `Vertical · 9:16` ou `Horizontal · 16:9` e a resolução.
+2. Execute o lote; confirme progresso por corte e aguarde a conversão MP4 terminar.
+3. Cada item salvo deve aparecer como `MP4` e baixar com extensão `.mp4`; nenhum `.webm` deve ser persistido.
+4. Para homologação completa, baixe pelo menos um lote horizontal e abra todos os arquivos em reprodutor independente; Android ainda não foi executado.
