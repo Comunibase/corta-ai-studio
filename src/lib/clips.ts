@@ -46,9 +46,15 @@ export type ClipCameraSwitch = { at: number; angleId: string; transitionDuration
 export type CropKeyframe = { at: number; x: number; easing?: "linear" | "ease-in-out" | "hold" | undefined };
 export type ClipFramingMode = "full" | "focus";
 export const DEFAULT_CLIP_FRAMING_MODE: ClipFramingMode = "full";
+export type ClipOrientation = "vertical" | "horizontal";
+export const DEFAULT_CLIP_ORIENTATION: ClipOrientation = "vertical";
 
 export function isClipFramingMode(value: unknown): value is ClipFramingMode {
   return value === "full" || value === "focus";
+}
+
+export function isClipOrientation(value: unknown): value is ClipOrientation {
+  return value === "vertical" || value === "horizontal";
 }
 
 export type ClipBrollOverlay = { id: string; name: string; file: Blob; start: number; end: number; sourceOffset: number; layout: "pip" | "full"; scale: number; transitionIn: number; transitionOut: number };
