@@ -70,11 +70,11 @@ describe("private video storage adapter guards", () => {
     ];
     expect(() => validateMultipartCompletionParts(parts, 3)).toThrow(/Manifesto/);
     expect(() => validateMultipartCompletionParts([
-      parts[0]!
+      parts[0]!,
       { partNumber: 1, etag: '"duplicate"' },
     ], 2)).toThrow(/únicas/);
     expect(() => validateMultipartCompletionParts([
-      parts[1]!
+      parts[1]!,
       parts[0]!,
     ], 2)).toThrow(/únicas/);
     expect(() => validateMultipartCompletionParts([
