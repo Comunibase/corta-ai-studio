@@ -4,7 +4,9 @@ import { getRequest, setCookie, setResponseHeaders, setResponseStatus } from "@t
 import { authenticateSupabaseRequest } from "./supabase-auth.server";
 import { z } from "zod";
 
-import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips } from "./clips";
+import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips, type Clip } from "./clips";
+
+type SerializableClip = Pick<Clip, "id" | "title" | "hook" | "start" | "end" | "score" | "reason" | "hashtags" | "cropKeyframes">;
 
 const MAX_TRANSCRIPT_CHARS = 120_000;
 export const MAX_CLIP_OUTPUT_TOKENS = 6_500;
@@ -195,8 +197,21 @@ export const findClips = createServerFn({ method: "POST" })
         providerOptions: { openai: { store: false } },
       });
       const output = await result.output;
-      const clips = normalizeClips(output.clips, data.duration).filter((clip) => clip.end - clip.start >= data.minClipSeconds && clip.end - clip.start <= data.maxClipSeconds).slice(0, data.maxClips);
-      if (!clips.length) return { ok: false as const, message: "Não encontrei bons trechos neste vídeo." };
+      const normalizedClips = normalizeClips(output.clips, data.duration)
+        .filter((clip) => clip.end - clip.start >= data.minClipSeconds && clip.end - clip.start <= data.maxClipSeconds)
+        .slice(0, data.maxClips);
+      if (!normalizedClips.length) return { ok: false as const, message: "Não encontrei bons trechos neste vídeo." };
+      const clips: SerializableClip[] = normalizedClips.map((clip) => ({
+        id: clip.id,
+        title: clip.title,
+        hook: clip.hook,
+        start: clip.start,
+        end: clip.end,
+        score: clip.score,
+        reason: clip.reason,
+        hashtags: clip.hashtags,
+        ...(clip.cropKeyframes !== undefined ? { cropKeyframes: clip.cropKeyframes } : {}),
+      }));
       return { ok: true as const, clips };
     } catch (error) {
       if (request.signal.aborted) throw error;

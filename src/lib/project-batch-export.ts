@@ -98,8 +98,8 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
   }));
 
   return renderClipsSequentially(items, {
-    signal: options.signal,
-    onProgress: options.onProgress,
-    onItemResult: options.onItemResult,
+    ...(options.signal ? { signal: options.signal } : {}),
+    ...(options.onProgress ? { onProgress: options.onProgress } : {}),
+    ...(options.onItemResult ? { onItemResult: options.onItemResult } : {}),
   });
 }
