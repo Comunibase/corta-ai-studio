@@ -253,3 +253,13 @@
 - [ ] A biblioteca `Meus projetos` ainda não reabre o projeto salvo: o preview mostra “Volte à visão geral para acessar sua biblioteca”. A homologação final da Etapa 5 segue pendente apenas desse caminho de reabertura.
 - [x] Percentuais: Etapas 1, 2 e 4 em 100%; Etapa 5 em 7/8 (87,5%); Etapa 6 em 6/9 (66,7%); Etapa 7 em 7/14 (50%); Etapa 8 em 1/7 (14,3%).
 - [x] Sem merge, publicação, serviço pago ou usuário público; trabalho restrito a `preview/novo-visual-roxo`.
+
+
+## Reabertura confirmada da biblioteca local — 09/12/2026
+
+- [x] Após retornar à visão geral, a biblioteca do preview listou 1 projeto salvo no armazenamento local do navegador.
+- [x] Abrir o card `OS MELHORES COMENTÁRIOS DOS BRASILEIROS PELO XAXA.mp4` restaurou o vídeo original, os **5 cortes** e o editor do primeiro corte `0:00–0:30`.
+- [x] O fluxo local de ponta a ponta — análise autorizada pelo Gemini, edição, exportação vertical 1080p, salvar e reabrir — está comprovado no preview desktop.
+- [x] Etapa 5: **8/8 (100% no escopo do preview desktop)**. Etapas 1, 2 e 4 preservadas em 100%.
+- [x] Android continua pendente apenas na matriz transversal de compatibilidade do manual de QA; não foi simulado.
+- [x] Nenhum merge, publicação, serviço pago ou usuário público foi configurado; `main` permanece intacta.
