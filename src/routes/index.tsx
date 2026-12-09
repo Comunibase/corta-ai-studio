@@ -1225,7 +1225,9 @@ function Index() {
               </div>
             </div>
             <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-              Os cortes foram processados e renderizados pelo motor conectado. Cada cartão oferece o MP4 final para baixar; a prévia acima reproduz o arquivo renderizado.
+              {src
+                ? "Os cortes foram processados e renderizados pelo motor conectado. Cada cartão oferece o MP4 final para baixar; a prévia acima reproduz o arquivo renderizado."
+                : "A análise do link do YouTube gera sugestões de intervalo no player oficial; nenhum vídeo é baixado ou armazenado. Para editar e exportar um MP4, importe o arquivo original autorizado."}
             </div>
           </section>}
 
