@@ -263,3 +263,12 @@
 - [x] Etapa 5: **8/8 (100% no escopo do preview desktop)**. Etapas 1, 2 e 4 preservadas em 100%.
 - [x] Android continua pendente apenas na matriz transversal de compatibilidade do manual de QA; não foi simulado.
 - [x] Nenhum merge, publicação, serviço pago ou usuário público foi configurado; `main` permanece intacta.
+
+
+## Etapa 7 — duplicação e backup portátil no preview — 09/12/2026
+
+- [x] A biblioteca local duplicou o projeto salvo, criando `OS MELHORES COMENTÁRIOS DOS BRASILEIROS PELO XAXA.mp4 (cópia)` como segundo registro.
+- [x] A cópia foi reaberta e preservou os 5 cortes, vídeo original, intervalos e editor; o original permaneceu intacto.
+- [x] O backup portátil foi baixado para `C:\\Users\\souza\\Downloads\\OS-MELHORES-COMENT-RIOS-DOS-BRASILEIROS-PELO-XAXA-mp4.corta` com 38.196.560 bytes.
+- [ ] Renomear/excluir, importar o backup, transferir entre navegadores/dispositivos, testar quota baixa e concorrência real entre abas permanecem pendentes.
+- [x] Etapa 7 continua em **7/14 (50%)**, pois a checklist contabiliza os fluxos completos de CRUD e importação.
