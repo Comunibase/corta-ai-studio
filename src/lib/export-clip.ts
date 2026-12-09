@@ -523,11 +523,11 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         if (overlay.layout === "full") {
           const bw = element.videoWidth;
           const bh = element.videoHeight;
-          const bScale = framingMode === "full" ? Math.min(W / bw, H / bh) : Math.max(W / bw, H / bh);
+          const bScale = Math.max(W / bw, H / bh);
           const bWidth = bw * bScale;
           const bHeight = bh * bScale;
-          const bX = framingMode === "full" ? (W - bWidth) / 2 : -(bWidth - W) * (cropX / 100);
-          const bY = framingMode === "full" ? (H - bHeight) / 2 : -(bHeight - H) / 2;
+          const bX = -(bWidth - W) * (cropX / 100);
+          const bY = -(bHeight - H) / 2;
           ctx.drawImage(element, bX, bY, bWidth, bHeight);
         } else {
           let boxW = W * (overlay.scale / 100);
