@@ -234,3 +234,11 @@
 - [x] CI do commit [e14f8fd](https://github.com/Comunibase/corta-ai-studio/commit/e14f8fd838a7d5425fa110d23fd2c0965f5ae9dc) aprovada no push ([48217343147](https://github.com/Comunibase/corta-ai-studio/actions/runs/48217343147)) e no PR ([48217349290](https://github.com/Comunibase/corta-ai-studio/actions/runs/48217349290)).
 - [x] Etapa 5 permanece em 7/8 (87,5%); Etapas 1, 2 e 4 continuam em 100%.
 - [ ] Continua pendente apenas a execução externa Gemini/YouTube e homologação manual com mídia autorizada; não houve chamada real nesta rodada.
+
+
+## Teste real Gemini/YouTube — 09/12/2026
+
+- [x] Sessão privada ativa: o preview chamou o Gemini com um link público de teste e recebeu 2 sugestões válidas (`18,0–48,0 s` e `40,0–70,0 s`); o player oficial abriu os intervalos.
+- [x] Confirmado no comportamento real: link do YouTube gera timestamps/sugestões; não baixa nem cria MP4. A mensagem da interface foi corrigida para explicar que o arquivo original autorizado é necessário para edição/exportação.
+- [x] Etapa 5 permanece em 7/8 (87,5%); Etapas 1, 2 e 4 continuam em 100%.
+- [ ] Falta repetir com mídia própria/autorizada e salvar/reabrir o projeto para fechar a homologação manual.

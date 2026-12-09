@@ -396,3 +396,11 @@
 - [x] O preview atualizado exibe a ação real após recarregar; a CI do commit [e14f8fd](https://github.com/Comunibase/corta-ai-studio/commit/e14f8fd838a7d5425fa110d23fd2c0965f5ae9dc) passou no push ([run 48217343147](https://github.com/Comunibase/corta-ai-studio/actions/runs/48217343147)) e no PR ([run 48217349290](https://github.com/Comunibase/corta-ai-studio/actions/runs/48217349290)).
 - [x] Etapa 5 permanece em 7/8 (87,5%): configuração de secrets e integração de interface concluídas.
 - [ ] Falta somente executar a chamada real Gemini/YouTube com mídia própria/autorizada, consentimento, conferência dos cortes/timestamps e salvar/reabrir; essa chamada não foi disparada nesta rodada.
+
+
+## Teste real Gemini/YouTube — 09/12/2026
+
+- [x] Com a sessão privada ativa, o preview chamou o Gemini usando um link público de teste e retornou 2 sugestões válidas: `18,0–48,0 s` e `40,0–70,0 s`; o player oficial abriu o intervalo selecionado.
+- [x] O resultado confirmou que a análise de link produz timestamps/sugestões, não arquivos MP4. A interface foi corrigida para não prometer renderização; nenhum vídeo do YouTube foi baixado ou armazenado.
+- [x] A chamada real confirmou a integração, mas a Etapa 5 permanece em 7/8 (87,5%) porque a aprovação exige mídia própria/autorizada, consentimento registrado e salvar/reabrir o projeto.
+- [ ] Repetir com uma URL própria/autorizada e registrar a homologação completa; exportação exige o arquivo original autorizado.
