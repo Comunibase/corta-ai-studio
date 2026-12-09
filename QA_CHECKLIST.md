@@ -404,3 +404,14 @@
 - [x] O resultado confirmou que a análise de link produz timestamps/sugestões, não arquivos MP4. A interface foi corrigida para não prometer renderização; nenhum vídeo do YouTube foi baixado ou armazenado.
 - [x] A chamada real confirmou a integração, mas a Etapa 5 permanece em 7/8 (87,5%) porque a aprovação exige mídia própria/autorizada, consentimento registrado e salvar/reabrir o projeto.
 - [ ] Repetir com uma URL própria/autorizada e registrar a homologação completa; exportação exige o arquivo original autorizado.
+
+
+## Teste real de corte local e exportação — 09/12/2026
+
+- [x] Com a sessão privada ativa e após autorização explícita do usuário, a retomada do arquivo local `OS MELHORES COMENTÁRIOS DOS BRASILEIROS PELO XAXA.mp4` enviou transcript/quadros ao Gemini e concluiu sem novo erro.
+- [x] O preview exibiu **5 cortes encontrados** com intervalos, títulos, pontuações e timeline de legendas; o primeiro corte foi aberto no editor vertical com vídeo original.
+- [x] A ação `Exportar vertical` em 1080p gerou e baixou o MP4 `corta-comentarios-sobre-mayara-e-maraisa.mp4` (1.714.203 bytes) em `C:\\Users\\souza\\Downloads`; o arquivo é um artefato local do teste e não foi versionado.
+- [x] `Salvar projeto` criou a seção de exportação em lote no estado local do navegador.
+- [ ] A reabertura pela biblioteca continua bloqueada no preview: o controle `Meus projetos` exibiu “Volte à visão geral para acessar sua biblioteca”, sem listar/navegar para o projeto salvo. Corrigir esse fluxo antes de marcar a homologação final como 8/8.
+- [x] Nenhum serviço pago, usuário público, merge, publicação ou segredo foi alterado nesta rodada.
+- [x] Etapa 5 permanece em 7/8 (87,5%); Etapas 1, 2 e 4 permanecem em 100%.
