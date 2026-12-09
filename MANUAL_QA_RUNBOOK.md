@@ -238,3 +238,5 @@ Para cada exportação, registrar também:
 2. Execute o lote; confirme progresso por corte e aguarde a conversão MP4 terminar.
 3. Cada item salvo deve aparecer como `MP4` e baixar com extensão `.mp4`; nenhum `.webm` deve ser persistido.
 4. Para homologação completa, baixe pelo menos um lote horizontal e abra todos os arquivos em reprodutor independente; Android ainda não foi executado.
+
+**Execução real — 09/12/2026:** no preview Lovable privado, `Horizontal · 16:9` em 720p concluiu os 5 cortes (`5/5`, `0 falhas`) e persistiu cinco novos itens como `MP4`/`.mp4`. A correção [56d19cc](https://github.com/Comunibase/corta-ai-studio/commit/56d19cc04b6b6098fe44b28b64b8964478604a04) aguarda a limpeza de mídia/AudioContext entre cortes; CI push/PR verdes. Reprodução em player independente e Android permanecem pendentes.
