@@ -218,3 +218,11 @@
 
 - [x] O commit documental `dad8be01fa1808a393b61e2957afdca6b3b1ce33` passou na CI de push ([run 48210838602](https://github.com/Comunibase/corta-ai-studio/actions/runs/48210838602)) e na CI de pull request ([run 48210846897](https://github.com/Comunibase/corta-ai-studio/actions/runs/48210846897)); lint, TypeScript estrito, testes e build de produção foram aprovados.
 - [x] Preview Lovable atualizado para esse commit, pronto e não publicado; nenhum crédito de implementação foi usado.
+
+
+## Sessão privada confirmada no preview — 08/12/2026
+
+- [x] O usuário confirmou os secrets server-side `CORTA_PRIVATE_TEST_SECRET` e `GEMINI_API_KEY`; os valores não foram expostos nem registrados.
+- [x] O preview aceitou o segredo privado e abriu o app com o botão `Bloquear acesso`, confirmando a sessão do operador e o cookie HttpOnly de até 8 horas.
+- [x] Etapa 5 atualizada para 7/8 (87,5%); Etapas 1, 2 e 4 permanecem em 100%.
+- [ ] A chamada real Gemini/YouTube e a homologação com mídia autorizada, consentimento e salvar/reabrir continuam pendentes; nenhuma chamada externa foi disparada nesta rodada.
