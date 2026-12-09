@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Clip } from "./clips";
 
-const { exportClip, saveRenderedClip } = vi.hoisted(() => ({ exportClip: vi.fn(), saveRenderedClip: vi.fn() }));
+const { exportClip, ensureMp4Export, saveRenderedClip } = vi.hoisted(() => ({ exportClip: vi.fn(), ensureMp4Export: vi.fn(), saveRenderedClip: vi.fn() }));
 vi.mock("./export-clip", () => ({
   exportClip: (...args: unknown[]) => exportClip(...args),
   createExportFileName: (title: string, ext: string) => `corta-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.${ext}`,
+}));
+vi.mock("./ensure-mp4-export", () => ({
+  ensureMp4Export: (...args: unknown[]) => ensureMp4Export(...args),
 }));
 vi.mock("./rendered-clip-storage", () => ({
   saveRenderedClip: (...args: unknown[]) => saveRenderedClip(...args),
@@ -20,7 +23,8 @@ const clip = (id: string, start: number, cropX: number): Clip => ({
 describe("exportProjectClipsBatch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    exportClip.mockResolvedValue({ blob: new Blob(["video"], { type: "video/mp4" }), ext: "mp4" });
+    exportClip.mockResolvedValue({ blob: new Blob(["video"], { type: "video/webm" }), ext: "webm" });
+    ensureMp4Export.mockImplementation(async (blob: Blob) => new Blob([await blob.arrayBuffer()], { type: "video/mp4" }));
     saveRenderedClip.mockResolvedValue(undefined);
   });
 
@@ -33,7 +37,8 @@ describe("exportProjectClipsBatch", () => {
 
     expect(results.map((item) => item.status)).toEqual(["completed", "completed"]);
     expect(exportClip).toHaveBeenCalledTimes(2);
-    expect(exportClip.mock.calls[0]?.[0]).toMatchObject({ start: 0, end: 12, cropX: 20, resolution: 720 });
+    expect(exportClip.mock.calls[0]?.[0]).toMatchObject({ start: 0, end: 12, cropX: 20, orientation: "vertical", resolution: 720 });
+    expect(ensureMp4Export).toHaveBeenCalledTimes(2);
     expect(exportClip.mock.calls[1]?.[0]).toMatchObject({ start: 20, end: 32, cropX: 80, resolution: 720 });
     expect(saveRenderedClip).toHaveBeenCalledTimes(2);
     expect(saveRenderedClip.mock.calls.map((call) => call[0].clipId)).toEqual(["first", "second"]);
