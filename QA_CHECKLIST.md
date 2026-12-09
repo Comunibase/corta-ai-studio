@@ -415,3 +415,13 @@
 - [ ] A reabertura pela biblioteca continua bloqueada no preview: o controle `Meus projetos` exibiu “Volte à visão geral para acessar sua biblioteca”, sem listar/navegar para o projeto salvo. Corrigir esse fluxo antes de marcar a homologação final como 8/8.
 - [x] Nenhum serviço pago, usuário público, merge, publicação ou segredo foi alterado nesta rodada.
 - [x] Etapa 5 permanece em 7/8 (87,5%); Etapas 1, 2 e 4 permanecem em 100%.
+
+
+## Reabertura confirmada da biblioteca local — 09/12/2026
+
+- [x] Depois de clicar em `Novo vídeo`, a visão geral exibiu a biblioteca local com **1 projeto salvo** no navegador.
+- [x] O card `OS MELHORES COMENTÁRIOS DOS BRASILEIROS PELO XAXA.mp4` foi aberto novamente e restaurou os **5 cortes**, o vídeo original, o primeiro intervalo `0:00–0:30` e o editor de legendas.
+- [x] O fluxo completo local — análise autorizada, seleção de 5 cortes, edição, exportação vertical 1080p, salvar e reabrir — foi confirmado no preview desktop.
+- [x] Etapa 5 passa a **8/8 (100% no escopo do preview desktop)**; Etapas 1, 2 e 4 permanecem em 100%.
+- [x] A matriz Android continua pendente no roteiro geral de QA e não foi declarada como executada nesta sessão.
+- [x] Sem merge, publicação, serviço pago, usuário público ou exposição de segredos; trabalho restrito a `preview/novo-visual-roxo`.
