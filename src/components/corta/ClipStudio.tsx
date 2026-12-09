@@ -555,7 +555,7 @@ export function ClipStudio({
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
       <div className="mx-auto w-full max-w-[320px]">
-        <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black">
+        <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black`}>
 <Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
           <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => {
@@ -1107,7 +1107,7 @@ export function ClipStudio({
         <div className="flex flex-col gap-3 sm:flex-row">
           {exporting === null ? (
             <Button variant="signal" size="xl" className="flex-1" onClick={runExport}>
-              <Download /> Exportar vertical
+              <Download /> Exportar {orientation === "vertical" ? "vertical" : "horizontal"}
             </Button>
           ) : (
             <Button variant="pill" size="xl" className="flex-1" onClick={() => abort.current?.abort()}>
