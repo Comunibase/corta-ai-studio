@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import type { Clip, TimedWord } from "@/lib/clips";
+import { DEFAULT_CLIP_ORIENTATION, type Clip, type ClipOrientation, type TimedWord } from "@/lib/clips";
 import { exportProjectClipsBatch } from "@/lib/project-batch-export";
 import { deleteRenderedClip, listRenderedClips, type RenderedClipAsset } from "@/lib/rendered-clip-storage";
 import type { BatchRenderProgress } from "@/lib/render-clips-batch";
@@ -18,6 +18,7 @@ export function ProjectBatchExport({ projectId, src, sourceFile, clips, words }:
   const [progress, setProgress] = useState<BatchRenderProgress | null>(null);
   const [busy, setBusy] = useState(false);
   const [resolution, setResolution] = useState<720 | 1080>(1080);
+  const [orientation, setOrientation] = useState<ClipOrientation>(DEFAULT_CLIP_ORIENTATION);
   const abortRef = useRef<AbortController | null>(null);
 
   const refresh = async () => {
@@ -34,7 +35,7 @@ export function ProjectBatchExport({ projectId, src, sourceFile, clips, words }:
     setProgress(null);
     try {
       const results = await exportProjectClipsBatch({
-        projectId, src, sourceFile, clips, words, resolution, signal: controller.signal,
+        projectId, src, sourceFile, clips, words, resolution, orientation, signal: controller.signal,
         onProgress: setProgress,
       });
       await refresh();
@@ -71,6 +72,9 @@ export function ProjectBatchExport({ projectId, src, sourceFile, clips, words }:
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="font-bold">Exportar todos os cortes</h2><p className="text-xs text-muted-foreground">Renderização sequencial; cada arquivo é salvo neste navegador.</p></div>
       <div className="flex items-center gap-2">
+        <select aria-label="Formato da exportação em lote" value={orientation} onChange={(event) => setOrientation(event.target.value as ClipOrientation)} disabled={busy} className="h-9 rounded-lg border border-border bg-background px-2 text-sm">
+          <option value="vertical">Vertical · 9:16</option><option value="horizontal">Horizontal · 16:9</option>
+        </select>
         <select aria-label="Resolução da exportação em lote" value={resolution} onChange={(event) => setResolution(Number(event.target.value) as 720 | 1080)} disabled={busy} className="h-9 rounded-lg border border-border bg-background px-2 text-sm">
           <option value={720}>720p</option><option value={1080}>1080p</option>
         </select>
