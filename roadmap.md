@@ -284,3 +284,10 @@
 - [x] Escopo preservado: Etapas 1, 2 e 4 em 100%; Etapa 5 em 100% no preview desktop; Etapa 6 em 66,7%; Etapa 7 em 50%; Etapa 8 em 14,3%.
 - [ ] Falta a exportação horizontal real em dispositivo/reprodutor independente e a matriz Android; não são bloqueios para o código entregue, mas permanecem pendências de QA.
 - [x] Branch exclusiva `preview/novo-visual-roxo`; sem merge, publicação, serviço pago ou usuários públicos.
+
+## Exportação em lote e MP4 obrigatório — 09/12/2026
+
+- [x] A escolha de orientação foi propagada para o fluxo de lote; cada item renderiza na mesma proporção selecionada.
+- [x] `ensureMp4Export` agora também é aplicado no lote, com persistência estritamente `video/mp4`/`.mp4`.
+- [x] Commit [208a382](https://github.com/Comunibase/corta-ai-studio/commit/208a3821f2b401049c596ef9ea091608e462902f) aprovado no push [2020](https://github.com/Comunibase/corta-ai-studio/actions/runs/48361868326) e PR [2021](https://github.com/Comunibase/corta-ai-studio/actions/runs/48361883104).
+- [ ] QA externo de lote horizontal e Android permanecem pendentes; percentuais não mudam.
