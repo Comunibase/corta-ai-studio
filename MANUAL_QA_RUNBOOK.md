@@ -206,3 +206,16 @@ Para cada exportação, registrar também:
 - [ ] Android e a matriz ampliada de dispositivos permanecem pendentes; não foram simulados nesta execução.
 
 **Restrições observadas:** nenhum arquivo de mídia foi versionado; nenhum serviço pago, usuário público, merge ou publicação foi configurado.
+
+
+## Etapa 7 — duplicação e backup portátil — 09/12/2026
+
+**Ambiente:** preview Lovable privado, navegador desktop, sessão do operador ativa; projeto local já salvo na biblioteca.
+
+- [x] Retornar à visão geral mostrou 1 projeto salvo.
+- [x] Acionar **Duplicar** criou um segundo registro com o sufixo `(cópia)`.
+- [x] Abrir a cópia restaurou os 5 cortes, intervalos, títulos e o editor do primeiro corte; o original permaneceu na biblioteca.
+- [x] Acionar **Baixar backup** gerou `OS-MELHORES-COMENT-RIOS-DOS-BRASILEIROS-PELO-XAXA-mp4.corta` em `C:\\Users\\souza\\Downloads`, 38.196.560 bytes.
+- [ ] Renomear, excluir, importar o backup, transferir para outro navegador/dispositivo, quota baixa e concorrência entre abas continuam sem homologação real. Nenhuma exclusão foi executada.
+
+**Resultado:** duplicação/reabertura e geração do backup estão comprovadas; a etapa 7 geral permanece em 7/14 até concluir os cenários restantes.
