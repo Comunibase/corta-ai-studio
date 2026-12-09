@@ -242,3 +242,14 @@
 - [x] Confirmado no comportamento real: link do YouTube gera timestamps/sugestões; não baixa nem cria MP4. A mensagem da interface foi corrigida para explicar que o arquivo original autorizado é necessário para edição/exportação.
 - [x] Etapa 5 permanece em 7/8 (87,5%); Etapas 1, 2 e 4 continuam em 100%.
 - [ ] Falta repetir com mídia própria/autorizada e salvar/reabrir o projeto para fechar a homologação manual.
+
+
+## Corte local renderizado no preview — 09/12/2026
+
+- [x] O usuário autorizou explicitamente o envio do transcript/quadros do arquivo local `OS MELHORES COMENTÁRIOS DOS BRASILEIROS PELO XAXA.mp4` ao Gemini; a retomada concluiu e retornou 5 cortes.
+- [x] O editor local exibiu o vídeo original, 5 intervalos sugeridos, timeline de legendas e controle de exportação vertical.
+- [x] Exportação real em 1080p concluída: MP4 `corta-comentarios-sobre-mayara-e-maraisa.mp4` baixado no navegador (1.714.203 bytes). Nenhum arquivo de mídia foi enviado ao repositório.
+- [x] Projeto salvo no IndexedDB do preview; a seção de exportação em lote apareceu após salvar.
+- [ ] A biblioteca `Meus projetos` ainda não reabre o projeto salvo: o preview mostra “Volte à visão geral para acessar sua biblioteca”. A homologação final da Etapa 5 segue pendente apenas desse caminho de reabertura.
+- [x] Percentuais: Etapas 1, 2 e 4 em 100%; Etapa 5 em 7/8 (87,5%); Etapa 6 em 6/9 (66,7%); Etapa 7 em 7/14 (50%); Etapa 8 em 1/7 (14,3%).
+- [x] Sem merge, publicação, serviço pago ou usuário público; trabalho restrito a `preview/novo-visual-roxo`.
