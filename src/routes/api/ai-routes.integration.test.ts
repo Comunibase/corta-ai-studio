@@ -151,9 +151,9 @@ describe("AI HTTP route handlers", () => {
     ];
 
     const responses = await Promise.all([
-      transcribe(context(requests[0])),
-      findClips(context(requests[1])),
-      youtubeAnalysis(context(requests[2])),
+      transcribe(context(requests[0]!)),
+      findClips(context(requests[1]!)),
+      youtubeAnalysis(context(requests[2]!)),
     ]);
 
     expect(responses.map((response) => response.status)).toEqual([403, 403, 403]);

@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/auth/signup")({
         let body: unknown;
         try {
           const boundedBody = await readLimitedBody(request.body, 8_192, request.signal);
-          body = JSON.parse(await boundedBody.text()) as unknown;
+          body = JSON.parse(new TextDecoder().decode(boundedBody)) as unknown;
         } catch (error) {
           if (request.signal.aborted) return new Response(null, { status: 499 });
           if (error instanceof RangeError) return jsonResponse({ error: "Solicitação muito grande." }, 413);

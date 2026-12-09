@@ -220,18 +220,18 @@ export function ClipStudio({
     const elapsed = videoTime - clip.start;
     const original = video.current;
     if (original) original.volume = getAudioTrackGain(elapsed, clip.end - clip.start, originalFadeIn, originalFadeOut, originalVolume / 100);
+    const narration = narrationPreview.current;
     const music = musicPreview.current;
     if (music && backgroundMusic && Number.isFinite(music.duration) && music.duration > 0) {
       const position = getAudioTrackPosition(videoTime, clip.start, 0, music.duration, true, audioSettings.backgroundMusicOffset ?? 0);
       if (position !== null) {
         if (Math.abs(music.currentTime - position) > 0.35) music.currentTime = position;
-        const narrationActive = !!narrationFile && getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0) !== null;
+        const narrationActive = !!narration && !!narrationFile && Number.isFinite(narration.duration) && narration.duration > 0 && getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0) !== null;
         music.volume = getDuckedMusicVolume(getAudioTrackGain(elapsed, clip.end - clip.start, backgroundFadeIn, backgroundFadeOut, backgroundVolume / 100), duckMusicDuringNarration, narrationActive);
         if (!video.current?.paused && music.paused) void music.play().catch(() => undefined);
       } else music.pause();
     } else music?.pause();
 
-    const narration = narrationPreview.current;
     if (narration && narrationFile && Number.isFinite(narration.duration) && narration.duration > 0) {
       const position = getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0);
       if (position !== null) {
@@ -379,7 +379,7 @@ export function ClipStudio({
     const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
     if (!bounds || bounds.width <= 0 || event.button !== 0) return;
     const edgeTarget = (event.target as HTMLElement).closest<HTMLElement>("[data-caption-edge]");
-    const edgeValue = edgeTarget?.dataset.captionEdge;
+    const edgeValue = edgeTarget?.getAttribute("data-caption-edge");
     const edge = edgeValue === "start" || edgeValue === "end" ? edgeValue : "move";
     const cue = captionCues[index];
     if (!cue) return;
@@ -442,7 +442,7 @@ export function ClipStudio({
       const { exportClip, createExportFileName } = await import("@/lib/export-clip");
       const rendered = await exportClip({
         src,
-        sourceBlob: sourceFile,
+        sourceBlob: sourceFile ?? null,
         start: clip.start,
         end: clip.end,
         cropX: cropBase,

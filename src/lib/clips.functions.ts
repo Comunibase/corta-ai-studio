@@ -143,7 +143,7 @@ export const findClips = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const request = getRequest();
     const auth = await authenticateSupabaseRequest(request);
-    setResponseHeaders({ "cache-control": "no-store" });
+    setResponseHeaders(new Headers({ "Cache-Control": "no-store" }));
     for (const serialized of auth.setCookies) {
       const [pair, ...attributes] = serialized.split(";");
       const separator = pair?.indexOf("=") ?? -1;
@@ -161,7 +161,7 @@ export const findClips = createServerFn({ method: "POST" })
         path: "/",
         httpOnly: true,
         sameSite: "lax",
-        ...(Number.isSafeInteger(maxAge) && maxAge! >= 0 ? { maxAge } : {}),
+        ...(typeof maxAge === "number" && Number.isSafeInteger(maxAge) && maxAge >= 0 ? { maxAge } : {}),
         ...(attributes.some((attribute) => attribute.trim().toLowerCase() === "secure") ? { secure: true } : {}),
       });
     }

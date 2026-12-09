@@ -97,7 +97,7 @@ export async function selectClipsWithGemini(
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify(body),
-      signal,
+      ...(signal ? { signal } : {}),
     },
   );
   if (!response.ok) throw new GeminiClipSelectionProviderError(response.status);

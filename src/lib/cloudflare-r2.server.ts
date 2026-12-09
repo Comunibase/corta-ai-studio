@@ -44,12 +44,8 @@ export function readCloudflareR2Config(
   const secretAccessKey = env.R2_SECRET_ACCESS_KEY?.trim() ?? "";
   const bucketName = env.R2_BUCKET_NAME?.trim() ?? "";
 
-  const missing = [
-    ["CLOUDFLARE_ACCOUNT_ID", accountId],
-    ["R2_ACCESS_KEY_ID", accessKeyId],
-    ["R2_SECRET_ACCESS_KEY", secretAccessKey],
-    ["R2_BUCKET_NAME", bucketName],
-  ].filter(([, value]) => !value).map(([name]) => name);
+  const missing = [accountId ? null : "CLOUDFLARE_ACCOUNT_ID", accessKeyId ? null : "R2_ACCESS_KEY_ID", secretAccessKey ? null : "R2_SECRET_ACCESS_KEY", bucketName ? null : "R2_BUCKET_NAME"]
+    .filter((name): name is string => name !== null);
 
   if (missing.length > 0) return { status: "not-configured", missing };
 

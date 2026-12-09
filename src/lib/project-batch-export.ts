@@ -94,7 +94,6 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
         createdAt: Date.now(),
       };
       await saveRenderedClip(asset);
-      return asset;
     },
   }));
 

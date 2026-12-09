@@ -11,10 +11,11 @@ export function normalizeLocalProjectName(name: string): string {
   return name.trim().replace(/\s+/g, " ");
 }
 
-export function validateLocalProject(project: LocalProject): void {
-  if (project === null || typeof project !== "object" || Array.isArray(project)) {
+export function validateLocalProject(value: unknown): void {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new TypeError("Identificação do projeto inválida.");
   }
+  const project = value as LocalProject;
   if (typeof project.id !== "string" || !project.id.trim() || project.id.length > 128 || typeof project.name !== "string" || !project.name.trim() || project.name.length > 100 || typeof project.fileName !== "string" || !project.fileName.trim() || project.fileName.length > 255) {
     throw new TypeError("Identificação do projeto inválida.");
   }

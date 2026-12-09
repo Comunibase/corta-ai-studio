@@ -60,7 +60,9 @@ export const Route = createFileRoute("/api/transcribe")({
           // request.headers through a Headers-like adapter that is not iterable,
           // so passing it directly into Request() throws "headers is not iterable".
           // Preserve the original boundary-bearing Content-Type explicitly.
-          const multipartResponse = new Response(body, {
+          const responseBytes = new Uint8Array(body.byteLength);
+          responseBytes.set(body);
+          const multipartResponse = new Response(responseBytes.buffer, {
             headers: { "content-type": contentType },
           });
           form = await multipartResponse.formData();

@@ -205,7 +205,7 @@ export async function analyzeYouTubeWithGeminiPilot(
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify(body),
-      signal,
+      ...(signal ? { signal } : {}),
     });
     if (response.ok) break;
 

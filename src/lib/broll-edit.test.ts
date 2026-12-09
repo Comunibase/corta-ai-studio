@@ -25,7 +25,7 @@ describe("B-roll overlay selection", () => {
 
 describe("B-roll validation edge cases", () => {
   it("rejects duplicate ids, invalid offsets and invalid scale", () => {
-    const base = { id: "b", name: "B-roll", file: new Blob(["b"], { type: "video/mp4" }), start: 1, end: 5, sourceOffset: 0, layout: "pip" as const, scale: 35 };
+    const base = { id: "b", name: "B-roll", file: new Blob(["b"], { type: "video/mp4" }), start: 1, end: 5, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 0, transitionOut: 0 };
     expect(() => validateBrollOverlays([base, base], 0, 10)).toThrow();
     expect(() => validateBrollOverlays([{ ...base, sourceOffset: 61 }], 0, 10)).toThrow();
     expect(() => validateBrollOverlays([{ ...base, scale: 70 }], 0, 10)).toThrow();

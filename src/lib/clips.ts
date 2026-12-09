@@ -9,16 +9,16 @@ export type ClipAudioSettings = {
   originalVolume: number;
   originalFadeIn: number;
   originalFadeOut: number;
-  backgroundMusic?: Blob;
-  backgroundMusicName?: string;
-  backgroundMusicOffset?: number;
+  backgroundMusic?: Blob | undefined;
+  backgroundMusicName?: string | undefined;
+  backgroundMusicOffset?: number | undefined;
   backgroundVolume: number;
   backgroundFadeIn: number;
   backgroundFadeOut: number;
-  narration?: Blob;
-  narrationName?: string;
-  narrationSourceOffset?: number;
-  narrationDuration?: number;
+  narration?: Blob | undefined;
+  narrationName?: string | undefined;
+  narrationSourceOffset?: number | undefined;
+  narrationDuration?: number | undefined;
   narrationVolume: number;
   narrationOffset: number;
   narrationFadeIn: number;
@@ -42,30 +42,30 @@ export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
 };
 
 export type ClipCameraAngle = { id: string; name: string; file: Blob; syncOffset: number };
-export type ClipCameraSwitch = { at: number; angleId: string; transitionDuration?: number };
-export type CropKeyframe = { at: number; x: number; easing?: "linear" | "ease-in-out" | "hold" };
+export type ClipCameraSwitch = { at: number; angleId: string; transitionDuration?: number | undefined };
+export type CropKeyframe = { at: number; x: number; easing?: "linear" | "ease-in-out" | "hold" | undefined };
 
 export type ClipBrollOverlay = { id: string; name: string; file: Blob; start: number; end: number; sourceOffset: number; layout: "pip" | "full"; scale: number; transitionIn: number; transitionOut: number };
 
 export type Clip = {
-  cameraAngles?: ClipCameraAngle[];
-  cameraSwitches?: ClipCameraSwitch[];
-  brollOverlays?: ClipBrollOverlay[];
-  cropX?: number;
-  cropKeyframes?: CropKeyframe[];
-  wordTimings?: TimedWord[];
-  audioSettings?: ClipAudioSettings;
+  cameraAngles?: ClipCameraAngle[] | undefined;
+  cameraSwitches?: ClipCameraSwitch[] | undefined;
+  brollOverlays?: ClipBrollOverlay[] | undefined;
+  cropX?: number | undefined;
+  cropKeyframes?: CropKeyframe[] | undefined;
+  wordTimings?: TimedWord[] | undefined;
+  audioSettings?: ClipAudioSettings | undefined;
   id: string;
   title: string;
   hook: string;
-  exportUrl?: string;
+  exportUrl?: string | undefined;
   start: number;
   end: number;
   score: number;
   reason: string;
   hashtags: string[];
-  captions?: CaptionCue[];
-  captionStyle?: CaptionStyle;
+  captions?: CaptionCue[] | undefined;
+  captionStyle?: CaptionStyle | undefined;
 };
 
 export const MIN_CLIP_SECONDS = 10;

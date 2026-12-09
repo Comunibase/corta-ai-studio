@@ -16,11 +16,11 @@ export type LocalJob = {
   goal: string;
   stage: LocalJobStage;
   status: "processing" | "interrupted" | "failed" | "ready";
-  segments?: Segment[];
-  clips?: Clip[];
-  activeId?: string | null;
-  completedChunks?: TranscribedChunk[];
-  error?: string;
+  segments?: Segment[] | undefined;
+  clips?: Clip[] | undefined;
+  activeId?: string | null | undefined;
+  completedChunks?: TranscribedChunk[] | undefined;
+  error?: string | undefined;
   createdAt: number;
   updatedAt: number;
 };

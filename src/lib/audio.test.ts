@@ -4,7 +4,8 @@ import { SAMPLE_RATE, audioBufferToMono16k, chunkPcm, encodeWav } from "./audio"
 
 
 describe("audioBufferToMono16k", () => {
-  function fakeAudio(channels: Float32Array[], sampleRate: number) {
+  type AudioChannel = ReturnType<AudioBuffer["getChannelData"]>;
+  function fakeAudio(channels: AudioChannel[], sampleRate: number) {
     return {
       length: channels[0]?.length ?? 0,
       numberOfChannels: channels.length,

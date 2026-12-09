@@ -10,7 +10,7 @@ describe("planVisualSamples", () => {
   it("keeps long videos within the fixed sample budget", () => {
     const points = planVisualSamples(30 * 60);
     expect(points).toHaveLength(MAX_VISUAL_SAMPLES);
-    expect(points[0].time).toBe(0);
+    expect(points[0]!.time).toBe(0);
     expect(points.at(-1)?.time).toBeLessThan(30 * 60);
     expect(getVisualSamplingInterval(30 * 60)).toBeGreaterThan(1);
   });

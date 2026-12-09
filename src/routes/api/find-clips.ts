@@ -61,9 +61,9 @@ export const Route = createFileRoute("/api/find-clips")({
           if (!parsed.success) {
             return jsonResponse({ ok: false, message: "A transcrição ou as configurações de corte são inválidas." }, 400);
           }
-          if (!record.consent || typeof record.consent !== "object" ||
-              (record.consent as Record<string, unknown>).acceptedFreeTierDataUse !== true ||
-              (record.consent as Record<string, unknown>).videoVisibility !== "test") {
+          if (!record["consent"] || typeof record["consent"] !== "object" ||
+              (record["consent"] as Record<string, unknown>)["acceptedFreeTierDataUse"] !== true ||
+              (record["consent"] as Record<string, unknown>)["videoVisibility"] !== "test") {
             return jsonResponse({
               ok: false,
               message: "Antes de enviar a transcrição e os quadros ao Google Gemini, confirme o uso do nível gratuito para este vídeo de teste.",

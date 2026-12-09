@@ -14,7 +14,7 @@ import { exportProjectClipsBatch } from "./project-batch-export";
 
 const clip = (id: string, start: number, cropX: number): Clip => ({
   id, title: id, hook: "", start, end: start + 12, score: 90, reason: "", hashtags: [],
-  cropX, captions: [], captionStyle: undefined,
+  cropX, captions: [],
 });
 
 describe("exportProjectClipsBatch", () => {
