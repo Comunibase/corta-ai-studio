@@ -272,3 +272,15 @@
 - [x] O backup portátil foi baixado para `C:\\Users\\souza\\Downloads\\OS-MELHORES-COMENT-RIOS-DOS-BRASILEIROS-PELO-XAXA-mp4.corta` com 38.196.560 bytes.
 - [ ] Renomear/excluir, importar o backup, transferir entre navegadores/dispositivos, testar quota baixa e concorrência real entre abas permanecem pendentes.
 - [x] Etapa 7 continua em **7/14 (50%)**, pois a checklist contabiliza os fluxos completos de CRUD e importação.
+
+
+## Enquadramento de composição e orientação de exportação — 09/12/2026
+
+- [x] O enquadramento deixou de ser somente `object-cover` centralizado: **Composição total** é o padrão para preservar planos abertos, com **Foco no assunto** como opção para cortes verticais mais fechados.
+- [x] Preview e canvas usam o mesmo modo; keyframes horizontais ficam desabilitados em Composição total para não contradizer a preservação da cena.
+- [x] Cada corte permite escolher **Vertical 9:16** ou **Horizontal 16:9**, atualizando preview, dimensões de resolução e ação de exportação.
+- [x] A entrega permanece MP4: `ensureMp4Export` converte o render local e `ClipStudio` rejeita qualquer resultado que não tenha MIME `video/mp4`.
+- [x] Commit [f5b2718](https://github.com/Comunibase/corta-ai-studio/commit/f5b2718374bd683fa3eeab7495a0772394d6eb55) sincronizado no preview; CI push [2004](https://github.com/Comunibase/corta-ai-studio/actions/runs/48228645467) e PR [2005](https://github.com/Comunibase/corta-ai-studio/actions/runs/48228650612) verdes.
+- [x] Escopo preservado: Etapas 1, 2 e 4 em 100%; Etapa 5 em 100% no preview desktop; Etapa 6 em 66,7%; Etapa 7 em 50%; Etapa 8 em 14,3%.
+- [ ] Falta a exportação horizontal real em dispositivo/reprodutor independente e a matriz Android; não são bloqueios para o código entregue, mas permanecem pendências de QA.
+- [x] Branch exclusiva `preview/novo-visual-roxo`; sem merge, publicação, serviço pago ou usuários públicos.
