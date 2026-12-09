@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type TimedWord, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, isClipFramingMode, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
@@ -35,6 +35,7 @@ export type ExportOptions = {
   cameraSwitches?: ClipCameraSwitch[] | undefined;
   brollOverlays?: ClipBrollOverlay[] | undefined;
   cropKeyframes?: CropKeyframe[] | undefined;
+  framingMode?: ClipFramingMode | undefined;
   captionStyle: CaptionStyle;
   resolution: 720 | 1080;
   onProgress?: ((p: number) => void) | undefined;
@@ -210,6 +211,8 @@ function scheduleGainEnvelope(gain: GainNode, target: number, fadeIn: number, fa
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
   throwIfAborted(opts.signal);
   validateExportRange(opts.start, opts.end, opts.cropX);
+  const framingMode = opts.framingMode ?? DEFAULT_CLIP_FRAMING_MODE;
+  if (!isClipFramingMode(framingMode)) throw new Error("O modo de enquadramento é inválido.");
   validateExportResolution(opts.resolution);
   if (!validateCaptionCues(opts.captionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
@@ -481,16 +484,16 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       const drawCameraFrame = (frame: HTMLVideoElement, alpha = 1) => {
         const vw = frame.videoWidth || video.videoWidth;
         const vh = frame.videoHeight || video.videoHeight;
-        const scale = Math.max(W / vw, H / vh);
+        const scale = framingMode === "full" ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
         const dw = vw * scale;
         const dh = vh * scale;
-        const dx = -(dw - W) * (cropX / 100);
-        const dy = -(dh - H) / 2;
+        const dx = framingMode === "full" ? (W - dw) / 2 : -(dw - W) * (cropX / 100);
+        const dy = framingMode === "full" ? (H - dh) / 2 : -(dh - H) / 2;
         ctx.globalAlpha = alpha;
         ctx.drawImage(frame, dx, dy, dw, dh);
         ctx.globalAlpha = 1;
       };
-      ctx.fillStyle = "#000";
+      ctx.fillStyle = framingMode === "full" ? "#120a1f" : "#000";
       ctx.fillRect(0, 0, W, H);
       if (transition) {
         drawCameraFrame(resolveCamera(transition.fromId));
@@ -520,11 +523,11 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         if (overlay.layout === "full") {
           const bw = element.videoWidth;
           const bh = element.videoHeight;
-          const bScale = Math.max(W / bw, H / bh);
+          const bScale = framingMode === "full" ? Math.min(W / bw, H / bh) : Math.max(W / bw, H / bh);
           const bWidth = bw * bScale;
           const bHeight = bh * bScale;
-          const bX = -(bWidth - W) * (cropX / 100);
-          const bY = -(bHeight - H) / 2;
+          const bX = framingMode === "full" ? (W - bWidth) / 2 : -(bWidth - W) * (cropX / 100);
+          const bY = framingMode === "full" ? (H - bHeight) / 2 : -(bHeight - H) / 2;
           ctx.drawImage(element, bX, bY, bWidth, bHeight);
         } else {
           let boxW = W * (overlay.scale / 100);
