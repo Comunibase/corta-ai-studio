@@ -13,7 +13,7 @@ import { getActiveBrollOverlayIds, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
-import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, type ClipBrollOverlay } from "@/lib/clips";
+import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay } from "@/lib/clips";
 import { cancelClipRenderJob, completeClipRenderJob, createClipRenderJob, failClipRenderJob, startClipRenderJob, updateClipRenderProgress, type ClipRenderJob } from "@/lib/clip-render-jobs";
 
 function maxCameraTransitionDuration(switches: NonNullable<Clip["cameraSwitches"]>, at: number, clipEnd: number): number {
@@ -87,6 +87,7 @@ export function ClipStudio({
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
   const [resolution, setResolution] = useState<720 | 1080>(1080);
+  const [orientation, setOrientation] = useState<ClipOrientation>(DEFAULT_CLIP_ORIENTATION);
   const effectiveWords = useMemo(() => clip.wordTimings ?? words
     .filter((word) => word.end > clip.start && word.start < clip.end)
     .map((word) => ({ ...word, start: Math.max(clip.start, word.start), end: Math.min(clip.end, word.end) })),
@@ -472,6 +473,7 @@ export function ClipStudio({
         brollOverlays: clip.brollOverlays,
         cropKeyframes,
         framingMode,
+        orientation,
         captionStyle,
         resolution,
         signal: controller.signal,
@@ -553,7 +555,7 @@ export function ClipStudio({
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
       <div className="mx-auto w-full max-w-[320px]">
-        <div ref={previewContainer} className="relative aspect-[9/16] overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black">
+        <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black">
 <Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
           <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => {
@@ -1089,12 +1091,18 @@ export function ClipStudio({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <label htmlFor="export-resolution" className="mb-2 block text-xs font-semibold text-muted-foreground">Resolução de exportação</label>
-          <select id="export-resolution" value={resolution} onChange={(event) => setResolution(Number(event.target.value) as 720 | 1080)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
-            <option value={720}>720p · 720 × 1280 · arquivo mais leve</option>
-            <option value={1080}>1080p · 1080 × 1920 · alta definição</option>
+        <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+          <label htmlFor="export-orientation" className="block text-xs font-semibold text-muted-foreground">Formato do vídeo</label>
+          <select id="export-orientation" aria-label="Formato do vídeo" value={orientation} onChange={(event) => setOrientation(event.target.value as ClipOrientation)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
+            <option value="vertical">Vertical · 9:16 · Shorts, Reels e TikTok</option>
+            <option value="horizontal">Horizontal · 16:9 · YouTube e telas</option>
           </select>
+          <label htmlFor="export-resolution" className="block text-xs font-semibold text-muted-foreground">Resolução de exportação</label>
+          <select id="export-resolution" value={resolution} onChange={(event) => setResolution(Number(event.target.value) as 720 | 1080)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
+            <option value={720}>720p · {orientation === "vertical" ? "720 × 1280" : "1280 × 720"} · arquivo mais leve</option>
+            <option value={1080}>1080p · {orientation === "vertical" ? "1080 × 1920" : "1920 × 1080"} · alta definição</option>
+          </select>
+          <p className="text-[11px] text-muted-foreground">A entrega final é sempre MP4 para facilitar a abertura em celulares, computadores e TVs.</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           {exporting === null ? (
