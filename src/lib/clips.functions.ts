@@ -136,7 +136,7 @@ CAMPOS:
 - score: potencial de retenção/compartilhamento de 0 a 100, considerando gancho, clareza, payoff e autonomia.
 - reason: explique em uma frase qual é a preparação, onde está o payoff e por que o corte funciona.
 - hashtags: 3 a 5 hashtags específicas e relevantes.
-- cropKeyframes (opcional): use somente quando os quadros visuais anexados mostrarem claramente uma pessoa/rosto para acompanhar. Para cada quadro útil dentro do intervalo do corte, retorne {at, x}, usando o timestamp absoluto do vídeo e x de 0 a 100 como posição horizontal do assunto principal no quadro original. Inclua um keyframe quando o assunto mudar de posição; não invente posições em tempos sem evidência visual. Se não houver pessoa identificável ou evidência suficiente, omita cropKeyframes e mantenha o enquadramento central padrão.
+- cropKeyframes (opcional): o editor preserva a composição total por padrão. Só use keyframes quando os quadros visuais anexados mostrarem claramente um único assunto/rosto que precise de foco no modo vertical. Para cada quadro útil dentro do intervalo do corte, retorne {at, x}, usando o timestamp absoluto do vídeo e x de 0 a 100 como posição horizontal do assunto principal no quadro original. Inclua um keyframe quando o assunto mudar de posição; não invente posições em tempos sem evidência visual. Em cenas com várias pessoas, diálogo entre lados diferentes, ação distribuída ou piada que depende do plano aberto, omita cropKeyframes para manter a cena inteira visível.
 Retorne os melhores cortes, não uma quantidade fixa. Se houver material suficiente, prefira variedade temporal e temática. Responda no idioma falado no vídeo.`;
 }
 
