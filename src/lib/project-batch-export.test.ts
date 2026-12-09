@@ -24,7 +24,7 @@ describe("exportProjectClipsBatch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     exportClip.mockResolvedValue({ blob: new Blob(["video"], { type: "video/webm" }), ext: "webm" });
-    ensureMp4Export.mockImplementation(async (blob: Blob) => new Blob([await blob.arrayBuffer()], { type: "video/mp4" }));
+    ensureMp4Export.mockResolvedValue(new Blob(["video"], { type: "video/mp4" }));
     saveRenderedClip.mockResolvedValue(undefined);
   });
 
