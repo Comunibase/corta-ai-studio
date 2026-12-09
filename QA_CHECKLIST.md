@@ -425,3 +425,12 @@
 - [x] Etapa 5 passa a **8/8 (100% no escopo do preview desktop)**; Etapas 1, 2 e 4 permanecem em 100%.
 - [x] A matriz Android continua pendente no roteiro geral de QA e não foi declarada como executada nesta sessão.
 - [x] Sem merge, publicação, serviço pago, usuário público ou exposição de segredos; trabalho restrito a `preview/novo-visual-roxo`.
+
+
+## Etapa 7 — duplicação e backup portátil no preview — 09/12/2026
+
+- [x] A biblioteca exibiu o projeto local salvo e o botão **Duplicar** criou um segundo projeto com nome `OS MELHORES COMENTÁRIOS DOS BRASILEIROS PELO XAXA.mp4 (cópia)` e timestamp de atualização próprio.
+- [x] Abrir a cópia restaurou o vídeo original, os **5 cortes**, os mesmos intervalos/títulos e o editor do primeiro corte; o projeto original continuou preservado.
+- [x] **Baixar backup** gerou o arquivo `OS-MELHORES-COMENT-RIOS-DOS-BRASILEIROS-PELO-XAXA-mp4.corta` em `C:\\Users\\souza\\Downloads`, com **38.196.560 bytes**.
+- [ ] Renomeação, exclusão, importação do `.corta`, transferência para outro navegador/dispositivo, quota baixa e cenário de duas abas continuam pendentes; não foi feita exclusão destrutiva.
+- [x] Etapa 7 permanece em **7/14 (50%)**: os testes acima são evidência parcial e não substituem o item completo de CRUD/importação da checklist.
