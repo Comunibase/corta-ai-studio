@@ -373,3 +373,9 @@
 - [x] A atualização do app foi confirmada no host: `latest_commit_sha=bb78893e6751429598bd94ef83955be5e8debf66`, igual ao HEAD de `preview/novo-visual-roxo`; nenhuma inferência a partir do destino Nitro/Cloudflare foi usada.
 - [x] A Etapa 5 passa a 6/8 (75,0%). Permanecem abertos somente a configuração autorizada de `CORTA_PRIVATE_TEST_SECRET`/`GEMINI_API_KEY` no ambiente server-side e a homologação manual com mídia própria/autorizada.
 
+
+
+## CI da confirmação do preview — 08/12/2026
+
+- [x] O commit documental `dad8be01fa1808a393b61e2957afdca6b3b1ce33` passou na CI de push ([run 48210838602](https://github.com/Comunibase/corta-ai-studio/actions/runs/48210838602)) e na CI de pull request ([run 48210846897](https://github.com/Comunibase/corta-ai-studio/actions/runs/48210846897)); lint, TypeScript estrito, testes e build de produção foram aprovados.
+- [x] O projeto Lovable agora reporta `latest_commit_sha=dad8be01fa1808a393b61e2957afdca6b3b1ce33`, com preview pronto e não publicado; nenhum crédito de implementação foi usado.

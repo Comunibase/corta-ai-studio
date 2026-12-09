@@ -212,3 +212,9 @@
 - [x] Etapa 5 atualizada para 6/8 (75,0%); Etapas 1, 2 e 4 permanecem em 100%.
 - [ ] Configurar secrets server-side autorizados e executar a homologação real Gemini/YouTube no preview continuam bloqueados por ausência de autorização/credenciais e pela regra de não configurar serviço pago.
 
+
+
+## CI da confirmação do preview — 08/12/2026
+
+- [x] O commit documental `dad8be01fa1808a393b61e2957afdca6b3b1ce33` passou na CI de push ([run 48210838602](https://github.com/Comunibase/corta-ai-studio/actions/runs/48210838602)) e na CI de pull request ([run 48210846897](https://github.com/Comunibase/corta-ai-studio/actions/runs/48210846897)); lint, TypeScript estrito, testes e build de produção foram aprovados.
+- [x] Preview Lovable atualizado para esse commit, pronto e não publicado; nenhum crédito de implementação foi usado.
