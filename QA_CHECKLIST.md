@@ -434,3 +434,15 @@
 - [x] **Baixar backup** gerou o arquivo `OS-MELHORES-COMENT-RIOS-DOS-BRASILEIROS-PELO-XAXA-mp4.corta` em `C:\\Users\\souza\\Downloads`, com **38.196.560 bytes**.
 - [ ] Renomeação, exclusão, importação do `.corta`, transferência para outro navegador/dispositivo, quota baixa e cenário de duas abas continuam pendentes; não foi feita exclusão destrutiva.
 - [x] Etapa 7 permanece em **7/14 (50%)**: os testes acima são evidência parcial e não substituem o item completo de CRUD/importação da checklist.
+
+
+## Enquadramento de composição e orientação de exportação — 09/12/2026
+
+- [x] O preview e a exportação passaram a compartilhar o modo de enquadramento: **Composição total** (padrão, preserva a cena inteira) ou **Foco no assunto** (preenche o vertical e habilita crop/keyframes).
+- [x] A orientação agora é selecionável por corte: **Vertical 9:16** ou **Horizontal 16:9**; o preview troca para `aspect-video` e atualiza as dimensões exibidas para 1920 × 1080/1280 × 720.
+- [x] O fluxo de entrega continua exigindo MP4: o render temporário é convertido localmente e o download é recusado se não resultar em `video/mp4`; a interface informa essa garantia ao operador.
+- [x] Preview Lovable atualizado no commit [f5b2718](https://github.com/Comunibase/corta-ai-studio/commit/f5b2718374bd683fa3eeab7495a0772394d6eb55); CI de push ([run 48228645467](https://github.com/Comunibase/corta-ai-studio/actions/runs/48228645467)) e PR ([run 48228650612](https://github.com/Comunibase/corta-ai-studio/actions/runs/48228650612)) passaram.
+- [x] Verificação no preview: modo `Composição total` visível, seleção `Horizontal · 16:9` aplicada e botão alterado para `Exportar horizontal`.
+- [ ] Exportar um corte horizontal real e validar o arquivo em reprodutor independente; repetir a matriz Android permanece pendente.
+- [x] Percentuais preservados: Etapas 1, 2 e 4 em **100%**; Etapa 5 em **100% no escopo do preview desktop**; Etapa 6 em **66,7%**; Etapa 7 em **50%**; Etapa 8 em **14,3%**.
+- [x] Nenhum merge, publicação, serviço pago, usuário público ou alteração na `main` foi realizado.
