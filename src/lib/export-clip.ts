@@ -285,24 +285,29 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let raf = 0;
   let sourceUrl: string | null = null;
 
-  const cleanup = () => {
-    cancelAnimationFrame(raf);
-    video.pause();
-    music?.pause();
-    if (music) { music.removeAttribute("src"); music.load(); }
-    if (musicUrl) URL.revokeObjectURL(musicUrl);
-    narration?.pause();
-    if (narration) { narration.removeAttribute("src"); narration.load(); }
-    if (narrationUrl) URL.revokeObjectURL(narrationUrl);
-    cameraVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
-    cameraUrls.forEach((url) => URL.revokeObjectURL(url));
-    brollVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
-    brollUrls.forEach((url) => URL.revokeObjectURL(url));
-    if (stream) stream.getTracks().forEach((track) => track.stop());
-    if (audioCtx && audioCtx.state !== "closed") void audioCtx.close().catch(() => undefined);
-    video.removeAttribute("src");
-    video.load();
-    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+  let cleanupPromise: Promise<void> | null = null;
+  const cleanup = (): Promise<void> => {
+    if (cleanupPromise) return cleanupPromise;
+    cleanupPromise = (async () => {
+      cancelAnimationFrame(raf);
+      video.pause();
+      music?.pause();
+      if (music) { music.removeAttribute("src"); music.load(); }
+      if (musicUrl) URL.revokeObjectURL(musicUrl);
+      narration?.pause();
+      if (narration) { narration.removeAttribute("src"); narration.load(); }
+      if (narrationUrl) URL.revokeObjectURL(narrationUrl);
+      cameraVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
+      cameraUrls.forEach((url) => URL.revokeObjectURL(url));
+      brollVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
+      brollUrls.forEach((url) => URL.revokeObjectURL(url));
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      if (audioCtx && audioCtx.state !== "closed") await audioCtx.close().catch(() => undefined);
+      video.removeAttribute("src");
+      video.load();
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    })();
+    return cleanupPromise;
   };
 
   try {
@@ -653,12 +658,10 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           try {
             recorder.stop();
           } catch (stopFailure) {
-            cleanup();
-            reject(stopFailure);
+            void cleanup().then(() => reject(stopFailure));
           }
         } else {
-          cleanup();
-          reject(error ?? new Error("A gravação foi interrompida antes de iniciar."));
+          void cleanup().then(() => reject(error ?? new Error("A gravação foi interrompida antes de iniciar.")));
         }
       };
       const onAbort = () => finish(new DOMException("Aborted", "AbortError"));
@@ -667,16 +670,17 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       };
       recorder!.onerror = () => finish(new Error("O navegador encontrou um erro durante a exportação."));
       recorder!.onstop = () => {
-        cleanup();
-        if (stopError) {
-          reject(stopError);
-          return;
-        }
-        try {
-          resolve(createValidatedExportOutput(parts, outputMime));
-        } catch (error) {
-          reject(error);
-        }
+        void cleanup().then(() => {
+          if (stopError) {
+            reject(stopError);
+            return;
+          }
+          try {
+            resolve(createValidatedExportOutput(parts, outputMime));
+          } catch (error) {
+            reject(error);
+          }
+        });
       };
       opts.signal?.addEventListener("abort", onAbort, { once: true });
       try {
@@ -722,7 +726,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       }
     });
   } catch (error) {
-    cleanup();
+    await cleanup();
     throw error;
   }
 }
