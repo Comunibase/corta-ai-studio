@@ -366,3 +366,10 @@
 - [x] No commit [0422cd1](https://github.com/Comunibase/corta-ai-studio/commit/0422cd124daed16a45caed972898a3a82659b114), CI do push [48209421901](https://github.com/Comunibase/corta-ai-studio/actions/runs/48209421901) e do PR [48209427651](https://github.com/Comunibase/corta-ai-studio/actions/runs/48209427651): lint aprovado (0 erros; 7 avisos já existentes), TypeScript aprovado, 46 arquivos/539 testes aprovados e build de produção aprovado.
 - [x] Percentuais preservados: etapas 1, 2 e 4 em 100%; etapa 5 em 5/8 (62,5%); etapa 6 em 6/9 (66,7%); etapa 7 em 7/14 (50%); etapa 8 em 1/7 (14,3%). A validação do compilador não foi contabilizada como homologação manual ou integração real.
 - [x] Nenhum provedor real foi chamado e nenhum crédito Lovable foi usado nesta validação; a PR segue em rascunho, sem merge/publicação.
+
+## Evidência de runtime do preview — 08/12/2026
+
+- [x] O host do preview foi identificado diretamente pelo projeto Lovable, em consulta somente leitura: `preview_url=https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app`, `project.status=ready`, `agentFinished=true` e `is_published=false`.
+- [x] A atualização do app foi confirmada no host: `latest_commit_sha=bb78893e6751429598bd94ef83955be5e8debf66`, igual ao HEAD de `preview/novo-visual-roxo`; nenhuma inferência a partir do destino Nitro/Cloudflare foi usada.
+- [x] A Etapa 5 passa a 6/8 (75,0%). Permanecem abertos somente a configuração autorizada de `CORTA_PRIVATE_TEST_SECRET`/`GEMINI_API_KEY` no ambiente server-side e a homologação manual com mídia própria/autorizada.
+
