@@ -387,3 +387,12 @@
 - [x] O preview aberto aceitou a sessão privada: a interface deixou a tela de bloqueio e exibiu o app com o controle `Bloquear acesso`, confirmando o cookie privado do operador. A validade é de até 8 horas.
 - [x] A Etapa 5 passa a 7/8 (87,5%).
 - [ ] Permanece somente a homologação real Gemini/YouTube com mídia própria/autorizada, consentimento, conferência dos cortes/timestamps e salvar/reabrir o projeto. Essa chamada externa não foi disparada nesta rodada para não assumir custo/uso de provedor.
+
+
+## Integração da análise YouTube no preview — 09/12/2026
+
+- [x] O botão `Analisar com Gemini` agora chama `POST /api/youtube-analysis` com URL canônica, limites de corte, estratégia e consentimento explícito de vídeo público/nível gratuito.
+- [x] A interface mostra processamento/erro, normaliza IDs dos cortes retornados, abre a tela de resultados e permite salvar/reabrir o projeto YouTube local.
+- [x] O preview atualizado exibe a ação real após recarregar; a CI do commit [e14f8fd](https://github.com/Comunibase/corta-ai-studio/commit/e14f8fd838a7d5425fa110d23fd2c0965f5ae9dc) passou no push ([run 48217343147](https://github.com/Comunibase/corta-ai-studio/actions/runs/48217343147)) e no PR ([run 48217349290](https://github.com/Comunibase/corta-ai-studio/actions/runs/48217349290)).
+- [x] Etapa 5 permanece em 7/8 (87,5%): configuração de secrets e integração de interface concluídas.
+- [ ] Falta somente executar a chamada real Gemini/YouTube com mídia própria/autorizada, consentimento, conferência dos cortes/timestamps e salvar/reabrir; essa chamada não foi disparada nesta rodada.
