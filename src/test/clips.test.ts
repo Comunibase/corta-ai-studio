@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_CLIP_FRAMING_MODE, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, captionAt, normalizeClips, timeWords } from "@/lib/clips";
+import { DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, captionAt, normalizeClips, timeWords } from "@/lib/clips";
 
 const base = { title: "t", hook: "h", reason: "r", hashtags: ["viral"], score: 50 };
 
@@ -24,6 +24,7 @@ describe("normalizeClips", () => {
     const c = normalizeClips([{ ...base, start: 0, end: 30, framingMode: "focus" }], 600)[0]!;
     expect(c.framingMode).toBe("focus");
     expect(DEFAULT_CLIP_FRAMING_MODE).toBe("full");
+    expect(DEFAULT_CLIP_ORIENTATION).toBe("vertical");
   });
 
   it("keeps the higher-scoring clip when two overlap heavily", () => {
