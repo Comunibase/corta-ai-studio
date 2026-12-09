@@ -198,3 +198,9 @@
 - [x] CI no commit `e99063793c810f5e070e15d3e61964bb8fe4f39b`: 46 arquivos/539 testes, lint sem erros (7 avisos), build de produção aprovado. Push: https://github.com/Comunibase/corta-ai-studio/actions/runs/48121099448. PR: https://github.com/Comunibase/corta-ai-studio/actions/runs/48121117856.
 - [ ] Homologação real da política de cache no host de preview e chamadas a provedores permanecem pendentes; nenhum provedor real foi chamado nesta rodada.
 - [x] Etapas 1, 2 e 4 preservadas em 100%; Etapa 5 em 5/8 (62,5%); Etapa 6 em 6/9 (66,7%); Etapa 7 em 7/14 (50%); Etapa 8 em 1/7 (14,3% dos cenários listados).
+
+## Validação de TypeScript estrito — 08/12/2026
+- [x] O CI agora executa `bun run typecheck` (`tsc --noEmit`) sem desativar as opções estritas. Foram corrigidos os diagnósticos que a verificação revelou, incluindo valores opcionais limpos pelo editor, dados de resposta serializáveis e acessos potencialmente ausentes.
+- [x] No commit [0422cd1](https://github.com/Comunibase/corta-ai-studio/commit/0422cd124daed16a45caed972898a3a82659b114), CI do push [48209421901](https://github.com/Comunibase/corta-ai-studio/actions/runs/48209421901) e do PR [48209427651](https://github.com/Comunibase/corta-ai-studio/actions/runs/48209427651): lint aprovado (0 erros; 7 avisos já existentes), TypeScript aprovado, 46 arquivos/539 testes aprovados e build de produção aprovado.
+- [x] Percentuais preservados: etapas 1, 2 e 4 em 100%; etapa 5 em 5/8 (62,5%); etapa 6 em 6/9 (66,7%); etapa 7 em 7/14 (50%); etapa 8 em 1/7 (14,3%). A validação do compilador não foi contabilizada como homologação manual ou integração real.
+- [x] Nenhum provedor real foi chamado e nenhum crédito Lovable foi usado nesta validação; a PR segue em rascunho, sem merge/publicação.
