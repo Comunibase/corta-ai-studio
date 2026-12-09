@@ -44,6 +44,12 @@ export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
 export type ClipCameraAngle = { id: string; name: string; file: Blob; syncOffset: number };
 export type ClipCameraSwitch = { at: number; angleId: string; transitionDuration?: number | undefined };
 export type CropKeyframe = { at: number; x: number; easing?: "linear" | "ease-in-out" | "hold" | undefined };
+export type ClipFramingMode = "full" | "focus";
+export const DEFAULT_CLIP_FRAMING_MODE: ClipFramingMode = "full";
+
+export function isClipFramingMode(value: unknown): value is ClipFramingMode {
+  return value === "full" || value === "focus";
+}
 
 export type ClipBrollOverlay = { id: string; name: string; file: Blob; start: number; end: number; sourceOffset: number; layout: "pip" | "full"; scale: number; transitionIn: number; transitionOut: number };
 
@@ -53,6 +59,7 @@ export type Clip = {
   brollOverlays?: ClipBrollOverlay[] | undefined;
   cropX?: number | undefined;
   cropKeyframes?: CropKeyframe[] | undefined;
+  framingMode?: ClipFramingMode | undefined;
   wordTimings?: TimedWord[] | undefined;
   audioSettings?: ClipAudioSettings | undefined;
   id: string;
