@@ -219,3 +219,15 @@ Para cada exportação, registrar também:
 - [ ] Renomear, excluir, importar o backup, transferir para outro navegador/dispositivo, quota baixa e concorrência entre abas continuam sem homologação real. Nenhuma exclusão foi executada.
 
 **Resultado:** duplicação/reabertura e geração do backup estão comprovadas; a etapa 7 geral permanece em 7/14 até concluir os cenários restantes.
+
+
+## Enquadramento total e exportação horizontal — 09/12/2026
+
+1. Abra um corte no preview privado e expanda `Configurar vídeo`.
+2. Em `Enquadramento`, confirme `Composição total · preserva a cena inteira`; o preview deve manter o quadro completo e os controles de crop/keyframe ficam inativos.
+3. Selecione `Foco no assunto · preenche o vertical` apenas quando o corte precisar de um plano fechado; então ajuste a posição horizontal/keyframes.
+4. Em `Formato do vídeo`, selecione `Vertical · 9:16` ou `Horizontal · 16:9`; confirme que a prévia e as dimensões do seletor de resolução acompanham a escolha.
+5. Confirme a mensagem `A entrega final é sempre MP4...` e use `Exportar vertical` ou `Exportar horizontal`.
+6. Para homologação completa, abra o arquivo baixado em reprodutor independente e valide MIME MP4, resolução, duração, áudio e legendas. Repetir em Android continua pendente.
+
+**Resultado desta rodada:** no preview Lovable, a seleção horizontal foi aplicada e a prévia mediu 320 × 180 (`aspect-video`), com resolução exibida como 1920 × 1080 e botão `Exportar horizontal`. O CI push/PR do commit `f5b2718374bd683fa3eeab7495a0772394d6eb55` passou.
