@@ -191,3 +191,18 @@ Para cada exportação, registrar também:
 8. Não marque nenhum item como aprovado sem executar no navegador/dispositivo real.
 
 **Acesso de IA na fase privada:** transcrição (`/api/transcribe`), seleção de cortes (`findClips`) e análise YouTube (`/api/youtube-analysis`) exigem a sessão privada assinada do operador. O cookie HttpOnly expira em 8 horas e não representa contas individuais. Sem `CORTA_PRIVATE_TEST_SECRET` válido e sessão correspondente, as três rotas retornam 401, mesmo que exista uma sessão Supabase comum. Não abrir endpoints ao público nem implementar visitantes/multiusuário nesta fase.
+
+
+## Execução real de corte local e reabertura — 09/12/2026
+
+**Ambiente:** preview Lovable privado, navegador desktop, sessão do operador ativa. Arquivo próprio/autorizado: `OS MELHORES COMENTÁRIOS DOS BRASILEIROS PELO XAXA.mp4`.
+
+- [x] Retomada da análise local concluída após autorização explícita para enviar transcript/quadros ao Gemini.
+- [x] Resultado exibiu 5 cortes: `0:00–0:30`, `1:00–1:45`, `1:45–2:15`, `3:00–3:30` e `3:30–4:14`.
+- [x] Primeiro corte aberto no editor vertical com vídeo original, legendas e ajustes de enquadramento.
+- [x] `Exportar vertical` em 1080p baixou `corta-comentarios-sobre-mayara-e-maraisa.mp4` (1.714.203 bytes) para `C:\\Users\\souza\\Downloads`.
+- [x] `Salvar projeto`, retorno à visão geral e abertura do card na biblioteca restauraram os 5 cortes e o editor.
+- [x] Aprovação do fluxo local no preview desktop: análise → cortes reais → edição → exportação → salvar → reabrir.
+- [ ] Android e a matriz ampliada de dispositivos permanecem pendentes; não foram simulados nesta execução.
+
+**Restrições observadas:** nenhum arquivo de mídia foi versionado; nenhum serviço pago, usuário público, merge ou publicação foi configurado.
