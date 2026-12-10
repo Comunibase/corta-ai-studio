@@ -455,7 +455,6 @@
 - [x] Lote horizontal real executado no preview Lovable em 720p: 5/5 cortes concluídos, 0 falhas; os 5 novos itens foram persistidos como `MP4` com extensão `.mp4` (09/12/2026).
 - [x] A correção do commit [56d19cc](https://github.com/Comunibase/corta-ai-studio/commit/56d19cc04b6b6098fe44b28b64b8964478604a04) aguardou a limpeza de mídia/AudioContext entre cortes; CI push ([run 48368800714](https://github.com/Comunibase/corta-ai-studio/actions/runs/48368800714)) e PR ([run 48368817788](https://github.com/Comunibase/corta-ai-studio/actions/runs/48368817788)) passaram.
 - [ ] Baixar e abrir os arquivos em reprodutor independente e repetir em Android continuam pendentes.
-- [ ] 
 
 ## Etapa 11 — Homologação manual (desktop + Android)
 
