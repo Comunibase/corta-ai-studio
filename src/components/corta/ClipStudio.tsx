@@ -399,6 +399,8 @@ export function ClipStudio({
   };
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
+  const showCaptionSample = !playing && !caption;
+  const previewCaptionText = showCaptionSample ? "SEU TEXTO AQUI" : caption;
   const activeCaptionCue = captionCues.find((cue) => time >= cue.start && time < cue.end);
   const captionWordsForCue = activeCaptionCue ? effectiveWords.filter((word) => word.start >= activeCaptionCue.start && word.end <= activeCaptionCue.end) : [];
   const captionWordsMatch = !!activeCaptionCue && captionWordsForCue.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCaptionCue.text.trim().replace(/\s+/g, " ").toLowerCase();
@@ -694,9 +696,9 @@ export function ClipStudio({
             className={`h-full w-full ${isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
             style={{ objectPosition: `${cropX}% 50%`, objectFit: isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
-          {caption && (
-            <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>
-              <span style={{ fontSize: `${captionStyle.fontSize / 1080 * previewWidth}px`, color: captionStyle.color, backgroundColor: captionStyle.preset === "creator" ? captionStyle.backgroundColor : "transparent", fontFamily: captionStyle.fontFamily === "serif" ? "Georgia, serif" : captionStyle.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif", transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "creator" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classic" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : caption}</span>
+          {previewCaptionText && (
+            <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>{showCaptionSample && (<div className="mb-1"><span className="inline-block rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Amostra</span></div>)}
+              <span style={{ fontSize: `${captionStyle.fontSize / 1080 * previewWidth}px`, color: captionStyle.color, backgroundColor: captionStyle.preset === "creator" ? captionStyle.backgroundColor : "transparent", fontFamily: captionStyle.fontFamily === "serif" ? "Georgia, serif" : captionStyle.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif", transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "creator" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classic" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch && !showCaptionSample ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : previewCaptionText}</span>
             </div>
           )}
           {!playing && (
