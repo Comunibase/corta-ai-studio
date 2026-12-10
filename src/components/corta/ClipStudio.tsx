@@ -3,7 +3,7 @@ import { Camera, Clapperboard, Copy, Download, Expand, Loader2, Mic, Minus, Musi
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
@@ -553,8 +553,8 @@ export function ClipStudio({
   };
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
-      <div className="mx-auto w-full max-w-[320px]">
+    <div className="grid gap-6 md:grid-cols-[minmax(0,400px)_1fr] md:items-start">
+      <div className="mx-auto w-full max-w-[400px]">
         <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black`}>
 <Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
@@ -585,7 +585,7 @@ export function ClipStudio({
           />
           {caption && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>
-              <span style={{ fontSize: `${captionStyle.fontSize / 1080 * 320}px`, color: captionStyle.color, backgroundColor: captionStyle.preset === "creator" ? captionStyle.backgroundColor : "transparent", fontFamily: captionStyle.fontFamily === "serif" ? "Georgia, serif" : captionStyle.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif", transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "creator" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classic" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : caption}</span>
+              <span style={{ fontSize: `${captionStyle.fontSize / 1080 * 400}px`, color: captionStyle.color, backgroundColor: captionStyle.preset === "creator" ? captionStyle.backgroundColor : "transparent", fontFamily: captionStyle.fontFamily === "serif" ? "Georgia, serif" : captionStyle.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif", transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "creator" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classic" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : caption}</span>
             </div>
           )}
           {!playing && (
@@ -660,9 +660,15 @@ export function ClipStudio({
           </div>
         </div>
 
-        <Collapsible className="space-y-3" defaultOpen={false}>
-          <CollapsibleTrigger asChild><Button type="button" variant="outline" className="h-12 w-full justify-between rounded-xl text-base">Configurar vídeo <span className="text-xs font-normal text-muted-foreground">B-roll · câmeras · áudio · legendas · efeitos</span></Button></CollapsibleTrigger>
-          <CollapsibleContent className="space-y-5 pt-2">
+        <Tabs defaultValue="video" className="space-y-3">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="video">Vídeo</TabsTrigger>
+            <TabsTrigger value="audio">Áudio</TabsTrigger>
+            <TabsTrigger value="legendas">Legendas</TabsTrigger>
+            <TabsTrigger value="broll">B-roll/Câmeras</TabsTrigger>
+            <TabsTrigger value="enquadramento">Enquadramento</TabsTrigger>
+          </TabsList>
+          <TabsContent value="broll" className="space-y-5 pt-2">
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Inserções B-roll">
           <div className="flex items-center justify-between gap-3">
             <div><h3 className="font-semibold">B-roll / imagens de apoio</h3><p className="text-xs text-muted-foreground">Insira até 3 vídeos em pontos específicos, em tela cheia ou picture-in-picture.</p></div>
@@ -779,7 +785,9 @@ export function ClipStudio({
           )}
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Faixas da edição">
+        </TabsContent>
+          <TabsContent value="audio" className="space-y-5 pt-2">
+            <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Faixas da edição">
           <div>
             <h3 className="font-semibold">Faixas da edição</h3>
             <p className="text-xs text-muted-foreground">Controles independentes para o áudio original e as legendas. O vídeo permanece como fonte principal.</p>
@@ -862,7 +870,9 @@ export function ClipStudio({
           </div>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Timeline multifaixas">
+        </TabsContent>
+          <TabsContent value="video" className="space-y-5 pt-2">
+            <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Timeline multifaixas">
           <div className="flex items-start justify-between gap-3">
             <div><h3 className="font-semibold">Timeline multifaixas</h3><p className="text-xs text-muted-foreground">Visualize vídeo, áudio, música, narração e legendas alinhados ao mesmo playhead.</p></div>
             <span className="rounded-full bg-primary/10 px-2 py-1 font-mono text-[10px] text-primary">{formatTime(time - clip.start)}</span>
@@ -935,7 +945,9 @@ export function ClipStudio({
           <p className="text-[10px] text-muted-foreground">Ajuste os tempos nas ferramentas de cada faixa e use o controle de reprodução acima para navegar. As faixas são salvas junto ao projeto.</p>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+        </TabsContent>
+          <TabsContent value="legendas" className="space-y-5 pt-2">
+            <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
           <div>
             <h3 className="font-semibold">Legendas · editor</h3>
             <p className="text-xs text-muted-foreground">Corrija o texto de cada trecho. As alterações aparecem na prévia e serão gravadas no vídeo.</p>
@@ -1022,7 +1034,9 @@ export function ClipStudio({
           <p className="text-[11px] text-muted-foreground">Selecione um bloco na timeline para posicionar a prévia. Ajuste início/fim em décimos de segundo; os blocos vizinhos não se sobrepõem.</p>
         </section>
 
-        <div className="space-y-4 rounded-2xl border border-border bg-surface p-4">
+        </TabsContent>
+          <TabsContent value="enquadramento" className="space-y-5 pt-2">
+            <div className="space-y-4 rounded-2xl border border-border bg-surface p-4">
           <div className="grid grid-cols-2 gap-3">
             {(["start", "end"] as const).map((edge) => (
               <div key={edge}>
@@ -1091,7 +1105,9 @@ export function ClipStudio({
           </div>
         </div>
 
-        <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+        </TabsContent>
+        </Tabs>
+            <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
           <label htmlFor="export-orientation" className="block text-xs font-semibold text-muted-foreground">Formato do vídeo</label>
           <select id="export-orientation" aria-label="Formato do vídeo" value={orientation} onChange={(event) => setOrientation(event.target.value as ClipOrientation)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
             <option value="vertical">Vertical · 9:16 · Shorts, Reels e TikTok</option>
@@ -1124,8 +1140,6 @@ export function ClipStudio({
         {exporting !== null && (
           <p className="text-xs text-muted-foreground">A exportação acontece em tempo real — mantenha esta aba visível até terminar.</p>
         )}
-          </CollapsibleContent>
-        </Collapsible>
       </div>
     </div>
   );
