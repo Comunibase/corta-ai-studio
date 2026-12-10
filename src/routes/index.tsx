@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowLeft, ArrowRight, Clock3, Copy, Download, Film, FolderOpen, LayoutDashboard, LockKeyhole, Pencil,
-  LogIn, Scissors, Settings2, Sparkles, UploadCloud, WandSparkles, Save, Trash2, HardDrive,
+  LogIn, Settings2, Sparkles, UploadCloud, WandSparkles, Save, Trash2, HardDrive,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ClipCard } from "@/components/corta/ClipCard";
 import { ClipStudio } from "@/components/corta/ClipStudio";
+import { Logo } from "@/components/corta/Logo";
 import { ProjectBatchExport } from "@/components/corta/ProjectBatchExport";
 import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
 import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
@@ -1185,7 +1186,7 @@ function Index() {
         </button>
         <section className="login-card relative z-10 w-full max-w-md rounded-[28px] border p-8 shadow-2xl sm:p-10">
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
-            <Scissors className="size-7 -rotate-45" />
+            <Logo variant="mono" size={28} />
           </div>
           <p className="mt-6 text-center text-xs font-bold uppercase tracking-[0.22em] text-primary">Corta AI Studio</p>
           <h1 className="mt-3 text-center text-3xl font-extrabold tracking-tight">{authMode === "login" ? "Bem-vindo de volta" : "Crie sua conta"}</h1>
@@ -1208,7 +1209,7 @@ function Index() {
     <div className="studio-shell min-h-screen">
       <aside className="studio-sidebar hidden lg:flex">
         <div className="flex items-center gap-3 px-6 py-7">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><Scissors className="size-5 -rotate-45" /></div>
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><Logo variant="mono" size={20} /></div>
           <div><div className="font-display text-lg font-extrabold tracking-tight">Corta AI</div><div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Studio</div></div>
         </div>
         <div className="px-4 pt-5">
@@ -1231,7 +1232,7 @@ function Index() {
       <div className="min-w-0 lg:pl-[264px]">
         <header className="studio-topbar flex h-[76px] items-center justify-between px-5 sm:px-8">
           <div className="flex items-center gap-3 lg:hidden">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Scissors className="size-5 -rotate-45" /></div>
+            <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Logo variant="mono" size={20} /></div>
             <span className="font-display text-lg font-extrabold">Corta<span className="text-primary">AI</span></span>
           </div>
           <div className="hidden text-sm text-muted-foreground lg:block">Workspace <span className="mx-2 opacity-40">/</span> <span className="font-semibold text-foreground">Visão geral</span></div>
@@ -1255,7 +1256,7 @@ function Index() {
                   <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">A inteligência artificial encontra os melhores momentos do seu conteúdo para você publicar mais, com menos trabalho.</p>
                   <div className="mt-7 flex flex-wrap gap-3 text-xs font-medium text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Film className="size-4 text-primary" /> Análise de vídeo</span><span className="inline-flex items-center gap-1.5"><Sparkles className="size-4 text-primary" /> Seleção inteligente</span><span className="inline-flex items-center gap-1.5"><Clock3 className="size-4 text-primary" /> Mais agilidade</span></div>
                 </div>
-                <div className="hero-decoration" aria-hidden="true"><div className="hero-play"><Scissors className="size-12" /></div><div className="hero-ring hero-ring-a" /><div className="hero-ring hero-ring-b" /></div>
+                <div className="hero-decoration" aria-hidden="true"><div className="hero-play"><<Logo variant="mark" size={48} />/div><div className="hero-ring hero-ring-a" /><div className="hero-ring hero-ring-b" /></div>
               </section>
 
               <section className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
