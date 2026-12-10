@@ -144,12 +144,12 @@ Retorne os melhores cortes, não uma quantidade fixa. Se houver material suficie
 }
 
 export const findClips = createServerFn({ method: "POST" })
-  .validator((input: unknown) => findClipsInputSchema.parse(input))
-  .handler(async { data }) => {
+    .validator((input: unknown) => findClipsInputSchema.parse(input))
+  .handler(async ({ data }) => {  
     // DECISÃO P0-1 (10/12/2026): caminho congelado na fase privada.
     // A seleção oficial de cortes é POST /api/find-clips (Gemini).
     // Esta server function NÃO deve ser chamada pela UI até nova decisão.
-    // Autenticação alinhada à rota: somente sesão privada do operador.
+    // Autenticação alinhada à rota: somente sessão do operador.
     const request = getRequest();
     setResponseHeaders(new Headers({ "Cache-Control": "no-store" }));
     if (!await hasValidPrivateTestSession(request)) {
