@@ -441,7 +441,7 @@ export function ClipStudio({
   const faceTrackingDisabledReason = faceTrackingAvailable
     ? null
     : "Disponível só em modo focus, formato vertical e com arquivo local.";
-  const estimatedFaceTrackingSamples = estimateFaceTrackingSamples(clip.start, clip.end);
+  const estimatedFaceTrackingSamples = estimateFaceTrackingSamples(clip.start, clip.end, (navigator.hardwareConcurrency ?? 8) <= 4 ? 1 : 0.5);
 
   const handleFaceTrackingToggle = (checked: boolean) => {
     if (!checked) {
