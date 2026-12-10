@@ -11,10 +11,10 @@ Status: desenho de arquitetura baseado na branch `preview/novo-visual-roxo`. Est
 - Prévia e exportação atuais executadas no navegador; o MP4 é produzido/conferido pelo fluxo Mediabunny.
 - Biblioteca e checkpoints locais em IndexedDB; backup portátil `.corta`.
 - Análise YouTube por rota server-side Gemini, com consentimento e vídeo público; o resultado é um conjunto de cortes/timestamps exibido no player oficial. Para edição quadro a quadro e exportação, o arquivo original precisa ser fornecido localmente.
-- A transcrição e a seleção de cortes usam atualmente o Lovable AI Gateway. A chave é lida no servidor.
+- A transcrição usa atualmente o Lovable AI Gateway (chave lida no servidor). A seleção de cortes de arquivo local usa Gemini 3.5 Flash-Lite via `POST /api/find-clips` (decisão P0-1); a server function `findClips` (Lovable AI Gateway) está congelada na fase privada.
 - Há contratos/helpers para armazenamento remoto e ciclo de vida de uploads, mas nenhum bucket, endpoint de upload ou sincronização está ativo.
 - O Supabase dedicado existe, mas a integração do runtime não está concluída; o README e o roadmap registram schema público sem tabelas/migrations de aplicação na última auditoria.
-- O destino real de hospedagem ainda não foi identificado. O target Cloudflare presente como padrão de build Nitro não comprova publicação em Cloudflare.
+- O runtime de homologação é o preview Lovable (ver decisão P0-2 em HANDOVER.md §3). O destino de produção/hospedagem definitiva ainda não foi identificado; o target Cloudflare do Nitro é configuração de build e não comprova publicação em Cloudflare.
 - Não há evidência de worker FFmpeg, fila durável de renderização ou armazenamento remoto de arquivos finais.
 
 ## 2. Arquitetura lógica desejada
@@ -132,7 +132,7 @@ Perfis iniciais: vertical 9:16 e horizontal 16:9; resoluções 720p e 1080p. Pre
 
 ## 6. Dependências externas que bloqueiam a implementação do worker
 
-1. Identificar e autorizar o runtime/host real de hospedagem.
+1. Identificar e autorizar o runtime/host real de hospedagem. Para a homologação (Etapa 11), o runtime é o preview Lovable — decisão P0-2 (10/12/2026). O item continua aberto apenas para o runtime de produção/worker.
 2. Confirmar que esse runtime aceita processos de mídia longos ou escolher um worker/container separado.
 3. Definir banco e migrations mínimas para jobs/propriedade/quotas.
 4. Escolher e autorizar storage privado; definir região, retenção, limites e exclusão.
@@ -186,6 +186,38 @@ O Corta AI não será considerado pronto porque a CI passou ou porque o preview 
 - Não alterar `main`, publicar ou mesclar PR sem autorização explícita.
 - Não repetir etapas concluídas nem declarar homologação sem evidência.
 
+
+## 10. Decisões P0-1 e P0-2 (10/12/2026)
+
+### P0-1 — Seleção de cortes oficial
+
+Na fase privada, a seleção de cortes de arquivo local usa exclusivamente
+`POST /api/find-clips` com Gemini 3.5 Flash-Lite, sessão privada do
+operador e consentimento explícito por execução
+(`videoVisibility: "test"`). A server function `findClips`
+(`src/lib/clips.functions.ts`, Lovable AI Gateway /
+`openai/gpt-6-astra`) está congelada e não deve ser chamada pela UI; sua
+autenticação foi alinhada para sessão privada apenas e seu schema carrega
+`consent` opcional com verificação obrigatória no handler, sem apagar os
+builders/schema compartilhados com a rota oficial. O piloto multimodal
+(`src/lib/gemini-pilot.server.ts`) é adaptador de teste sem chamador em
+produção e não deve ser exposto em rota sem decisão explícita. A
+transcrição (`POST /api/transcribe`, Lovable AI Gateway) e a análise
+YouTube (`POST /api/youtube-analysis`, Gemini 3.5 Flash-Lite) são
+caminhos separados e não são alterados por esta decisão.
+
+### P0-2 — Runtime oficial de homologação: preview Lovable
+
+O runtime oficial da Etapa 11 é o preview Lovable
+`https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app`
+(projeto `bc476874-6ce5-4433-8dd7-e050cd3561a5`, `is_published=false`),
+sincronizado com o HEAD da branch `preview/novo-visual-roxo`. Limites:
+sem FFmpeg server-side, sem fila durável, sem storage remoto (R2) e sem
+sincronização entre dispositivos; segredos server-side somente no painel
+do Lovable; sessão privada de 8 horas. O runtime de produção e o worker
+de mídia continuam sem decisão — não presumir Cloudflare Workers,
+Supabase Edge Functions ou R2 como conectados. Detalhes e evidências em
+HANDOVER.md §3.
 
 ## Auditoria do runtime efetivo — 05/12/2026
 
