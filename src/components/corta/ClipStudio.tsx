@@ -15,6 +15,8 @@ import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay } from "@/lib/clips";
 import { cancelClipRenderJob, completeClipRenderJob, createClipRenderJob, failClipRenderJob, startClipRenderJob, updateClipRenderProgress, type ClipRenderJob } from "@/lib/clip-render-jobs";
+import { loadFaceDetector, disposeFaceDetector } from "@/lib/face-detection";
+import { trackFacesInClip, estimateFaceTrackingSamples, type FaceTrackingProgress } from "@/lib/face-tracking-run";
 
 function maxCameraTransitionDuration(switches: NonNullable<Clip["cameraSwitches"]>, at: number, clipEnd: number): number {
   const next = [...switches].filter((item) => item.at > at).sort((a, b) => a.at - b.at)[0];
@@ -96,6 +98,20 @@ export function ClipStudio({
   const captionCues = clip.captions ?? generatedCues;
   const [exporting, setExporting] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const faceTrackingAbort = useRef<AbortController | null>(null);
+  const [faceTrackingEnabled, setFaceTrackingEnabled] = useState(false);
+  const [faceTrackingRunning, setFaceTrackingRunning] = useState(false);
+  const [faceTrackingProgress, setFaceTrackingProgress] = useState<FaceTrackingProgress | null>(null);
+  const [faceTrackingSummary, setFaceTrackingSummary] = useState<string | null>(null);
+  const [faceTrackingError, setFaceTrackingError] = useState<string | null>(null);
+  const [faceTrackingConfirmReplace, setFaceTrackingConfirmReplace] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      faceTrackingAbort.current?.abort();
+      void disposeFaceDetector();
+    };
+  }, []);
 
   useEffect(() => {
     abort.current?.abort();
@@ -419,6 +435,87 @@ export function ClipStudio({
   const framingMode = clip.framingMode ?? DEFAULT_CLIP_FRAMING_MODE;
   const isFullComposition = framingMode === "full";
   const cropX = getCropXAtTime(cropKeyframes, time, cropBase, clip.start);
+
+  const faceTrackingAvailable =
+    framingMode === "focus" && orientation === "vertical" && Boolean(sourceFile);
+  const faceTrackingDisabledReason = faceTrackingAvailable
+    ? null
+    : "Disponível só em modo focus, formato vertical e com arquivo local.";
+  const estimatedFaceTrackingSamples = estimateFaceTrackingSamples(clip.start, clip.end);
+
+  const handleFaceTrackingToggle = (checked: boolean) => {
+    if (!checked) {
+      setFaceTrackingEnabled(false);
+      setFaceTrackingConfirmReplace(false);
+      return;
+    }
+    if (cropKeyframes.length > 0) {
+      setFaceTrackingConfirmReplace(true);
+      return;
+    }
+    setFaceTrackingEnabled(true);
+  };
+
+  const runFaceTracking = async () => {
+    if (!sourceFile || faceTrackingRunning) return;
+    const controller = new AbortController();
+    faceTrackingAbort.current = controller;
+    setFaceTrackingRunning(true);
+    setFaceTrackingError(null);
+    setFaceTrackingSummary(null);
+    setFaceTrackingProgress(null);
+    try {
+      await loadFaceDetector();
+    } catch {
+      setFaceTrackingError("Não consegui carregar o detector de rosto neste navegador.");
+      setFaceTrackingRunning(false);
+      return;
+    }
+    try {
+      const result = await trackFacesInClip({
+        sourceFile,
+        start: clip.start,
+        end: clip.end,
+        lightMode: (navigator.hardwareConcurrency ?? 8) <= 4,
+        signal: controller.signal,
+        onProgress: setFaceTrackingProgress,
+      });
+      onChange({ ...clip, framingMode: "focus", cropKeyframes: result.keyframes });
+      const withFacePercent =
+        result.stats.samples > 0
+          ? Math.round((result.stats.withFace / result.stats.samples) * 100)
+          : 0;
+      setFaceTrackingSummary(
+        result.stats.samples +
+          " amostras · " +
+          withFacePercent +
+          "% com rosto · " +
+          result.stats.keyframes +
+          " keyframes · " +
+          (result.stats.durationMs / 1000).toFixed(1) +
+          " s",
+      );
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setFaceTrackingProgress(null);
+        return;
+      }
+      if (
+        error instanceof Error &&
+        error.message === "Não encontrei rosto neste corte — mantive o enquadramento atual."
+      ) {
+        setFaceTrackingError("Não encontrei rosto neste corte — mantive o enquadramento atual.");
+      } else {
+        toast.error(error instanceof Error ? error.message : "Não consegui gerar o seguimento de rosto.");
+      }
+    } finally {
+      setFaceTrackingRunning(false);
+    }
+  };
+
+  const cancelFaceTracking = () => {
+    faceTrackingAbort.current?.abort();
+  };
   const clipDuration = Math.max(0.1, clip.end - clip.start);
   const progress = Math.min(1, Math.max(0, (time - clip.start) / clipDuration));
   const narrationTimelineStart = Math.min(100, Math.max(0, narrationOffset / clipDuration * 100));
@@ -1088,6 +1185,103 @@ export function ClipStudio({
                 onChange({ ...clip, cropKeyframes: next });
                 toast.success("Keyframe de enquadramento adicionado.");
               }}>Adicionar keyframe</Button>
+            </div>
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-foreground">Seguir rosto</p>
+                  <p className="text-xs text-muted-foreground">
+                    Gera keyframes de enquadramento que acompanham o rosto ao longo do corte.
+                  </p>
+                </div>
+                <Switch
+                  aria-label="Seguir rosto"
+                  checked={faceTrackingEnabled}
+                  disabled={!faceTrackingAvailable || faceTrackingRunning}
+                  onCheckedChange={handleFaceTrackingToggle}
+                />
+              </div>
+              {faceTrackingDisabledReason && (
+                <p className="mt-2 text-xs text-muted-foreground">{faceTrackingDisabledReason}</p>
+              )}
+              {faceTrackingEnabled && (
+                <div className="mt-3 space-y-2">
+                  <p className="text-xs text-muted-foreground">
+                    Cerca de {estimatedFaceTrackingSamples} amostras neste corte.
+                  </p>
+                  {!faceTrackingRunning && (
+                    <Button type="button" variant="pill" size="sm" onClick={() => void runFaceTracking()}>
+                      Gerar seguimento
+                    </Button>
+                  )}
+                  {faceTrackingRunning && (
+                    <div className="space-y-2">
+                      {faceTrackingProgress ? (
+                        <div className="space-y-1">
+                          <div
+                            role="progressbar"
+                            aria-valuenow={faceTrackingProgress.percent}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                          >
+                            <div
+                              className="h-full rounded-full bg-primary"
+                              style={{ width: faceTrackingProgress.percent + "%" }}
+                            />
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            quadro {faceTrackingProgress.sampled} de {faceTrackingProgress.total} · {faceTrackingProgress.facesFound} rostos encontrados
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          Carregando detector de rosto…
+                        </p>
+                      )}
+                      <Button type="button" variant="outline" size="sm" onClick={cancelFaceTracking}>
+                        Cancelar
+                      </Button>
+                    </div>
+                  )}
+                  {faceTrackingSummary && (
+                    <p className="text-xs text-muted-foreground">{faceTrackingSummary}</p>
+                  )}
+                  {faceTrackingError && (
+                    <p className="text-xs text-destructive">{faceTrackingError}</p>
+                  )}
+                </div>
+              )}
+              {faceTrackingConfirmReplace && (
+                <div className="mt-3 rounded-xl border border-border bg-surface p-3">
+                  <p className="text-xs text-foreground">
+                    Substituir os {cropKeyframes.length} keyframes manuais pelos gerados?
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <Button
+                      type="button"
+                      variant="signal"
+                      size="sm"
+                      onClick={() => {
+                        setFaceTrackingConfirmReplace(false);
+                        setFaceTrackingEnabled(true);
+                        void runFaceTracking();
+                      }}
+                    >
+                      Substituir
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setFaceTrackingConfirmReplace(false)}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
             {cropKeyframes.filter((frame) => frame.at >= clip.start && frame.at <= clip.end).map((frame) => (
               <div key={frame.at} className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
