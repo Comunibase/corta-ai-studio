@@ -83,7 +83,7 @@ export function ProjectBatchExport({ projectId, src, sourceFile, clips, words }:
     </div>
     {busy && progress && <div role="status" aria-live="polite" className="space-y-2">
       <div className="flex items-center gap-2 text-xs"><Loader2 className="size-4 animate-spin" /><span>Corte {progress.currentIndex}/{progress.total} · {Math.round(progress.currentProgress)}% · {progress.completed} concluído(s) · {progress.failed} falha(s)</span></div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: progress.overallProgress + "%" }} /></div>
+      <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-gradient-to-r from-[#7C3AED] to-[#C026D3] transition-all" style={{ width: progress.overallProgress + "%" }} /></div>
     </div>}
     <div className="space-y-2">
       <h3 className="text-sm font-semibold">Vídeos exportados · {assets.length}</h3>
