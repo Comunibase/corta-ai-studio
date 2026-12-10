@@ -2,6 +2,9 @@ import { z } from "zod";
 
 import { createMultimodalResultSchema, type MultimodalResult } from "./multimodal-contract";
 import type { MultimodalAnalysisInput } from "./multimodal-input";
+// DECISÃO P0-1 (10/12/2026): adaptador de teste, sem chamador em
+// produção. Não expor em rota sem decisão explícita, sessão privada
+// e consentimento por execução, como em POST /api/find-clips.
 
 export const GEMINI_PILOT_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_MAX_FRAMES = 12;
