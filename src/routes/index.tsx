@@ -677,7 +677,60 @@ function Index() {
     return clipThumbnails.get(clip.id);
   };
 
-  const heroThumbnail = heroClip ? thumbnailForClip(heroClip) : undefined;
+  const heroThumbnail = heroClip ? thumbnailForClip(heroClip) : undefined; 
+  // Passo 3: hero da home com o quadro real do primeiro corte do projeto mais recente.
+  const recentProject = savedProjects[0] ?? null;
+  const recentProjectFirstClip = recentProject?.clips[0] ?? null;
+  const recentProjectYouTubeVideoId = parseYouTubeUrl(recentProject?.sourceUrl ?? "")?.videoId;
+  const [homeHeroThumbnail, setHomeHeroThumbnail] = useState<string | null>(null);
+  const homeHeroThumbnailUrl = useRef<string | null>(null);
+  useEffect(() => {
+    const clearCapturedThumbnail = () => {
+      if (homeHeroThumbnailUrl.current) {
+        URL.revokeObjectURL(homeHeroThumbnailUrl.current);
+        homeHeroThumbnailUrl.current = null;
+      }
+    };
+    if (!recentProjectFirstClip) {
+      clearCapturedThumbnail();
+      setHomeHeroThumbnail(null);
+      return;
+    }
+    if (recentProjectYouTubeVideoId) {
+      clearCapturedThumbnail();
+      setHomeHeroThumbnail("https://i.ytimg.com/vi/" + recentProjectYouTubeVideoId + "/hqdefault.jpg");
+      return;
+    }
+    if (!recentProject?.file) {
+      clearCapturedThumbnail();
+      setHomeHeroThumbnail(null);
+      return;
+    }
+    let cancelled = false;
+    void captureClipThumbnail(recentProject.file, recentProjectFirstClip.start + 1, { width: 360 })
+      .then((shot) => {
+        if (cancelled) {
+          URL.revokeObjectURL(shot.objectUrl);
+          return;
+        }
+        clearCapturedThumbnail();
+        homeHeroThumbnailUrl.current = shot.objectUrl;
+        setHomeHeroThumbnail(shot.objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setHomeHeroThumbnail(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [recentProject, recentProjectFirstClip, recentProjectYouTubeVideoId]);
+  useEffect(
+    () => () => {
+      if (homeHeroThumbnailUrl.current) URL.revokeObjectURL(homeHeroThumbnailUrl.current);
+    },
+    [],
+  );
+  
 
   const heroDownloadName = heroClip
     ? `${heroClip.title.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "corte"}.mp4`
@@ -1251,20 +1304,37 @@ function Index() {
           {phase.kind === "idle" && (
             <>
               <section className="studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
-                <div className="hero-glow" />
+                {homeHeroThumbnail ? (
+          <>
+            <img
+              src={homeHeroThumbnail}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div
+              className="absolute inset-0"
+              aria-hidden="true"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(11, 7, 20, 0.72) 0%, rgba(11, 7, 20, 0.88) 100%), linear-gradient(90deg, rgba(11, 7, 20, 0.85) 0%, rgba(11, 7, 20, 0.45) 100%)",
+              }}
+            />
+          </>
+        ) : (
+          <div className="hero-glow" />
+        )}
                 <div className="relative z-10 max-w-2xl">
                   <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-primary"><Sparkles className="size-3.5" /> Seu estúdio inteligente</div>
                   <h1 className="mt-5 max-w-xl text-4xl font-extrabold leading-[1.04] tracking-tight sm:text-5xl">Transforme vídeos longos em <span className="hero-gradient-text">cortes incríveis.</span></h1>
                   <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">A inteligência artificial encontra os melhores momentos do seu conteúdo para você publicar mais, com menos trabalho.</p>
                   <div className="mt-7 flex flex-wrap gap-3 text-xs font-medium text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Film className="size-4 text-primary" /> Análise de vídeo</span><span className="inline-flex items-center gap-1.5"><Sparkles className="size-4 text-primary" /> Seleção inteligente</span><span className="inline-flex items-center gap-1.5"><Clock3 className="size-4 text-primary" /> Mais agilidade</span></div>
                 </div>
-                <div className="hero-decoration" aria-hidden="true">
-                <div className="hero-play">
-                <Logo variant="mark" size={48} />
-                  </div>
-                  <div className="hero-ring hero-ring-a" />
-                  <div className="hero-ring hero-ring-b" />
-                </div>
+                {!homeHeroThumbnail && (
+          <div className="absolute right-8 top-8 hidden lg:block" aria-hidden="true">
+            <Logo size={48} />
+          </div>
+        )}
               </section>
 
               <section className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
