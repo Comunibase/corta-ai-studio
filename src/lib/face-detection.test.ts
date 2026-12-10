@@ -7,10 +7,19 @@ import { detectFaces, disposeFaceDetector, imageDataToYuNetTensor } from "./face
 // `onnxruntime-web` — importar o módulo no jsdom não carrega WASM.
 // O que é testado: a conversão pura de pixels e a validação de entrada,
 // que são o que pode ser verificado sem modelo e sem navegador.
+//
+// O jsdom não implementa `ImageData` (API de canvas), por isso os quadros
+// de teste são montados como objetos simples com o mesmo formato (`width`,
+// `height`, `data: Uint8ClampedArray`) — `validateImageData` aceita esse
+// formato, e o construtor real não é necessário aqui.
+function makeImageData(pixels: number[], width: number, height: number): ImageData {
+  return { width, height, data: new Uint8ClampedArray(pixels) } as ImageData;
+}
+
 describe("imageDataToYuNetTensor", () => {
   it("converts RGBA pixels to RGB float32 NCHW without dividing by 255", () => {
     // Quadro 2x1: pixel vermelho e pixel verde.
-    const imageData = new ImageData(new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255]), 2, 1);
+    const imageData = makeImageData([255, 0, 0, 255, 0, 255, 0, 255], 2, 1);
     const tensor = imageDataToYuNetTensor(imageData);
     expect(tensor.width).toBe(2);
     expect(tensor.height).toBe(1);
@@ -24,11 +33,11 @@ describe("imageDataToYuNetTensor", () => {
 
   it("keeps NCHW order across rows (R plane, then G, then B)", () => {
     // Quadro 2x2, um valor diferente por pixel no canal R.
-    const imageData = new ImageData(
-      new Uint8ClampedArray([
+    const imageData = makeImageData(
+      [
         10, 0, 0, 255, 20, 0, 0, 255,
         30, 0, 0, 255, 40, 0, 0, 255,
-      ]),
+      ],
       2,
       2,
     );
@@ -38,7 +47,7 @@ describe("imageDataToYuNetTensor", () => {
 
   it("discards the alpha channel", () => {
     // Alfa 0 (transparente) não pode contaminar nenhum plano.
-    const imageData = new ImageData(new Uint8ClampedArray([9, 8, 7, 0]), 1, 1);
+    const imageData = makeImageData([9, 8, 7, 0], 1, 1);
     const tensor = imageDataToYuNetTensor(imageData);
     expect(Array.from(tensor.data)).toEqual([9, 8, 7]);
   });
@@ -62,7 +71,7 @@ describe("imageDataToYuNetTensor", () => {
 
 describe("detectFaces without a loaded detector", () => {
   it("rejects a valid frame with a clear error when loadFaceDetector was not called", async () => {
-    const imageData = new ImageData(new Uint8ClampedArray([255, 0, 0, 255]), 1, 1);
+    const imageData = makeImageData([255, 0, 0, 255], 1, 1);
     await expect(detectFaces(imageData)).rejects.toThrow("O detector de rosto ainda não foi carregado.");
   });
 
@@ -72,7 +81,7 @@ describe("detectFaces without a loaded detector", () => {
   });
 
   it("honors cancellation before checking the detector", async () => {
-    const imageData = new ImageData(new Uint8ClampedArray([255, 0, 0, 255]), 1, 1);
+    const imageData = makeImageData([255, 0, 0, 255], 1, 1);
     const controller = new AbortController();
     controller.abort();
     await expect(detectFaces(imageData, { signal: controller.signal })).rejects.toMatchObject({
@@ -86,7 +95,7 @@ describe("disposeFaceDetector", () => {
     await expect(disposeFaceDetector()).resolves.toBeUndefined();
     await expect(disposeFaceDetector()).resolves.toBeUndefined();
     // Depois do descarte, continua sem detector carregado.
-    const imageData = new ImageData(new Uint8ClampedArray([255, 0, 0, 255]), 1, 1);
+    const imageData = makeImageData([255, 0, 0, 255], 1, 1);
     await expect(detectFaces(imageData)).rejects.toThrow("O detector de rosto ainda não foi carregado.");
   });
 });
