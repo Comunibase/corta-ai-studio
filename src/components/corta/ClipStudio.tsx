@@ -44,6 +44,19 @@ export function ClipStudio({
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const previewContainer = useRef<HTMLDivElement>(null);
+    const [previewWidth, setPreviewWidth] = useState(400);
+    useEffect(() => {
+          const element = previewContainer.current;
+          if (!element) return;
+          const updatePreviewWidth = () => {
+                  const width = element.getBoundingClientRect().width;
+                  if (width > 0) setPreviewWidth(width);
+          };
+          updatePreviewWidth();
+          const observer = new ResizeObserver(updatePreviewWidth);
+          observer.observe(element);
+          return () => observer.disconnect();
+    }, []);
   const musicPreview = useRef<HTMLAudioElement>(null);
   const narrationPreview = useRef<HTMLAudioElement>(null);
   const cameraAngleRefs = useRef(new Map<string, HTMLVideoElement>());
@@ -650,9 +663,10 @@ export function ClipStudio({
   };
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,400px)_1fr] md:items-start">
-      <div className="mx-auto w-full max-w-[400px]">
-        <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black`}>
+          <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+            <div className="contents lg:sticky lg:top-[88px] lg:block lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+        <div className="sticky top-14 z-30 mx-auto w-full max-w-[min(300px,calc(46vh*9/16))] bg-background pb-2 lg:sticky lg:top-0 lg:z-20 lg:mx-0 lg:max-w-[440px]">
+          <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black`}>
 <Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
           <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => {
@@ -682,7 +696,7 @@ export function ClipStudio({
           />
           {caption && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>
-              <span style={{ fontSize: `${captionStyle.fontSize / 1080 * 400}px`, color: captionStyle.color, backgroundColor: captionStyle.preset === "creator" ? captionStyle.backgroundColor : "transparent", fontFamily: captionStyle.fontFamily === "serif" ? "Georgia, serif" : captionStyle.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif", transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "creator" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classic" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : caption}</span>
+              <span style={{ fontSize: `${captionStyle.fontSize / 1080 * previewWidth}px`, color: captionStyle.color, backgroundColor: captionStyle.preset === "creator" ? captionStyle.backgroundColor : "transparent", fontFamily: captionStyle.fontFamily === "serif" ? "Georgia, serif" : captionStyle.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif", transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "creator" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classic" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : caption}</span>
             </div>
           )}
           {!playing && (
@@ -700,6 +714,7 @@ export function ClipStudio({
           <div className="absolute inset-x-0 bottom-0 h-1 bg-background/40">
             <div className="h-full bg-primary" style={{ width: `${progress * 100}%` }} />
           </div>
+        </div>
         </div>
         <div className="mt-3 flex items-center justify-between font-mono text-xs text-muted-foreground">
           <button type="button" onClick={toggle} className="flex items-center gap-1 text-foreground">
@@ -758,7 +773,7 @@ export function ClipStudio({
         </div>
 
         <Tabs defaultValue="video" className="space-y-3">
-          <TabsList className="grid w-full grid-cols-5">
+                  <TabsList className="flex w-full overflow-x-auto lg:grid lg:grid-cols-5 [&>*]:shrink-0">
             <TabsTrigger value="video">Vídeo</TabsTrigger>
             <TabsTrigger value="audio">Áudio</TabsTrigger>
             <TabsTrigger value="legendas">Legendas</TabsTrigger>
