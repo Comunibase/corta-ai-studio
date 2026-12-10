@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatTime, MAX_CLIPS, splitClipAt, timeWords, type Clip, type Segment } from "@/lib/clips";
 import { buildYouTubeClipEmbedUrl, parseYouTubeUrl } from "@/lib/youtube";
-import { captureClipThumbnail, revokeClipThumbnail } from "@/lib/clip-thumbnail";
+import { captureClipThumbnail } from "@/lib/clip-thumbnail";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
 import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-evidence";
 import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/lib/multimodal-input";
@@ -689,21 +689,21 @@ function Index() {
 
   useEffect(() => {
     if (!currentFile) {
-      for (const url of clipThumbnailUrls.current.values()) revokeClipThumbnail(url);
+      for (const url of clipThumbnailUrls.current.values()) URL.revokeObjectURL(url);
       clipThumbnailUrls.current.clear();
       clipThumbnailFile.current = null;
       setClipThumbnails((current) => (current.size === 0 ? current : new Map()));
       return;
     }
     if (clipThumbnailFile.current !== currentFile) {
-      for (const url of clipThumbnailUrls.current.values()) revokeClipThumbnail(url);
+      for (const url of clipThumbnailUrls.current.values()) URL.revokeObjectURL(url);
       clipThumbnailUrls.current.clear();
       clipThumbnailFile.current = currentFile;
     }
     const wantedIds = new Set(clips.map((clip) => clip.id));
     for (const [id, url] of [...clipThumbnailUrls.current]) {
       if (!wantedIds.has(id)) {
-        revokeClipThumbnail(url);
+        URL.revokeObjectURL(url);
         clipThumbnailUrls.current.delete(id);
       }
     }
@@ -720,7 +720,7 @@ function Index() {
         try {
           const shot = await captureClipThumbnail(currentFile, clip.start + 1, { width: 360 });
           if (cancelled) {
-            revokeClipThumbnail(shot.objectUrl);
+            URL.revokeObjectURL(shot.objectUrl);
             continue;
           }
           clipThumbnailUrls.current.set(clip.id, shot.objectUrl);
@@ -737,7 +737,7 @@ function Index() {
 
   useEffect(
     () => () => {
-      for (const url of clipThumbnailUrls.current.values()) revokeClipThumbnail(url);
+      for (const url of clipThumbnailUrls.current.values()) URL.revokeObjectURL(url);
       clipThumbnailUrls.current.clear();
     },
     [],
@@ -804,9 +804,24 @@ function Index() {
 
   const resultsGrid = (
     <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      {sortedClips.map((clip, sortedIndex) => (
-        <ClipCard key={clip.id} clip={clip} index={clips.findIndex((item) => item.id === clip.id)} active={clip.id === activeId} thumbnailUrl={thumbnailForClip(clip)} rank={sortedIndex + 1} orientation={resultsOrientation} exported={Boolean(clip.exportUrl)} progress={clip.exportUrl ? 1 : undefined} onSelect={() => selectClipAndEdit(clip.id)} />
-      ))}
+      {sortedClips.map((clip, sortedIndex) => {
+        const thumbnailUrl = thumbnailForClip(clip);
+        const progress = clip.exportUrl ? 1 : undefined;
+        return (
+          <ClipCard
+            key={clip.id}
+            clip={clip}
+            index={clips.findIndex((item) => item.id === clip.id)}
+            active={clip.id === activeId}
+            {...(thumbnailUrl ? { thumbnailUrl } : {})}
+            rank={sortedIndex + 1}
+            orientation={resultsOrientation}
+            exported={Boolean(clip.exportUrl)}
+            {...(progress !== undefined ? { progress } : {})}
+            onSelect={() => selectClipAndEdit(clip.id)}
+          />
+        );
+      })}
     </div>
   );
 
@@ -963,7 +978,6 @@ function Index() {
           },
         );
       }
-
       if (controller.signal.aborted) return;
       if (jobSaved) {
         currentJob = { ...currentJob, stage: "finding", segments: segs, updatedAt: Date.now() };
