@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest, setCookie, setResponseHeaders, setResponseStatus } from "@tanstack/react-start/server";
-
-import { authenticateSupabaseRequest } from "./supabase-auth.server";
+import { getRequest, setResponseHeaders, setResponseStatus } from "@tanstack/react-start/server";
+import { hasValidPrivateTestSession } from "./private-test-session.server";
 import { z } from "zod";
 
 import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips, type Clip } from "./clips";
@@ -19,6 +18,10 @@ export const findClipsInputSchema = z.object({
   maxClipSeconds: z.number().int().min(10).max(90).default(60),
   maxClips: z.number().int().min(1).max(24).default(12),
   selectionMode: z.enum(["best-moments", "sequential", "hybrid"]).default("best-moments"),
+  consent: z.object({
+      acceptedFreeTierDataUse: z.literal(true),
+      videoVisibility: z.literal("test"),
+  }).optional(),
   visualEvidence: z.array(z.object({ time: z.number().finite().min(0).max(1800), imageData: z.string().max(450_000).startsWith("data:image/jpeg;base64,") })).max(24).optional(),
   segments: z
     .array(
@@ -142,36 +145,22 @@ Retorne os melhores cortes, não uma quantidade fixa. Se houver material suficie
 
 export const findClips = createServerFn({ method: "POST" })
   .validator((input: unknown) => findClipsInputSchema.parse(input))
-  .handler(async ({ data }) => {
+  .handler(async { data }) => {
+    // DECISÃO P0-1 (10/12/2026): caminho congelado na fase privada.
+    // A seleção oficial de cortes é POST /api/find-clips (Gemini).
+    // Esta server function NÃO deve ser chamada pela UI até nova decisão.
+    // Autenticação alinhada à rota: somente sesão privada do operador.
     const request = getRequest();
-    const auth = await authenticateSupabaseRequest(request);
     setResponseHeaders(new Headers({ "Cache-Control": "no-store" }));
-    for (const serialized of auth.setCookies) {
-      const [pair, ...attributes] = serialized.split(";");
-      const separator = pair?.indexOf("=") ?? -1;
-      if (!pair || separator < 1) continue;
-      const name = pair.slice(0, separator).trim();
-      let value: string;
-      try {
-        value = decodeURIComponent(pair.slice(separator + 1).trim());
-      } catch {
-        continue;
-      }
-      const maxAgeAttribute = attributes.find((attribute) => attribute.trim().toLowerCase().startsWith("max-age="));
-      const maxAge = maxAgeAttribute ? Number(maxAgeAttribute.trim().slice("max-age=".length)) : undefined;
-      setCookie(name, value, {
-        path: "/",
-        httpOnly: true,
-        sameSite: "lax",
-        ...(typeof maxAge === "number" && Number.isSafeInteger(maxAge) && maxAge >= 0 ? { maxAge } : {}),
-        ...(attributes.some((attribute) => attribute.trim().toLowerCase() === "secure") ? { secure: true } : {}),
-      });
-    }
-    if (!auth.user) {
+    if (!await hasValidPrivateTestSession(request)) {
       setResponseStatus(401);
-      return { ok: false as const, message: "Entre na sua conta para encontrar cortes." };
+      return { ok: false as const, message: "Libere o acesso privado de testes antes de selecionar cortes." };
     }
-
+    if (!data.consent || data.consent.acceptedFreeTierDataUse !== true || data.consent.videoVisibility !== "test") {
+      setResponseStatus(400);
+      return { ok: false as const, message: "Antes de enviar a transcrição e os quadros ao Google Gemini, confirme o uso do nível gratuito para este vídeo de teste." };
+    }
+    
 
     const { generateText, Output, NoObjectGeneratedError } = await import("ai");
     const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
