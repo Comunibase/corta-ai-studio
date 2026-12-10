@@ -1256,7 +1256,7 @@ function Index() {
                   <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">A inteligência artificial encontra os melhores momentos do seu conteúdo para você publicar mais, com menos trabalho.</p>
                   <div className="mt-7 flex flex-wrap gap-3 text-xs font-medium text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Film className="size-4 text-primary" /> Análise de vídeo</span><span className="inline-flex items-center gap-1.5"><Sparkles className="size-4 text-primary" /> Seleção inteligente</span><span className="inline-flex items-center gap-1.5"><Clock3 className="size-4 text-primary" /> Mais agilidade</span></div>
                 </div>
-                <div className="hero-decoration" aria-hidden="true"><div className="hero-play"><<Logo variant="mark" size={48} />/div><div className="hero-ring hero-ring-a" /><div className="hero-ring hero-ring-b" /></div>
+                <div className="hero-decoration" aria-hidden="true"><div className="hero-play"><Logo variant="mark" size={48} />/div><div className="hero-ring hero-ring-a" /><div className="hero-ring hero-ring-b" /></div>
               </section>
 
               <section className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
