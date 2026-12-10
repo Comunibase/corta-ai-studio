@@ -13,8 +13,10 @@ import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
 import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MAX_CLIPS, splitClipAt, timeWords, type Clip, type Segment } from "@/lib/clips";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatTime, MAX_CLIPS, splitClipAt, timeWords, type Clip, type Segment } from "@/lib/clips";
 import { buildYouTubeClipEmbedUrl, parseYouTubeUrl } from "@/lib/youtube";
+import { captureClipThumbnail, revokeClipThumbnail } from "@/lib/clip-thumbnail";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
 import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-evidence";
 import { buildMultimodalAnalysisInput, type MultimodalAnalysisInput } from "@/lib/multimodal-input";
@@ -636,6 +638,178 @@ function Index() {
   useEffect(() => () => visualFramePreviews.forEach((frame) => URL.revokeObjectURL(frame.url)), [visualFramePreviews]);
   const active = clips.find((c) => c.id === activeId) ?? clips[0];
 
+  type ResultsSort = "score" | "shortest" | "longest" | "chronological";
+  type ResultsOrientation = "vertical" | "horizontal";
+
+  const [resultsSort, setResultsSort] = useState<ResultsSort>("score");
+  const [resultsOrientation, setResultsOrientation] = useState<ResultsOrientation>("vertical");
+  const [clipThumbnails, setClipThumbnails] = useState<ReadonlyMap<string, string>>(new Map());
+  const clipThumbnailUrls = useRef<Map<string, string>>(new Map());
+  const clipThumbnailFile = useRef<File | null>(null);
+  const editorRef = useRef<HTMLDivElement | null>(null);
+
+  const youtubeParsed = phase.kind === "results" && !src ? parseYouTubeUrl(youtubeUrl) : null;
+  const youtubeVideoId = youtubeParsed?.videoId ?? null;
+
+  const heroClip = useMemo<Clip | null>(() => {
+    let best: Clip | null = null;
+    for (const clip of clips) {
+      if (!best || clip.score > best.score) best = clip;
+    }
+    return best;
+  }, [clips]);
+
+  const sortedClips = useMemo(() => {
+    const ordered = [...clips];
+    if (resultsSort === "score") ordered.sort((a, b) => b.score - a.score || a.start - b.start);
+    else if (resultsSort === "shortest") ordered.sort((a, b) => (a.end - a.start) - (b.end - b.start));
+    else if (resultsSort === "longest") ordered.sort((a, b) => (b.end - b.start) - (a.end - a.start));
+    else ordered.sort((a, b) => a.start - b.start);
+    return ordered;
+  }, [clips, resultsSort]);
+
+  const totalClipsSeconds = clips.reduce((total, clip) => total + Math.max(0, clip.end - clip.start), 0);
+  const totalClipsLabel = `${Math.floor(totalClipsSeconds / 60)}:${String(Math.floor(totalClipsSeconds % 60)).padStart(2, "0")}`;
+
+  const thumbnailForClip = (clip: Clip): string | undefined => {
+    if (youtubeVideoId) return `https://i.ytimg.com/vi/${youtubeVideoId}/hqdefault.jpg`;
+    return clipThumbnails.get(clip.id);
+  };
+
+  const heroThumbnail = heroClip ? thumbnailForClip(heroClip) : undefined;
+
+  const heroDownloadName = heroClip
+    ? `${heroClip.title.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "corte"}.mp4`
+    : "corte.mp4";
+
+  const selectClipAndEdit = (id: string) => {
+    setActiveId(id);
+    editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  useEffect(() => {
+    if (!currentFile) {
+      for (const url of clipThumbnailUrls.current.values()) revokeClipThumbnail(url);
+      clipThumbnailUrls.current.clear();
+      clipThumbnailFile.current = null;
+      setClipThumbnails((current) => (current.size === 0 ? current : new Map()));
+      return;
+    }
+    if (clipThumbnailFile.current !== currentFile) {
+      for (const url of clipThumbnailUrls.current.values()) revokeClipThumbnail(url);
+      clipThumbnailUrls.current.clear();
+      clipThumbnailFile.current = currentFile;
+    }
+    const wantedIds = new Set(clips.map((clip) => clip.id));
+    for (const [id, url] of [...clipThumbnailUrls.current]) {
+      if (!wantedIds.has(id)) {
+        revokeClipThumbnail(url);
+        clipThumbnailUrls.current.delete(id);
+      }
+    }
+    const missing = clips.filter((clip) => !clipThumbnailUrls.current.has(clip.id));
+    if (missing.length === 0) {
+      setClipThumbnails((current) =>
+        current.size === clipThumbnailUrls.current.size ? current : new Map(clipThumbnailUrls.current),
+      );
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      for (const clip of missing) {
+        try {
+          const shot = await captureClipThumbnail(currentFile, clip.start + 1, { width: 360 });
+          if (cancelled) {
+            revokeClipThumbnail(shot.objectUrl);
+            continue;
+          }
+          clipThumbnailUrls.current.set(clip.id, shot.objectUrl);
+          setClipThumbnails(new Map(clipThumbnailUrls.current));
+        } catch {
+          // Sem miniatura: o cartão usa o gradiente de fallback.
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [clips, currentFile]);
+
+  useEffect(
+    () => () => {
+      for (const url of clipThumbnailUrls.current.values()) revokeClipThumbnail(url);
+      clipThumbnailUrls.current.clear();
+    },
+    [],
+  );
+
+  const resultsHero = heroClip ? (
+    <section aria-label="Corte em destaque" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="grid gap-0 md:grid-cols-2">
+        <div className="relative aspect-video w-full overflow-hidden bg-muted">
+          {heroThumbnail ? (
+            <img src={heroThumbnail} alt={`Miniatura do corte ${heroClip.title}`} className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/40 via-primary/15 to-transparent">
+              <Film className="size-10 text-primary-foreground" />
+              <span className="font-mono text-xs text-primary-foreground">{formatTime(heroClip.start)} – {formatTime(heroClip.end)}</span>
+            </div>
+          )}
+          <span className="absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white">#1 em destaque</span>
+          <span className="absolute bottom-3 right-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-[11px] font-bold text-white">{Math.round(heroClip.score)} pontos</span>
+        </div>
+        <div className="flex flex-col p-5 sm:p-6">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Melhor corte</p>
+          <h2 className="mt-2 text-2xl font-extrabold leading-tight sm:text-3xl">{heroClip.title}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{heroClip.hook}</p>
+          {heroClip.reason && <p className="mt-3 text-sm leading-relaxed"><span className="font-semibold">Por que este corte: </span>{heroClip.reason}</p>}
+          {heroClip.hashtags.length > 0 && (
+            <p className="mt-3 flex flex-wrap gap-2">
+              {heroClip.hashtags.map((tag) => (
+                <span key={tag} className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">#{tag}</span>
+              ))}
+            </p>
+          )}
+          <p className="mt-4 font-mono text-xs text-muted-foreground">{Math.round(heroClip.score)} pontos · {formatTime(heroClip.start)} – {formatTime(heroClip.end)} · {Math.max(0, Math.round(heroClip.end - heroClip.start))}s</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button className="rounded-xl" onClick={() => selectClipAndEdit(heroClip.id)}><Pencil className="mr-2 size-4" /> Editar corte</Button>
+            {heroClip.exportUrl && (
+              <Button variant="outline" className="rounded-xl" asChild>
+                <a href={heroClip.exportUrl} download={heroDownloadName}><Download className="mr-2 size-4" /> Baixar MP4</a>
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  ) : null;
+
+  const resultsToolbar = (
+    <div className="mt-6 flex flex-wrap items-center gap-3">
+      <label className="flex items-center gap-2 text-sm font-medium">Ordenar
+        <select aria-label="Ordenar cortes" className="h-10 rounded-xl border border-input bg-background px-3 text-sm" value={resultsSort} onChange={(event) => setResultsSort(event.target.value as ResultsSort)}>
+          <option value="score">Maior score</option>
+          <option value="shortest">Mais curto</option>
+          <option value="longest">Mais longo</option>
+          <option value="chronological">Ordem cronológica</option>
+        </select>
+      </label>
+      <div className="flex items-center gap-1 rounded-xl border border-input p-1" role="group" aria-label="Orientação dos cartões">
+        <button type="button" aria-pressed={resultsOrientation === "vertical"} onClick={() => setResultsOrientation("vertical")} className={resultsOrientation === "vertical" ? "h-9 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground" : "h-9 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-secondary"}>Vertical 9:16</button>
+        <button type="button" aria-pressed={resultsOrientation === "horizontal"} onClick={() => setResultsOrientation("horizontal")} className={resultsOrientation === "horizontal" ? "h-9 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground" : "h-9 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-secondary"}>Horizontal 16:9</button>
+      </div>
+      <p className="ml-auto text-sm text-muted-foreground">{clips.length} {clips.length === 1 ? "corte" : "cortes"} · duração total {totalClipsLabel}</p>
+    </div>
+  );
+
+  const resultsGrid = (
+    <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {sortedClips.map((clip, sortedIndex) => (
+        <ClipCard key={clip.id} clip={clip} index={clips.findIndex((item) => item.id === clip.id)} active={clip.id === activeId} thumbnailUrl={thumbnailForClip(clip)} rank={sortedIndex + 1} orientation={resultsOrientation} exported={Boolean(clip.exportUrl)} progress={clip.exportUrl ? 1 : undefined} onSelect={() => selectClipAndEdit(clip.id)} />
+      ))}
+    </div>
+  );
+
   const scrollToProjects = () => {
     if (phase.kind !== "idle") {
       toast.info("Volte à visão geral para acessar sua biblioteca.");
@@ -789,6 +963,7 @@ function Index() {
           },
         );
       }
+
       if (controller.signal.aborted) return;
       if (jobSaved) {
         currentJob = { ...currentJob, stage: "finding", segments: segs, updatedAt: Date.now() };
@@ -1183,6 +1358,18 @@ function Index() {
             </>
           )}
 
+          {phase.kind === "results" && clips.length === 0 && (
+            <section className="pt-4">
+              <div className="rounded-2xl border border-dashed p-8 text-center sm:p-12">
+                <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
+                  <Film className="size-6" />
+                </div>
+                <h1 className="mt-4 text-2xl font-extrabold">Nenhum corte encontrado</h1>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">Não encontramos momentos aproveitáveis com os ajustes atuais. Revise o objetivo e os limites de duração e tente novamente.</p>
+                <Button className="mt-6 rounded-xl" onClick={reset}>Ajustar e tentar de novo</Button>
+              </div>
+            </section>
+          )}
 
           {phase.kind === "results" && !src && active && parseYouTubeUrl(youtubeUrl) && <section className="pt-4">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -1195,7 +1382,10 @@ function Index() {
                 <Save className="mr-2 size-4" /> Salvar projeto
               </Button>
             </div>
-            <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            {resultsHero}
+            {resultsToolbar}
+            {resultsGrid}
+            <div ref={editorRef} className="mt-8 scroll-mt-6">
               <div className="overflow-hidden rounded-2xl border border-border bg-card">
                 <div className="aspect-video bg-black">
                   {active.exportUrl ? (
@@ -1219,19 +1409,31 @@ function Index() {
                   <p className="mt-3 font-mono text-xs text-muted-foreground">{active.start.toFixed(1)}s – {active.end.toFixed(1)}s{active.score > 0 ? ` · ${Math.round(active.score)} pontos` : ""}</p>
                 </div>
               </div>
-              <div className="space-y-3">
-                <h2 className="text-sm font-bold">Todos os cortes sugeridos</h2>
-                {clips.map((clip, index) => <ClipCard key={clip.id} clip={clip} index={index} active={clip.id === active.id} onSelect={() => setActiveId(clip.id)} />)}
-              </div>
             </div>
-            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-              {src
-                ? "Os cortes foram processados e renderizados pelo motor conectado. Cada cartão oferece o MP4 final para baixar; a prévia acima reproduz o arquivo renderizado."
-                : "A análise do link do YouTube gera sugestões de intervalo no player oficial; nenhum vídeo é baixado ou armazenado. Para editar e exportar um MP4, importe o arquivo original autorizado."}
+            <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
+              A análise do link do YouTube gera sugestões de intervalo no player oficial; nenhum vídeo é baixado ou armazenado. Para editar e exportar um MP4, importe o arquivo original autorizado.
             </div>
           </section>}
 
-                    {phase.kind === "processing" && <section className="mx-auto max-w-xl pt-8"><p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p><h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1><p className="mt-2 text-sm text-muted-foreground">Estamos trabalhando para encontrar os momentos que merecem destaque.</p><div className="mt-6"><ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} /></div></section>}
+          {phase.kind === "processing" && (
+            <section className="pt-8">
+              <div className="mx-auto max-w-xl">
+                <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p>
+                <h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1>
+                <p className="mt-2 text-sm text-muted-foreground">Estamos trabalhando para encontrar os momentos que merecem destaque.</p>
+                <div className="mt-6"><ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} /></div>
+              </div>
+              <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-hidden="true">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <div key={index} className="space-y-2">
+                    <Skeleton className="aspect-[9/16] w-full rounded-xl" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {phase.kind === "results" && src && active && <section className="pt-4">
             <div className="mb-6 rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -1315,7 +1517,13 @@ function Index() {
               )}
             </div>
             <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div>{currentFile && currentProjectId.current && <ProjectBatchExport projectId={currentProjectId.current} src={src} sourceFile={currentFile} clips={clips} words={words} />}
-            <div className="mt-6 grid gap-8 lg:grid-cols-[340px_1fr]"><div className="order-2 space-y-3 lg:order-1">{clips.map((c, i) => <ClipCard key={c.id} clip={c} index={i} active={c.id === active.id} onSelect={() => { setActiveId(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />)}</div><div className="order-1 lg:order-2"><ClipStudio src={src} sourceFile={currentFile} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} onSplit={(at) => { if (clips.length >= MAX_CLIPS) { toast.error(`O limite de ${MAX_CLIPS} cortes por análise foi atingido.`); return; } const parts = splitClipAt(active, at); if (!parts) { toast.error("A divisão exige ao menos 10 segundos por parte e não pode cortar dissoluções, fades de B-roll, curvas ease-in-out ou fades de áudio em andamento."); return; } setClips((all) => [...all.map((c) => c.id === active.id ? parts[0] : c), parts[1]]); setActiveId(parts[0].id); toast.success("Corte dividido em duas partes."); }} onApplyStyleToAll={(style) => { setClips((all) => all.map((clip) => ({ ...clip, captionStyle: { ...style } }))); toast.success("Estilo aplicado a todos os cortes."); }} /></div></div></section>}
+            <div className="mt-6">{resultsHero}</div>
+            {resultsToolbar}
+            {resultsGrid}
+            <div ref={editorRef} className="mt-8 scroll-mt-6">
+              <ClipStudio src={src} sourceFile={currentFile} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} onSplit={(at) => { if (clips.length >= MAX_CLIPS) { toast.error(`O limite de ${MAX_CLIPS} cortes por análise foi atingido.`); return; } const parts = splitClipAt(active, at); if (!parts) { toast.error("A divisão exige ao menos 10 segundos por parte e não pode cortar dissoluções, fades de B-roll, curvas ease-in-out ou fades de áudio em andamento."); return; } setClips((all) => [...all.map((c) => c.id === active.id ? parts[0] : c), parts[1]]); setActiveId(parts[0].id); toast.success("Corte dividido em duas partes."); }} onApplyStyleToAll={(style) => { setClips((all) => all.map((clip) => ({ ...clip, captionStyle: { ...style } }))); toast.success("Estilo aplicado a todos os cortes."); }} />
+            </div>
+          </section>}
         </main>
       </div>
     </div>
