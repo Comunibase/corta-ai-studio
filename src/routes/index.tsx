@@ -707,7 +707,13 @@ function Index() {
       return;
     }
     let cancelled = false;
-    void captureClipThumbnail(recentProject.file, recentProjectFirstClip.start + 1, { width: 360 })
+    void captureClipThumbnail(
+      new File([recentProject.file], recentProject.fileName ?? "video.mp4", {
+        type: recentProject.file.type,
+      }),
+      recentProjectFirstClip.start + 1,
+      { width: 360 },
+    )
       .then((shot) => {
         if (cancelled) {
           URL.revokeObjectURL(shot.objectUrl);
