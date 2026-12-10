@@ -46,8 +46,25 @@ Corta AI Studio é uma aplicação web para transformar vídeos em cortes curtos
 - Abrir os arquivos exportados em reprodutor independente e validar MIME, resolução, duração, áudio e legendas. O lote horizontal foi gerado, mas a reprodução independente ainda não foi registrada.
 - Repetir a matriz de homologação em Android; os testes reais documentados foram feitos em desktop.
 
+### Runtime de homologação — preview Lovable (decisão P0-2, 10/12/2026)
+
+O runtime oficial da Etapa 11 é o preview Lovable
+`https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app`
+(projeto `bc476874-6ce5-4433-8dd7-e050cd3561a5`, `is_published=false`),
+sincronizado com o HEAD da branch `preview/novo-visual-roxo`. A
+identificação do host foi feita por consulta somente leitura ao projeto
+Lovable em 08/12/2026 e a execução server-side foi comprovada em
+08–09/12/2026 (sessão privada aceita; chamadas reais ao Gemini para
+YouTube e para corte local; exportações MP4 no navegador).
+Limites: sem FFmpeg server-side, sem fila durável, sem storage remoto
+(R2) e sem sincronização entre dispositivos; segredos server-side somente
+no painel do Lovable; sessão privada de 8 horas. O target Cloudflare do
+Nitro continua sendo apenas configuração de build e não prova de deploy.
+O runtime de produção e o worker de mídia continuam sem decisão — não
+presumir Cloudflare Workers, Supabase Edge Functions ou R2 como conectados.
+
 ### Infraestrutura ainda não operacional
-- O host/runtime que executa as rotas server-side ainda não foi identificado de forma independente. O target Cloudflare padrão do Nitro é configuração de build, não prova de deploy em Cloudflare.
+- O runtime de homologação é o preview Lovable (ver subseção acima, decisão P0-2). O runtime de produção/worker continua sem identificação independente; o target Cloudflare padrão do Nitro é configuração de build, não prova de deploy em Cloudflare.
 - Não há pipeline de deploy identificado; o workflow presente é CI (lint, testes, typecheck e build).
 - Armazenamento remoto, bucket R2, URLs assinadas, fila durável e worker FFmpeg não estão conectados. Os contratos/helpers são preparação técnica.
 - Não há sincronização da biblioteca entre dispositivos; os projetos ficam no IndexedDB local. O backup `.corta` é o mecanismo portátil disponível.
@@ -204,3 +221,4 @@ Preview: https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app
 5. Não assumir Cloudflare como host efetivo apenas pelo target Nitro.
 6. Não criar storage remoto, fila, worker, serviços pagos ou novos secrets sem decisão/autorização.
 7. Retomar pelos itens pendentes do `MANUAL_QA_RUNBOOK.md` e `QA_CHECKLIST.md`, sem repetir etapas comprovadamente concluídas.
+8. **Decisão P0-1 (10/12/2026) — seleção de cortes oficial.** Na fase privada, a seleção de cortes de arquivo local usa exclusivamente `POST /api/find-clips` com Gemini 3.5 Flash-Lite, sessão privada do operador e consentimento explícito por execução (`videoVisibility: "test"`). A server function `findClips` (`src/lib/clips.functions.ts`, Lovable AI Gateway / `openai/gpt-6-astra`) está congelada e não deve ser chamada pela UI; sua autenticação foi alinhada para sessão privada apenas e seu schema carrega `consent` opcional com verificação obrigatória no handler, sem apagar os builders/schema compartilhados com a rota oficial. O piloto multimodal (`src/lib/gemini-pilot.server.ts`) é adaptador de teste sem chamador em produção e não deve ser exposto em rota sem decisão explícita. A transcrição (`POST /api/transcribe`, Lovable AI Gateway) e a análise YouTube (`POST /api/youtube-analysis`, Gemini 3.5 Flash-Lite) são caminhos separados e não são alterados por esta decisão. **Decisão P0-2 (10/12/2026) — runtime de homologação.** O runtime oficial da Etapa 11 é o preview Lovable (ver §3); o runtime de produção/worker continua sem decisão.
