@@ -455,3 +455,361 @@
 - [x] Lote horizontal real executado no preview Lovable em 720p: 5/5 cortes concluídos, 0 falhas; os 5 novos itens foram persistidos como `MP4` com extensão `.mp4` (09/12/2026).
 - [x] A correção do commit [56d19cc](https://github.com/Comunibase/corta-ai-studio/commit/56d19cc04b6b6098fe44b28b64b8964478604a04) aguardou a limpeza de mídia/AudioContext entre cortes; CI push ([run 48368800714](https://github.com/Comunibase/corta-ai-studio/actions/runs/48368800714)) e PR ([run 48368817788](https://github.com/Comunibase/corta-ai-studio/actions/runs/48368817788)) passaram.
 - [ ] Baixar e abrir os arquivos em reprodutor independente e repetir em Android continuam pendentes.
+- [ ] 
+
+## Etapa 11 — Homologação manual (desktop + Android)
+
+**Progresso: Etapa 11 — 0/10 (nenhum item totalmente aprovado).**
+
+> O contador 0/10 é o ponto de partida desta checklist. O "5/10" citado em
+> auditorias anteriores **não** foi confirmado em `QA_CHECKLIST.md` e por
+> isso **não** é usado aqui.
+> Evidências de desktop de 09/12/2026 (5 cortes, exportação vertical 1080p
+> em MP4, lote horizontal 720p 5/5, duplicação e backup `.corta` gerado)
+> contam como evidência **parcial** dentro dos itens abaixo — nenhum item
+> é marcado como aprovado só com elas. Android, reprodutor independente,
+> renomear/excluir/importar backup e concorrência entre abas continuam
+> pendentes e precisam ser executados e registrados aqui.
+
+## Como usar
+
+- **Pré-requisitos antes de começar:** decisões P0-1 e P0-2 aplicadas
+  (caminho oficial `POST /api/find-clips` com Gemini; preview Lovable
+  como runtime oficial); segredos server-side configurados no painel do
+  Lovable (`CORTA_PRIVATE_TEST_SECRET`, `GEMINI_API_KEY`,
+  `LOVABLE_API_KEY`); sessão privada do operador ativa no preview.
+- **Regra de ouro:** nenhum item é marcado como aprovado sem execução
+  real no navegador/dispositivo indicado. CI verde, teste unitário e
+  "funcionou no meu computador sem registro" não aprovam item.
+- **Arquivo de teste:** usar somente vídeo próprio/autorizado, sem
+  conteúdo privado ou sensível. Registrar tamanho e duração do arquivo
+  em cada item.
+- **Sem segredos no registro:** nunca anotar chaves, tokens, senhas ou
+  links privados nas evidências.
+- **Resultado de cada item:** marcar `- [x]` somente quando todos os
+  critérios de "Passa quando" forem cumpridos; qualquer "Falha quando"
+  marca o item como falho até a correção ser re-testada.
+- **Matriz mínima:** cada item que indica desktop + Android só é
+  aprovado quando passar nos dois, salvo indicação contrária no item.
+
+**Cabeçalho da execução (copiar no início do registro):**
+
+- Data/hora:
+- URL/commit testado:
+- Dispositivo:
+- Sistema operacional/versão:
+- Navegador/versão:
+- Arquivo de teste (tamanho/duração):
+- Resultado geral: PENDENTE / APROVADO / FALHOU
+
+---
+
+## 11.1 — Pré-requisitos e sessão privada no preview Lovable
+
+- [ ] Abrir o preview Lovable
+  (`https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app`)
+  sem sessão e confirmar que a tela de acesso privado aparece e que não
+  há cadastro público nem acesso de visitante.
+- [ ] Sem sessão privada válida, tentar transcrição, seleção de cortes e
+  análise YouTube e confirmar resposta 401 antes de qualquer chamada ao
+  provedor; não pode haver fallback anônimo.
+- [ ] Liberar o acesso com a chave privada do operador e confirmar que
+  o app abre, exibe o controle "Bloquear acesso" e que a sessão vale
+  até 8 horas (cookie HttpOnly).
+- [ ] Confirmar que `CORTA_PRIVATE_TEST_SECRET`, `GEMINI_API_KEY` e
+  `LOVABLE_API_KEY` estão configurados somente no ambiente server-side
+  e que nenhum valor aparece no navegador, em log ou no repositório.
+- [ ] Bloquear o acesso (`Bloquear acesso` / encerrar sessão) e confirmar
+  que as rotas de IA voltam a retornar 401.
+
+**Passa quando:** sem sessão, tudo de IA é 401; com sessão, o app abre e
+as três rotas de IA respondem; bloquear encerra o acesso.
+**Falha quando:** qualquer rota de IA responde sem sessão; a tela de
+bloqueio não aparece; a sessão dura além de 8 h sem renovação; algum
+segredo vaza para o cliente.
+**Evidência:** data/hora — dispositivo/navegador — commit/URL do preview
+— prints da tela de bloqueio e do app aberto (sem mostrar a chave).
+
+## 11.2 — Biblioteca local: criar, renomear, pesquisar, duplicar, excluir, reabrir
+
+- [ ] No Chrome desktop, importar um vídeo MP4/WebM de teste (até 30
+  min / 600 MB), confirmar que prévia, duração e nome aparecem e salvar
+  o projeto.
+- [ ] Voltar à visão geral, reabrir o projeto e confirmar que cortes,
+  vídeo original e edições foram restaurados.
+- [ ] Renomear o projeto e confirmar que o novo nome persiste após
+  fechar e reabrir o navegador.
+- [ ] Pesquisar o projeto por nome com e sem acentos e por nome de
+  arquivo; confirmar que a busca encontra nos dois sentidos.
+- [ ] Duplicar o projeto e confirmar que a cópia tem novo identificador
+  (novo UUID), sufixo `(cópia)` e preserva vídeo, cortes e anexos sem
+  alterar o original.
+- [ ] Excluir **somente a cópia de teste** e confirmar que o original
+  permanece intacto na biblioteca.
+- [ ] Repetir criar/reabrir/renomear em Chrome Android.
+
+**Passa quando:** nenhum projeto ou anexo desaparece inesperadamente; a
+cópia é um registro novo e completo; a exclusão remove só o item
+escolhido; a busca funciona com e sem acento.
+**Falha quando:** reabertura perde cortes ou anexos; duplicação reusa o
+mesmo ID ou altera o original; exclusão apaga o projeto errado; busca
+não encontra por acento.
+**Evidência:** data/hora — desktop + Android (navegador/versão) — arquivo
+de teste (tamanho/duração) — nomes antes/depois da renomeação e da cópia.
+
+## 11.3 — Backup `.corta`: exportar, importar e transferir entre navegadores/dispositivos
+
+- [ ] Exportar um backup `.corta` de um projeto com vídeo, cortes,
+  legendas e anexos (câmeras, B-roll, música, narração, quando houver)
+  e registrar o tamanho do arquivo em bytes (nunca aceitar 0 byte).
+- [ ] Importar o backup no **mesmo** navegador e confirmar que surge
+  como **novo projeto**, sem sobrescrever o original.
+- [ ] Confirmar que a importação restaura vídeo original, cortes,
+  legendas, metadados e todos os anexos; abrir um corte importado no
+  editor.
+- [ ] Transferir o arquivo `.corta` para **outro navegador/dispositivo**
+  (ex.: desktop → Android) e repetir a importação; confirmar a
+  restauração completa nesse segundo ambiente.
+- [ ] Importar um backup corrompido/alterado e confirmar mensagem de
+  erro clara, sem criar projeto parcial e sem apagar o original.
+
+**Passa quando:** a importação sempre cria um novo projeto completo; a
+transferência entre ambientes restaura tudo; backup corrompido é
+rejeitado com mensagem clara.
+**Falha quando:** a importação sobrescreve o original; algum anexo some;
+a restauração em outro dispositivo falha; backup corrompido cria projeto
+incompleto.
+**Evidência:** data/hora — navegador/dispositivo de origem e de destino
+— tamanho do `.corta` em bytes — nome do projeto original e do importado.
+
+## 11.4 — IndexedDB, quota, concorrência entre abas e retomada após fechamento abrupto
+
+- [ ] Iniciar a análise de um vídeo longo o bastante para gerar vários
+  checkpoints e aguardar alguns blocos concluídos.
+- [ ] Fechar a aba **abruptamente** durante o processamento; reabrir o
+  preview e confirmar que o trabalho aparece como interrompido/retomável
+  (nunca como pronto).
+- [ ] Retomar e confirmar que blocos já concluídos **não** são enviados
+  novamente e que o último bloco é revalidado por timestamp.
+- [ ] Repetir em navegador/dispositivo com pouco espaço disponível e
+  registrar a mensagem exibida quando a quota impedir uma gravação
+  (sem apagar dados de produção para simular).
+- [ ] Com uma segunda aba do mesmo preview aberta, tentar retomar ou
+  excluir o mesmo trabalho enquanto a primeira aba o processa;
+  confirmar o bloqueio com mensagem clara.
+- [ ] Fechar abruptamente a aba proprietária do lock e confirmar que o
+  navegador libera o trabalho para nova retomada.
+- [ ] Repetir a retomada em Chrome Android e desktop, registrando
+  navegador, tamanho/duração do arquivo e comportamento observado.
+
+**Passa quando:** checkpoints válidos são reutilizados; nenhum trabalho
+incompleto aparece como pronto; a segunda aba não executa nem exclui o
+mesmo trabalho; erros de armazenamento são informados com mensagem clara.
+**Falha quando:** blocos concluídos são reenviados; trabalho incompleto
+aparece como pronto; duas abas processam/excluem o mesmo trabalho;
+falta de espaço apaga dados silenciosamente.
+**Evidência:** data/hora — desktop + Android — arquivo de teste
+(tamanho/duração) — quantos blocos foram reutilizados — mensagem de
+quota/lock observada.
+
+## 11.5 — Editor, timeline e legendas (mouse, toque, teclado e extremidades)
+
+- [ ] Abrir um corte com várias legendas; clicar num bloco na timeline e
+  confirmar que a prévia navega ao início do trecho.
+- [ ] Arrastar um bloco para esquerda e direita com **mouse** (desktop);
+  repetir com **toque** no Android; confirmar que a duração é preservada
+  e que o bloco não ultrapassa o corte nem invade trechos vizinhos.
+- [ ] Com o bloco selecionado, usar ←/→ (0,1 s) e Shift + ←/→ (0,5 s).
+- [ ] Arrastar a **extremidade esquerda** (só o início muda) e a
+  **extremidade direita** (só o fim muda); tentar atravessar a legenda
+  vizinha e os limites do corte — o bloco deve parar antes de sobrepor
+  ou sair do corte; testar com bloco curto (0,1–0,2 s), tela estreita e
+  toque no Android (runbook C.1).
+- [ ] Editar texto, início e fim de uma legenda; confirmar a atualização
+  na prévia; testar rolagem vertical da página ao redor da timeline
+  (o arraste horizontal não pode prender a página).
+- [ ] Salvar e reabrir o projeto e confirmar que todas as edições de
+  legenda persistiram.
+
+**Passa quando:** mouse, toque e teclado funcionam; não há sobreposição;
+extremidades ajustam só o limite correspondente, com duração mínima de
+0,1 s; prévia e dados salvos refletem os ajustes.
+**Falha quando:** arraste atravessa vizinho ou sai do corte; toque não
+funciona no Android; edição some após salvar/reabrir; rolagem vertical
+fica presa.
+**Evidência:** data/hora — desktop + Android (navegador/versão) — tempos
+antes/depois de um bloco editado — dispositivo de toque usado.
+
+## 11.6 — Exportação individual e em lote: MP4, resoluções, orientações e reprodutor independente
+
+- [ ] Exportar o mesmo corte em 720p e em 1080p, em **Vertical 9:16** e
+  em **Horizontal 16:9**; registrar tempo de exportação por arquivo.
+- [ ] Para cada arquivo exportado, registrar (runbook D.1): formato real
+  e MIME do arquivo baixado (deve ser MP4 / `video/mp4`), tamanho final
+  em bytes (nunca 0), resolução efetiva (720×1280 ou 1080×1920 no
+  vertical; 1280×720 ou 1920×1080 no horizontal), duração reproduzida e
+  sincronização do áudio.
+- [ ] Abrir cada arquivo em **reprodutor independente** (fora do
+  navegador) e confirmar que reproduz, com áudio sincronizado, legendas
+  gravadas correspondendo à prévia e enquadramento correto.
+- [ ] Comparar áudio original ligado/desligado, música, narração, fades
+  e ducking (música a 35% durante a narração); comparar legendas
+  gravadas com o arquivo SRT (acentos, quebras de linha e timestamps
+  relativos).
+- [ ] Executar a exportação em lote (todos os cortes) em 720p e
+  confirmar que todos os itens são persistidos como MP4/`.mp4`, sem
+  nenhum `.webm`.
+- [ ] Cancelar uma exportação em andamento e confirmar que a interface
+  volta a um estado utilizável, sem travar o editor.
+- [ ] Repetir 720p e 1080p no Chrome Android; confirmar que o download
+  inicia e termina antes da revogação do Blob URL e que o arquivo
+  aparece em Downloads e reproduz.
+
+**Passa quando:** todo arquivo abre em reprodutor independente, é MP4
+com resolução/duração/áudio/legendas corretos; o lote persiste só MP4;
+o cancelamento não trava o editor; Android baixa e reproduz.
+**Falha quando:** qualquer arquivo é WebM, tem 0 byte, resolução ou
+duração errada, áudio dessincronizado, legenda divergente da prévia, ou
+o download no Android não termina.
+**Evidência (por arquivo):** data/hora — dispositivo/navegador —
+orientação/resolução — MIME — tamanho em bytes — duração — reprodutor
+usado — resultado.
+
+## 11.7 — Multicâmera com 2+ fontes reais
+
+- [ ] Usar **duas ou mais gravações reais do mesmo evento**, com
+  autorização de uso (não validar multicâmera com uma única fonte).
+- [ ] Adicionar as fontes como ângulos extras (até 3), ajustar o
+  deslocamento de sincronização de cada uma (com claquete ou evento
+  visual/sonoro comum, quando possível).
+- [ ] Criar trocas com corte seco e com dissolução (0–2 s); confirmar
+  que dissoluções não se sobrepõem e que a troca mantém o ângulo
+  correto no ponto de transição.
+- [ ] Reproduzir o preview e verificar **sincronização labial** em
+  diferentes pontos do corte.
+- [ ] Exportar e comparar o resultado com o preview, incluindo áudio
+  principal e legendas; repetir com fontes de proporções e durações
+  diferentes.
+- [ ] Repetir em Chrome desktop e Chrome Android.
+
+**Passa quando:** ângulos sincronizados, trocas e dissoluções corretas,
+sincronização labial mantida na prévia **e** no arquivo exportado.
+**Falha quando:** qualquer dessincronização labial, troca no ângulo
+errado, dissolução sobreposta, ou divergência entre prévia e exportado.
+**Evidência:** data/hora — desktop + Android — nº de fontes, duração e
+proporção de cada fonte — pontos de troca testados — resultado.
+
+## 11.8 — B-roll simultâneo (2–3 inserções, PIP + tela cheia, fades)
+
+- [ ] Criar **dois PIPs simultâneos** e confirmar que aparecem
+  empilhados sem se cobrirem, na prévia e no exportado.
+- [ ] Combinar um B-roll em **tela cheia** com um PIP e confirmar a
+  ordem das camadas na prévia e no arquivo exportado.
+- [ ] Testar **três fontes simultâneas**, fades de entrada/saída (0–2 s),
+  sincronização e desempenho em 720p e 1080p; verificar que nenhuma
+  janela ultrapassa o quadro vertical.
+- [ ] Selecionar um arquivo B-roll **mais curto** que o intervalo
+  configurado e confirmar que a exportação interrompe com mensagem
+  clara, sem gerar vídeo parcialmente composto; ajustar o fim ou o
+  deslocamento da origem e confirmar que a exportação volta a ser
+  permitida.
+- [ ] Repetir em Chrome desktop e Chrome Android; registrar resolução,
+  duração, formato e eventuais quedas de quadros.
+
+**Passa quando:** camadas na ordem esperada, fades consistentes,
+empilhamento idêntico na prévia e no exportado; fonte curta bloqueia a
+exportação com mensagem clara.
+**Falha quando:** PIPs se cobrem, camada fora de ordem, janela fora do
+quadro, ou fonte curta gera vídeo incompleto.
+**Evidência:** data/hora — desktop + Android — nº de B-rolls, layout de
+cada um (PIP/tela cheia), resolução — resultado.
+
+## 11.9 — Dividir e aparar cortes com camadas avançadas + áudio em cortes divididos
+
+- [ ] Criar um corte com duas câmeras e uma dissolução que atravesse o
+  ponto de divisão; dividir e confirmar que a primeira parte conclui a
+  dissolução e a segunda começa na câmera ativa.
+- [ ] Dividir durante movimento **linear** de crop e confirmar que o
+  enquadramento no primeiro/último quadro de cada parte não salta;
+  dividir durante movimento **hold** com a mesma conferência.
+- [ ] Tentar dividir durante uma curva **ease-in-out** e confirmar que a
+  operação é **bloqueada** em vez de alterar silenciosamente a curva.
+- [ ] Aparar início e fim de um corte com legendas, palavras, câmeras,
+  keyframes e B-roll; salvar/reabrir e confirmar que nenhum item ficou
+  fora dos novos limites.
+- [ ] Adicionar música de fundo e narração; dividir após ambas
+  iniciarem e confirmar que a segunda parte continua do mesmo ponto de
+  origem; dividir antes da narração iniciar e confirmar que o atraso
+  restante é mantido; confirmar que a música continua em loop e que a
+  narração para ao atingir o fim real do arquivo.
+- [ ] Verificar que dividir dentro de fade-in ou fade-out (música,
+  narração ou áudio original) é bloqueado; verificar que offsets
+  persistem ao salvar, fechar e reabrir o projeto; exportar cada parte
+  e comparar a continuidade do áudio com a prévia.
+- [ ] Repetir em Chrome desktop e Chrome Android.
+
+**Passa quando:** divisão/aparo preservam câmera, crop, legendas, B-roll
+e áudio; ease-in-out e fades bloqueiam a divisão como esperado; offsets
+persistem após salvar/reabrir; áudio exportado é contínuo com a prévia.
+**Falha quando:** qualquer item some ou sai dos limites; curva ease-in-out
+é alterada silenciosamente; divisão em fade é permitida; áudio exportado
+descontinua.
+**Evidência:** data/hora — desktop + Android — pontos de divisão
+testados (tempo/motivo) — resultado por caso (permitido/bloqueado).
+
+## 11.10 — Análise YouTube (condicional) e matriz de dispositivos/navegadores
+
+**Este item só pode ser executado depois do 11.1 aprovado.**
+
+- [ ] Com a sessão privada ativa, inserir um link público válido
+  (watch, youtu.be ou Shorts) e confirmar que o player oficial carrega.
+- [ ] Iniciar a análise e confirmar que a chamada autenticada chega ao
+  Gemini somente após validar o consentimento (vídeo público + nível
+  gratuito); confirmar que a análise considera o vídeo inteiro, não
+  apenas o timestamp compartilhado.
+- [ ] Sem sessão privada válida, confirmar resposta 401 antes de
+  qualquer chamada ao Gemini; não pode haver fallback anônimo.
+- [ ] Confirmar que a tela de resultados aparece mesmo sem arquivo
+  local, lista todos os cortes, e que selecionar um corte atualiza o
+  player oficial para o intervalo correto; conferir início/fim,
+  duração, título, gancho e score de cada corte (nenhum intervalo pode
+  ultrapassar a duração informada pelo provedor).
+- [ ] Salvar o projeto, voltar à biblioteca, reabrir e confirmar que
+  URL, duração e cortes permanecem.
+- [ ] Confirmar que o app **não baixa nem armazena** o vídeo do YouTube;
+  enviar o arquivo original autorizado para habilitar edição quadro a
+  quadro e exportação.
+- [ ] Repetir com link inválido, vídeo privado/restrito, vídeo acima de
+  30 minutos, credencial Gemini ausente e falha temporária do provedor;
+  as mensagens devem ser claras e não expor segredos.
+- [ ] **Matriz de dispositivos/navegadores:** registrar o resultado
+  geral desta Etapa 11 separadamente para (a) Chrome desktop atualizado,
+  (b) Chrome Android atualizado e (c) Firefox e Safari, **somente se
+  forem navegadores oficialmente pretendidos** para suporte — se não
+  forem alvo oficial, registrar "fora de escopo" em vez de aprovar ou
+  reprovar. Para cada falha, anotar passo, navegador, dispositivo,
+  tamanho/duração do arquivo e mensagem observada.
+
+**Passa quando:** a análise autenticada retorna cortes válidos, a tela
+de resultados renderiza sem Blob local, a prévia oficial salta para o
+intervalo correto, o projeto reabre corretamente, nada do YouTube é
+baixado/armazenado, e a matriz mínima (Chrome desktop + Chrome Android)
+está registrada.
+**Falha quando:** qualquer chamada sem sessão, intervalo além da duração
+do provedor, vídeo baixado/armazenado, ou matriz incompleta sem
+justificativa de escopo.
+**Evidência:** data/hora — dispositivo/navegador por linha da matriz —
+URL pública de teste usada — cortes retornados (início/fim) — resultado
+geral da Etapa 11: PENDENTE / APROVADO / FALHOU.
+
+---
+
+## Encerramento da Etapa 11
+
+- [ ] Todos os itens 11.1–11.10 marcados com resultado e evidência.
+- [ ] Nenhum item marcado como aprovado sem execução real.
+- [ ] Falhas registradas com passo, navegador, dispositivo, arquivo e
+      mensagem; correções re-testadas no item correspondente.
+- [ ] Resultado geral da Etapa 11: PENDENTE / APROVADO / FALHOU.
+- [ ] A Etapa 12 (publicação/entrega) continua 0/7 e **não** é iniciada
+      por esta checklist — exige autorização explícita separada.
