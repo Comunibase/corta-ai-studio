@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowLeft, ArrowRight, Clock3, Copy, Download, Film, FolderOpen, LayoutDashboard, LockKeyhole, Pencil,
-  LogIn, Settings2, Sparkles, UploadCloud, WandSparkles, Save, Trash2, HardDrive,
+  LogIn, Sparkles, UploadCloud, WandSparkles, Save, Trash2, HardDrive,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -1206,7 +1206,7 @@ function Index() {
   }
 
   return (
-    <div className="studio-shell min-h-screen">
+    <div className="studio-shell dark min-h-screen">
       <aside className="studio-sidebar hidden lg:flex">
         <div className="flex items-center gap-3 px-6 py-7">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><Logo variant="mono" size={20} /></div>
@@ -1216,7 +1216,6 @@ function Index() {
           <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Workspace</p>
           <button className="sidebar-link active"><LayoutDashboard className="size-4" /> Visão geral</button>
           <button className="sidebar-link" onClick={scrollToProjects}><FolderOpen className="size-4" /> Meus projetos</button>
-          <button className="sidebar-link" onClick={() => toast.info("Configurações estarão disponíveis em uma próxima etapa.")}><Settings2 className="size-4" /> Configurações</button>
         </div>
         <div className="mt-auto p-4">
           <div className="sidebar-help rounded-2xl p-4">
@@ -1230,18 +1229,21 @@ function Index() {
       </aside>
 
       <div className="min-w-0 lg:pl-[264px]">
-        <header className="studio-topbar flex h-[76px] items-center justify-between px-5 sm:px-8">
-          <div className="flex items-center gap-3 lg:hidden">
+        <header className="studio-topbar sticky top-0 z-40 flex h-[76px] items-center justify-between gap-3 px-5 sm:px-8">
+          <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Logo variant="mono" size={20} /></div>
             <span className="font-display text-lg font-extrabold">Corta<span className="text-primary">AI</span></span>
           </div>
-          <div className="hidden text-sm text-muted-foreground lg:block">Workspace <span className="mx-2 opacity-40">/</span> <span className="font-semibold text-foreground">Visão geral</span></div>
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Navegação principal">
+            <button type="button" onClick={() => { reset(); window.scrollTo({ top: 0, behavior: "smooth" }); }} className={`topbar-nav-link${phase.kind === "idle" ? " active" : ""}`} aria-current={phase.kind === "idle" ? "page" : undefined}><LayoutDashboard className="size-4" /> Visão geral</button>
+            <button type="button" onClick={scrollToProjects} className="topbar-nav-link"><FolderOpen className="size-4" /> Meus projetos</button>
+          </nav>
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden rounded-full border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground sm:inline-flex">PRÉVIA DE DESIGN</span>
-            <span className="rounded-full border px-3 py-2 text-xs text-muted-foreground">Modo de testes privado</span>
+            <span className="hidden rounded-full border px-3 py-2 text-xs text-muted-foreground md:inline-flex">Modo de testes privado</span>
             <Button variant="ghost" size="sm" className="rounded-xl px-2" onClick={() => void handlePrivateTestLock()}>Bloquear acesso</Button>
-            {phase.kind === "idle" && <Button variant="ghost" size="sm" className="rounded-xl px-2" onClick={scrollToProjects}><FolderOpen className="mr-1 size-4" /> Biblioteca</Button>}
-            {phase.kind !== "idle" && <Button variant="outline" size="sm" className="rounded-xl" onClick={reset}><ArrowLeft className="mr-1 size-4" /> Novo vídeo</Button>}
+            {clips.length > 0 && <Button variant="outline" size="sm" className="rounded-xl" onClick={() => void handleSaveProject()}><Save className="mr-1 size-4" /> Salvar projeto</Button>}
+            {phase.kind === "idle" ? <Button variant="ghost" size="sm" className="rounded-xl px-2" onClick={scrollToProjects}><FolderOpen className="mr-1 size-4" /> Biblioteca</Button> : <Button size="sm" className="rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#C026D3] text-white shadow-lg shadow-primary/25 hover:brightness-110" onClick={reset}><ArrowLeft className="mr-1 size-4" /> Novo vídeo</Button>}
           </div>
         </header>
 
@@ -1373,7 +1375,40 @@ function Index() {
                 </div>
                 {invalidSavedProjectCount > 0 && <div role="status" className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-relaxed text-muted-foreground">{invalidSavedProjectCount} registro(s) da biblioteca não puderam ser carregados porque contêm dados inconsistentes. Eles continuam preservados neste navegador; nenhum dado foi apagado automaticamente.</div>}
                 {savedProjects.length > 0 && <div className="mt-4"><Input aria-label="Pesquisar projetos" placeholder="Pesquisar por nome, arquivo ou link…" value={projectQuery} onChange={(event) => setProjectQuery(event.target.value)} className="max-w-md rounded-xl" /></div>}
-                {savedProjects.length === 0 ? <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div><h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Quando encontrar seus cortes, salve o projeto para reabri-lo neste mesmo navegador.</p><span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Seus arquivos não são enviados à nuvem por este recurso</span></div> : filterLocalProjects(savedProjects, projectQuery).length === 0 ? <p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum projeto corresponde à pesquisa.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2">{filterLocalProjects(savedProjects, projectQuery).map((project) => <div key={project.id} className="studio-panel flex items-center gap-3 rounded-xl p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Film className="size-5" /></div><button className="min-w-0 flex-1 text-left" onClick={() => void handleOpenProject(project)}><span className="block truncate text-sm font-semibold">{project.name}</span><span className="mt-1 block text-xs text-muted-foreground">{new Date(project.updatedAt).toLocaleString()} · {project.sourceType === "youtube" || project.sourceUrl ? `Link do YouTube${project.clips.length ? ` · ${project.clips.length} cortes` : ""}` : `${project.clips.length} cortes`}</span><span className="mt-1 block text-[11px] text-muted-foreground">{project.fileName}</span></button><div className="flex shrink-0 items-center gap-1"><button aria-label={`Baixar backup de ${project.name}`} title="Baixar backup" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => handleExportProjectBackup(project)}><Download className="size-4" /></button><button aria-label={`Renomear ${project.name}`} title="Renomear" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleRenameProject(project)}><Pencil className="size-4" /></button><button aria-label={`Duplicar ${project.name}`} title="Duplicar" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleDuplicateProject(project)}><Copy className="size-4" /></button><button aria-label={`Excluir ${project.name}`} title="Excluir" className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteProject(project.id)}><Trash2 className="size-4" /></button></div></div>)}</div>}
+                {savedProjects.length === 0 ? <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div><h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Quando encontrar seus cortes, salve o projeto para reabri-lo neste mesmo navegador.</p><span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Seus arquivos não são enviados à nuvem por este recurso</span></div> : filterLocalProjects(savedProjects, projectQuery).length === 0 ? <p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum projeto corresponde à pesquisa.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{filterLocalProjects(savedProjects, projectQuery).map((project) => {
+                  const youtubeVideoId = parseYouTubeUrl(project.sourceUrl ?? "")?.videoId;
+                  const projectThumbnail = youtubeVideoId ? `https://i.ytimg.com/vi/${youtubeVideoId}/hqdefault.jpg` : undefined;
+                  const projectDurationLabel = `${Math.floor(project.duration / 60)}:${String(Math.floor(project.duration % 60)).padStart(2, "0")}`;
+                  return (
+                    <article key={project.id} className="studio-panel group overflow-hidden rounded-2xl">
+                      <button type="button" className="relative block aspect-video w-full overflow-hidden text-left" onClick={() => void handleOpenProject(project)} aria-label={`Abrir ${project.name}`}>
+                        {projectThumbnail ? (
+                          <img src={projectThumbnail} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                        ) : (
+                          <span className="gradient-highlight flex h-full w-full items-center justify-center"><Film className="size-9 text-white/85" /></span>
+                        )}
+                        <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-0.5 font-mono text-[11px] font-bold text-white">{projectDurationLabel}</span>
+                        <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">{project.sourceType === "youtube" || project.sourceUrl ? "YouTube" : "Arquivo"}</span>
+                      </button>
+                      <div className="p-4">
+                        <button type="button" className="block w-full text-left" onClick={() => void handleOpenProject(project)}>
+                          <span className="block truncate text-sm font-semibold">{project.name}</span>
+                        </button>
+                        <p className="mt-1 text-xs text-muted-foreground">{new Date(project.updatedAt).toLocaleDateString("pt-BR")} · {project.clips.length} {project.clips.length === 1 ? "corte" : "cortes"} · {projectDurationLabel} no total</p>
+                        <p className="mt-1 truncate text-[11px] text-muted-foreground">{project.fileName}</p>
+                        <div className="mt-3 flex items-center gap-1 border-t border-border pt-3">
+                          <Button size="sm" className="rounded-lg" onClick={() => void handleOpenProject(project)}>Abrir</Button>
+                          <div className="ml-auto flex items-center gap-1">
+                            <button aria-label={`Baixar backup de ${project.name}`} title="Baixar backup" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => handleExportProjectBackup(project)}><Download className="size-4" /></button>
+                            <button aria-label={`Renomear ${project.name}`} title="Renomear" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleRenameProject(project)}><Pencil className="size-4" /></button>
+                            <button aria-label={`Duplicar ${project.name}`} title="Duplicar" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleDuplicateProject(project)}><Copy className="size-4" /></button>
+                            <button aria-label={`Excluir ${project.name}`} title="Excluir" className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteProject(project.id)}><Trash2 className="size-4" /></button>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}</div>}
                 <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">A biblioteca guarda arquivos e metadados somente neste navegador. Use Baixar backup para guardar uma cópia portátil (.corta) e Importar backup para restaurá-la neste ou em outro dispositivo. A sincronização em nuvem ainda não está disponível.</p>
               </section>
             </>
