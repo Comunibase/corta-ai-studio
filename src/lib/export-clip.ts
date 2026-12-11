@@ -4,7 +4,7 @@ import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSo
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
-import { captionPresetStyle, resolveCaptionFontFamily } from "./caption-presets";
+import { captionPresetStyle, drawCaptionLine, resolveCaptionFontFamily } from "./caption-presets";
 import { getDuckedMusicVolume } from "./audio-preview";
 
 export type ExportOptions = {
@@ -39,6 +39,8 @@ export type ExportOptions = {
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
   captionStyle: CaptionStyle;
+  /** Texto do gancho do clipe (regra "topo com gancho"). */
+  hook?: string | undefined;
   resolution: 720 | 1080;
   onProgress?: ((p: number) => void) | undefined;
   signal?: AbortSignal | undefined;
@@ -585,16 +587,19 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           const popScale = style.animation === "pop" && activeCue ? getCaptionPopScale(activeCue.start, video.currentTime) : 1;
           const fontSize = style.fontSize * scaleFactor * popScale;
           ctx.font = `${captionPreset.fontWeight} ${fontSize}px "${captionFontFamily}", ${captionFontFamily === "Playfair Display"? "Georgia, serif": "Arial, sans-serif"}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.lineJoin = "round";
+          // Passo 8: aplica a caixa alta antes de medir/quebrar o texto, para a largura medida ser a desenhada.
+          const displayText = style.uppercase ? text.toUpperCase() : text;
+          // Passo 8 (regra "topo com gancho"): com gancho, a legenda do topo (~22%) desce para ~32% da altura.
+          const hasHook = (opts.hook ?? "").trim().length > 0;
+          const positionY = hasHook && style.positionY < 30 ? 32 : style.positionY;
           if (style.animation === "word-highlight" && wordsMatch && timedWords.length > 0) {
+            const displayWords = timedWords.map((word) => ({...word, word: style.uppercase ? word.word.toUpperCase() : word.word}));
             const maxWidth = W - 150 * scaleFactor;
             const spaceWidth = ctx.measureText(" ").width;
             const wordLines: TimedWord[][] = [];
             let currentLine: TimedWord[] = [];
             let currentWidth = 0;
-            for (const word of timedWords) {
+            for (const word of displayWords) {
               const wordWidth = ctx.measureText(word.word).width + (currentLine.length ? spaceWidth : 0);
               if (currentLine.length && currentWidth + wordWidth > maxWidth) {
                 wordLines.push(currentLine);
@@ -606,57 +611,18 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
             }
             if (currentLine.length) wordLines.push(currentLine);
             const lineHeight = fontSize * 1.16;
-            const firstY = H * (style.positionY / 100) - ((wordLines.length - 1) * lineHeight) / 2;
-            ctx.textAlign = "left";
+            const firstY = H * (positionY / 100) - ((wordLines.length - 1) * lineHeight) / 2;
             wordLines.forEach((line, lineIndex) => {
-              const lineWidth = line.reduce((sum, word) => sum + ctx.measureText(word.word).width, 0) + spaceWidth * Math.max(0, line.length - 1);
-              let x = (W - lineWidth) / 2;
               const y = firstY + lineIndex * lineHeight;
-              line.forEach((word) => {
-                const wordWidth = ctx.measureText(word.word).width;
-                const active = video.currentTime >= word.start && video.currentTime < word.end;
-                if (active) {
-                  ctx.fillStyle = style.color;
-                  ctx.beginPath();
-                  ctx.roundRect(x - 5 * scaleFactor, y - fontSize * 0.58 - 5 * scaleFactor, wordWidth + 10 * scaleFactor, fontSize * 1.16 + 10 * scaleFactor, 8 * scaleFactor);
-                  ctx.fill();
-                }
-                ctx.fillStyle = active ? style.backgroundColor : style.color;
-                ctx.fillText(word.word, x, y);
-                x += wordWidth + spaceWidth;
-              });
+              const activeWordIndex = getActiveCaptionWordIndex(line, video.currentTime);
+              drawCaptionLine(ctx, line.map((word) => word.word).join(" "), W / 2, y, style, { fontSize, highlightWordIndex: activeWordIndex >= 0 ? activeWordIndex : null });
             });
-            ctx.textAlign = "center";
           } else {
-            const lines = wrap(ctx, text, W - 150 * scaleFactor);
-            const lineHeight = fontSize * 1.16;
-          const firstY = H * (style.positionY / 100) - ((lines.length - 1) * lineHeight) / 2;
+                        const lines = wrap(ctx, displayText, W - 150 * scaleFactor);
+          const lineHeight = fontSize * 1.16;
+          const firstY = H * (positionY / 100) - ((lines.length - 1) * lineHeight) / 2;
           lines.forEach((line, index) => {
-            const y = firstY + index * lineHeight;
-            if (style.preset === "classica") {
-              ctx.lineWidth = 10 * scaleFactor;
-              ctx.strokeStyle = "rgba(0,0,0,0.92)";
-              ctx.strokeText(line, W / 2, y);
-              ctx.fillStyle = style.color;
-              ctx.fillText(line, W / 2, y);
-            } else if (style.preset === "fina") {
-              ctx.lineWidth = 5 * scaleFactor;
-              ctx.strokeStyle = "rgba(0,0,0,0.75)";
-              ctx.strokeText(line, W / 2, y);
-              ctx.fillStyle = style.color;
-              ctx.fillText(line, W / 2, y);
-            } else {
-              const metrics = ctx.measureText(line);
-              const padX = 22 * scaleFactor;
-              const padY = 12 * scaleFactor;
-              const boxW = Math.min(W - 48 * scaleFactor, metrics.width + padX * 2);
-              ctx.fillStyle = style.backgroundColor + "d1";
-              ctx.beginPath();
-              ctx.roundRect((W - boxW) / 2, y - fontSize * 0.58 - padY, boxW, fontSize * 1.16 + padY * 2, 16 * scaleFactor);
-              ctx.fill();
-              ctx.fillStyle = style.color;
-              ctx.fillText(line, W / 2, y);
-            }
+            drawCaptionLine(ctx, line, W / 2, firstY + index * lineHeight, style, { fontSize });
           });
           }
         }
