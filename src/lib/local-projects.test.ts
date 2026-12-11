@@ -12,6 +12,8 @@ import {
   validateLocalProject,
   normalizeLocalProjectName,
   inspectLocalProjects,
+    migrateLocalProject,
+    type LocalProject,
 } from "./local-projects";
 
 afterEach(() => {
@@ -484,4 +486,100 @@ describe("local project caption bounds", () => {
       { start: 10, end: 20, text: "Primeira" }, { start: 20, end: 30, text: "Segunda" },
     ] }] })).not.toThrow();
   });
+});
+
+describe("legacy caption style migration", () => {
+    const legacyProject = {
+          id: "legacy-1",
+          name: "Projeto antigo",
+          fileName: "video.mp4",
+          file: new Blob(["video"], { type: "video/mp4" }),
+          duration: 60,
+          goal: "",
+          segments: [],
+          clips: [
+            {
+                      id: "clip-1",
+                      title: "Momento marcante",
+                      hook: "Você não vai acreditar nisso",
+                      start: 10,
+                      end: 40,
+                      score: 90,
+                      reason: "Tem uma ideia completa e um bom gancho.",
+                      hashtags: ["#cortes", "#video", "#destaque"],
+                      captionStyle: {
+                                  preset: "creator",
+                                  fontSize: 82,
+                                  color: "#d7f75b",
+                                  backgroundColor: "#0c0c12",
+                                  positionY: 70,
+                                  fontFamily: "sans",
+                                  animation: "none",
+                      },
+            },
+            {
+                      id: "clip-2",
+                      title: "Outro momento",
+                      hook: "Olha só isso",
+                      start: 45,
+                      end: 60,
+                      score: 85,
+                      reason: "Outro trecho forte.",
+                      hashtags: ["#corte"],
+                      captionStyle: {
+                                  preset: "minimal",
+                                  fontSize: 64,
+                                  color: "#ffffff",
+                                  backgroundColor: "#101018",
+                                  positionY: 58,
+                                  fontFamily: "serif",
+                                  animation: "pop",
+                      },
+            },
+                ],
+          activeId: "clip-1",
+          updatedAt: 100,
+    } as unknown as LocalProject;
+
+           it("maps legacy presets and fonts to the new caption model", () => {
+                 const migrated = migrateLocalProject(legacyProject);
+                 expect(migrated.clips[0]?.captionStyle).toMatchObject({
+                         preset: "caixa-preta",
+                         fontFamily: "Inter",
+                         fontSize: 82,
+                         color: "#d7f75b",
+                         backgroundColor: "#0c0c12",
+                         positionY: 70,
+                         animation: "none",
+                         highlightColor: "#FFE600",
+                         uppercase: true,
+                         wordsPerCue: 3,
+                 });
+                 expect(migrated.clips[1]?.captionStyle).toMatchObject({
+                         preset: "fina",
+                         fontFamily: "Playfair Display",
+                         fontSize: 64,
+                         color: "#ffffff",
+                         backgroundColor: "#101018",
+                         positionY: 58,
+                         animation: "pop",
+                         highlightColor: "#FFE600",
+                         uppercase: false,
+                         wordsPerCue: 3,
+                 });
+           });
+
+           it("does not change the original project", () => {
+                 const before = JSON.stringify(legacyProject);
+                 migrateLocalProject(legacyProject);
+                 expect(JSON.stringify(legacyProject)).toBe(before);
+           });
+
+           it("keeps legacy projects valid when reading the library", () => {
+                 const { projects, invalidCount } = inspectLocalProjects([legacyProject]);
+                 expect(invalidCount).toBe(0);
+                 expect(projects).toHaveLength(1);
+                 expect(projects[0]?.clips[0]?.captionStyle?.preset).toBe("caixa-preta");
+                 expect(projects[0]?.clips[1]?.captionStyle?.preset).toBe("fina");
+           });
 });
