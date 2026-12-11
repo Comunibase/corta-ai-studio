@@ -263,8 +263,9 @@ describe("advanced caption style", () => {
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, fontSize: 500 })).toBe(false);
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, positionY: 10 })).toBe(false);
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, color: "red" })).toBe(false);
-    expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, fontFamily: "comic" as never })).toBe(false);
-    expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, animation: "word-highlight" })).toBe(true);
+        expect(validateCaptionStyle({...DEFAULT_CAPTION_STYLE, fontFamily: "Comic Sans MS"})).toBe(true);
+        expect(validateCaptionStyle({...DEFAULT_CAPTION_STYLE, fontFamily: ""})).toBe(false);
+            expect(validateCaptionStyle({...DEFAULT_CAPTION_STYLE, animation: "word-highlight"})).toBe(true);
     expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, animation: "bounce" as never })).toBe(false);
     const legacyStyle = { ...DEFAULT_CAPTION_STYLE } as Partial<typeof DEFAULT_CAPTION_STYLE>;
     delete legacyStyle.animation;
@@ -272,6 +273,49 @@ describe("advanced caption style", () => {
   });
 });
 
+describe("new caption style model", () => {
+    it("accepts the 10 new presets and the 3 legacy aliases", async () => {
+          const { DEFAULT_CAPTION_STYLE, validateCaptionStyle } = await import("./clips");
+          const { CAPTION_PRESET_IDS } = await import("./caption-presets");
+          expect(CAPTION_PRESET_IDS).toHaveLength(10);
+          for (const preset of CAPTION_PRESET_IDS) {
+                  expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, preset })).toBe(true);
+          }
+          for (const preset of ["creator", "classic", "minimal"]) {
+                  expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, preset: preset as never })).toBe(true);
+          }
+    });
+
+    it("rejects unknown preset ids", async () => {
+          const { DEFAULT_CAPTION_STYLE, validateCaptionStyle } = await import("./clips");
+          for (const preset of ["rainbow", "neon-glow", ""]) {
+                  expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, preset: preset as never })).toBe(false);
+          }
+    });
+
+    it("validates the new caption style fields", async () => {
+          const { DEFAULT_CAPTION_STYLE, validateCaptionStyle } = await import("./clips");
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, highlightColor: "#FFE600" })).toBe(true);
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, highlightColor: "yellow" })).toBe(false);
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, fontFamily: "Anton" })).toBe(true);
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, fontFamily: "" })).toBe(false);
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, uppercase: false })).toBe(true);
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, uppercase: "yes" as never })).toBe(false);
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, wordsPerCue: 2 })).toBe(true);
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, wordsPerCue: 5 })).toBe(true);
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, wordsPerCue: 1 })).toBe(false);
+          expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, wordsPerCue: 6 })).toBe(false);
+    });
+
+    it("defaults to the classica preset with karaoke highlighting", async () => {
+          const { DEFAULT_CAPTION_STYLE } = await import("./clips");
+          expect(DEFAULT_CAPTION_STYLE.preset).toBe("classica");
+          expect(DEFAULT_CAPTION_STYLE.animation).toBe("word-highlight");
+          expect(DEFAULT_CAPTION_STYLE.uppercase).toBe(true);
+          expect(DEFAULT_CAPTION_STYLE.wordsPerCue).toBe(3);
+          expect(DEFAULT_CAPTION_STYLE.fontFamily).toBe("Montserrat");
+    });
+});
 
 describe("caption timeline timing", () => {
   const cues = [
