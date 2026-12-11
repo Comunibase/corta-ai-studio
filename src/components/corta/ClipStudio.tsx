@@ -33,6 +33,8 @@ export function ClipStudio({
   onChange,
   onSplit,
   onApplyStyleToAll,
+  onApplySettingsToAll,
+  clipCount,
 }: {
   src: string;
   sourceFile?: Blob | null;
@@ -42,6 +44,8 @@ export function ClipStudio({
   onChange: (clip: Clip) => void;
   onSplit: (at: number) => void;
   onApplyStyleToAll: (style: CaptionStyle) => void;
+  onApplySettingsToAll?: (source: Clip) => void;
+  clipCount?: number;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const previewContainer = useRef<HTMLDivElement>(null);   
@@ -59,6 +63,7 @@ export function ClipStudio({
   
   
   const [previewWidth, setPreviewWidth] = useState(400);
+  const [confirmApplySettings, setConfirmApplySettings] = useState(false);
     useEffect(() => {
           const element = previewContainer.current;
           if (!element) return;
@@ -766,6 +771,23 @@ export function ClipStudio({
             <Scissors className="mr-1.5 size-3.5" /> Dividir neste ponto
           </Button>
         </div>
+        {onApplySettingsToAll && (clipCount ?? 0) > 1 ? (
+          <div className="mt-2 px-1">
+            <Button type="button" size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => setConfirmApplySettings((value) => !value)}>
+              <Copy className="mr-1.5 size-3.5" /> Aplicar a todos os cortes
+            </Button>
+            {confirmApplySettings ? (
+              <div className="mt-2 space-y-2 rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
+                <p>Isso copia o estilo de legenda, o modo de vídeo e se o gancho de texto e o trecho gancho estão ligados ou desligados deste corte para todos os outros cortes do projeto.</p>
+                <p>Título, texto do gancho, tempos do corte e tempos do trecho gancho de cada corte ficam como estão.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" size="sm" className="h-8 rounded-lg" onClick={() => { onApplySettingsToAll(clip); setConfirmApplySettings(false); }}>Aplicar em todos os cortes</Button>
+                  <Button type="button" size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => setConfirmApplySettings(false)}>Cancelar</Button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         <div className="mt-3 space-y-3 rounded-xl border border-border bg-surface p-3">
           <div className="flex items-center justify-between text-xs font-semibold"><span>Ajuste rápido do corte</span><span className="font-mono text-muted-foreground">{formatTime(clip.start)} – {formatTime(clip.end)}</span></div>
           <label className="block text-xs text-muted-foreground">Início · {formatTime(clip.start)}<input aria-label="Ajustar início do corte na prévia" type="range" min={0} max={Math.max(0, clip.end - 10)} step="0.1" value={clip.start} onChange={(event) => { const next = adjustClipEdge(clip, "start", Number(event.target.value) - clip.start, duration); onChange(next); seekWithinClip(next.start); }} className="mt-2 w-full" /></label>
