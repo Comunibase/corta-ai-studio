@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, type CaptionCue, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
@@ -41,7 +41,7 @@ export type ExportOptions = {
   videoMode?: VideoMode | undefined;
   captionStyle: CaptionStyle;
   /** Texto do gancho do clipe (regra "topo com gancho"). */
-  hook?: string | undefined; hookEnabled?: boolean | undefined;
+  hook?: string | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined;
   resolution: 720 | 1080;
   onProgress?: ((p: number) => void) | undefined;
   signal?: AbortSignal | undefined;
@@ -345,9 +345,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       throw new Error("O vídeo não possui duração ou dimensões válidas para este corte.");
     }
 
-    if (Math.abs(video.currentTime - opts.start) > 0.01) {
+    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const totalDuration = opts.end - opts.start + hookDuration; let inHookPhase = hookSegment !== null; let transitioning = false; let drawPhaseStart = hookSegment ? hookSegment.start : opts.start; if (Math.abs(video.currentTime - (hookSegment ? hookSegment.start : opts.start)) > 0.01) {
       const seeked = waitForMediaEvent(video, "seeked", opts.signal);
-      video.currentTime = opts.start;
+      video.currentTime = hookSegment ? hookSegment.start : opts.start;
       await seeked;
     }
     throwIfAborted(opts.signal);
@@ -611,7 +611,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         }
         ctx.restore();
       }
-      if (opts.hookEnabled !== false && opts.hook?.trim() && video.currentTime - opts.start >= 0 && video.currentTime - opts.start < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
+      if (opts.hookEnabled !== false && opts.hook?.trim() && video.currentTime - drawPhaseStart >= 0 && video.currentTime - drawPhaseStart < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
         const text = captionCueAt(opts.captionCues, video.currentTime);
         if (text) {
           const scaleFactor = W / 1080;
@@ -711,8 +711,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         void audioCtx!.resume().then(() => {
           throwIfAborted(opts.signal);
           const audioStart = audioCtx!.currentTime;
-          if (originalGainNode) scheduleGainEnvelope(originalGainNode, originalVolume / 100, originalFadeIn, originalFadeOut, opts.end - opts.start, audioStart);
-          if (musicGainNode) scheduleGainEnvelope(musicGainNode, backgroundVolume / 100, backgroundFadeIn, backgroundFadeOut, opts.end - opts.start, audioStart);
+          if (originalGainNode) scheduleGainEnvelope(originalGainNode, originalVolume / 100, originalFadeIn, originalFadeOut, totalDuration, audioStart);
+          if (musicGainNode) scheduleGainEnvelope(musicGainNode, backgroundVolume / 100, backgroundFadeIn, backgroundFadeOut, totalDuration, audioStart);
           const videoPlayback = video.play();
           const musicPlayback = music ? music.play() : Promise.resolve();
           return Promise.all([videoPlayback, musicPlayback]);
@@ -722,7 +722,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
             draw();
             const current = video.currentTime;
             if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, !!narration && narrationStarted && !narration.ended && !narration.paused);
-            if (narration && !narrationStarted && narrationSourceOffset < narration.duration && current >= opts.start + narrationStartOffset) {
+            if (!inHookPhase && narration && !narrationStarted && narrationSourceOffset < narration.duration && current >= opts.start + narrationStartOffset) {
               narrationStarted = true;
               if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, true);
               if (narrationGainNode && narration) {
@@ -731,8 +731,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
               }
               void narration.play().catch(() => finish(new Error("Não foi possível iniciar a narração.")));
             }
-            opts.onProgress?.(Math.min(1, Math.max(0, (current - opts.start) / (opts.end - opts.start))));
-            if (current >= opts.end || video.ended) {
+            opts.onProgress?.(Math.min(1, Math.max(0, (inHookPhase && hookSegment ? current - hookSegment.start : hookDuration + (current - opts.start)) / totalDuration)));
+            if (inHookPhase && hookSegment && !transitioning && current >= hookSegment.end) { transitioning = true; video.pause(); const onSeeked = () => { video.removeEventListener("seeked", onSeeked); inHookPhase = false; drawPhaseStart = opts.start; draw(); void video.play().catch(() => finish(new Error("Não foi possível retomar o corte após o trecho gancho."))); }; video.addEventListener("seeked", onSeeked); video.currentTime = opts.start; } else if (!inHookPhase && (current >= opts.end || video.ended)) {
               finish();
               return;
             }
