@@ -14,7 +14,7 @@ import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { CAPTION_PRESET_IDS, captionCssForPreset, captionPresetStyle } from "@/lib/caption-presets";
-import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay } from "@/lib/clips";
+import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay, videoModeFromLegacy } from "@/lib/clips";
 import { cancelClipRenderJob, completeClipRenderJob, createClipRenderJob, failClipRenderJob, startClipRenderJob, updateClipRenderProgress, type ClipRenderJob } from "@/lib/clip-render-jobs";
 import { loadFaceDetector, disposeFaceDetector } from "@/lib/face-detection";
 import { trackFacesInClip, estimateFaceTrackingSamples, type FaceTrackingProgress } from "@/lib/face-tracking-run";
@@ -44,8 +44,21 @@ export function ClipStudio({
   onApplyStyleToAll: (style: CaptionStyle) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
-  const previewContainer = useRef<HTMLDivElement>(null);
-    const [previewWidth, setPreviewWidth] = useState(400);
+  const previewContainer = useRef<HTMLDivElement>(null);   
+  const blurredBackgroundVideo = useRef<HTMLVideoElement>(null);
+    const syncBlurredBackground = (masterTime?: number, force = false) => {
+      const background = blurredBackgroundVideo.current;
+      const master = video.current;
+      if (!background || !master) return;
+      const target = masterTime ?? master.currentTime;
+      if (Number.isFinite(target) && (force || Math.abs(background.currentTime - target) > 0.25)) background.currentTime = target;
+      if (master.paused) background.pause();
+      else if (background.paused) void background.play().catch(() => undefined);
+    };
+  
+  
+  
+  st [previewWidth, setPreviewWidth] = useState(400);
     useEffect(() => {
           const element = previewContainer.current;
           if (!element) return;
@@ -345,36 +358,36 @@ export function ClipStudio({
     setTime(v.currentTime);
     if (v.currentTime >= clip.end) {
       v.pause();
-      musicPreview.current?.pause();
+      musicPreview.current?.pause(); syncBlurredBackground();
       narrationPreview.current?.pause();
-      v.currentTime = clip.start;
+      v.currentTime = clip.start; syncBlurredBackground();
       setTime(clip.start);
       setPlaying(false);
       return;
     }
     syncPreviewAudio(v.currentTime);
     syncPreviewCameras(v.currentTime);
-    syncPreviewBroll(v.currentTime);
+    syncPreviewBroll(v.currentTime); syncBlurredBackground();
   };
 
   const toggle = async () => {
     const v = video.current;
     if (!v) return;
     if (v.paused) {
-      if (v.currentTime < clip.start || v.currentTime >= clip.end) v.currentTime = clip.start;
+      if (v.currentTime < clip.start || v.currentTime >= clip.end) v.currentTime = clip.start; syncBlurredBackground();
       try {
         await v.play();
         setPlaying(true);
         syncPreviewAudio(v.currentTime);
         syncPreviewCameras(v.currentTime);
-        syncPreviewBroll(v.currentTime);
+        syncPreviewBroll(v.currentTime); syncBlurredBackground();
       } catch {
         setPlaying(false);
         toast.error("Não foi possível reproduzir este vídeo neste navegador.");
       }
     } else {
       v.pause();
-      musicPreview.current?.pause();
+      musicPreview.current?.pause(); syncBlurredBackground();
       narrationPreview.current?.pause();
       cameraAngleRefs.current.forEach((angle) => angle.pause());
       brollRefs.current.forEach((element) => element.pause());
@@ -397,7 +410,7 @@ export function ClipStudio({
     setTime(next);
     syncPreviewAudio(next);
     syncPreviewCameras(next);
-    syncPreviewBroll(next);
+    syncPreviewBroll(next); syncBlurredBackground();
   };
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
@@ -567,7 +580,7 @@ export function ClipStudio({
     renderJob = startClipRenderJob(renderJob, now);
     setExporting(0);
     video.current?.pause();
-    musicPreview.current?.pause();
+    musicPreview.current?.pause(); syncBlurredBackground();
     narrationPreview.current?.pause();
     setPlaying(false);
     try {
@@ -685,7 +698,8 @@ export function ClipStudio({
           <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
             <div className="contents lg:sticky lg:top-[88px] lg:block lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
         <div className="sticky top-14 z-30 mx-auto w-full max-w-[min(300px,calc(46vh*9/16))] bg-background pb-2 lg:sticky lg:top-0 lg:z-20 lg:mx-0 lg:max-w-[440px]">
-          <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black`}>
+          <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black isolate`}>
+            {blurredBackgroundActive ? (<video ref={blurredBackgroundVideo} src={src} muted playsInline preload="metadata" onLoadedMetadata={() => { const master = video.current; const background = blurredBackgroundVideo.current; if (!master || !background) return; background.currentTime = master.currentTime; if (master.paused) background.pause(); else void background.play().catch(() => undefined); }} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ objectFit: "cover", transform: "scale(1.18)", filter: "blur(28px) brightness(0.65)", zIndex: -1 }} />) : null}
 <Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
           <audio ref={narrationPreview} preload="auto" className="hidden" aria-hidden="true" onLoadedMetadata={(event) => {
@@ -710,8 +724,8 @@ export function ClipStudio({
             preload="metadata"
             onTimeUpdate={onTime}
             onClick={toggle}
-            className={`h-full w-full ${isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
-            style={{ objectPosition: `${cropX}% 50%`, objectFit: isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
+            className={`h-full w-full ${blurredBackgroundActive ? "object-contain" : isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
+            style={{ objectPosition: `${cropX}% 50%`, objectFit: blurredBackgroundActive || isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
           {previewCaptionText && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${previewCaptionPositionY}%` }}>{showCaptionSample && (<div className="mb-1"><span className="inline-block rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Amostra</span></div>)}
