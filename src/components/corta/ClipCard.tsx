@@ -51,7 +51,7 @@ export function ClipCard({
   return (
     <article
       className={cn(
-        "card-netflix group relative w-full overflow-hidden border border-border bg-card text-left transition-all duration-200 hover:scale-[1.03] focus-within:ring-2 focus-within:ring-primary motion-reduce:transition-none motion-reduce:hover:scale-100",
+        "card-netflix netflix-poster-card group relative w-full overflow-hidden border border-border bg-card text-left transition-all duration-200 hover:scale-[1.03] focus-within:ring-2 focus-within:ring-primary motion-reduce:transition-none motion-reduce:hover:scale-100",
         isSelected && "border-primary ring-2 ring-primary",
       )}
     >
@@ -73,7 +73,7 @@ export function ClipCard({
               src={thumbnailUrl}
               alt={thumbnailAlt}
               loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : (
             <div className="gradient-highlight absolute inset-0 flex flex-col items-center justify-center gap-2 text-white">
@@ -89,12 +89,12 @@ export function ClipCard({
           />
           <div className="absolute left-3 top-3 flex flex-col items-start gap-2">
             {clip.score > 0 && (
-              <span className="rounded-full bg-black/65 px-2 py-0.5 font-mono text-xs text-white">
+              <span className="rounded-full bg-[#0A0822]/80 px-2 py-0.5 font-mono text-xs text-white backdrop-blur-sm">
                 ★ {clip.score}
               </span>
             )}
             {isSelected && (
-              <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+              <span className="gradient-highlight rounded-full px-2 py-0.5 text-[11px] font-semibold text-white">
                 A editar
               </span>
             )}
@@ -107,7 +107,7 @@ export function ClipCard({
               #{displayRank}
             </span>
           )}
-          <span className="absolute bottom-3 right-3 rounded-md bg-black/65 px-1.5 py-0.5 font-mono text-[11px] text-white">
+          <span className="absolute bottom-3 right-3 rounded-md bg-[#0A0822]/80 px-1.5 py-0.5 font-mono text-[11px] text-white backdrop-blur-sm">
             {durationSeconds}s
           </span>
           <div className="absolute inset-x-0 bottom-0 p-4 pr-16 text-white">
@@ -143,7 +143,7 @@ export function ClipCard({
             type="button"
             onClick={onSelect}
             aria-label={`Editar corte ${index + 1}`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0A0822]/85 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm ring-1 ring-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Pencil className="size-3.5" aria-hidden="true" /> Editar
           </button>
@@ -153,7 +153,7 @@ export function ClipCard({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Baixar MP4 do corte ${index + 1}`}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0A0822]/85 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm ring-1 ring-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Download className="size-3.5" aria-hidden="true" /> Baixar
             </a>
