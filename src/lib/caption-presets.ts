@@ -296,7 +296,7 @@ export function drawCaptionLine(
   if (!displayText) return;
   const fontSize = opts.fontSize ?? style.fontSize;
   const textColor = style.color;
-  const highlightColor = style.highlightColor;
+  const highlightColor = style.highlightColor ?? preset.highlightColor;
   const background = preset.backgroundColor ?? style.backgroundColor;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
