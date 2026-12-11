@@ -202,7 +202,7 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, orientation: "diagonal" as never }] })).toThrow("Orientação do vídeo inválida.");
   });
 
-  it("accepts persisted B-roll overlays with valid intervals and layout", () => {
+  it("accepts absent or boolean hookEnabled and rejects non-boolean values", () => { expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip }] })).not.toThrow(); expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, hookEnabled: true }] })).not.toThrow(); expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, hookEnabled: false }] })).not.toThrow(); expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, hookEnabled: "yes" as never }] })).toThrow("Gancho inválido."); }); it("accepts persisted B-roll overlays with valid intervals and layout", () => {
     const overlay = { id: "broll-1", name: "Detalhe", file: new Blob(["broll"], { type: "video/mp4" }), start: 8, end: 14, sourceOffset: 1, layout: "pip" as const, scale: 35, transitionIn: 0.3, transitionOut: 0.3 };
     expect(() => validateLocalProject({
       id: "broll-project", name: "Projeto B-roll", fileName: "video.mp4",
