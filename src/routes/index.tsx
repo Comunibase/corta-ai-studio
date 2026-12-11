@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { ClipCard } from "@/components/corta/ClipCard";
 import { ClipStudio } from "@/components/corta/ClipStudio";
-import { Logo } from "@/components/corta/Logo";
+import { Logo } from "@/components/corta/Logo"; import { AppSidebar, type AppSection } from "@/components/corta/AppSidebar"; import { IdeasScreen, SettingsScreen } from "@/components/corta/AppScreens"; import { useTheme } from "@/hooks/useTheme";
 import { ProjectBatchExport } from "@/components/corta/ProjectBatchExport";
 import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
 import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
@@ -837,7 +837,7 @@ function Index() {
     </div>
   );
 
-  const scrollToProjects = () => {
+  const [view, setView] = useState<AppSection>("inicio"); const { preference: themePreference, resolvedTheme, setPreference: setThemePreference } = useTheme(); const navigateTo = (section: AppSection) => { setView(section); if (section === "projetos") { setTimeout(() => { document.getElementById("project-library")?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); } else { requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" })); } }; const scrollToProjects = () => { setView("projetos");
     if (phase.kind !== "idle") {
       toast.info("Volte à visão geral para acessar sua biblioteca.");
       return;
@@ -845,7 +845,7 @@ function Index() {
     document.getElementById("project-library")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const reset = () => {
+  const reset = () => { setView("inicio");
     uploadAttempt.current += 1;
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
@@ -1187,27 +1187,8 @@ function Index() {
   }
 
   return (
-    <div className="studio-shell dark min-h-screen">
-      <aside className="studio-sidebar hidden lg:flex">
-        <div className="flex items-center gap-3 px-6 py-7">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"><Logo variant="mono" size={20} /></div>
-          <div><div className="font-display text-lg font-extrabold tracking-tight">Corta AI</div><div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Studio</div></div>
-        </div>
-        <div className="px-4 pt-5">
-          <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Workspace</p>
-          <button className="sidebar-link active"><LayoutDashboard className="size-4" /> Visão geral</button>
-          <button className="sidebar-link" onClick={scrollToProjects}><FolderOpen className="size-4" /> Meus projetos</button>
-        </div>
-        <div className="mt-auto p-4">
-          <div className="sidebar-help rounded-2xl p-4">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-primary/15 text-primary"><WandSparkles className="size-4" /></div>
-            <p className="mt-3 text-sm font-bold">Seu próximo vídeo pode render muito.</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Encontre momentos que merecem virar conteúdo.</p>
-          </div>
-          <p className="mt-3 px-3 text-xs text-muted-foreground">Modo de testes sem cadastro</p>
-          <div className="mt-4 border-t pt-4 text-[11px] text-muted-foreground">Corta AI Studio <span className="float-right">Prévia</span></div>
-        </div>
-      </aside>
+    <div className={resolvedTheme === "dark" ? "studio-shell dark min-h-screen" : "studio-shell min-h-screen"}>
+      <AppSidebar activeSection={phase.kind === "idle" ? view : "inicio"} onNavigate={navigateTo} resolvedTheme={resolvedTheme} />
 
       <div className="min-w-0 lg:pl-[264px]">
         <header className="studio-topbar sticky top-0 z-40 flex h-[76px] items-center justify-between gap-3 px-5 sm:px-8">
@@ -1227,7 +1208,7 @@ function Index() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1440px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">
+        <main className="mx-auto max-w-[1440px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">{phase.kind === "idle" && view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : phase.kind === "idle" && view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
           {phase.kind === "idle" && (
             <>
               <section className="studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
@@ -1424,7 +1405,7 @@ function Index() {
             </section>
           )}
 
-          {phase.kind === "results" && !src && active && parseYouTubeUrl(youtubeUrl) && <section className="pt-4">
+          {phase.kind === "results" && !src && active && parseYouTubeUrl(youtubeUrl) && <section data-editor-dark="true" className="pt-4">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Análise do YouTube concluída</p>
@@ -1469,7 +1450,7 @@ function Index() {
           </section>}
 
           {phase.kind === "processing" && (
-            <section className="pt-8">
+            <section data-editor-dark="true" className="pt-8">
               <div className="mx-auto max-w-xl">
                 <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p>
                 <h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1>
@@ -1488,7 +1469,7 @@ function Index() {
             </section>
           )}
 
-          {phase.kind === "results" && src && active && <section className="pt-4">
+          {phase.kind === "results" && src && active && <section data-editor-dark="true" className="pt-4">
             <div className="mb-6 rounded-2xl border border-border bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -1578,8 +1559,7 @@ function Index() {
               clipCount={clips.length}
               onApplySettingsToAll={(source) => { setClips((all) => applyClipSettingsToAll(all, source.id)); toast.success("Configurações aplicadas a todos os cortes."); }} />
             </div>
-          </section>}
-        </main>
+          </section>}</>)}        </main>
       </div>
     </div>
   );
