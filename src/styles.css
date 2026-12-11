@@ -259,3 +259,45 @@
 @utility gradient-highlight {
   background-image: linear-gradient(120deg, #7C3AED, #22D3EE);
 }
+
+
+/* Passo 18 — catálogo estilo Netflix: utilitários visuais (só apresentação). */
+@utility netflix-hero-shade {
+  background:
+    linear-gradient(90deg, rgba(10, 8, 34, 0.94) 0%, rgba(10, 8, 34, 0.72) 52%, rgba(10, 8, 34, 0.28) 100%),
+    linear-gradient(0deg, rgba(10, 8, 34, 0.9) 0%, rgba(10, 8, 34, 0) 55%),
+    linear-gradient(180deg, rgba(10, 8, 34, 0.35) 0%, rgba(10, 8, 34, 0) 40%);
+}
+.netflix-poster-card { transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease; }
+.netflix-poster-card:hover,
+.netflix-poster-card:focus-within {
+  transform: translateY(-3px);
+  border-color: transparent;
+  background: linear-gradient(#1A1246, #1A1246) padding-box, linear-gradient(135deg, #7C3AED, #22D3EE) border-box;
+  box-shadow: 0 18px 42px -18px rgba(124, 58, 237, 0.6);
+}
+.video-poster-card { transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease; }
+.video-poster-card:hover,
+.video-poster-card:focus-within {
+  transform: translateY(-3px);
+  border-color: transparent;
+  background: linear-gradient(#1A1246, #1A1246) padding-box, linear-gradient(135deg, #7C3AED, #22D3EE) border-box;
+  box-shadow: 0 18px 42px -18px rgba(124, 58, 237, 0.55);
+}
+.netflix-empty-library {
+  background:
+    radial-gradient(560px 240px at 85% -10%, rgba(124, 58, 237, 0.35), transparent 60%),
+    radial-gradient(480px 240px at 0% 110%, rgba(34, 211, 238, 0.18), transparent 60%),
+    linear-gradient(180deg, #1A1246, #0A0822);
+}
+@media (max-width: 639px) {
+  .netflix-poster-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 0.75rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(124, 58, 237, 0.6) transparent;
+  }
+  .netflix-poster-grid > * { flex: 0 0 46%; scroll-snap-align: start; }
+}
