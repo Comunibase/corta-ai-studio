@@ -112,7 +112,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <HeadContent />
-      <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('corta-theme');var p=(t==='dark'||t==='light'||t==='system')?t:'dark';var d=p==='light'?false:p==='dark'?true:window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}" }} /> </head>
+      <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('corta-theme');var p=(t==='dark'||t==='light'||t==='system')?t:'dark';var d=p==='light'?false:p==='dark'?true:window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}" }} />
       </head><body>
         {children}
         <Scripts />
