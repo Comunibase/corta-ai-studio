@@ -109,7 +109,7 @@ export function ClipStudio({
     .filter((word) => word.end > clip.start && word.start < clip.end)
     .map((word) => ({ ...word, start: Math.max(clip.start, word.start), end: Math.min(clip.end, word.end) })),
   [clip.wordTimings, words, clip.start, clip.end]);
-  const generatedCues = useMemo(() => buildCaptionCues(effectiveWords, captionStyle).filter((cue) => cue.end > clip.start && cue.start < clip.end), [effectiveWords, clip.start, clip.end, captionStyle]);
+  const generatedCues = useMemo(() => buildCaptionCues(effectiveWords, captionStyle.wordsPerCue ?? 3).filter((cue) => cue.end > clip.start && cue.start < clip.end), [effectiveWords, clip.start, clip.end, captionStyle]);
   const captionCues = clip.captions ?? generatedCues;
   const [exporting, setExporting] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -458,7 +458,7 @@ export function ClipStudio({
 
   const applyWordsPerCue = (value: number) => {
     const nextStyle = { ...captionStyle, wordsPerCue: value };
-    const rebuilt = buildCaptionCues(effectiveWords, nextStyle).filter((cue) => cue.end > clip.start && cue.start < clip.end);
+    const rebuilt = buildCaptionCues(effectiveWords, value).filter((cue) => cue.end > clip.start && cue.start < clip.end);
     onChange({ ...clip, captionStyle: nextStyle, captions: rebuilt });
     setPendingWordsPerCue(null);
   };
