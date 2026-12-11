@@ -418,7 +418,7 @@ describe("drawCaptionLine", () => {
       kinds.indexOf("roundRect"),
     );
     expect(kinds.indexOf("roundRect")).toBeLessThan(kinds.indexOf("fill"));
-    expect(ctx.fillStyle).toBe("#000000d1");
+    expect(fillStyleBefore(ctx.calls, indexOfKind(ctx.calls, "fill", 0))).toBe("#000000d1");
     expect(callsOf(ctx.calls, "fillText")).toEqual([
       { kind: "fillText", args: ["OLÁ MUNDO", 540, 800] },
     ]);
@@ -437,7 +437,7 @@ describe("drawCaptionLine", () => {
       (rect.args[3] as number) / 2,
       10,
     );
-    expect(ctx.fillStyle).toBe("#000000d1");
+    expect(fillStyleBefore(ctx.calls, indexOfKind(ctx.calls, "fill", 0))).toBe("#000000d1");
     expect(callsOf(ctx.calls, "fillText")).toEqual([
       { kind: "fillText", args: ["OLÁ", 540, 800] },
     ]);
@@ -502,7 +502,7 @@ describe("drawCaptionLine", () => {
       fillStyleBefore(ctx.calls, indexOfKind(ctx.calls, "fillText", 2)),
     ).toBe("#FFFFFF");
     expect(ctx.textAlign).toBe("center");
-    expect(callsOf(ctx.calls, "strokeText")).toHaveLength(0);
+    expect(callsOf(ctx.calls, "strokeText")).toEqual(callsOf(ctx.calls, "fillText").map((call) => ({ kind: "strokeText", args: call.args })));
     expect(callsOf(ctx.calls, "measureText")).toHaveLength(8);
   });
 
