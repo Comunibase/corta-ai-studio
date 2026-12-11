@@ -125,11 +125,11 @@ export const Route = createFileRoute("/api/hook-segment")({
           if (stage === "read" && (error instanceof DOMException && error.name === "AbortError")) {
             return new Response(null, { status: 499 });
           }
-          if (error instanceof GeminiHookSegmentProviderError) {
-            console.error("hook-segment Gemini provider failure", { status: error.status });
+          if (stage === "provider") { const upstreamStatus = error instanceof GeminiHookSegmentProviderError ? error.status : 502; const safeStatus = [401, 403, 429, 503, 504].includes(upstreamStatus) ? upstreamStatus : 502;
+            console.error("hook-segment Gemini provider failure", { status: upstreamStatus });
             return jsonResponse(
               { ok: false, message: "A IA não conseguiu achar o trecho gancho agora. Tente de novo." },
-              error.status === 429 ? 429 : 502,
+              safeStatus,
             );
           }
           console.error("hook-segment unexpected route failure", { stage });
