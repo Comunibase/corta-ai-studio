@@ -613,13 +613,13 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           const firstY = H * (style.positionY / 100) - ((lines.length - 1) * lineHeight) / 2;
           lines.forEach((line, index) => {
             const y = firstY + index * lineHeight;
-            if (style.preset === "classic") {
+            if (style.preset === "classica") {
               ctx.lineWidth = 10 * scaleFactor;
               ctx.strokeStyle = "rgba(0,0,0,0.92)";
               ctx.strokeText(line, W / 2, y);
               ctx.fillStyle = style.color;
               ctx.fillText(line, W / 2, y);
-            } else if (style.preset === "minimal") {
+            } else if (style.preset === "fina") {
               ctx.lineWidth = 5 * scaleFactor;
               ctx.strokeStyle = "rgba(0,0,0,0.75)";
               ctx.strokeText(line, W / 2, y);
