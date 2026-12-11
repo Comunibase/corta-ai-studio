@@ -95,7 +95,7 @@ export type Clip = {
   id: string;
   title: string;
   hook: string;  hookEnabled?: boolean | undefined;
-  exportUrl?: string | undefined;
+  exportUrl?: string | undefined; hookSegment?: HookSegment | undefined; hookSegmentEnabled?: boolean | undefined;
   start: number;
   end: number;
   score: number;
@@ -214,7 +214,7 @@ export function adjustClipEdge(
     return {
       ...clip,
       start: roundedStart,
-      captions: clampCaptions(roundedStart, clip.end),
+      captions: clampCaptions(roundedStart, clip.end), hookSegment: isHookSegment(clip.hookSegment, roundedStart, clip.end) ? clip.hookSegment : undefined, hookSegmentEnabled: isHookSegment(clip.hookSegment, roundedStart, clip.end) ? clip.hookSegmentEnabled : undefined,
       brollOverlays: clampBroll(roundedStart, clip.end),
       wordTimings: clipTimedWordsToRange(clip.wordTimings, roundedStart, clip.end),
       cameraSwitches: clampCameraStart(roundedStart),
@@ -234,7 +234,7 @@ export function adjustClipEdge(
   return {
     ...clip,
     end: nextEnd,
-    captions: clampCaptions(clip.start, nextEnd),
+    captions: clampCaptions(clip.start, nextEnd), hookSegment: isHookSegment(clip.hookSegment, clip.start, nextEnd) ? clip.hookSegment : undefined, hookSegmentEnabled: isHookSegment(clip.hookSegment, clip.start, nextEnd) ? clip.hookSegmentEnabled : undefined,
     brollOverlays: clampBroll(clip.start, nextEnd),
     wordTimings: clipTimedWordsToRange(clip.wordTimings, clip.start, nextEnd),
     cameraSwitches: clampCameraEnd(nextEnd),
