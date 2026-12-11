@@ -397,3 +397,15 @@ html:not(.dark) [data-editor-dark] .border-white\/10 {
 html:not(.dark) [data-editor-dark] ::placeholder {
   color: rgb(237 233 255 / 0.45) !important;
 }
+html:not(.dark) [data-editor-dark] .text-foreground {
+  color: #fff !important;
+}
+html:not(.dark) [data-editor-dark] .text-muted-foreground {
+  color: rgb(237 233 255 / 0.75) !important;
+}
+html:not(.dark) [data-editor-dark] .text-white\/70 {
+  color: rgb(255 255 255 / 0.72) !important;
+}
+html:not(.dark) [data-editor-dark] .text-white\/80 {
+  color: rgb(255 255 255 / 0.85) !important;
+}
