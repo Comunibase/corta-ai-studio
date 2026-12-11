@@ -307,3 +307,93 @@
   .video-poster-card:hover,
   .video-poster-card:focus-within { transform: none; }
 }
+/* Passo 23 — tema claro: a interface ao redor segue o tema;
+   editor, prévia do vídeo e mock do hero marcados com
+   data-editor-dark continuam escuros de propósito. */
+html:not(.dark) .studio-shell {
+  background: var(--background);
+  color: var(--foreground);
+}
+html:not(.dark) .studio-sidebar {
+  background: rgb(255 255 255 / 0.94);
+  border-right-color: var(--border);
+}
+html:not(.dark) .studio-topbar {
+  background: rgb(255 255 255 / 0.82);
+  border-bottom-color: var(--border);
+}
+html:not(.dark) .glass-card {
+  background: rgb(255 255 255 / 0.8);
+  border-color: var(--border);
+  box-shadow: 0 12px 32px rgb(26 18 70 / 0.08);
+}
+html:not(.dark) .text-white {
+  color: #1a1246 !important;
+}
+html:not(.dark) .bg-gradient-to-r.text-white,
+html:not(.dark) .bg-gradient-to-br.text-white {
+  color: #fff !important;
+}
+html:not(.dark) .text-violet-100,
+html:not(.dark) .text-violet-100\/70,
+html:not(.dark) .text-violet-100\/80 {
+  color: rgb(26 18 70 / 0.82) !important;
+}
+html:not(.dark) .text-violet-200,
+html:not(.dark) .text-violet-200\/60,
+html:not(.dark) .text-violet-200\/70,
+html:not(.dark) .text-violet-300 {
+  color: rgb(26 18 70 / 0.62) !important;
+}
+html:not(.dark) .text-slate-300,
+html:not(.dark) .text-slate-400 {
+  color: rgb(26 18 70 / 0.62) !important;
+}
+html:not(.dark) .text-cyan-200,
+html:not(.dark) .text-cyan-300 {
+  color: #6d28d9 !important;
+}
+html:not(.dark) .bg-white\/5 {
+  background-color: rgb(26 18 70 / 0.05) !important;
+}
+html:not(.dark) .bg-white\/10 {
+  background-color: rgb(26 18 70 / 0.08) !important;
+}
+html:not(.dark) .border-white\/10 {
+  border-color: rgb(26 18 70 / 0.14) !important;
+}
+html:not(.dark) .border-white\/15 {
+  border-color: rgb(26 18 70 / 0.18) !important;
+}
+html:not(.dark) ::placeholder {
+  color: rgb(26 18 70 / 0.45) !important;
+}
+html:not(.dark) [data-editor-dark] .text-white {
+  color: #fff !important;
+}
+html:not(.dark) [data-editor-dark] .text-violet-100,
+html:not(.dark) [data-editor-dark] .text-violet-100\/70,
+html:not(.dark) [data-editor-dark] .text-violet-100\/80,
+html:not(.dark) [data-editor-dark] .text-violet-200\/60,
+html:not(.dark) [data-editor-dark] .text-violet-200\/70,
+html:not(.dark) [data-editor-dark] .text-violet-300,
+html:not(.dark) [data-editor-dark] .text-slate-300,
+html:not(.dark) [data-editor-dark] .text-slate-400 {
+  color: rgb(237 233 255 / 0.75) !important;
+}
+html:not(.dark) [data-editor-dark] .text-cyan-200,
+html:not(.dark) [data-editor-dark] .text-cyan-300 {
+  color: #67e8f9 !important;
+}
+html:not(.dark) [data-editor-dark] .bg-white\/5 {
+  background-color: rgb(255 255 255 / 0.05) !important;
+}
+html:not(.dark) [data-editor-dark] .bg-white\/10 {
+  background-color: rgb(255 255 255 / 0.1) !important;
+}
+html:not(.dark) [data-editor-dark] .border-white\/10 {
+  border-color: rgb(255 255 255 / 0.1) !important;
+}
+html:not(.dark) [data-editor-dark] ::placeholder {
+  color: rgb(237 233 255 / 0.45) !important;
+}
