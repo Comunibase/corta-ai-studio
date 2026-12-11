@@ -275,3 +275,15 @@ HANDOVER.md §3.
 - [ ] O projeto Lovable aponta para o HEAD `6e5721a`, mas está `needs_attention/out_of_credits`; não há rebuild/atualização da prévia confirmado nesta consulta.
 
 **Próxima ação segura:** obter evidência do host/runtime efetivo e seus controles de ambiente. Não configurar segredo, serviço, worker ou deploy até esse runtime estar identificado e autorizado. A homologação real no preview continua pendente.
+
+## Redesign profissional — 11/12/2026
+
+Onde mora cada peça do redesign (branch `preview/novo-visual-roxo`):
+
+- Identidade: logo real do usuário em `public/logo-full.png`, `logo-mark.png`, `logo-watermark.png` e `favicon.png` (recortes da arte dele, sem redesenho); paleta violeta→ciano (#7C3AED → #22D3EE) sobre fundo escuro, tema escuro no app inteiro.
+- Legendas: `caption-presets.ts` guarda a tabela de presets (10 presets + Fina legada, fontes Google, karaokê, MAIÚSCULAS, palavras por bloco 2–5) e o `drawCaptionLine` compartilhado entre prévia e export, garantindo paridade de desenho no canvas; a galeria fica na aba Legendas, com "Voltar ao texto falado".
+- Modos de vídeo: `videoMode`/`videoModeFromLegacy`/`applyVideoMode` em `clips.ts` (Fundo desfocado / Recortado / Original, cartões na aba Vídeo; "Seguir rosto" só no modo Recortado).
+- Fundo desfocado: segundo `<video>` sincronizado na prévia e desenho cover com `ctx.filter` + fallback sem blur no export.
+- Gancho: overlay DOM na prévia e desenho no canvas nos primeiros 3s, liga/desliga por `hookEnabled`, texto editável.
+
+Regras que continuam valendo: P0-1 — só Gemini 3.5 Flash-Lite na seleção de cortes, sem fallback multi-IA; sem download de YouTube; entrega final sempre MP4; operador privado, sem login público/multiusuário antes dos testes funcionais. Nada do redesign foi homologado com vídeo real ainda (Etapa 11 pendente).
