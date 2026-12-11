@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -643,5 +643,91 @@ describe("hook segment", () => { it("accepts a valid segment inside the clip", (
       cropKeyframes: [{ at: 5, x: 20 }, { at: 15, x: 80, easing: "ease-in-out" as const }],
     };
     expect(splitClipAt(clip, 10)).toBeNull();
+  });
+});
+
+describe("apply clip settings to all", () => {
+  const styledClip = (id: string, overrides: Partial<Clip> = {}): Clip => ({
+    ...clip(),
+    id,
+    exportUrl: `/${id}.mp4`,
+    title: `Corte ${id}`,
+    hook: `Gancho ${id}`,
+    start: 10,
+    end: 40,
+    hookSegment: { start: 12, end: 15 },
+    hookSegmentEnabled: false,
+    hookEnabled: true,
+    videoMode: "blurred",
+    captionStyle: { ...DEFAULT_CAPTION_STYLE },
+    ...overrides,
+  });
+
+  it("copia estilo de legenda, modo de vídeo e liga/desliga para os outros cortes", () => {
+    const source = styledClip("fonte", {
+      videoMode: "original",
+      hookEnabled: false,
+      hookSegmentEnabled: true,
+      captionStyle: {
+        ...DEFAULT_CAPTION_STYLE,
+        fontSize: 96,
+        color: "#ff0000",
+        highlightColor: "#00ff00",
+        backgroundColor: "#0000ff",
+        positionY: 88,
+        uppercase: true,
+        wordsPerCue: 4,
+      },
+    });
+    const target = styledClip("alvo", { videoMode: "cropped", hookEnabled: true, hookSegmentEnabled: false });
+    const result = applyClipSettingsToAll([source, target], "fonte");
+    const copied = result[1];
+    expect(copied.captionStyle).toEqual(source.captionStyle);
+    expect(copied.captionStyle).not.toBe(source.captionStyle);
+    expect(copied.videoMode).toBe("original");
+    expect(copied.orientation).toBe("horizontal");
+    expect(copied.hookEnabled).toBe(false);
+    expect(copied.hookSegmentEnabled).toBe(true);
+  });
+
+  it("preserva título, gancho, tempos e trecho gancho de cada corte", () => {
+    const source = styledClip("fonte", { hook: "Gancho fonte", title: "Fonte", start: 0, end: 20, hookSegment: { start: 1, end: 4 } });
+    const target = styledClip("alvo", { hook: "Gancho alvo", title: "Alvo", start: 30, end: 70, hookSegment: { start: 33, end: 36 } });
+    const [copiedSource, copiedTarget] = applyClipSettingsToAll([source, target], "fonte");
+    expect(copiedTarget.title).toBe("Alvo");
+    expect(copiedTarget.hook).toBe("Gancho alvo");
+    expect(copiedTarget.start).toBe(30);
+    expect(copiedTarget.end).toBe(70);
+    expect(copiedTarget.hookSegment).toEqual({ start: 33, end: 36 });
+    expect(copiedSource.title).toBe("Fonte");
+  });
+
+  it("não muta os cortes originais", () => {
+    const source = styledClip("fonte");
+    const target = styledClip("alvo");
+    const clips = [source, target];
+    const result = applyClipSettingsToAll(clips, "fonte");
+    expect(result).not.toBe(clips);
+    expect(result[0]).not.toBe(source);
+    expect(result[1]).not.toBe(target);
+    expect(target.captionStyle).toEqual(DEFAULT_CAPTION_STYLE);
+    expect(target.videoMode).toBe("blurred");
+  });
+
+  it("não quebra com um corte só nem com fonte inexistente", () => {
+    const only = styledClip("unico");
+    expect(applyClipSettingsToAll([only], "unico")).toHaveLength(1);
+    expect(applyClipSettingsToAll([only], "inexistente")[0]).toEqual(only);
+    expect(applyClipSettingsToAll([], "inexistente")).toEqual([]);
+  });
+
+  it("aplica a função a um corte preservando os campos próprios", () => {
+    const source = styledClip("fonte", { videoMode: "cropped" });
+    const target = styledClip("alvo");
+    const result = applyClipSettingsToClip(source, target);
+    expect(result.videoMode).toBe("cropped");
+    expect(result.framingMode).toBe("focus");
+    expect(result.orientation).toBe("vertical");
+    expect(result.id).toBe("alvo");
   });
 });
