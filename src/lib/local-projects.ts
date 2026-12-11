@@ -1,4 +1,4 @@
-import { DEFAULT_CAPTION_STYLE, isClipFramingMode, isClipOrientation, isVideoMode, validateCaptionCues, validateCaptionStyle, type CaptionStyle, type Clip, type Segment } from "./clips";
+import { DEFAULT_CAPTION_STYLE, isClipFramingMode, isClipOrientation, isHookSegment, isVideoMode, validateCaptionCues, validateCaptionStyle, type CaptionStyle, type Clip, type Segment } from "./clips";
 import { captionPresetStyle, resolveCaptionFontFamily, resolveCaptionPresetId } from "./caption-presets";
 import { parseYouTubeUrl } from "./youtube";
 import { isStorageQuotaError } from "./storage-errors";
@@ -181,7 +181,7 @@ export function validateLocalProject(value: unknown): void {
       if (totalAudioBytes > 100 * 1024 * 1024) throw new RangeError("As faixas de áudio deste projeto excedem 100 MB.");
     }
     if (typeof clip.id !== "string" || !clip.id.trim() || clip.id.length > 128 || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 60 || typeof clip.hook !== "string" || clip.hook.length > 120 || typeof clip.reason !== "string" || !clip.reason.trim() || clip.reason.length > 300 || !Array.isArray(clip.hashtags) || clip.hashtags.length < 3 || clip.hashtags.length > 5 || clip.hashtags.some((tag) => typeof tag !== "string" || !tag.trim() || tag.length > 40) || !Number.isFinite(clip.score) || clip.score < 0 || clip.score > 100 || !Number.isFinite(clip.start) || !Number.isFinite(clip.end) || clip.start < 0 || clip.end - clip.start < 10 || clip.end - clip.start > 90 || clip.end > project.duration + 1 || (clip.captions !== undefined && !validateCaptionCues(clip.captions, clip.start, clip.end)) ||
-        (clip.captionStyle !== undefined && !validateCaptionStyle(clip.captionStyle))) {
+        (clip.captionStyle !== undefined && !validateCaptionStyle(clip.captionStyle)) || (clip.hookSegment !== undefined && !isHookSegment(clip.hookSegment, clip.start, clip.end)) || (clip.hookSegmentEnabled !== undefined && typeof clip.hookSegmentEnabled !== "boolean")) {
       throw new TypeError("Resultado de corte inválido.");
     }
   }
