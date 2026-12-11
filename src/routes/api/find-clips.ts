@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { hasValidPrivateTestSession } from "@/lib/private-test-session.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { findClipsInputSchema } from "@/lib/clips.functions";
@@ -25,10 +24,6 @@ export const Route = createFileRoute("/api/find-clips")({
             return jsonResponse({ ok: false, message: "Origem da solicitação não permitida." }, 403);
           }
 
-          stage = "authentication";
-          if (!await hasValidPrivateTestSession(request)) {
-            return jsonResponse({ ok: false, message: "Libere o acesso privado de testes antes de selecionar cortes." }, 401);
-          }
 
           const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
           if (contentType !== "application/json") {
