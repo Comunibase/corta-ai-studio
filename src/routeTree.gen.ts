@@ -143,7 +143,7 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/hook-phrase': { id: '/api/hook-phrase'; path: '/api/hook-phrase'; fullPath: '/api/hook-phrase'; preLoaderRoute: typeof ApiHookPhraseRouteImport; parentRoute: typeof rootRouteImport; } '/api/find-clips': {
+    '/api/hook-phrase': { id: '/api/hook-phrase'; path: '/api/hook-phrase'; fullPath: '/api/hook-phrase'; preLoaderRoute: typeof ApiHookPhraseRouteImport; parentRoute: typeof rootRouteImport; }; '/api/find-clips': {
       id: '/api/find-clips'
       path: '/api/find-clips'
       fullPath: '/api/find-clips'
