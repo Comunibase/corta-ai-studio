@@ -70,6 +70,8 @@ describe("video modes", () => {
     expect(normalizeClips([clip({ videoMode: "cropped" })], 120)[0]?.videoMode).toBe("cropped");
 });
 
+});
+
 describe("selectClipsAcrossTimeline", () => {
   it("reserves high-quality clips from early, middle, and late regions", () => {
     const candidates = [
