@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 
 const authState = vi.hoisted(() => ({ allowed: true }));
-const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), createResponsesProvider: vi.fn(), generateText: vi.fn(), youtube: vi.fn(), geminiClips: vi.fn() }));
+const providerState = vi.hoisted(() => ({ transcribe: vi.fn(), createResponsesProvider: vi.fn(), generateText: vi.fn(), youtube: vi.fn(), geminiClips: vi.fn(), hookPhrase: vi.fn() }));
 const uploadState = vi.hoisted(() => ({ allowValidFile: false }));
 
 vi.mock("@/lib/private-test-session.server", () => ({
@@ -40,7 +40,7 @@ vi.mock("@/lib/gemini-clip-selection.server", () => ({
   },
 }));
 
-vi.mock("@/lib/gemini-youtube.server", () => ({
+vi.mock("@/lib/gemini-hook-phrase.server", () => ({ suggestHookPhraseWithGemini: providerState.hookPhrase, GeminiHookPhraseProviderError: class GeminiHookPhraseProviderError extends Error { constructor(readonly status: number) { super("Gemini hook phrase error"); this.name = "GeminiHookPhraseProviderError"; } }, })); vi.mock("@/lib/gemini-youtube.server", () => ({
   analyzeYouTubeWithGeminiPilot: providerState.youtube,
   GeminiProviderError: class GeminiProviderError extends Error {
     constructor(readonly status: number) {
@@ -51,7 +51,7 @@ vi.mock("@/lib/gemini-youtube.server", () => ({
 
 import { Route as TranscribeRoute } from "@/routes/api/transcribe";
 import { Route as FindClipsRoute } from "@/routes/api/find-clips";
-import { Route as YouTubeRoute } from "@/routes/api/youtube-analysis";
+import { Route as YouTubeRoute } from "@/routes/api/youtube-analysis"; import { Route as HookPhraseRoute } from "@/routes/api/hook-phrase";
 
 type PostRoute = {
   options: {
@@ -69,7 +69,7 @@ function postHandler(route: unknown) {
 
 const transcribe = postHandler(TranscribeRoute);
 const findClips = postHandler(FindClipsRoute);
-const youtubeAnalysis = postHandler(YouTubeRoute);
+const youtubeAnalysis = postHandler(YouTubeRoute); const hookPhraseHandler = postHandler(HookPhraseRoute);
 
 function request(path: string, body: BodyInit, contentType: string) {
   // Use explicit bytes for JSON strings so the test exercises the same bounded
@@ -97,7 +97,7 @@ afterEach(() => {
   providerState.createResponsesProvider.mockReset();
   providerState.generateText.mockReset();
   providerState.youtube.mockReset();
-  providerState.geminiClips.mockReset();
+  providerState.geminiClips.mockReset(); providerState.hookPhrase.mockReset();
   delete process.env["LOVABLE_API_KEY"];
   delete process.env["GEMINI_API_KEY"];
 });
@@ -422,7 +422,7 @@ describe("AI HTTP route handlers", () => {
     expect(failureBody).not.toContain("private");
   });
 
-  it("returns stable no-store JSON headers for invalid direct-entry requests", async () => {
+  it("rejects empty hook-phrase transcript without calling Gemini", async () => { process.env["GEMINI_API_KEY"] = "test-only-key"; const response = await hookPhraseHandler(context(request("/api/hook-phrase", JSON.stringify({ transcript: "   " }), "application/json"))); expect(response.status).toBe(400); await expect(response.json()).resolves.toMatchObject({ ok: false }); expect(providerState.hookPhrase).not.toHaveBeenCalled(); }); it("rejects overlong hook-phrase transcript without calling Gemini", async () => { process.env["GEMINI_API_KEY"] = "test-only-key"; const response = await hookPhraseHandler(context(request("/api/hook-phrase", JSON.stringify({ transcript: "a".repeat(8001) }), "application/json"))); expect(response.status).toBe(400); expect(providerState.hookPhrase).not.toHaveBeenCalled(); }); it("returns the mocked AI hook phrase for a valid transcript", async () => { process.env["GEMINI_API_KEY"] = "test-only-key"; providerState.hookPhrase.mockResolvedValue({ hookPhrase: "Você não vai acreditar nisso" }); const response = await hookPhraseHandler(context(request("/api/hook-phrase", JSON.stringify({ transcript: "hoje eu vou ensinar o passo a passo completo", title: "Passo a passo" }), "application/json"))); expect(response.status).toBe(200); await expect(response.json()).resolves.toMatchObject({ ok: true, hookPhrase: "Você não vai acreditar nisso" }); expect(providerState.hookPhrase).toHaveBeenCalledOnce(); }); it("does not expose provider errors or credentials from hook-phrase", async () => { process.env["GEMINI_API_KEY"] = "test-only-key"; providerState.hookPhrase.mockRejectedValue(new Error("Bearer hook-secret api_key=private-key")); const response = await hookPhraseHandler(context(request("/api/hook-phrase", JSON.stringify({ transcript: "fala de teste com contexto suficiente para o gancho" }), "application/json"))); const body = await response.text(); expect(response.status).toBe(502); expect(body).not.toContain("hook-secret"); expect(body).not.toContain("private-key"); expect(body).not.toContain("Bearer"); expect(body).toContain("A IA não conseguiu sugerir o gancho agora."); }); it("returns stable no-store JSON headers for invalid direct-entry requests", async () => {
     authState.allowed = false;
     const response = await findClips(context(request("/api/find-clips", "{}", "application/json")));
 
