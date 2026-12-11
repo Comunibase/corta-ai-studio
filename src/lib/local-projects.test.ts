@@ -191,6 +191,17 @@ describe("local project snapshot validation", () => {
     expect(() => validateLocalProject({ ...base, clips: [{ ...validClip, cropKeyframes: [{ at: 5, x: 50 }, { at: 5, x: 60 }] }] })).toThrow("Keyframe de enquadramento inválido.");
   });
 
+  it("accepts valid video modes and rejects invalid ones", () => {
+    expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, videoMode: "blurred" }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, videoMode: "cropped" }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, videoMode: "cropped" }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, videoMode: "original" }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, videoMode: "original" }] })).not.toThrow();
+    expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, videoMode: "cinema" as never }] })).toThrow("Modo de vídeo inválido.");
+    expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, orientation: "diagonal" as never }] })).toThrow("Orientação do vídeo inválida.");
+  });
+
   it("accepts persisted B-roll overlays with valid intervals and layout", () => {
     const overlay = { id: "broll-1", name: "Detalhe", file: new Blob(["broll"], { type: "video/mp4" }), start: 8, end: 14, sourceOffset: 1, layout: "pip" as const, scale: 35, transitionIn: 0.3, transitionOut: 0.3 };
     expect(() => validateLocalProject({
