@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
-import { hasValidPrivateTestSession } from "@/lib/private-test-session.server";
 import { analyzeYouTubeWithGeminiPilot, GeminiProviderError } from "@/lib/gemini-youtube.server";
 
 const MAX_REQUEST_BYTES = 8_192;
@@ -25,9 +24,6 @@ export const Route = createFileRoute("/api/youtube-analysis")({
           return jsonResponse({ error: "Origem da solicitação não permitida." }, 403);
         }
 
-        if (!await hasValidPrivateTestSession(request)) {
-          return jsonResponse({ error: "Libere o acesso privado de testes antes de analisar vídeos do YouTube." }, 401);
-        }
 
         const contentLength = request.headers.get("content-length");
         const declared = contentLength === null ? 0 : Number(contentLength);
