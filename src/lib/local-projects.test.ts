@@ -211,7 +211,7 @@ describe("local project snapshot validation", () => {
     })).not.toThrow();
   });
 
-  it("rejects B-roll overlays outside the clip and invalid media", () => {
+  it("rejects an invalid hook segment", () => { expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, hookSegment: { start: 30, end: 33 } }] })).toThrow(); expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, hookSegment: { start: 10, end: 11 } }] })).toThrow(); expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, hookSegmentEnabled: "yes" as never }] })).toThrow(); }); it("accepts a valid hook segment", () => { expect(() => validateLocalProject({ ...validProject, clips: [{ ...validClip, hookSegment: { start: 10, end: 13 }, hookSegmentEnabled: true }] })).not.toThrow(); }); it("rejects B-roll overlays outside the clip and invalid media", () => {
     const base = { id: "broll-project", name: "Projeto B-roll", fileName: "video.mp4",
       file: new Blob(["main"], { type: "video/mp4" }), duration: 60, goal: "", segments: [], activeId: "clip-1", updatedAt: Date.now() };
     const overlay = { id: "broll-1", name: "Detalhe", file: new Blob(["broll"], { type: "video/mp4" }), start: 8, end: 31, sourceOffset: 0, layout: "full" as const, scale: 35, transitionIn: 0.3, transitionOut: 0.3 };
