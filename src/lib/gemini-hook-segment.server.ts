@@ -31,7 +31,7 @@ export type HookSegmentInput = {
   clipStart: number;
   clipEnd: number;
   phrases: HookSegmentPhrase[];
-  title?: string;
+  title?: string | undefined;
 };
 
 function throwIfAborted(signal?: AbortSignal): void {
@@ -93,7 +93,7 @@ export async function suggestHookSegmentWithGemini(
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify(body),
-      signal,
+      signal: signal ?? null,
     },
   );
   if (!response.ok) {
