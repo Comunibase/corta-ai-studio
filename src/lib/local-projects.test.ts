@@ -525,7 +525,7 @@ describe("legacy caption style migration", () => {
                       end: 60,
                       score: 85,
                       reason: "Outro trecho forte.",
-                      hashtags: ["#corte"],
+                      hashtags: ["#corte", "#video", "#destaque"],
                       captionStyle: {
                                   preset: "minimal",
                                   fontSize: 64,
