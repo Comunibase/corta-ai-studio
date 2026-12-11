@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, type CaptionCue, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, type CaptionCue, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
@@ -38,6 +38,7 @@ export type ExportOptions = {
   cropKeyframes?: CropKeyframe[] | undefined;
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
+  videoMode?: VideoMode | undefined;
   captionStyle: CaptionStyle;
   /** Texto do gancho do clipe (regra "topo com gancho"). */
   hook?: string | undefined;
@@ -219,6 +220,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   if (!isClipFramingMode(framingMode)) throw new Error("O modo de enquadramento é inválido.");
   const orientation = opts.orientation ?? DEFAULT_CLIP_ORIENTATION;
   if (!isClipOrientation(orientation)) throw new Error("A orientação de exportação é inválida.");
+  const blurredBackground =
+    orientation === "vertical" &&
+    videoModeFromLegacy({ videoMode: opts.videoMode, orientation, framingMode }) === "blurred";
   validateExportResolution(opts.resolution);
   if (!validateCaptionCues(opts.captionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
@@ -514,17 +518,48 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       const drawCameraFrame = (frame: HTMLVideoElement, alpha = 1) => {
         const vw = frame.videoWidth || video.videoWidth;
         const vh = frame.videoHeight || video.videoHeight;
-        const scale = framingMode === "full" ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
+        const effectiveFramingMode = blurredBackground ? "full" : framingMode;
+        const scale = effectiveFramingMode === "full" ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
         const dw = vw * scale;
         const dh = vh * scale;
-        const dx = framingMode === "full" ? (W - dw) / 2 : -(dw - W) * (cropX / 100);
-        const dy = framingMode === "full" ? (H - dh) / 2 : -(dh - H) / 2;
+        const dx = effectiveFramingMode === "full" ? (W - dw) / 2 : -(dw - W) * (cropX / 100);
+        const dy = effectiveFramingMode === "full" ? (H - dh) / 2 : -(dh - H) / 2;
         ctx.globalAlpha = alpha;
         ctx.drawImage(frame, dx, dy, dw, dh);
         ctx.globalAlpha = 1;
       };
       ctx.fillStyle = framingMode === "full" ? "#120a1f" : "#000";
       ctx.fillRect(0, 0, W, H);
+      if (blurredBackground && video.readyState >= 2) {
+        const vw = video.videoWidth || 16;
+        const vh = video.videoHeight || 9;
+        const coverScale = Math.max(W / vw, H / vh) * 1.18;
+        const bw = vw * coverScale;
+        const bh = vh * coverScale;
+        const bx = (W - bw) / 2;
+        const by = (H - bh) / 2;
+        const blurPx = Math.round(40 * (W / 1080));
+        let blurredDrawn = false;
+        try {
+          ctx.filter = "blur(" + blurPx + "px) brightness(0.65)";
+          if (typeof ctx.filter === "string" && ctx.filter.includes("blur")) {
+            ctx.drawImage(video, bx, by, bw, bh);
+            blurredDrawn = true;
+          }
+        } catch {
+          blurredDrawn = false;
+        }
+        try {
+          ctx.filter = "none";
+        } catch {
+          // ctx.filter sem suporte: nada a resetar
+        }
+        if (!blurredDrawn) {
+          ctx.drawImage(video, bx, by, bw, bh);
+          ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
       if (transition) {
         drawCameraFrame(resolveCamera(transition.fromId));
         drawCameraFrame(resolveCamera(transition.toId), transition.progress);
