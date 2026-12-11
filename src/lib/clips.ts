@@ -663,3 +663,24 @@ export function removeCaptionCue(cues: CaptionCue[], index: number): CaptionCue[
   if (!Array.isArray(cues) || !Number.isInteger(index) || index < 0 || index >= cues.length) return cues;
   return cues.filter((_, cueIndex) => cueIndex !== index);
 }
+
+
+/** Copia as configurações de apresentação de um corte-fonte para outro corte, sem tocar no que é próprio de cada corte (início/fim, título, texto do gancho, tempos do trecho gancho, keyframes, B-roll, câmeras, música e legendas editadas). */
+export function applyClipSettingsToClip(source: Clip, target: Clip): Clip {
+  const withMode = applyVideoMode(target, videoModeFromLegacy(source));
+  return {
+    ...withMode,
+    captionStyle: source.captionStyle ? { ...source.captionStyle } : undefined,
+    hookEnabled: source.hookEnabled,
+    hookSegmentEnabled: source.hookSegmentEnabled,
+  };
+}
+
+/** Aplica as configurações de apresentação do corte indicado em todos os outros cortes. Não muta os objetos originais. */
+export function applyClipSettingsToAll(clips: Clip[], sourceId: string): Clip[] {
+  const source = clips.find((clip) => clip.id === sourceId);
+  if (!source) return clips.map((clip) => ({ ...clip }));
+  return clips.map((clip) =>
+    clip.id === source.id ? { ...clip } : applyClipSettingsToClip(source, clip),
+  );
+}
