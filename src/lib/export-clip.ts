@@ -4,6 +4,7 @@ import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSo
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
+import { captionPresetStyle, resolveCaptionFontFamily } from "./caption-presets";
 import { getDuckedMusicVolume } from "./audio-preview";
 
 export type ExportOptions = {
@@ -474,6 +475,25 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     const createdRecorder = createExportRecorder(stream, opts.resolution);
     recorder = createdRecorder.recorder;
     const outputMime = createdRecorder.mime;
+    // Passo 7: carrega a fonte real da legenda antes do primeiro quadro (timeout de ~3s; se falhar, segue com a fonte genérica).
+    const captionStyle = opts.captionStyle ?? DEFAULT_CAPTION_STYLE;
+    const captionPreset = captionPresetStyle(captionStyle.preset ?? "classica");
+    const captionFontFamily =
+        captionStyle.fontFamily === "sans-serif"
+      ? captionPreset.fontFamily
+      : resolveCaptionFontFamily(captionStyle.fontFamily) || captionPreset.fontFamily;
+    if (opts.captions) {
+      try {
+        await Promise.race([
+          document.fonts.load(
+            `${captionPreset.fontWeight} ${captionStyle.fontSize}px "${captionFontFamily}"`,
+        ),
+          new Promise((resolve) => window.setTimeout(resolve, 3000)),
+      ]);
+      } catch {
+        // Fonte indisponível: o canvas usa a fonte genérica de fallback.
+      }
+    }
 
     const draw = () => {
       const cropX = getCropXAtTime(cropKeyframes, video.currentTime, opts.cropX ?? 50, opts.start);
@@ -564,7 +584,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           const wordsMatch = !!activeCue && timedWords.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCue.text.trim().replace(/\s+/g, " ").toLowerCase();
           const popScale = style.animation === "pop" && activeCue ? getCaptionPopScale(activeCue.start, video.currentTime) : 1;
           const fontSize = style.fontSize * scaleFactor * popScale;
-          ctx.font = "800 " + fontSize + "px " + (style.fontFamily === "serif" ? "Georgia, serif" : style.fontFamily === "system" ? "system-ui, sans-serif" : "Arial, sans-serif");
+          ctx.font = `${captionPreset.fontWeight} ${fontSize}px "${captionFontFamily}", ${captionFontFamily === "Playfair Display"? "Georgia, serif": "Arial, sans-serif"}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.lineJoin = "round";
