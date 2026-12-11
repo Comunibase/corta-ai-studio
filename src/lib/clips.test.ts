@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -12,7 +12,7 @@ const clip = (overrides: Partial<{
   hashtags: string[];
   framingMode: Clip["framingMode"];
   orientation: Clip["orientation"];
-  videoMode: Clip["videoMode"];
+  videoMode: Clip["videoMode"]; hookSegment?: Clip["hookSegment"]; hookSegmentEnabled?: boolean;
   cropX: number;
 }> = {}) => ({
   title: "Momento marcante",
@@ -601,7 +601,7 @@ describe("caption cue validation", () => {
 });
 
 
-describe("camera and crop edits when splitting a clip", () => {
+describe("hook segment", () => { it("accepts a valid segment inside the clip", () => { expect(isHookSegment({ start: 12, end: 15 }, 10, 40)).toBe(true); }); it("rejects segments outside the clip or with invalid duration", () => { expect(isHookSegment({ start: 5, end: 8 }, 10, 40)).toBe(false); expect(isHookSegment({ start: 38, end: 41 }, 10, 40)).toBe(false); expect(isHookSegment({ start: 15, end: 15 }, 10, 40)).toBe(false); expect(isHookSegment({ start: 12, end: 13 }, 10, 40)).toBe(false); expect(isHookSegment({ start: 12, end: 20 }, 10, 40)).toBe(false); expect(isHookSegment(null, 10, 40)).toBe(false); expect(isHookSegment(undefined, 10, 40)).toBe(false); }); it("keeps a valid hook segment when adjusting edges", () => { const original = { ...clip({ start: 10, end: 40, hookSegment: { start: 12, end: 15 }, hookSegmentEnabled: true }), id: "clip-hook-keep" }; const result = adjustClipEdge(original, "start", 11); expect(result.hookSegment).toEqual({ start: 12, end: 15 }); expect(result.hookSegmentEnabled).toBe(true); }); it("drops a hook segment that falls outside adjusted edges", () => { const original = { ...clip({ start: 10, end: 40, hookSegment: { start: 12, end: 15 }, hookSegmentEnabled: true }), id: "clip-hook-drop" }; const result = adjustClipEdge(original, "start", 20); expect(result.hookSegment).toBeUndefined(); expect(result.hookSegmentEnabled).toBeUndefined(); }); }); describe("camera and crop edits when splitting a clip", () => {
   it("blocks splitting in the middle of a multicamera dissolve", () => {
     const angle = { id: "camera-b", name: "Câmera B", file: new Blob(["b"], { type: "video/mp4" }), syncOffset: 0 };
     const activeDissolve = { id: "camera-split-active", title: "Corte", hook: "Hook", start: 0, end: 40, score: 90, reason: "Teste", hashtags: ["#corte", "#video", "#camera"], cameraAngles: [angle], cameraSwitches: [{ at: 9, angleId: "camera-b", transitionDuration: 2 }] };
