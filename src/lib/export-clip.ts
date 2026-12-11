@@ -488,7 +488,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         captionStyle.fontFamily === "sans-serif"
       ? captionPreset.fontFamily
       : resolveCaptionFontFamily(captionStyle.fontFamily) || captionPreset.fontFamily;
-    if (opts.hookEnabled !== false && opts.hook?.trim() && video.currentTime - opts.start >= 0 && video.currentTime - opts.start < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
+    if (opts.captions) {
       try {
         await Promise.race([
           document.fonts.load(
