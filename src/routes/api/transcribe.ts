@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
-import { hasValidPrivateTestSession } from "@/lib/private-test-session.server";
 import { getValidTranscriptionFile } from "@/lib/transcription-upload.server";
 
 // Keep well under the gateway's 25 MiB request cap.
@@ -24,9 +23,6 @@ export const Route = createFileRoute("/api/transcribe")({
           return jsonResponse({ error: { message: "Origem da solicitação não permitida." } }, 403);
         }
 
-        if (!await hasValidPrivateTestSession(request)) {
-          return jsonResponse({ error: { message: "Libere o acesso privado de testes antes de transcrever vídeos." } }, 401);
-        }
 
         const contentType = request.headers.get("content-type") ?? "";
         if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
