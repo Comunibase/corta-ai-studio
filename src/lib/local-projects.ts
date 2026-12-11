@@ -1,4 +1,5 @@
-import { isClipFramingMode, validateCaptionCues, validateCaptionStyle, type Clip, type Segment } from "./clips";
+import { DEFAULT_CAPTION_STYLE, isClipFramingMode, validateCaptionCues, validateCaptionStyle, type CaptionStyle, type Clip, type Segment } from "./clips";
+import { captionPresetStyle, resolveCaptionFontFamily, resolveCaptionPresetId } from "./caption-presets";
 import { parseYouTubeUrl } from "./youtube";
 import { isStorageQuotaError } from "./storage-errors";
 
@@ -283,6 +284,28 @@ export type LocalProjectListResult = {
   invalidCount: number;
 };
 
+// Migra o estilo de legenda de um projeto antigo para o novo modelo de presets:
+// presets antigos viram os novos correspondentes, fontes antigas viram fontes do
+// Google e os campos novos ganham os valores do preset quando ainda não existem.
+export function migrateCaptionStyle(style: CaptionStyle): CaptionStyle {
+    const preset = captionPresetStyle(resolveCaptionPresetId(style.preset));
+    return {
+          ...style,
+          preset: preset.id,
+          fontFamily: resolveCaptionFontFamily(style.fontFamily),
+          highlightColor: /^#[0-9a-fA-F]{6}$/.test(style.highlightColor ?? "") ? style.highlightColor ?? preset.highlightColor : preset.highlightColor,
+          uppercase: style.uppercase ?? preset.uppercase,
+          wordsPerCue: style.wordsPerCue !== undefined && Number.isInteger(style.wordsPerCue) && style.wordsPerCue >= 2 && style.wordsPerCue <= 5 ? style.wordsPerCue : DEFAULT_CAPTION_STYLE.wordsPerCue ?? 3,
+    };
+}
+// Migra um projeto local para o novo modelo de legendas, sem alterar o original.
+export function migrateLocalProject(project: LocalProject): LocalProject {
+    if (!project || typeof project !== "object" || !Array.isArray(project.clips)) return project;
+    return {
+          ...project,
+          clips: project.clips.map((clip) => (clip.captionStyle === undefined ? clip : { ...clip, captionStyle: migrateCaptionStyle(clip.captionStyle) })),
+    };
+}
 /**
  * Separates valid snapshots from malformed legacy/corrupted rows without deleting
  * or mutating anything in IndexedDB. Invalid rows remain available for recovery.
@@ -293,8 +316,9 @@ export function inspectLocalProjects(rows: unknown[]): LocalProjectListResult {
 
   for (const row of rows) {
     try {
-      validateLocalProject(row as LocalProject);
-      projects.push(row as LocalProject);
+            const migrated = migrateLocalProject(row as LocalProject);
+            validateLocalProject(migrated);
+            projects.push(migrated);
     } catch {
       invalidCount += 1;
     }
@@ -327,9 +351,11 @@ export async function getLocalProject(id: string): Promise<LocalProject | undefi
   try {
     const transaction = db.transaction(STORE_NAME, "readonly");
     const completed = transactionComplete(transaction);
-    const project = await requestResult(transaction.objectStore(STORE_NAME).get(id)) as LocalProject | undefined;
+    const stored = await requestResult(transaction.objectStore(STORE_NAME).get(id)) as LocalProject | undefined;
     await completed;
-    if (project) validateLocalProject(project);
+    if (!stored) return undefined;
+      const project = migrateLocalProject(stored);
+      validateLocalProject(project);
     return project;
   } finally {
     db.close();
