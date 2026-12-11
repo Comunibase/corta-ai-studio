@@ -13,7 +13,7 @@ import { getActiveBrollOverlayIds, getBrollOpacity } from "@/lib/broll-edit";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
-import { captionCssForPreset, legacyCaptionFontFamily, legacyCaptionPresetId, resolveCaptionFontFamily, resolveCaptionPresetId } from "@/lib/caption-presets";
+import { CAPTION_PRESET_IDS, captionCssForPreset, captionPresetStyle } from "@/lib/caption-presets";
 import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay } from "@/lib/clips";
 import { cancelClipRenderJob, completeClipRenderJob, createClipRenderJob, failClipRenderJob, startClipRenderJob, updateClipRenderProgress, type ClipRenderJob } from "@/lib/clip-render-jobs";
 import { loadFaceDetector, disposeFaceDetector } from "@/lib/face-detection";
@@ -100,6 +100,7 @@ export function ClipStudio({
   const captionDragRef = useRef<{ index: number; startX: number; width: number; cues: CaptionCue[]; edge: "move" | "start" | "end"; startValue: number } | null>(null);
   const captionDragMovedRef = useRef(false);
   const [narrationDuration, setNarrationDuration] = useState(0);
+  const [pendingWordsPerCue, setPendingWordsPerCue] = useState<number | null>(null);
   const captionStyle = clip.captionStyle ?? DEFAULT_CAPTION_STYLE;
   const updateCaptionStyle = (patch: Partial<CaptionStyle>) => onChange({ ...clip, captionStyle: { ...captionStyle, ...patch } });
   const [resolution, setResolution] = useState<720 | 1080>(1080);
@@ -108,7 +109,7 @@ export function ClipStudio({
     .filter((word) => word.end > clip.start && word.start < clip.end)
     .map((word) => ({ ...word, start: Math.max(clip.start, word.start), end: Math.min(clip.end, word.end) })),
   [clip.wordTimings, words, clip.start, clip.end]);
-  const generatedCues = useMemo(() => buildCaptionCues(effectiveWords).filter((cue) => cue.end > clip.start && cue.start < clip.end), [effectiveWords, clip.start, clip.end]);
+  const generatedCues = useMemo(() => buildCaptionCues(effectiveWords, captionStyle).filter((cue) => cue.end > clip.start && cue.start < clip.end), [effectiveWords, clip.start, clip.end, captionStyle]);
   const captionCues = clip.captions ?? generatedCues;
   const [exporting, setExporting] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -400,7 +401,8 @@ export function ClipStudio({
   };
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
-  const showCaptionSample = !playing && !caption;
+  const previewCaptionPositionY = (clip.hook ?? "").trim().length > 0 && captionStyle.positionY < 30 ? 32 : captionStyle.positionY;
+  const showCaptionSample = captions && !playing && !caption;
   const previewCaptionText = showCaptionSample ? "SEU TEXTO AQUI" : caption;
   const activeCaptionCue = captionCues.find((cue) => time >= cue.start && time < cue.end);
   const captionWordsForCue = activeCaptionCue ? effectiveWords.filter((word) => word.start >= activeCaptionCue.start && word.end <= activeCaptionCue.end) : [];
@@ -445,6 +447,20 @@ export function ClipStudio({
     const cue = next[index];
     if (cue) next[index] = { ...cue, text };
     onChange({ ...clip, captions: next });
+  };
+  const restoreSpokenCaption = (index: number) => {
+    const cue = captionCues[index];
+    if (!cue) return;
+    const cueWords = effectiveWords.filter((word) => word.start >= cue.start && word.end <= cue.end);
+    const spoken = cueWords.map((word) => word.word).join(" ");
+    if (spoken) editCaption(index, spoken);
+  };
+
+  const applyWordsPerCue = (value: number) => {
+    const nextStyle = { ...captionStyle, wordsPerCue: value };
+    const rebuilt = buildCaptionCues(effectiveWords, nextStyle).filter((cue) => cue.end > clip.start && cue.start < clip.end);
+    onChange({ ...clip, captionStyle: nextStyle, captions: rebuilt });
+    setPendingWordsPerCue(null);
   };
   const cropKeyframes = clip.cropKeyframes ?? [];
   const cropBase = clip.cropX ?? 50;
@@ -698,7 +714,7 @@ export function ClipStudio({
             style={{ objectPosition: `${cropX}% 50%`, objectFit: isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
           {previewCaptionText && (
-            <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${captionStyle.positionY}%` }}>{showCaptionSample && (<div className="mb-1"><span className="inline-block rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Amostra</span></div>)}
+            <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${previewCaptionPositionY}%` }}>{showCaptionSample && (<div className="mb-1"><span className="inline-block rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Amostra</span></div>)}
               <span style={{...captionCssForPreset(captionStyle), fontSize: `${captionStyle.fontSize / 1080 * previewWidth}px`, transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "caixa-preta" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classica" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch && !showCaptionSample ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : previewCaptionText}</span>
             </div>
           )}
@@ -1067,25 +1083,107 @@ export function ClipStudio({
             <h3 className="font-semibold">Legendas · editor</h3>
             <p className="text-xs text-muted-foreground">Corrija o texto de cada trecho. As alterações aparecem na prévia e serão gravadas no vídeo.</p>
           </div>
-          <label className="block text-xs font-medium text-muted-foreground" htmlFor="caption-style">Estilo visual</label>
-          <select id="caption-style" value={legacyCaptionPresetId(captionStyle.preset)} onChange={(event) => updateCaptionStyle({ preset: resolveCaptionPresetId(event.target.value) })} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
-            <option value="creator">Creator · caixa</option><option value="classic">Clássica · contorno</option><option value="minimal">Minimalista</option>
-          </select>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs">Tamanho da fonte <strong>{captionStyle.fontSize}</strong><input aria-label="Tamanho da fonte" type="range" min="40" max="120" value={captionStyle.fontSize} onChange={(event) => updateCaptionStyle({ fontSize: Number(event.target.value) })} className="mt-2 w-full" /></label>
-            <label className="text-xs">Posição vertical <strong>{captionStyle.positionY}%</strong><input aria-label="Posição vertical da legenda" type="range" min="45" max="85" value={captionStyle.positionY} onChange={(event) => updateCaptionStyle({ positionY: Number(event.target.value) })} className="mt-2 w-full" /></label>
-            <label className="text-xs">Cor do texto<input aria-label="Cor do texto" type="color" value={captionStyle.color} onChange={(event) => updateCaptionStyle({ color: event.target.value })} className="mt-2 h-10 w-full rounded-lg" /></label>
-            <label className="text-xs">Fundo da legenda<input aria-label="Cor do fundo" type="color" value={captionStyle.backgroundColor} onChange={(event) => updateCaptionStyle({ backgroundColor: event.target.value })} className="mt-2 h-10 w-full rounded-lg" /></label>
-          </div>
-          <label className="block text-xs">Animação<select aria-label="Animação da legenda" value={captionStyle.animation ?? "none"} onChange={(event) => updateCaptionStyle({ animation: event.target.value as NonNullable<CaptionStyle["animation"]> })} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3"><option value="none">Sem animação</option><option value="word-highlight">Palavra em destaque</option><option value="pop">Entrada pop</option></select></label>
-          <label className="block text-xs">Fonte<select aria-label="Família da fonte" value={legacyCaptionFontFamily(captionStyle.fontFamily)} onChange={(event) => updateCaptionStyle({ fontFamily: resolveCaptionFontFamily(event.target.value) })} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3"><option value="sans">Sans-serif</option><option value="system">Sistema</option><option value="serif">Serifada</option></select></label>
-          <Button type="button" variant="outline" className="w-full rounded-xl" onClick={() => onApplyStyleToAll(captionStyle)}>
-            Aplicar este estilo a todos os cortes
-          </Button>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium">Mostrar legendas</span>
-            <Switch checked={captions} onCheckedChange={setCaptions} />
-          </div>
+            <div className="space-y-2">
+            
+            <p className="text-xs font-medium text-muted-foreground">Estilo da legenda</p>
+              <div className="grid grid-cols-2 gap-2">
+                {CAPTION_PRESET_IDS.map((presetId) => {
+            const preset = captionPresetStyle(presetId);
+            const selected = captionStyle.preset === presetId;
+            const sampleStyle = {
+              ...captionStyle,
+              preset: presetId,
+              fontFamily: preset.fontFamily,
+              color: preset.color,
+              highlightColor: preset.highlightColor,
+              backgroundColor: preset.backgroundColor ?? captionStyle.backgroundColor,
+            };
+            return (
+              <button
+                key={presetId}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => updateCaptionStyle({ ...sampleStyle, uppercase: preset.uppercase })}
+                
+              className={`rounded-xl border p-2 text-left ${selected ? "border-primary bg-primary/10" : "border-border bg-background"}`}>
+              <span className="block truncate" style={{ ...captionCssForPreset(sampleStyle), fontSize: 15 }}>SEU TEXTO AQUI</span>
+                <span className="mt-1 block text-[11px] font-medium">{preset.label}</span>
+              </button>
+              );
+          })}
+              </div>
+            </div>
+              <div className="space-y-2">
+
+
+              <p className="text-xs font-medium text-muted-foreground">Posição <strong>{captionStyle.positionY}%</strong></p>
+                <div className="flex gap-2">
+                
+                  {(
+            [["Embaixo", 78], ["Meio", 50], ["Topo", 22]] as const
+            
+            ).map(([label, value]) => (
+              
+              <Button key={label} type="button" size="sm" variant={captionStyle.positionY === value ? "default" : "outline"} onClick={() => updateCaptionStyle({ positionY: value })}>{label}</Button>
+              ))}
+                </div>
+                  <input aria-label="Posição vertical da legenda" type="range" min="15" max="90" value={captionStyle.positionY} onChange={(event) => updateCaptionStyle({ positionY: Number(event.target.value) })} className="w-full" />
+                  {(clip.hook ?? "").trim().length > 0 && captionStyle.positionY < 30 ? (
+            <p className="text-[11px] text-muted-foreground">Com o gancho ativo, a legenda desce para 32% na prévia e na exportação.</p>
+            ) : null}
+                </div>
+                <div className="space-y-2">
+                
+                <p className="text-xs font-medium text-muted-foreground">Tamanho <strong>{captionStyle.fontSize}</strong></p>
+                  <div className="flex gap-2">
+                    {(
+            
+            [["Pequeno", 64], ["Médio", 84], ["Grande", 104]] as const
+            ).map(([label, value]) => (
+              <Button key={label} type="button" size="sm" variant={captionStyle.fontSize === value ? "default" : "outline"} onClick={() => updateCaptionStyle({ fontSize: value })}>{label}</Button>
+              ))}
+                  </div>
+                  <input aria-label="Tamanho da fonte" type="range" min="40" max="120" value={captionStyle.fontSize} onChange={(event) => updateCaptionStyle({ fontSize: Number(event.target.value) })} className="w-full" />
+                </div>
+              <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Cor do texto</p>
+              
+              <div className="flex gap-2">
+                {(
+            [["Branco", "#FFFFFF"], ["Amarelo", "#FFE600"], ["Verde", "#00E676"], ["Rosa", "#FF3D81"], ["Azul", "#38BDF8"], ["Preto", "#000000"]] as const
+            ).map(([label, value]) => (
+              
+              <button key={label} type="button" aria-label={label} aria-pressed={captionStyle.color === value} onClick={() => updateCaptionStyle({ color: value })} className={captionStyle.color === value ? "h-8 w-8 rounded-full border-2 border-primary" : "h-8 w-8 rounded-full border border-border"} style={{ backgroundColor: value }} />
+              ))}
+              </div>
+              </div>
+              <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3"><span className="text-xs font-medium">Mostrar legendas</span><Switch checked={captions} onCheckedChange={setCaptions} /></div>
+                <div className="flex items-center justify-between gap-3"><span className="text-xs font-medium">MAIÚSCULAS</span><Switch checked={captionStyle.uppercase ?? false} onCheckedChange={(checked) => updateCaptionStyle({ uppercase: checked })} /></div>
+                <div className="flex items-center justify-between gap-3"><span className="text-xs font-medium">Destaque por palavra</span><Switch checked={captionStyle.animation === "word-highlight"} onCheckedChange={(checked) => updateCaptionStyle({ animation: checked ? "word-highlight" : "none" })} /></div>
+              </div>
+              <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Palavras por bloco</p>
+              
+              <div className="flex gap-2">
+                {(
+            [2, 3, 4, 5]
+            ).map((value) => (
+              
+              <Button key={value} type="button" size="sm" variant={(captionStyle.wordsPerCue ?? 3) === value ? "default" : "outline"} onClick={() => { if ((captionStyle.wordsPerCue ?? 3) !== value) setPendingWordsPerCue(value); }}>{value}</Button>
+              ))}
+              </div>
+                {pendingWordsPerCue !== null ? (
+            <div className="space-y-2 rounded-xl border border-border bg-background p-3">
+            <p className="text-xs text-muted-foreground">Mudar para {pendingWordsPerCue} palavras por bloco reconstrói as legendas e descarta os textos editados manualmente. Continuar?</p>
+            <div className="flex gap-2">
+            
+            <Button type="button" size="sm" variant="outline" onClick={() => setPendingWordsPerCue(null)}>Cancelar</Button>
+            <Button type="button" size="sm" onClick={() => applyWordsPerCue(pendingWordsPerCue)}>Reconstruir legendas</Button></div></div>) : null}</div>
+                  
+                
+              
+              
           <div className="space-y-2 rounded-xl border border-border/70 bg-background/60 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold">Timeline de legendas</span>
@@ -1126,7 +1224,7 @@ export function ClipStudio({
                   <label className="text-[10px] text-muted-foreground">Início (s)<input type="number" min={clip.start} max={cue.end - 0.1} step="0.1" value={cue.start} onChange={(event) => editCaptionTiming(index, "start", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
                   <label className="text-[10px] text-muted-foreground">Fim (s)<input type="number" min={cue.start + 0.1} max={clip.end} step="0.1" value={cue.end} onChange={(event) => editCaptionTiming(index, "end", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
                 </div>
-                <div className="mb-2 flex justify-end"><Button type="button" size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive" onClick={() => {
+                <div className="mb-2 flex items-center justify-between"><Button type="button" size="sm" variant="outline" onClick={() => restoreSpokenCaption(index)}>Voltar ao texto falado</Button><Button type="button" size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive" onClick={() => {
                   const next = removeCaptionCue(captionCues, index);
                   onChange({ ...clip, captions: next });
                   setSelectedCueIndex(Math.max(0, Math.min(index, next.length - 1)));
@@ -1146,7 +1244,7 @@ export function ClipStudio({
               </div>
             )) : <p className="text-sm text-muted-foreground">Nenhuma fala reconhecida neste corte.</p>}
           </div>
-          <p className="text-[11px] text-muted-foreground">Selecione um bloco na timeline para posicionar a prévia. Ajuste início/fim em décimos de segundo; os blocos vizinhos não se sobrepõem.</p>
+          <p className="text-[11px] text-muted-foreground">Selecione um bloco na timeline para posicionar a prévia. Ajuste início/fim em décimos de segundo; os blocos vizinhos não se sobrepõem.</p><Button type="button" variant="outline" className="w-full rounded-xl" onClick={() => onApplyStyleToAll(captionStyle)}>Aplicar este estilo a todos os cortes</Button>
         </section>
 
         </TabsContent>
