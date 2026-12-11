@@ -697,9 +697,9 @@ export function ClipStudio({
   };
 
   return (
-          <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
-            <div className="contents lg:sticky lg:top-[88px] lg:block lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
-        <div className="sticky top-14 z-30 mx-auto w-full max-w-[min(300px,calc(46vh*9/16))] bg-background pb-2 lg:sticky lg:top-0 lg:z-20 lg:mx-0 lg:max-w-[440px]">
+          <div className="grid grid-cols-[minmax(0,44%)_minmax(0,1fr)] items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-6">
+            <div className="sticky top-14 z-30 max-h-[calc(100dvh-72px)] min-w-0 self-start overflow-y-auto lg:top-[88px] lg:z-20 lg:max-h-[calc(100vh-96px)]">
+        <div className="sticky top-0 z-20 mx-auto w-full bg-[#0A0822] pb-2 lg:mx-0 lg:max-w-[440px]">
           <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black isolate`}>
             {blurredBackgroundActive ? (<video ref={blurredBackgroundVideo} src={src} muted playsInline preload="metadata" onLoadedMetadata={() => { const master = video.current; const background = blurredBackgroundVideo.current; if (!master || !background) return; background.currentTime = master.currentTime; if (master.paused) background.pause(); else void background.play().catch(() => undefined); }} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ objectFit: "cover", transform: "scale(1.18)", filter: "blur(28px) brightness(0.65)", zIndex: -1 }} />) : null}
 <Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
@@ -787,7 +787,7 @@ export function ClipStudio({
         </div>
       </div>
 
-      <div className="space-y-5">
+      <div className="flex max-h-[calc(100dvh-72px)] min-w-0 flex-col lg:max-h-[calc(100vh-96px)]"><div className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto pr-1">
         <div>
           <label className="block text-xs font-semibold text-muted-foreground" htmlFor="clip-title">Título do corte</label>
           <Input
@@ -808,7 +808,7 @@ export function ClipStudio({
         </div>
 
         <Tabs defaultValue="video" className="space-y-3">
-                  <TabsList className="flex w-full overflow-x-auto lg:grid lg:grid-cols-5 [&>*]:shrink-0">
+                  <TabsList className="sticky top-0 z-20 flex w-full overflow-x-auto bg-[#1A1246] lg:grid lg:grid-cols-5 [&>*]:shrink-0 [&>*]:px-2 [&>*]:text-xs lg:[&>*]:text-sm">
             <TabsTrigger value="video">Vídeo</TabsTrigger>
             <TabsTrigger value="audio">Áudio</TabsTrigger>
             <TabsTrigger value="legendas">Legendas</TabsTrigger>
@@ -1446,7 +1446,7 @@ export function ClipStudio({
           </select>
           <p className="text-[11px] text-muted-foreground">A entrega final é sempre MP4 para facilitar a abertura em celulares, computadores e TVs.</p>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        </div><div className="flex shrink-0 flex-col gap-3 border-t border-white/10 bg-[#0A0822] px-1 pt-3 sm:flex-row">
           {exporting === null ? (
             <Button variant="signal" size="xl" className="flex-1" onClick={runExport}>
               <Download /> Exportar {orientation === "vertical" ? "vertical" : "horizontal"}
