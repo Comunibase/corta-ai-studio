@@ -503,7 +503,7 @@ describe("drawCaptionLine", () => {
     ).toBe("#FFFFFF");
     expect(ctx.textAlign).toBe("center");
     expect(callsOf(ctx.calls, "strokeText")).toEqual(callsOf(ctx.calls, "fillText").map((call) => ({ kind: "strokeText", args: call.args })));
-    expect(callsOf(ctx.calls, "measureText")).toHaveLength(8);
+    expect(callsOf(ctx.calls, "measureText")).toHaveLength(4);
   });
 
   it("draws nothing for empty text", () => {
