@@ -58,7 +58,7 @@ export function ClipStudio({
   
   
   
-  st [previewWidth, setPreviewWidth] = useState(400);
+  const [previewWidth, setPreviewWidth] = useState(400);
     useEffect(() => {
           const element = previewContainer.current;
           if (!element) return;
