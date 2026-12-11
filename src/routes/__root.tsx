@@ -109,11 +109,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <HeadContent />
-      </head>
-      <body>
+      <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('corta-theme');var p=(t==='dark'||t==='light'||t==='system')?t:'dark';var d=p==='light'?false:p==='dark'?true:window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}" }} /> </head>
+      </head><body>
         {children}
         <Scripts />
       </body>
