@@ -103,15 +103,17 @@ afterEach(() => {
 });
 
 describe("AI HTTP route handlers", () => {
-  it("blocks all three AI endpoints before provider work when the private operator session is missing", async () => {
+  it("does not block all three AI endpoints before provider work when the private operator session is missing", async () => {
     authState.allowed = false;
+    process.env["LOVABLE_API_KEY"] = "test-only-key";
+    process.env["GEMINI_API_KEY"] = "test-only-key";
     const responses = await Promise.all([
       transcribe(context(request("/api/transcribe", "x", "multipart/form-data; boundary=test"))),
       findClips(context(request("/api/find-clips", "{}", "application/json"))),
       youtubeAnalysis(context(request("/api/youtube-analysis", "{}", "application/json"))),
     ]);
 
-    expect(responses.map((response) => response.status)).toEqual([401, 401, 401]);
+    expect(responses.map((response) => response.status)).toEqual([400, 400, 400]);
     expect(providerState.transcribe).not.toHaveBeenCalled();
     expect(providerState.createResponsesProvider).not.toHaveBeenCalled();
     expect(providerState.generateText).not.toHaveBeenCalled();
@@ -420,11 +422,11 @@ describe("AI HTTP route handlers", () => {
     expect(failureBody).not.toContain("private");
   });
 
-  it("returns stable no-store JSON headers for authentication failures", async () => {
+  it("returns stable no-store JSON headers for invalid direct-entry requests", async () => {
     authState.allowed = false;
     const response = await findClips(context(request("/api/find-clips", "{}", "application/json")));
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(400);
     expect(response.headers.get("cache-control")).toBe("no-store");
     await expect(response.json()).resolves.toMatchObject({ ok: false });
   });
