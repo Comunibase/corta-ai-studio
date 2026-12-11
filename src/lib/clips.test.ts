@@ -681,7 +681,7 @@ describe("apply clip settings to all", () => {
     });
     const target = styledClip("alvo", { videoMode: "cropped", hookEnabled: true, hookSegmentEnabled: false });
     const result = applyClipSettingsToAll([source, target], "fonte");
-    const copied = result[1];
+    const copied = result[1]!;
     expect(copied.captionStyle).toEqual(source.captionStyle);
     expect(copied.captionStyle).not.toBe(source.captionStyle);
     expect(copied.videoMode).toBe("original");
@@ -693,7 +693,9 @@ describe("apply clip settings to all", () => {
   it("preserva título, gancho, tempos e trecho gancho de cada corte", () => {
     const source = styledClip("fonte", { hook: "Gancho fonte", title: "Fonte", start: 0, end: 20, hookSegment: { start: 1, end: 4 } });
     const target = styledClip("alvo", { hook: "Gancho alvo", title: "Alvo", start: 30, end: 70, hookSegment: { start: 33, end: 36 } });
-    const [copiedSource, copiedTarget] = applyClipSettingsToAll([source, target], "fonte");
+    const copiedClips = applyClipSettingsToAll([source, target], "fonte");
+    const copiedSource = copiedClips[0]!;
+    const copiedTarget = copiedClips[1]!;
     expect(copiedTarget.title).toBe("Alvo");
     expect(copiedTarget.hook).toBe("Gancho alvo");
     expect(copiedTarget.start).toBe(30);
