@@ -414,7 +414,7 @@ export function ClipStudio({
   };
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
-  const previewCaptionPositionY = (clip.hook ?? "").trim().length > 0 && captionStyle.positionY < 30 ? 32 : captionStyle.positionY;
+  const showHook = clip.hookEnabled !== false && (clip.hook ?? "").trim().length > 0; const previewCaptionPositionY = showHook && captionStyle.positionY < 30 ? 32 : captionStyle.positionY;
   const showCaptionSample = captions && !playing && !caption;
   const previewCaptionText = showCaptionSample ? "SEU TEXTO AQUI" : caption;
   const activeCaptionCue = captionCues.find((cue) => time >= cue.start && time < cue.end);
@@ -729,7 +729,7 @@ export function ClipStudio({
             className={`h-full w-full ${blurredBackgroundActive ? "object-contain" : isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
             style={{ objectPosition: `${cropX}% 50%`, objectFit: blurredBackgroundActive || isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
-          {previewCaptionText && (
+          {showHook && time - clip.start >= 0 && time - clip.start < 3 && (<div className="pointer-events-none absolute inset-x-4 top-[5%] text-center"><span className="inline-block max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${(72 / 1080) * previewWidth}px` }}>{clip.hook}</span></div>)} {showHook && time - clip.start >= 0 && time - clip.start < 3 && (<div className="pointer-events-none absolute inset-x-4 top-[5%] text-center"><span className="inline-block max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${(72 / 1080) * previewWidth}px` }}>{clip.hook}</span></div>)} {previewCaptionText && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${previewCaptionPositionY}%` }}>{showCaptionSample && (<div className="mb-1"><span className="inline-block rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Amostra</span></div>)}
               <span style={{...captionCssForPreset(captionStyle), fontSize: `${captionStyle.fontSize / 1080 * previewWidth}px`, transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "caixa-preta" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classica" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch && !showCaptionSample ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : previewCaptionText}</span>
             </div>
