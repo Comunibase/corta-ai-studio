@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -10,6 +10,10 @@ const clip = (overrides: Partial<{
   score: number;
   reason: string;
   hashtags: string[];
+  framingMode: Clip["framingMode"];
+  orientation: Clip["orientation"];
+  videoMode: Clip["videoMode"];
+  cropX: number;
 }> = {}) => ({
   title: "Momento marcante",
   hook: "Você não vai acreditar nisso",
@@ -19,6 +23,51 @@ const clip = (overrides: Partial<{
   reason: "Tem uma ideia completa e um bom gancho.",
   hashtags: ["cortes", "#video", "destaque"],
   ...overrides,
+});
+
+describe("video modes", () => {
+  const fullClip = (overrides: Parameters<typeof clip>[0] = {}) => ({ ...clip(overrides), id: "clip-1", exportUrl: "/video.mp4" });
+  it("derives the mode from legacy fields", () => {
+    expect(videoModeFromLegacy(clip())).toBe("blurred");
+    expect(videoModeFromLegacy(clip({ framingMode: "focus" }))).toBe("cropped");
+    expect(videoModeFromLegacy(clip({ orientation: "horizontal" }))).toBe("original");
+  });
+  it("prefers a valid videoMode and ignores an invalid one", () => {
+    expect(videoModeFromLegacy(clip({ videoMode: "cropped", orientation: "horizontal" }))).toBe("cropped");
+    expect(videoModeFromLegacy(clip({ videoMode: "cinema" as never, framingMode: "focus" }))).toBe("cropped");
+  });
+  it("applies blurred coherently without mutating the original", () => {
+    const original = fullClip({ framingMode: "focus", orientation: "horizontal", cropX: 30 });
+    const result = applyVideoMode(original, "blurred");
+    expect(result).not.toBe(original);
+    expect(result.videoMode).toBe("blurred");
+    expect(result.orientation).toBe("vertical");
+    expect(result.framingMode).toBe("full");
+    expect(original.videoMode).toBeUndefined();
+    expect(result.cropX).toBe(30);
+  });
+  it("applies cropped as vertical focus", () => {
+    const result = applyVideoMode(fullClip(), "cropped");
+    expect(result.videoMode).toBe("cropped");
+    expect(result.framingMode).toBe("focus");
+    expect(result.orientation).toBe("vertical");
+  });
+  it("applies original as horizontal keeping framingMode", () => {
+    const result = applyVideoMode(fullClip({ framingMode: "focus" }), "original");
+    expect(result.videoMode).toBe("original");
+    expect(result.framingMode).toBe("focus");
+    expect(result.orientation).toBe("horizontal");
+  });
+  it("guards video mode values", () => {
+    expect(isVideoMode("blurred")).toBe(true);
+    expect(isVideoMode("cropped")).toBe(true);
+    expect(isVideoMode("original")).toBe(true);
+    expect(isVideoMode("cinema")).toBe(false);
+    expect(isVideoMode(undefined)).toBe(false);
+  });
+  it("new clips are born blurred and explicit modes are kept", () => {
+    expect(normalizeClips([clip()], 120)[0]?.videoMode).toBe("blurred");
+    expect(normalizeClips([clip({ videoMode: "cropped" })], 120)[0]?.videoMode).toBe("cropped");
 });
 
 describe("selectClipsAcrossTimeline", () => {
