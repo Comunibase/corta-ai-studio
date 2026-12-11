@@ -479,6 +479,8 @@ export function ClipStudio({
   const cropBase = clip.cropX ?? 50;
   const framingMode = clip.framingMode ?? DEFAULT_CLIP_FRAMING_MODE;
   const isFullComposition = framingMode === "full";
+  const videoMode = videoModeFromLegacy(clip);
+  const blurredBackgroundActive = videoMode === "blurred" && orientation === "vertical";
   const cropX = getCropXAtTime(cropKeyframes, time, cropBase, clip.start);
 
   const faceTrackingAvailable =
