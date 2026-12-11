@@ -756,9 +756,9 @@ function Index() {
   );
 
   const resultsHero = heroClip ? (
-    <section aria-label="Corte em destaque" className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="grid gap-0 md:grid-cols-2">
-        <div className="relative aspect-video w-full overflow-hidden bg-muted">
+    <section aria-label="Corte em destaque" className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#1A1246] shadow-2xl">
+      <div className="relative">
+        <div aria-hidden="true" className="netflix-hero-shade absolute inset-0 z-[1]" />        <div className="absolute inset-0 overflow-hidden bg-[#211441]">
           {heroThumbnail ? (
             <img src={heroThumbnail} alt={`Miniatura do corte ${heroClip.title}`} className="h-full w-full object-cover" />
           ) : (
@@ -767,24 +767,24 @@ function Index() {
               <span className="font-mono text-xs text-primary-foreground">{formatTime(heroClip.start)} – {formatTime(heroClip.end)}</span>
             </div>
           )}
-          <span className="absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white">#1 em destaque</span>
-          <span className="absolute bottom-3 right-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-[11px] font-bold text-white">{Math.round(heroClip.score)} pontos</span>
+          <span className="absolute left-3 top-3 rounded-full bg-[#0A0822]/80 backdrop-blur-sm px-2.5 py-1 text-[11px] font-bold text-white">#1 em destaque</span>
+          <span className="absolute bottom-3 right-3 rounded-full bg-[#0A0822]/80 backdrop-blur-sm px-2.5 py-1 font-mono text-[11px] font-bold text-white">{Math.round(heroClip.score)} pontos</span>
         </div>
-        <div className="flex flex-col p-5 sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Melhor corte</p>
-          <h2 className="mt-2 text-2xl font-extrabold leading-tight sm:text-3xl">{heroClip.title}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{heroClip.hook}</p>
-          {heroClip.reason && <p className="mt-3 text-sm leading-relaxed"><span className="font-semibold">Por que este corte: </span>{heroClip.reason}</p>}
+        <div className="relative z-10 flex min-h-[340px] flex-col justify-end p-6 sm:p-10 md:max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#22D3EE]">Melhor corte</p>
+          <h2 className="mt-2 text-3xl font-extrabold leading-tight text-white sm:text-4xl">{heroClip.title}</h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85">{heroClip.hook}</p>
+          {heroClip.reason && <p className="mt-3 text-sm leading-relaxed text-white/75"><span className="font-semibold">Por que este corte: </span>{heroClip.reason}</p>}
           {heroClip.hashtags.length > 0 && (
             <p className="mt-3 flex flex-wrap gap-2">
               {heroClip.hashtags.map((tag) => (
-                <span key={tag} className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">#{tag}</span>
+                <span key={tag} className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white/85 ring-1 ring-white/15 backdrop-blur-sm">#{tag}</span>
               ))}
             </p>
           )}
-          <p className="mt-4 font-mono text-xs text-muted-foreground">{Math.round(heroClip.score)} pontos · {formatTime(heroClip.start)} – {formatTime(heroClip.end)} · {Math.max(0, Math.round(heroClip.end - heroClip.start))}s</p>
+          <p className="mt-4 font-mono text-xs text-white/70">{Math.round(heroClip.score)} pontos · {formatTime(heroClip.start)} – {formatTime(heroClip.end)} · {Math.max(0, Math.round(heroClip.end - heroClip.start))}s</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Button className="rounded-xl" onClick={() => selectClipAndEdit(heroClip.id)}><Pencil className="mr-2 size-4" /> Editar corte</Button>
+            <Button className="gradient-highlight rounded-xl border-0 text-white shadow-lg shadow-primary/30 hover:opacity-90" onClick={() => selectClipAndEdit(heroClip.id)}><Pencil className="mr-2 size-4" /> Editar corte</Button>
             {heroClip.exportUrl && (
               <Button variant="outline" className="rounded-xl" asChild>
                 <a href={heroClip.exportUrl} download={heroDownloadName}><Download className="mr-2 size-4" /> Baixar MP4</a>
@@ -815,7 +815,7 @@ function Index() {
   );
 
   const resultsGrid = (
-    <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div className="netflix-poster-grid mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {sortedClips.map((clip, sortedIndex) => {
         const thumbnailUrl = thumbnailForClip(clip);
         const progress = clip.exportUrl ? 1 : undefined;
@@ -1223,7 +1223,7 @@ function Index() {
             <span className="hidden rounded-full border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground sm:inline-flex">PRÉVIA DE DESIGN</span>
             <span className="hidden rounded-full border px-3 py-2 text-xs text-muted-foreground md:inline-flex">Modo de testes privado</span>
             {clips.length > 0 && <Button variant="outline" size="sm" className="rounded-xl" onClick={() => void handleSaveProject()}><Save className="mr-1 size-4" /> Salvar projeto</Button>}
-            {phase.kind === "idle" ? <Button variant="ghost" size="sm" className="rounded-xl px-2" onClick={scrollToProjects}><FolderOpen className="mr-1 size-4" /> Biblioteca</Button> : <Button size="sm" className="rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#C026D3] text-white shadow-lg shadow-primary/25 hover:brightness-110" onClick={reset}><ArrowLeft className="mr-1 size-4" /> Novo vídeo</Button>}
+            {phase.kind === "idle" ? <Button variant="ghost" size="sm" className="rounded-xl px-2" onClick={scrollToProjects}><FolderOpen className="mr-1 size-4" /> Biblioteca</Button> : <Button size="sm" className="rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#22D3EE] text-white shadow-lg shadow-primary/25 hover:brightness-110" onClick={reset}><ArrowLeft className="mr-1 size-4" /> Novo vídeo</Button>}
           </div>
         </header>
 
@@ -1244,7 +1244,7 @@ function Index() {
               aria-hidden="true"
               style={{
                 background:
-                  "linear-gradient(180deg, rgba(11, 7, 20, 0.72) 0%, rgba(11, 7, 20, 0.88) 100%), linear-gradient(90deg, rgba(11, 7, 20, 0.85) 0%, rgba(11, 7, 20, 0.45) 100%)",
+                  "linear-gradient(180deg, rgba(10, 8, 34, 0.72) 0%, rgba(10, 8, 34, 0.88) 100%), linear-gradient(90deg, rgba(10, 8, 34, 0.85) 0%, rgba(10, 8, 34, 0.45) 100%)",
               }}
             />
           </>
@@ -1372,20 +1372,20 @@ function Index() {
                 </div>
                 {invalidSavedProjectCount > 0 && <div role="status" className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-relaxed text-muted-foreground">{invalidSavedProjectCount} registro(s) da biblioteca não puderam ser carregados porque contêm dados inconsistentes. Eles continuam preservados neste navegador; nenhum dado foi apagado automaticamente.</div>}
                 {savedProjects.length > 0 && <div className="mt-4"><Input aria-label="Pesquisar projetos" placeholder="Pesquisar por nome, arquivo ou link…" value={projectQuery} onChange={(event) => setProjectQuery(event.target.value)} className="max-w-md rounded-xl" /></div>}
-                {savedProjects.length === 0 ? <div className="empty-projects mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-9 text-center"><div className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground"><FolderOpen className="size-6" /></div><h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Quando encontrar seus cortes, salve o projeto para reabri-lo neste mesmo navegador.</p><span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Seus arquivos não são enviados à nuvem por este recurso</span></div> : filterLocalProjects(savedProjects, projectQuery).length === 0 ? <p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum projeto corresponde à pesquisa.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{filterLocalProjects(savedProjects, projectQuery).map((project) => {
+                {savedProjects.length === 0 ? <div className="empty-projects netflix-empty-library mt-4 flex flex-col items-center justify-center rounded-[28px] border border-white/10 px-6 py-12 text-center"><div className="gradient-highlight flex size-14 items-center justify-center rounded-3xl text-white shadow-lg shadow-primary/30"><Logo variant="mono" size={26} /></div><h3 className="mt-4 font-bold">Sua biblioteca começa aqui</h3><p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">Envie seu primeiro vídeo, encontre seus cortes e salve o projeto para reabri-lo neste mesmo navegador, como um catálogo só seu.</p><span className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary"><LockKeyhole className="size-3.5" /> Seus arquivos não são enviados à nuvem por este recurso</span></div> : filterLocalProjects(savedProjects, projectQuery).length === 0 ? <p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum projeto corresponde à pesquisa.</p> : <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{filterLocalProjects(savedProjects, projectQuery).map((project) => {
                   const youtubeVideoId = parseYouTubeUrl(project.sourceUrl ?? "")?.videoId;
                   const projectThumbnail = youtubeVideoId ? `https://i.ytimg.com/vi/${youtubeVideoId}/hqdefault.jpg` : undefined;
                   const projectDurationLabel = `${Math.floor(project.duration / 60)}:${String(Math.floor(project.duration % 60)).padStart(2, "0")}`;
                   return (
-                    <article key={project.id} className="studio-panel group overflow-hidden rounded-2xl">
+                    <article key={project.id} className="studio-panel video-poster-card group overflow-hidden rounded-2xl">
                       <button type="button" className="relative block aspect-video w-full overflow-hidden text-left" onClick={() => void handleOpenProject(project)} aria-label={`Abrir ${project.name}`}>
                         {projectThumbnail ? (
                           <img src={projectThumbnail} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                         ) : (
                           <span className="gradient-highlight flex h-full w-full items-center justify-center"><Film className="size-9 text-white/85" /></span>
                         )}
-                        <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-0.5 font-mono text-[11px] font-bold text-white">{projectDurationLabel}</span>
-                        <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">{project.sourceType === "youtube" || project.sourceUrl ? "YouTube" : "Arquivo"}</span>
+                        <span className="absolute bottom-2 right-2 rounded-md bg-[#0A0822]/80 backdrop-blur-sm px-2 py-0.5 font-mono text-[11px] font-bold text-white">{projectDurationLabel}</span>
+                        <span className="absolute left-2 top-2 rounded-full bg-[#0A0822]/70 backdrop-blur-sm px-2 py-0.5 text-[11px] font-semibold text-white">{project.sourceType === "youtube" || project.sourceUrl ? "YouTube" : "Arquivo"}</span>
                       </button>
                       <div className="p-4">
                         <button type="button" className="block w-full text-left" onClick={() => void handleOpenProject(project)}>
