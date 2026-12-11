@@ -274,10 +274,10 @@ describe("advanced caption style", () => {
 });
 
 describe("new caption style model", () => {
-    it("accepts the 10 new presets and the 3 legacy aliases", async () => {
+    it("accepts the 11 preset ids and the 3 legacy aliases", async () => {
           const { DEFAULT_CAPTION_STYLE, validateCaptionStyle } = await import("./clips");
           const { CAPTION_PRESET_IDS } = await import("./caption-presets");
-          expect(CAPTION_PRESET_IDS).toHaveLength(10);
+          expect(CAPTION_PRESET_IDS).toHaveLength(11);
           for (const preset of CAPTION_PRESET_IDS) {
                   expect(validateCaptionStyle({ ...DEFAULT_CAPTION_STYLE, preset })).toBe(true);
           }
