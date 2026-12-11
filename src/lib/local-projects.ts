@@ -93,7 +93,7 @@ export function validateLocalProject(value: unknown): void {
     if (clip.cropX !== undefined && (!Number.isFinite(clip.cropX) || clip.cropX < 0 || clip.cropX > 100)) throw new TypeError("Enquadramento base inválido.");
     if (clip.framingMode !== undefined && !isClipFramingMode(clip.framingMode)) throw new TypeError("Modo de enquadramento inválido.");
     if (clip.orientation !== undefined && !isClipOrientation(clip.orientation)) throw new TypeError("Orientação do vídeo inválida.");
-    if (clip.videoMode !== undefined && !isVideoMode(clip.videoMode)) throw new TypeError("Modo de vídeo inválido.");
+    if (clip.videoMode !== undefined && !isVideoMode(clip.videoMode)) throw new TypeError("Modo de vídeo inválido."); if (clip.hookEnabled !== undefined && typeof clip.hookEnabled !== "boolean") throw new TypeError("Gancho inválido.");
     if (clip.cropKeyframes !== undefined) {
       if (!Array.isArray(clip.cropKeyframes) || clip.cropKeyframes.length > 20) throw new RangeError("Cada corte pode ter até 20 keyframes de enquadramento.");
       const frameTimes = new Set<number>();
