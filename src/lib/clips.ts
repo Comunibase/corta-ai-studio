@@ -47,6 +47,14 @@ export type ClipCameraSwitch = { at: number; angleId: string; transitionDuration
 export type CropKeyframe = { at: number; x: number; easing?: "linear" | "ease-in-out" | "hold" | undefined };
 export type ClipFramingMode = "full" | "focus";
 export const DEFAULT_CLIP_FRAMING_MODE: ClipFramingMode = "full";
+export type VideoMode = "blurred" | "cropped" | "original";
+
+export const DEFAULT_VIDEO_MODE: VideoMode = "blurred";
+
+export function isVideoMode(value: unknown): value is VideoMode {
+  return value === "blurred" || value === "cropped" || value === "original";
+}
+
 export type ClipOrientation = "vertical" | "horizontal";
 export const DEFAULT_CLIP_ORIENTATION: ClipOrientation = "vertical";
 
@@ -58,6 +66,19 @@ export function isClipOrientation(value: unknown): value is ClipOrientation {
   return value === "vertical" || value === "horizontal";
 }
 
+export function videoModeFromLegacy(clip: Pick<Clip, "videoMode" | "orientation" | "framingMode">): VideoMode {
+  if (isVideoMode(clip.videoMode)) return clip.videoMode;
+  if (clip.orientation === "horizontal") return "original";
+  if (clip.framingMode === "focus") return "cropped";
+  return "blurred";
+}
+
+export function applyVideoMode(clip: Clip, mode: VideoMode): Clip {
+  if (mode === "blurred") return { ...clip, videoMode: mode, orientation: "vertical", framingMode: "full" };
+  if (mode === "cropped") return { ...clip, videoMode: mode, orientation: "vertical", framingMode: "focus" };
+  return { ...clip, videoMode: mode, orientation: "horizontal" };
+}
+
 export type ClipBrollOverlay = { id: string; name: string; file: Blob; start: number; end: number; sourceOffset: number; layout: "pip" | "full"; scale: number; transitionIn: number; transitionOut: number };
 
 export type Clip = {
@@ -67,6 +88,8 @@ export type Clip = {
   cropX?: number | undefined;
   cropKeyframes?: CropKeyframe[] | undefined;
   framingMode?: ClipFramingMode | undefined;
+  orientation?: ClipOrientation | undefined;
+  videoMode?: VideoMode | undefined;
   wordTimings?: TimedWord[] | undefined;
   audioSettings?: ClipAudioSettings | undefined;
   id: string;
@@ -268,6 +291,7 @@ export function normalizeClips(raw: RawClip[], duration: number): Clip[] {
       start: Math.round(start * 10) / 10,
       end: Math.round(end * 10) / 10,
       score: Math.max(0, Math.min(100, Math.round(c.score))),
+      videoMode: videoModeFromLegacy(c),
       hashtags: c.hashtags.slice(0, 5).map((h) => (h.startsWith("#") ? h : `#${h}`).replace(/\s+/g, "")),
     });
   }
