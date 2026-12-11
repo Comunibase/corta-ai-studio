@@ -94,7 +94,7 @@ export type Clip = {
   audioSettings?: ClipAudioSettings | undefined;
   id: string;
   title: string;
-  hook: string;
+  hook: string;  hookEnabled?: boolean | undefined;
   exportUrl?: string | undefined;
   start: number;
   end: number;
