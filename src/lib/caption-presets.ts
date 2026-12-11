@@ -269,3 +269,119 @@ export function captionCssForPreset(style: CaptionStyle): CSSProperties {
   }
   return css;
 }
+
+export type DrawCaptionLineOptions = {
+  /** Tamanho da fonte já aplicado em `ctx.font` (Passo 7), em px do canvas. */
+  fontSize?: number;
+  /** Índice da palavra destacada dentro da linha (karaoke); `null` desenha a linha sem destaque. */
+  highlightWordIndex?: number | null;
+};
+
+/**
+ * Desenha UMA linha de legenda no canvas conforme o `drawType` do preset.
+ * Usa a fonte já definida em `ctx` (Passo 7) e nunca a redefine; centraliza
+ * o texto horizontalmente em `x`. A caixa alta (`uppercase`) é aplicada antes
+ * de medir o texto, para a largura medida ser a desenhada.
+ */
+export function drawCaptionLine(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  style: CaptionStyle,
+  opts: DrawCaptionLineOptions = {},
+): void {
+  const preset = captionPresetStyle(style.preset);
+  const displayText = style.uppercase ? text.toUpperCase() : text;
+  if (!displayText) return;
+  const fontSize = opts.fontSize ?? style.fontSize;
+  const textColor = style.color;
+  const highlightColor = style.highlightColor;
+  const background = preset.backgroundColor ?? style.backgroundColor;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+
+  const outlineWidth =
+    preset.outlineWeight === "thick"
+      ? fontSize * 0.18
+      : preset.outlineWeight === "light"
+        ? fontSize * 0.07
+        : preset.outlineWeight === "thin"
+          ? fontSize * 0.1
+          : fontSize * 0.14;
+  const outlineColor =
+    preset.outlineWeight === "light"
+      ? "rgba(0, 0, 0, 0.75)"
+      : "rgba(0, 0, 0, 0.92)";
+  const padX = fontSize * 0.26;
+  const padY = fontSize * 0.14;
+  const boxHeight = fontSize * 1.16 + padY * 2;
+
+  const drawBackground = (lineWidth: number) => {
+    const boxWidth = lineWidth + padX * 2;
+    const radius =
+      preset.drawType === "pill" ? boxHeight / 2 : fontSize * 0.19;
+    ctx.fillStyle = `${background}d1`;
+    ctx.beginPath();
+    ctx.roundRect(
+      x - boxWidth / 2,
+      y - fontSize * 0.58 - padY,
+      boxWidth,
+      boxHeight,
+      radius,
+    );
+    ctx.fill();
+  };
+
+  const drawWord = (word: string, wordX: number, highlighted: boolean) => {
+    const fill = highlighted ? highlightColor : textColor;
+    if (preset.drawType === "outline") {
+      ctx.lineWidth = outlineWidth;
+      ctx.strokeStyle = outlineColor;
+      ctx.strokeText(word, wordX, y);
+      ctx.fillStyle = fill;
+      ctx.fillText(word, wordX, y);
+      return;
+    }
+    if (preset.drawType === "neon") {
+      ctx.shadowColor = preset.highlightColor;
+      ctx.shadowBlur = fontSize * 0.25;
+      ctx.fillStyle = fill;
+      ctx.fillText(word, wordX, y);
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      return;
+    }
+    ctx.fillStyle = fill;
+    ctx.fillText(word, wordX, y);
+  };
+
+  const highlightIndex = opts.highlightWordIndex;
+  if (typeof highlightIndex === "number" && highlightIndex >= 0) {
+    const words = displayText.split(" ").filter(Boolean);
+    if (words.length === 0) return;
+    const spaceWidth = ctx.measureText(" ").width;
+    const widths = words.map((word) => ctx.measureText(word).width);
+    const wordsWidth = widths.reduce((sum, width) => sum + width, 0);
+    const totalWidth =
+      wordsWidth + spaceWidth * Math.max(0, words.length - 1);
+    if (preset.drawType === "box" || preset.drawType === "pill") {
+      drawBackground(totalWidth);
+    }
+    const activeIndex = highlightIndex < words.length ? highlightIndex : -1;
+    ctx.textAlign = "left";
+    let cursorX = x - totalWidth / 2;
+    words.forEach((word, index) => {
+      drawWord(word, cursorX, index === activeIndex);
+      cursorX += (widths[index] ?? 0) + spaceWidth;
+    });
+    ctx.textAlign = "center";
+    return;
+  }
+
+  if (preset.drawType === "box" || preset.drawType === "pill") {
+    drawBackground(ctx.measureText(displayText).width);
+  }
+  drawWord(displayText, x, false);
+}
