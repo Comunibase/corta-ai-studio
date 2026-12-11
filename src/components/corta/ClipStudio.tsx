@@ -414,7 +414,7 @@ export function ClipStudio({
   };
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
-  const showHook = clip.hookEnabled !== false && (clip.hook ?? "").trim().length > 0; const previewCaptionPositionY = showHook && captionStyle.positionY < 30 ? 32 : captionStyle.positionY;
+  const showHook = clip.hookEnabled !== false && (clip.hook ?? "").trim().length > 0;   const [hookPhraseLoading, setHookPhraseLoading] = useState(false);   const [hookPhraseError, setHookPhraseError] = useState<string | null>(null);   const suggestHookPhrase = async () => {     const transcript = effectiveWords.map((word) => word.word).join(" ").trim();     if (!transcript || hookPhraseLoading) return;     setHookPhraseLoading(true);     setHookPhraseError(null);     try {       const response = await fetch("/api/hook-phrase", {         method: "POST",         headers: { "content-type": "application/json" },         body: JSON.stringify({ transcript, title: clip.title }),       });       const data = (await response.json().catch(() => null)) as { ok?: boolean; hookPhrase?: string; message?: string } | null;       if (!response.ok || !data?.ok || !data.hookPhrase) {         setHookPhraseError(data?.message ?? "Não foi possível sugerir o gancho agora. Tente de novo.");         return;       }       onChange({ ...clip, hook: data.hookPhrase, hookEnabled: true });     } catch {       setHookPhraseError("Não foi possível sugerir o gancho agora. Verifique a conexão e tente de novo.");     } finally {       setHookPhraseLoading(false);     }   }; const previewCaptionPositionY = showHook && captionStyle.positionY < 30 ? 32 : captionStyle.positionY;
   const showCaptionSample = captions && !playing && !caption;
   const previewCaptionText = showCaptionSample ? "SEU TEXTO AQUI" : caption;
   const activeCaptionCue = captionCues.find((cue) => time >= cue.start && time < cue.end);
@@ -618,7 +618,7 @@ export function ClipStudio({
         cropKeyframes,
         framingMode,
         orientation,
-        captionStyle,
+        captionStyle, hook: clip.hook, hookEnabled: clip.hookEnabled,
         resolution,
         signal: controller.signal,
         onProgress: (p) => {
@@ -1018,7 +1018,7 @@ export function ClipStudio({
         </section>
 
         </TabsContent>
-          <TabsContent value="video" className="space-y-5 pt-2">
+          <TabsContent value="video" className="space-y-5 pt-2"> <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Gancho no topo"><div className="flex items-center justify-between gap-3"><div><h3 className="font-semibold">Gancho no topo</h3><p className="text-xs text-muted-foreground">Frase curta nos primeiros 3 segundos, na prévia e no export. Escreva a sua ou peça uma sugestão à IA.</p></div><Switch checked={clip.hookEnabled !== false} onCheckedChange={(checked) => onChange({ ...clip, hookEnabled: checked })} aria-label="Mostrar gancho no topo" /></div><label className="block text-xs text-muted-foreground" htmlFor="clip-hook">Texto do gancho</label><div className="flex flex-wrap items-start gap-2"><Input id="clip-hook" className="min-w-[180px] flex-1" value={clip.hook ?? ""} maxLength={80} placeholder="Ex.: Ninguém te contou isso" onChange={(event) => { setHookPhraseError(null); onChange({ ...clip, hook: event.target.value }); }} /><Button type="button" size="sm" variant="outline" disabled={!effectiveWords.length || hookPhraseLoading} onClick={() => void suggestHookPhrase()}>{hookPhraseLoading ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : null}{hookPhraseLoading ? "Achar frase…" : "Achar frase com IA"}</Button></div>{!effectiveWords.length ? <p className="text-xs text-muted-foreground">Sem transcrição neste corte — escreva o gancho manualmente.</p> : null}{hookPhraseError ? <p className="text-xs text-destructive">{hookPhraseError}</p> : null}</section>
             <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Timeline multifaixas">
           <div className="flex items-start justify-between gap-3">
             <div><h3 className="font-semibold">Timeline multifaixas</h3><p className="text-xs text-muted-foreground">Visualize vídeo, áudio, música, narração e legendas alinhados ao mesmo playhead.</p></div>
