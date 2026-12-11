@@ -3,7 +3,7 @@ import { isCaptionPresetId, isLegacyCaptionPresetId, type CaptionPresetId } from
 
 // Browser-safe shared types and pure helpers for clips and transcripts.
 
-export type Segment = { start: number; end: number; text: string };
+export type Segment = { start: number; end: number; text: string }; export type HookSegment = { start: number; end: number }; export const HOOK_SEGMENT_MIN_SECONDS = 1.5; export const HOOK_SEGMENT_MAX_SECONDS = 5; export function isHookSegment(value: unknown, clipStart: number, clipEnd: number): value is HookSegment { if (!value || typeof value !== "object") return false; const segment = value as { start?: unknown; end?: unknown }; if (typeof segment.start !== "number" || typeof segment.end !== "number") return false; if (!Number.isFinite(segment.start) || !Number.isFinite(segment.end)) return false; if (segment.end <= segment.start) return false; if (segment.start < clipStart || segment.end > clipEnd) return false; const duration = segment.end - segment.start; return duration >= HOOK_SEGMENT_MIN_SECONDS && duration <= HOOK_SEGMENT_MAX_SECONDS; }
 
 export type ClipAudioSettings = {
   includeOriginal: boolean;
