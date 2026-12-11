@@ -612,6 +612,7 @@ falta de espaço apaga dados silenciosamente.
 quota/lock observada.
 
 ## 11.5 — Editor, timeline e legendas (mouse, toque, teclado e extremidades)
+**Nota do redesign (11/12/2026) — não aprovado:** a homologação deste item precisa cobrir, na prévia do editor, cada preset de legenda (10 presets + Fina legada; karaokê, MAIÚSCULAS, palavras por bloco 2-5, galeria da aba Legendas, Voltar ao texto falado), os 3 modos de vídeo (Fundo desfocado / Recortado / Original; Seguir rosto só no Recortado), o fundo desfocado e a amostra de legenda na prévia pausada (prévia fixa: desktop 2 colunas, mobile fixa no topo) e o gancho no topo nos primeiros 3s (hookEnabled, texto editável). Esta nota não aprova nenhum item.
 
 - [ ] Abrir um corte com várias legendas; clicar num bloco na timeline e
   confirmar que a prévia navega ao início do trecho.
@@ -639,7 +640,8 @@ fica presa.
 **Evidência:** data/hora — desktop + Android (navegador/versão) — tempos
 antes/depois de um bloco editado — dispositivo de toque usado.
 
-## 11.6 — Exportação individual e em lote: MP4, resoluções, orientações e reprodutor independente
+## 11.6 — Exportação individual e em lote: MP4, resoluções, orientações e reprodutor independen
+**Nota do redesign (11/12/2026) — não aprovado:** exportar e conferir em reprodutor independente a paridade prévia × MP4 de cada preset de legenda, dos 3 modos de vídeo (Fundo desfocado / Recortado / Original), do fundo desfocado no export (inclusive em Android fraco e no fallback sem blur) e do gancho no topo nos primeiros 3s. Conferir também se o preview da Lovable serve `public/logo-*.png` e `favicon.png`. Esta nota não aprova nenhum item; a Etapa 11 continua 0/10.
 
 - [ ] Exportar o mesmo corte em 720p e em 1080p, em **Vertical 9:16** e
   em **Horizontal 16:9**; registrar tempo de exportação por arquivo.
