@@ -14,7 +14,7 @@ import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { CAPTION_PRESET_IDS, captionCssForPreset, captionPresetStyle } from "@/lib/caption-presets";
-import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay, videoModeFromLegacy } from "@/lib/clips";
+import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay, videoModeFromLegacy, applyVideoMode, type VideoMode } from "@/lib/clips";
 import { cancelClipRenderJob, completeClipRenderJob, createClipRenderJob, failClipRenderJob, startClipRenderJob, updateClipRenderProgress, type ClipRenderJob } from "@/lib/clip-render-jobs";
 import { loadFaceDetector, disposeFaceDetector } from "@/lib/face-detection";
 import { trackFacesInClip, estimateFaceTrackingSamples, type FaceTrackingProgress } from "@/lib/face-tracking-run";
@@ -484,10 +484,10 @@ export function ClipStudio({
   const cropX = getCropXAtTime(cropKeyframes, time, cropBase, clip.start);
 
   const faceTrackingAvailable =
-    framingMode === "focus" && orientation === "vertical" && Boolean(sourceFile);
+    videoMode === "cropped" && framingMode === "focus" && orientation === "vertical" && Boolean(sourceFile);
   const faceTrackingDisabledReason = faceTrackingAvailable
     ? null
-    : "Disponível só em modo focus, formato vertical e com arquivo local.";
+    : videoMode !== "cropped" ? "Disponível no modo Recortado" : "Disponível só em modo focus, formato vertical e com arquivo local.";
   const estimatedFaceTrackingSamples = estimateFaceTrackingSamples(clip.start, clip.end, (navigator.hardwareConcurrency ?? 8) <= 4 ? 1 : 0.5);
 
   const handleFaceTrackingToggle = (checked: boolean) => {
@@ -614,7 +614,7 @@ export function ClipStudio({
         duckMusicDuringNarration,
         cameraAngles: clip.cameraAngles,
         cameraSwitches: clip.cameraSwitches,
-        brollOverlays: clip.brollOverlays,
+        brollOverlays: clip.brollOverlays, videoMode,
         cropKeyframes,
         framingMode,
         orientation,
@@ -1434,8 +1434,8 @@ export function ClipStudio({
         </TabsContent>
         </Tabs>
             <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
-          <label htmlFor="export-orientation" className="block text-xs font-semibold text-muted-foreground">Formato do vídeo</label>
-          <select id="export-orientation" aria-label="Formato do vídeo" value={orientation} onChange={(event) => setOrientation(event.target.value as ClipOrientation)} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
+          <div className="space-y-2"> <span className="block text-xs font-semibold text-muted-foreground">Modo de vídeo</span> <div className="flex flex-wrap gap-2"> {([{ mode: "blurred", name: "Fundo desfocado", description: "Vídeo inteiro com fundo borrado" }, { mode: "cropped", name: "Recortado", description: "Preenche a tela, segue o rosto" }, { mode: "original", name: "Original", description: "Horizontal, como foi gravado" }] as { mode: VideoMode; name: string; description: string }[]).map((option) => { const selected = videoMode === option.mode; return ( <button key={option.mode} type="button" aria-pressed={selected} onClick={() => { onChange(applyVideoMode(clip, option.mode)); setOrientation(option.mode === "original" ? "horizontal" : "vertical"); }} className={selected ? "flex w-28 flex-col items-center gap-1.5 rounded-xl border-2 border-violet-500 bg-background p-3 text-center ring-2 ring-cyan-400" : "flex w-28 flex-col items-center gap-1.5 rounded-xl border border-border bg-background p-3 text-center"}> <span aria-hidden="true" className="relative block h-16 w-9 overflow-hidden rounded-md border border-border bg-muted"> {option.mode === "blurred" && (<><span className="absolute inset-0 bg-cyan-400/40 blur-[2px]" /><span className="absolute inset-x-1.5 top-2 bottom-2 rounded-[2px] bg-violet-500/70" /></>)} {option.mode === "cropped" && <span className="absolute inset-0 bg-gradient-to-br from-violet-500/80 to-cyan-400/80" />} {option.mode === "original" && <span className="absolute inset-x-0 top-1/2 h-5 -translate-y-1/2 bg-violet-500/70" />} </span> <span className="text-sm font-semibold text-foreground">{option.name}</span> <span className="text-xs text-muted-foreground">{option.description}</span> </button> ); })} </div> </div> <label htmlFor="export-orientation" className="block text-xs font-semibold text-muted-foreground">Formato do vídeo</label>
+          <select id="export-orientation" aria-label="Formato do vídeo" value={orientation} onChange={(event) => { const nextOrientation = event.target.value as ClipOrientation; setOrientation(nextOrientation); onChange({ ...clip, orientation: nextOrientation }); }} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm">
             <option value="vertical">Vertical · 9:16 · Shorts, Reels e TikTok</option>
             <option value="horizontal">Horizontal · 16:9 · YouTube e telas</option>
           </select>
