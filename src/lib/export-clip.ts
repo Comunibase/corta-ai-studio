@@ -41,7 +41,7 @@ export type ExportOptions = {
   videoMode?: VideoMode | undefined;
   captionStyle: CaptionStyle;
   /** Texto do gancho do clipe (regra "topo com gancho"). */
-  hook?: string | undefined;
+  hook?: string | undefined; hookEnabled?: boolean | undefined;
   resolution: 720 | 1080;
   onProgress?: ((p: number) => void) | undefined;
   signal?: AbortSignal | undefined;
@@ -488,7 +488,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         captionStyle.fontFamily === "sans-serif"
       ? captionPreset.fontFamily
       : resolveCaptionFontFamily(captionStyle.fontFamily) || captionPreset.fontFamily;
-    if (opts.captions) {
+    if (opts.hookEnabled !== false && opts.hook?.trim() && video.currentTime - opts.start >= 0 && video.currentTime - opts.start < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
       try {
         await Promise.race([
           document.fonts.load(
@@ -611,7 +611,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         }
         ctx.restore();
       }
-      if (opts.captions) {
+      if (opts.hookEnabled !== false && opts.hook?.trim() && video.currentTime - opts.start >= 0 && video.currentTime - opts.start < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
         const text = captionCueAt(opts.captionCues, video.currentTime);
         if (text) {
           const scaleFactor = W / 1080;
@@ -625,7 +625,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           // Passo 8: aplica a caixa alta antes de medir/quebrar o texto, para a largura medida ser a desenhada.
           const displayText = style.uppercase ? text.toUpperCase() : text;
           // Passo 8 (regra "topo com gancho"): com gancho, a legenda do topo (~22%) desce para ~32% da altura.
-          const hasHook = (opts.hook ?? "").trim().length > 0;
+          const hasHook = opts.hookEnabled !== false && (opts.hook ?? "").trim().length > 0;
           const positionY = hasHook && style.positionY < 30 ? 32 : style.positionY;
           if (style.animation === "word-highlight" && wordsMatch && timedWords.length > 0) {
             const displayWords = timedWords.map((word) => ({...word, word: style.uppercase ? word.word.toUpperCase() : word.word}));
