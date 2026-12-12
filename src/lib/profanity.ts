@@ -63,7 +63,7 @@ export function normalizeProfanityWord(word: string): string {
     .replace(/[@4]/g, "a")
     .replace(/0/g, "o")
     .replace(/3/g, "e")
-    .replace(/[1!|]/g, "i")
+    .replace(/[1|]/g, "i")
     .replace(/[$5]/g, "s")
     .replace(/7/g, "t")
     .replace(/[^a-z]/g, "")
