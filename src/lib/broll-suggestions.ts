@@ -252,7 +252,7 @@ export function buildBrollSuggestionPrompt(
   const max = Math.min(options.max ?? MAX_BROLL_SUGGESTIONS, MAX_BROLL_SUGGESTIONS);
   return [
     "Você sugere B-roll (imagem de apoio) para um corte de vídeo, a partir da transcrição com tempos em segundos.",
-    `Identifique no máximo ${max} momentos em que uma imagem ilustra algo concreto que foi dito (ex.: falou \"praia\" → imagem de praia). Não invente temas que não aparecem na fala.`,
+    `Identifique no máximo ${max} momentos em que uma imagem ilustra algo concreto que foi dito (ex.: falou “praia” → imagem de praia). Não invente temas que não aparecem na fala.`,
     "Responda SOMENTE com um array JSON, sem markdown, neste formato:",
     '[{"start": 12.5, "duration": 3, "quote": "trecho exato da fala", "termPt": "praia", "termEn": "beach"}]',
     `"start" é o segundo em que a palavra ilustrada é dita (entre ${options.clipStart.toFixed(1)} e ${options.clipEnd.toFixed(1)}), "duration" entre ${MIN_BROLL_SUGGESTION_SECONDS} e ${MAX_BROLL_SUGGESTION_SECONDS}, "quote" é um trecho curto copiado da transcrição, "termPt"/"termEn" são termos de busca para banco de imagens em português e inglês.`,
