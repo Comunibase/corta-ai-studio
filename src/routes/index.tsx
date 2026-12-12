@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatTime, MAX_CLIPS, splitClipAt, applyClipSettingsToAll, timeWords, type Clip, type Segment } from "@/lib/clips";
-import { buildYouTubeClipEmbedUrl, parseYouTubeUrl } from "@/lib/youtube";
+import { applyNicheTemplateToAllClips } from "@/lib/niche-templates";import { buildYouTubeClipEmbedUrl, parseYouTubeUrl } from "@/lib/youtube";
 import { captureClipThumbnail } from "@/lib/clip-thumbnail";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
 import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-evidence";
@@ -1607,7 +1607,7 @@ function Index() {
             <div ref={editorRef} className="mt-8 scroll-mt-6">
               <ClipStudio src={src} sourceFile={currentFile} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} onSplit={(at) => { if (clips.length >= MAX_CLIPS) { toast.error(`O limite de ${MAX_CLIPS} cortes por análise foi atingido.`); return; } const parts = splitClipAt(active, at); if (!parts) { toast.error("A divisão exige ao menos 10 segundos por parte e não pode cortar dissoluções, fades de B-roll, curvas ease-in-out ou fades de áudio em andamento."); return; } setClips((all) => [...all.map((c) => c.id === active.id ? parts[0] : c), parts[1]]); setActiveId(parts[0].id); toast.success("Corte dividido em duas partes."); }} onApplyStyleToAll={(style) => { setClips((all) => all.map((clip) => ({ ...clip, captionStyle: { ...style } }))); toast.success("Estilo aplicado a todos os cortes."); }}
               clipCount={clips.length} onOpenSettings={() => setView("configuracoes")}
-              onApplySettingsToAll={(source) => { setClips((all) => applyClipSettingsToAll(all, source.id)); toast.success("Configurações aplicadas a todos os cortes."); }} />
+              onApplySettingsToAll={(source) => { setClips((all) => applyClipSettingsToAll(all, source.id)); toast.success("Configurações aplicadas a todos os cortes."); }} onApplyTemplateToAll={(template) => { setClips((all) => applyNicheTemplateToAllClips(all, active.id, template, words)); toast.success(`Modelo ${template.name} aplicado a todos os cortes.`); }} />
             </div>
           </section>}</>)}        </main>
       </div>
