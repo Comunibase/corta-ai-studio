@@ -33,7 +33,7 @@ export function AppSidebar({
     <>
       <aside
         className={`studio-sidebar fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col lg:flex ${
-          isDark ? "bg-[#0A0822] text-white" : "bg-white text-[#1A1246]"
+          isDark ? "bg-[#141033] text-white" : "bg-white text-[#1A1246]"
         }`}
         aria-label="Barra lateral"
       >
@@ -80,8 +80,8 @@ export function AppSidebar({
       </aside>
       <nav
         aria-label="Navegação principal"
-        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden ${
-          isDark ? "border-white/10 bg-[#0A0822]/95" : "border-[#1A1246]/10 bg-white/95"
+        className={`fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.35)] backdrop-blur lg:hidden ${
+          isDark ? "border-white/10 bg-[#141033]" : "border-[#1A1246]/10 bg-white"
         }`}
       >
         {NAV_ITEMS.map((item) => {
@@ -93,7 +93,7 @@ export function AppSidebar({
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={isActive ? "page" : undefined}
-              className={`flex flex-col items-center gap-1 py-2 text-[11px] font-medium ${
+              className={`flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-3 text-xs font-medium ${
                 isActive
                   ? isDark
                     ? "text-cyan-300"
@@ -109,7 +109,7 @@ export function AppSidebar({
                 }`}
                 aria-hidden="true"
               />
-              <Icon className="h-5 w-5" aria-hidden="true" />
+              <Icon className="h-6 w-6" aria-hidden="true" />
               {item.label}
               {item.premium && (
                 <span className="rounded-full bg-gradient-to-r from-amber-400 to-violet-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
