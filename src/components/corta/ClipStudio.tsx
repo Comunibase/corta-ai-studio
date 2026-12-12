@@ -131,6 +131,7 @@ export function ClipStudio({
   const narrationFadeIn = audioSettings.narrationFadeIn;
   const narrationFadeOut = audioSettings.narrationFadeOut;
   const duckMusicDuringNarration = audioSettings.duckMusicDuringNarration ?? false;
+  const normalizeVolume = audioSettings.normalizeVolume ?? false;
   const updateAudioSettings = (patch: Partial<ClipAudioSettings>) => onChange({ ...clip, audioSettings: { ...audioSettings, ...patch } });
   const narrationInput = useRef<HTMLInputElement>(null);
   const musicInput = useRef<HTMLInputElement>(null);
@@ -299,7 +300,9 @@ export function ClipStudio({
       if (position !== null) {
         if (Math.abs(music.currentTime - position) > 0.35) music.currentTime = position;
         const narrationActive = !!narration && !!narrationFile && Number.isFinite(narration.duration) && narration.duration > 0 && getAudioTrackPosition(audioVideoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0) !== null;
-        music.volume = getDuckedMusicVolume(getAudioTrackGain(elapsed, audioDuration, backgroundFadeIn, backgroundFadeOut, backgroundVolume / 100), duckMusicDuringNarration, narrationActive);
+        music.volume = getDuckedMusicVolume(getAudioTrackGain(elapsed, audioDuration, backgroundFadeIn, backgroundFadeOut, backgroundVolume / 100), duckMusicDuringNarration,
+        normalizeVolume,
+        onWarning: (message) => toast.warning(message), narrationActive);
         if (!video.current?.paused && music.paused) void music.play().catch(() => undefined);
       } else music.pause();
     } else music?.pause();
@@ -640,6 +643,8 @@ export function ClipStudio({
         narrationFadeIn,
         narrationFadeOut,
         duckMusicDuringNarration,
+        normalizeVolume,
+        onWarning: (message) => toast.warning(message),
         cameraAngles: clip.cameraAngles,
         cameraSwitches: clip.cameraSwitches,
         brollOverlays: clip.brollOverlays, videoMode,
@@ -1040,6 +1045,7 @@ export function ClipStudio({
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => narrationInput.current?.click()}>Adicionar narração</Button>}
             <label className="block text-xs text-muted-foreground">Volume da narração <strong>{narrationVolume}%</strong><input type="range" min="0" max="100" step="1" value={narrationVolume} onChange={(event) => updateAudioSettings({ narrationVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border/70 p-3"><div><p className="text-xs font-medium">Reduzir música durante a narração</p><p className="text-[10px] text-muted-foreground">A música cai para 35% enquanto a voz estiver ativa</p></div><Switch checked={duckMusicDuringNarration} onCheckedChange={(checked) => updateAudioSettings({ duckMusicDuringNarration: checked })} aria-label="Reduzir música durante a narração" disabled={!backgroundMusic || !narrationFile} /></div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><div><p className="flex items-center gap-2 text-sm font-medium">Volume normalizado <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Premium</span></p><p className="text-xs text-muted-foreground">Ao exportar, o volume final sai no padrão das plataformas (cerca de -14 LUFS), sem estourar.</p></div><Switch aria-label="Volume normalizado" checked={normalizeVolume} onCheckedChange={(checked) => updateAudioSettings({ normalizeVolume: checked })} /></div>
             <label className="block text-xs text-muted-foreground">Iniciar após o começo do corte <strong>{narrationOffset.toFixed(1)} s</strong><input type="range" min="0" max="60" step="0.5" value={narrationOffset} onChange={(event) => updateAudioSettings({ narrationOffset: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
             <div className="grid grid-cols-2 gap-3">
               <label className="text-xs text-muted-foreground">Fade-in <strong>{narrationFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={narrationFadeIn} onChange={(event) => updateAudioSettings({ narrationFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
