@@ -841,12 +841,7 @@ function Index() {
     </div>
   );
 
-  const [view, setView] = useState<AppSection>("inicio"); const { preference: themePreference, resolvedTheme, setPreference: setThemePreference } = useTheme(); const navigateTo = (section: AppSection) => { setView(section); if (section === "projetos") { setTimeout(() => { document.getElementById("project-library")?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); } else { requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" })); } }; const scrollToProjects = () => { setView("projetos");
-    if (phase.kind !== "idle") {
-      toast.info("Volte à visão geral para acessar sua biblioteca.");
-      return;
-    }
-    document.getElementById("project-library")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const [view, setView] = useState<AppSection>("inicio"); const { preference: themePreference, resolvedTheme, setPreference: setThemePreference } = useTheme(); const navigateTo = (section: AppSection) => { setView(section); if (section === "projetos") { setTimeout(() => { document.getElementById("project-library")?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); } else { requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" })); } }; const scrollToProjects = () => { navigateTo("projetos");
   };
 
   const reset = () => { setView("inicio");
@@ -1238,7 +1233,7 @@ function Index() {
 
   return (
     <div className={resolvedTheme === "dark" ? "studio-shell dark min-h-screen" : "studio-shell min-h-screen"}>
-      <AppSidebar activeSection={phase.kind === "idle" ? view : "inicio"} onNavigate={navigateTo} resolvedTheme={resolvedTheme} />
+      <AppSidebar activeSection={view} onNavigate={navigateTo} resolvedTheme={resolvedTheme} />
 
       <div className="min-w-0 lg:pl-[264px]">
         <header className="studio-topbar sticky top-0 z-40 flex h-[76px] items-center justify-between gap-3 px-5 sm:px-8">
@@ -1258,8 +1253,8 @@ function Index() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1440px] px-5 pb-24 pt-8 sm:px-8 sm:pt-10 lg:pb-16">{phase.kind === "idle" && view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : phase.kind === "idle" && view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : phase.kind === "idle" && view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
-          {phase.kind === "idle" && (
+        <main className="mx-auto max-w-[1440px] px-5 pb-24 pt-8 sm:px-8 sm:pt-10 lg:pb-16">{view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
+          {(phase.kind === "idle" || view === "projetos") && (
             <>
               <section data-editor-dark="true" className="dark studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
                 {homeHeroThumbnail ? (
@@ -1606,7 +1601,7 @@ function Index() {
             {resultsGrid}
             <div ref={editorRef} className="mt-8 scroll-mt-6">
               <ClipStudio src={src} sourceFile={currentFile} clip={active} words={words} duration={duration} onChange={(next) => setClips((all) => all.map((c) => (c.id === active.id ? next : c)))} onSplit={(at) => { if (clips.length >= MAX_CLIPS) { toast.error(`O limite de ${MAX_CLIPS} cortes por análise foi atingido.`); return; } const parts = splitClipAt(active, at); if (!parts) { toast.error("A divisão exige ao menos 10 segundos por parte e não pode cortar dissoluções, fades de B-roll, curvas ease-in-out ou fades de áudio em andamento."); return; } setClips((all) => [...all.map((c) => c.id === active.id ? parts[0] : c), parts[1]]); setActiveId(parts[0].id); toast.success("Corte dividido em duas partes."); }} onApplyStyleToAll={(style) => { setClips((all) => all.map((clip) => ({ ...clip, captionStyle: { ...style } }))); toast.success("Estilo aplicado a todos os cortes."); }}
-              clipCount={clips.length} onOpenSettings={() => setView("configuracoes")}
+              clipCount={clips.length} onOpenSettings={() => navigateTo("configuracoes")}
               onApplySettingsToAll={(source) => { setClips((all) => applyClipSettingsToAll(all, source.id)); toast.success("Configurações aplicadas a todos os cortes."); }} onApplyTemplateToAll={(template) => { setClips((all) => applyNicheTemplateToAllClips(all, active.id, template, words)); toast.success(`Modelo ${template.name} aplicado a todos os cortes.`); }} />
             </div>
           </section>}</>)}        </main>
