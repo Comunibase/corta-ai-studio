@@ -25,6 +25,7 @@ export type ClipAudioSettings = {
   narrationFadeIn: number;
   narrationFadeOut: number;
   duckMusicDuringNarration: boolean;
+  normalizeVolume?: boolean | undefined;
 };
 
 export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
