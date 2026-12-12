@@ -82,18 +82,18 @@ function ApiKeyCard({ info }: { info: ProviderInfo }) {
   return (
     <article className="rounded-2xl border border-white/10 bg-white/5 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="text-sm font-semibold">{info.title}</h3>
+        <h4 className="text-sm font-bold text-white">{info.title}</h4>
         <a
           href={info.getKeyUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-violet-200 underline-offset-4 hover:underline"
         >
           Pegar chave gratuita
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </a>
       </div>
-      <p className="mt-1 text-xs leading-5 text-muted-foreground">{info.description}</p>
+      <p className="mt-1 text-xs leading-5 text-violet-100/70">{info.description}</p>
       <p aria-live="polite" className="mt-3 flex items-center gap-1.5 text-xs font-medium">
         {savedMasked ? (
           <>
@@ -101,13 +101,13 @@ function ApiKeyCard({ info }: { info: ProviderInfo }) {
             <span>Chave salva neste navegador ({savedMasked})</span>
           </>
         ) : (
-          <span className="text-muted-foreground">Nenhuma chave salva</span>
+          <span className="text-violet-100/70">Nenhuma chave salva</span>
         )}
       </p>
       <form onSubmit={onSubmit} className="mt-3">
         <label
           htmlFor={inputId}
-          className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+          className="text-[11px] font-semibold uppercase tracking-[0.14em] text-violet-100/70"
         >
           Chave de API
         </label>
@@ -125,14 +125,14 @@ function ApiKeyCard({ info }: { info: ProviderInfo }) {
               spellCheck={false}
               aria-invalid={feedback?.kind === "error" || undefined}
               aria-describedby={feedback ? feedbackId : undefined}
-              className="w-full rounded-xl border border-white/10 bg-black/20 py-2.5 pl-3 pr-11 text-sm outline-none placeholder:text-muted-foreground/70 focus:border-primary/60"
+              className="w-full rounded-xl border border-white/10 bg-black/20 py-2.5 pl-3 text-white pr-11 text-sm outline-none placeholder:text-violet-100/40 focus:border-violet-300/60"
             />
             <button
               type="button"
               onClick={() => setShowKey((current) => !current)}
               aria-label={showKey ? "Ocultar chave" : "Mostrar chave"}
               title={showKey ? "Ocultar chave" : "Mostrar chave"}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-violet-100/70 transition hover:bg-white/10 hover:text-foreground"
             >
               {showKey ? (
                 <EyeOff className="h-4 w-4" aria-hidden />
@@ -143,7 +143,7 @@ function ApiKeyCard({ info }: { info: ProviderInfo }) {
           </div>
           <button
             type="submit"
-            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+            className="rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-400"
           >
             Salvar
           </button>
@@ -206,13 +206,16 @@ export function ApiKeysSettings() {
   return (
     <section
       aria-labelledby="api-keys-title"
-      className="rounded-3xl border border-white/10 bg-white/[0.04] p-5"
+      className="glass-card rounded-[28px] p-5 sm:p-6"
     >
-      <h2 id="api-keys-title" className="flex items-center gap-2 text-base font-semibold">
-        <KeyRound className="h-5 w-5 text-primary" aria-hidden />
+      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 text-white">
+        <KeyRound className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <h3 id="api-keys-title" className="mt-4 text-lg font-bold text-white">
+        
         Chaves de API
-      </h2>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+      </h3>
+      <p className="mt-1 max-w-2xl text-sm leading-6 text-violet-100/70">
         As chaves ficam guardadas só neste navegador e são usadas direto do seu aparelho. Elas
         nunca são enviadas para o nosso servidor, e você pode remover quando quiser.
       </p>
