@@ -109,7 +109,7 @@ export function validateLocalProject(value: unknown): void {
         if (!overlay || typeof overlay !== "object" || typeof overlay.id !== "string" || !overlay.id.trim() || brollIds.has(overlay.id) ||
             typeof overlay.name !== "string" || !overlay.name.trim() || overlay.name.length > 255 ||
             !(overlay.file instanceof Blob) || overlay.file.size <= 0 || overlay.file.size > 100 * 1024 * 1024 ||
-            !["video/mp4", "video/webm", "video/quicktime"].includes(overlay.file.type.toLowerCase()) ||
+            !(BROLL_FILE_TYPES as readonly string[]).includes(overlay.file.type.toLowerCase()) ||
             !Number.isFinite(overlay.start) || !Number.isFinite(overlay.end) || overlay.start < clip.start || overlay.end > clip.end || overlay.end <= overlay.start ||
             !Number.isFinite(overlay.sourceOffset) || overlay.sourceOffset < 0 || overlay.sourceOffset > 60 ||
             (overlay.layout !== "pip" && overlay.layout !== "full") || !Number.isFinite(overlay.scale) || overlay.scale < 20 || overlay.scale > 60 ||
