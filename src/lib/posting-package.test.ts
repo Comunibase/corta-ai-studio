@@ -174,7 +174,7 @@ describe("geração com provedor mockado", () => {
     const result = await generatePostingPackage({ apiKey: "chave-teste", source, fetcher });
     expect(result.source).toBe("gemini");
     expect(result.package.reels.title).toBe(source.title);
-    const [url, init] = fetcher.mock.calls[0];
+    const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(String(url)).toContain("generativelanguage.googleapis.com");
     expect((init?.headers as Record<string, string>)["x-goog-api-key"]).toBe("chave-teste");
   });
