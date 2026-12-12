@@ -374,6 +374,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   const blurredBackground =
     orientation === "vertical" &&
     videoModeFromLegacy({ videoMode: opts.videoMode, orientation, framingMode }) === "blurred";
+  const videoAdjust = normalizeVideoAdjust(opts.videoAdjust);
   validateExportResolution(opts.resolution);
   if (!validateCaptionCues(opts.captionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
