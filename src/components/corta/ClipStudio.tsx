@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
 import { BROLL_FILE_TYPES, BROLL_MAX_FILE_BYTES, BROLL_MAX_OVERLAYS, BROLL_MAX_TOTAL_BYTES, getActiveBrollOverlayIds, getBrollOpacity, isBrollImageFile } from "@/lib/broll-edit";
-import { StockBrollSearch } from "./StockBrollSearch";import { BrollSuggestions } from "./BrollSuggestions";import { PostingPackage } from "./PostingPackage";import { ClipCover } from "./ClipCover";import { NicheTemplates } from "./NicheTemplates";import type { NicheTemplate } from "@/lib/niche-templates";
+import { StockBrollSearch } from "./StockBrollSearch";import { BrollSuggestions } from "./BrollSuggestions";import { PostingPackage } from "./PostingPackage";import { ProfanityCensor } from "./ProfanityCensor";import { activeProfanityHits, maskCaptionCues } from "@/lib/profanity";import { ClipCover } from "./ClipCover";import { NicheTemplates } from "./NicheTemplates";import type { NicheTemplate } from "@/lib/niche-templates";
 import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, activeCleanupRanges, cleanToAbsoluteTime, cleanupRemovedSeconds, detectKeepRanges, keepRangesDuration, remapCaptionCues, snapToKeepRanges } from "@/lib/cleanup";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
@@ -642,7 +642,7 @@ export function ClipStudio({
         narrationFadeIn,
         narrationFadeOut,
         duckMusicDuringNarration,
-        normalizeVolume,
+        normalizeVolume, censorProfanity: audioSettings.censorProfanity, censorMode: audioSettings.censorMode, censorExcluded: audioSettings.censorExcluded,
         onWarning: (message) => toast.warning(message),
         cameraAngles: clip.cameraAngles,
         cameraSwitches: clip.cameraSwitches,
@@ -708,7 +708,7 @@ export function ClipStudio({
   };
 
   const downloadSrt = () => {
-    const content = cleanupRanges ? captionsToSrt(remapCaptionCues(captionCues, previewRanges).map((cue) => ({ ...cue, start: cue.start + clip.start, end: cue.end + clip.start })), clip.start, clip.start + keepRangesDuration(previewRanges)) : captionsToSrt(captionCues, clip.start, clip.end);
+    const content = cleanupRanges ? captionsToSrt(remapCaptionCues(displayCaptionCues, previewRanges).map((cue) => ({ ...cue, start: cue.start + clip.start, end: cue.end + clip.start })), clip.start, clip.start + keepRangesDuration(previewRanges)) : captionsToSrt(displayCaptionCues, clip.start, clip.end);
     if (!content) { toast.error("Não há legendas neste corte para exportar."); return; }
     const url = URL.createObjectURL(new Blob([content], { type: "application/x-subrip;charset=utf-8" }));
     const anchor = document.createElement("a");
@@ -1044,7 +1044,7 @@ export function ClipStudio({
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => narrationInput.current?.click()}>Adicionar narração</Button>}
             <label className="block text-xs text-muted-foreground">Volume da narração <strong>{narrationVolume}%</strong><input type="range" min="0" max="100" step="1" value={narrationVolume} onChange={(event) => updateAudioSettings({ narrationVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border/70 p-3"><div><p className="text-xs font-medium">Reduzir música durante a narração</p><p className="text-[10px] text-muted-foreground">A música cai para 35% enquanto a voz estiver ativa</p></div><Switch checked={duckMusicDuringNarration} onCheckedChange={(checked) => updateAudioSettings({ duckMusicDuringNarration: checked })} aria-label="Reduzir música durante a narração" disabled={!backgroundMusic || !narrationFile} /></div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><div><p className="flex items-center gap-2 text-sm font-medium">Volume normalizado <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Premium</span></p><p className="text-xs text-muted-foreground">Ao exportar, o volume final sai no padrão das plataformas (cerca de -14 LUFS), sem estourar.</p></div><Switch aria-label="Volume normalizado" checked={normalizeVolume} onCheckedChange={(checked) => updateAudioSettings({ normalizeVolume: checked })} /></div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><div><p className="flex items-center gap-2 text-sm font-medium">Volume normalizado <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Premium</span></p><p className="text-xs text-muted-foreground">Ao exportar, o volume final sai no padrão das plataformas (cerca de -14 LUFS), sem estourar.</p></div><Switch aria-label="Volume normalizado" checked={normalizeVolume} onCheckedChange={(checked) => updateAudioSettings({ normalizeVolume: checked })} /></div><ProfanityCensor audioSettings={audioSettings} words={effectiveWords} clipStart={clip.start} onChange={updateAudioSettings} />
             <label className="block text-xs text-muted-foreground">Iniciar após o começo do corte <strong>{narrationOffset.toFixed(1)} s</strong><input type="range" min="0" max="60" step="0.5" value={narrationOffset} onChange={(event) => updateAudioSettings({ narrationOffset: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
             <div className="grid grid-cols-2 gap-3">
               <label className="text-xs text-muted-foreground">Fade-in <strong>{narrationFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={narrationFadeIn} onChange={(event) => updateAudioSettings({ narrationFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!narrationFile} /></label>
