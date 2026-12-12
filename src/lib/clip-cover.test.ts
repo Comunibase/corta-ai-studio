@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import {
   COVER_HEIGHT,
   COVER_SAFE_ZONE,
@@ -29,7 +29,7 @@ describe("wrapCoverText", () => {
   test("limita as linhas com reticências", () => {
     const lines = wrapCoverText("um dois três quatro cinco seis sete oito nove dez", 8, 3);
     expect(lines).toHaveLength(3);
-    expect(lines[2].endsWith("…")).toBe(true);
+    expect(lines[2]?.endsWith("…")).toBe(true);
   });
 
   test("texto vazio ou só espaços não gera linha", () => {
