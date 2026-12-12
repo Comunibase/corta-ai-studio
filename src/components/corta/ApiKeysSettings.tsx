@@ -16,7 +16,8 @@ type ProviderInfo = {
   title: string;
   description: string;
   getKeyUrl: string;
-  placeholder: string;
+  placeholder: string;  
+  useToggleLabel?: string;
 };
 
 const PROVIDERS: ProviderInfo[] = [
@@ -27,6 +28,7 @@ const PROVIDERS: ProviderInfo[] = [
       "Usada nos cortes inteligentes e ganchos, direto do seu aparelho para o Google, na sua conta.",
     getKeyUrl: "https://aistudio.google.com/apikey",
     placeholder: "Cole sua chave do Gemini",
+    useToggleLabel: "Usar minha chave Gemini nos cortes e ganchos",
   },
   {
     provider: "groq",
@@ -35,6 +37,15 @@ const PROVIDERS: ProviderInfo[] = [
       "Usada na transcrição (Whisper). Com a sua chave Groq, o áudio é enviado direto do seu aparelho para a Groq, na sua conta.",
     getKeyUrl: "https://console.groq.com/keys",
     placeholder: "Cole sua chave da Groq",
+    useToggleLabel: "Usar minha chave Groq na transcrição",
+  },
+  {
+    provider: "pexels",
+    title: "Pexels (banco de imagem e vídeo)",
+    description:
+      "Banco gratuito de fotos e vídeos para usar como B-roll no editor. A busca usa a sua chave direto do seu aparelho para a Pexels.",
+    getKeyUrl: "https://www.pexels.com/api/",
+    placeholder: "Cole sua chave da Pexels",
   },
 ];
 
@@ -155,6 +166,7 @@ function ApiKeyCard({ info }: { info: ProviderInfo }) {
           </button>
         </div>
       </form>
+      {info.useToggleLabel && (
       <label className="mt-3 flex items-start gap-2.5 text-xs leading-5">
         <input
           type="checkbox"
@@ -166,14 +178,13 @@ function ApiKeyCard({ info }: { info: ProviderInfo }) {
           className="mt-0.5 h-4 w-4 shrink-0 accent-violet-500"
         />
         <span>
-          {info.provider === "groq"
-            ? "Usar minha chave Groq na transcrição"
-            : "Usar minha chave Gemini nos cortes e ganchos"}
+          {info.useToggleLabel}
           <span className="block text-muted-foreground">
             Desligado: usa o servidor, sem apagar a chave salva.
           </span>
         </span>
       </label>
+      )}
       {feedback && (
         <p
           id={feedbackId}
