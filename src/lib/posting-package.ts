@@ -24,7 +24,7 @@ export type PostingPackage = Record<PostingPlatform, PostingPackageEntry>;
 export type PostingPackageSource = {
   title: string;
   hook: string;
-  reason?: string;
+  reason?: string | undefined;
   hashtags: string[];
   transcript: string;
 };
@@ -310,7 +310,7 @@ function extractGeminiText(payload: unknown): string {
 export async function callGeminiPostingPackage(options: {
   apiKey: string;
   source: PostingPackageSource;
-  fetcher?: typeof fetch;
+  fetcher?: typeof fetch | undefined;
 }): Promise<PostingPackage> {
   const fetcher = options.fetcher ?? fetch;
   let response: Response;
@@ -352,7 +352,7 @@ export async function callGeminiPostingPackage(options: {
 export async function generatePostingPackage(options: {
   apiKey: string | null;
   source: PostingPackageSource;
-  fetcher?: typeof fetch;
+  fetcher?: typeof fetch | undefined;
 }): Promise<PostingPackageResult> {
   const apiKey = options.apiKey?.trim() ?? "";
   if (!apiKey) {
