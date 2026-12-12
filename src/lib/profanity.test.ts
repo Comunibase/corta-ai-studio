@@ -78,10 +78,10 @@ describe("ocorrências na transcrição", () => {
   });
 
   it("respeita ocorrência desmarcada", () => {
-    const [first] = findProfanityHits(words);
-    const active = activeProfanityHits(words, [first.key]);
+    const firstKey = findProfanityHits(words)[0]?.key ?? "";
+    const active = activeProfanityHits(words, [firstKey]);
     expect(active.map((hit) => hit.word)).toEqual(["merda"]);
-    expect(maskTimedWords(words, [first.key]).map((item) => item.word)).toEqual([
+    expect(maskTimedWords(words, [firstKey]).map((item) => item.word)).toEqual([
       "que",
       "porra",
       "é",
@@ -98,7 +98,7 @@ describe("ocorrências na transcrição", () => {
 describe("legenda mascarada", () => {
   it("mascara na legenda só as ocorrências ativas", () => {
     const words = [word("porra", 0.5), word("merda", 2)];
-    const hits = activeProfanityHits(words, [findProfanityHits(words)[0].key]);
+    const hits = activeProfanityHits(words, [findProfanityHits(words)[0]?.key ?? ""]);
     const cues = maskCaptionCues(
       [
         { start: 0, end: 1.5, text: "que porra é essa" },
@@ -142,8 +142,8 @@ describe("tempos de censura no export", () => {
   it("junta intervalos vizinhos e aplica a margem", () => {
     const hits = findProfanityHits([word("porra", 1, 1.4), word("merda", 1.45, 1.8)]);
     const [interval] = censorIntervalsForSegments(hits, [{ start: 0, end: 10 }]);
-    expect(interval.start).toBeCloseTo(0.96);
-    expect(interval.end).toBeCloseTo(1.84);
+    expect(interval?.start).toBeCloseTo(0.96);
+    expect(interval?.end).toBeCloseTo(1.84);
   });
 });
 
