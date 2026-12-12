@@ -74,13 +74,13 @@ export function pickPexelsPhotoUrls(
 ): { downloadUrl: string; thumbnailUrl: string } | null {
   const variants = asRecord(src);
   const downloadUrl =
-    asString(variants.large2x) ||
-    asString(variants.large) ||
-    asString(variants.original) ||
-    asString(variants.medium);
+    asString(variants["large2x"]) ||
+    asString(variants["large"]) ||
+    asString(variants["original"]) ||
+    asString(variants["medium"]);
   if (!downloadUrl) return null;
   const thumbnailUrl =
-    asString(variants.medium) || asString(variants.small) || asString(variants.tiny) || downloadUrl;
+    asString(variants["medium"]) || asString(variants["small"]) || asString(variants["tiny"]) || downloadUrl;
   return { downloadUrl, thumbnailUrl };
 }
 
@@ -102,10 +102,10 @@ export function pickPexelsVideoFile(files: unknown): PexelsVideoFile | null {
     .map((file) => {
       const record = asRecord(file);
       return {
-        link: asString(record.link),
-        width: asNumber(record.width),
-        height: asNumber(record.height),
-        fileType: asString(record.file_type),
+        link: asString(record["link"]),
+        width: asNumber(record["width"]),
+        height: asNumber(record["height"]),
+        fileType: asString(record["file_type"]),
       };
     })
     .filter((file) => file.link && (BROLL_FILE_TYPES as readonly string[]).includes(file.fileType));
@@ -114,30 +114,30 @@ export function pickPexelsVideoFile(files: unknown): PexelsVideoFile | null {
   const fullHd = candidates
     .filter((file) => shortSide(file) >= 1080)
     .sort((a, b) => a.width * a.height - b.width * b.height);
-  if (fullHd.length > 0) return fullHd[0];
-  return [...candidates].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  if (fullHd.length > 0) return fullHd[0] ?? null;
+  return [...candidates].sort((a, b) => b.width * b.height - a.width * a.height)[0] ?? null;
 }
 
 export function parsePexelsPhotos(payload: unknown): StockMediaItem[] {
-  return asArray(asRecord(payload).photos).flatMap((photo) => {
+  return asArray(asRecord(payload)["photos"]).flatMap((photo) => {
     const record = asRecord(photo);
-    const urls = pickPexelsPhotoUrls(record.src);
-    const id = asNumber(record.id);
+    const urls = pickPexelsPhotoUrls(record["src"]);
+    const id = asNumber(record["id"]);
     if (!urls || !id) return [];
-    const author = asString(record.photographer) || "Pexels";
+    const author = asString(record["photographer"]) || "Pexels";
     return [
       {
         id: `photo-${id}`,
         kind: "photo" as const,
-        title: asString(record.alt) || `Foto de ${author}`,
+        title: asString(record["alt"]) || `Foto de ${author}`,
         author,
-        pageUrl: asString(record.url) || "https://www.pexels.com",
+        pageUrl: asString(record["url"]) || "https://www.pexels.com",
         thumbnailUrl: urls.thumbnailUrl,
         downloadUrl: urls.downloadUrl,
         fileName: `pexels-foto-${id}.jpg`,
         mimeType: "image/jpeg",
-        width: asNumber(record.width),
-        height: asNumber(record.height),
+        width: asNumber(record["width"]),
+        height: asNumber(record["height"]),
         durationSeconds: null,
       },
     ];
@@ -145,12 +145,12 @@ export function parsePexelsPhotos(payload: unknown): StockMediaItem[] {
 }
 
 export function parsePexelsVideos(payload: unknown): StockMediaItem[] {
-  return asArray(asRecord(payload).videos).flatMap((video) => {
+  return asArray(asRecord(payload)["videos"]).flatMap((video) => {
     const record = asRecord(video);
-    const file = pickPexelsVideoFile(record.video_files);
-    const id = asNumber(record.id);
+    const file = pickPexelsVideoFile(record["video_files"]);
+    const id = asNumber(record["id"]);
     if (!file || !id) return [];
-    const author = asString(asRecord(record.user).name) || "Pexels";
+    const author = asString(asRecord(record["user"])["name"]) || "Pexels";
     const extension =
       file.fileType === "video/webm" ? "webm" : file.fileType === "video/quicktime" ? "mov" : "mp4";
     return [
@@ -159,14 +159,14 @@ export function parsePexelsVideos(payload: unknown): StockMediaItem[] {
         kind: "video" as const,
         title: `Vídeo de ${author}`,
         author,
-        pageUrl: asString(record.url) || "https://www.pexels.com",
-        thumbnailUrl: asString(record.image) || file.link,
+        pageUrl: asString(record["url"]) || "https://www.pexels.com",
+        thumbnailUrl: asString(record["image"]) || file.link,
         downloadUrl: file.link,
         fileName: `pexels-video-${id}.${extension}`,
         mimeType: file.fileType,
-        width: file.width || asNumber(record.width),
-        height: file.height || asNumber(record.height),
-        durationSeconds: asNumber(record.duration) || null,
+        width: file.width || asNumber(record["width"]),
+        height: file.height || asNumber(record["height"]),
+        durationSeconds: asNumber(record["duration"]) || null,
       },
     ];
   });
