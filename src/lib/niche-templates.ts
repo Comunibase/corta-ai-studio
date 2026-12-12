@@ -113,18 +113,18 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export function isNicheTemplate(value: unknown): value is NicheTemplate {
   if (!isRecord(value)) return false;
   return (
-    typeof value.id === "string" &&
-    value.id.trim().length > 0 &&
-    typeof value.name === "string" &&
-    value.name.trim().length > 0 &&
-    typeof value.description === "string" &&
-    typeof value.captionPreset === "string" &&
-    (CAPTION_PRESET_IDS as readonly string[]).includes(value.captionPreset) &&
-    isVideoMode(value.videoMode) &&
-    typeof value.hookEnabled === "boolean" &&
-    typeof value.hookSegmentEnabled === "boolean" &&
-    typeof value.cleanupEnabled === "boolean" &&
-    (value.custom === undefined || typeof value.custom === "boolean")
+    typeof value["id"] === "string" &&
+    value["id"].trim().length > 0 &&
+    typeof value["name"] === "string" &&
+    value["name"].trim().length > 0 &&
+    typeof value["description"] === "string" &&
+    typeof value["captionPreset"] === "string" &&
+    (CAPTION_PRESET_IDS as readonly string[]).includes(value["captionPreset"]) &&
+    isVideoMode(value["videoMode"]) &&
+    typeof value["hookEnabled"] === "boolean" &&
+    typeof value["hookSegmentEnabled"] === "boolean" &&
+    typeof value["cleanupEnabled"] === "boolean" &&
+    (value["custom"] === undefined || typeof value["custom"] === "boolean")
   );
 }
 
