@@ -189,13 +189,13 @@ describe("applying a niche template", () => {
       expect(item.hookSegmentEnabled).toBe(true);
       expect(item.cleanup?.enabled).toBe(true);
     }
-    expect(result[1].title).toBe("Outro título");
-    expect(result[1].hook).toBe("Outro gancho");
-    expect(result[1].start).toBe(30);
-    expect(result[1].end).toBe(45);
-    expect(result[1].hookSegment).toEqual({ start: 32, end: 35 });
+    expect(result[1]?.title).toBe("Outro título");
+    expect(result[1]?.hook).toBe("Outro gancho");
+    expect(result[1]?.start).toBe(30);
+    expect(result[1]?.end).toBe(45);
+    expect(result[1]?.hookSegment).toEqual({ start: 32, end: 35 });
     // Os trechos de fala são de cada corte, não cópia do primeiro.
-    expect(result[1].cleanup?.keepRanges).not.toEqual(
+    expect(result[1]?.cleanup?.keepRanges).not.toEqual(
       result[0].cleanup?.keepRanges,
     );
   });
