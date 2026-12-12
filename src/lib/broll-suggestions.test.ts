@@ -45,7 +45,7 @@ describe("suggestBrollLocally", () => {
     const suggestions = suggestBrollLocally(transcript, clip);
     expect(suggestions).toHaveLength(MAX_BROLL_SUGGESTIONS);
     for (let i = 1; i < suggestions.length; i += 1) {
-      expect(suggestions[i].start).toBeGreaterThanOrEqual(suggestions[i - 1].end);
+      expect(suggestions[i]?.start ?? 0).toBeGreaterThanOrEqual(suggestions[i - 1]?.end ?? 0);
     }
   });
 
@@ -71,8 +71,8 @@ describe("finalizeBrollSuggestions", () => {
       "gemini",
     );
     expect(suggestions).toHaveLength(2);
-    expect(suggestions[0].end - suggestions[0].start).toBe(4);
-    expect(suggestions[1].end - suggestions[1].start).toBe(2);
+    expect((suggestions[0]?.end ?? 0) - (suggestions[0]?.start ?? 0)).toBe(4);
+    expect((suggestions[1]?.end ?? 0) - (suggestions[1]?.start ?? 0)).toBe(2);
   });
 
   it("troca citação inventada por trecho real da fala perto do tempo", () => {
@@ -82,8 +82,8 @@ describe("finalizeBrollSuggestions", () => {
       clip,
       "gemini",
     );
-    expect(suggestion.quote).toContain("praia");
-    expect(suggestion.quote).not.toContain("foguete");
+    expect(suggestion?.quote).toContain("praia");
+    expect(suggestion?.quote).not.toContain("foguete");
   });
 
   it("marca sobreposição com B-roll existente em vez de esconder", () => {
@@ -93,7 +93,7 @@ describe("finalizeBrollSuggestions", () => {
       { ...clip, existing: [{ start: 11, end: 13 }] },
       "gemini",
     );
-    expect(suggestion.overlapsExisting).toBe(true);
+    expect(suggestion?.overlapsExisting).toBe(true);
   });
 
   it("descarta sugestões sobrepostas entre si e sem termo", () => {
@@ -108,7 +108,7 @@ describe("finalizeBrollSuggestions", () => {
       "gemini",
     );
     expect(suggestions).toHaveLength(1);
-    expect(suggestions[0].termEn).toBe("beach");
+    expect(suggestions[0]?.termEn).toBe("beach");
   });
 });
 
