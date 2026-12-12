@@ -19,7 +19,7 @@ export function StockBrollSearch({
 }: {
   onAdd: (file: File) => boolean;
   disabled?: boolean;
-  onOpenSettings?: () => void;
+  onOpenSettings?: (() => void) | undefined;
 }) {
   const [hasKey, setHasKey] = useState(() => Boolean(readApiKey("pexels")));
   const [query, setQuery] = useState("");
