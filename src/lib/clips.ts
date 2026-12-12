@@ -1,4 +1,4 @@
-import { getCropXAtTime } from "./crop-edit";
+import { getCropXAtTime } from "./crop-edit";import type { ClipCleanup } from "./cleanup";export type { ClipCleanup, KeepRange } from "./cleanup";
 import { isCaptionPresetId, isLegacyCaptionPresetId, type CaptionPresetId } from "./caption-presets";
 
 // Browser-safe shared types and pure helpers for clips and transcripts.
@@ -95,7 +95,7 @@ export type Clip = {
   id: string;
   title: string;
   hook: string;  hookEnabled?: boolean | undefined;
-  exportUrl?: string | undefined; hookSegment?: HookSegment | undefined; hookSegmentEnabled?: boolean | undefined;
+  exportUrl?: string | undefined; hookSegment?: HookSegment | undefined; hookSegmentEnabled?: boolean | undefined; cleanup?: ClipCleanup | undefined;
   start: number;
   end: number;
   score: number;
@@ -218,7 +218,7 @@ export function adjustClipEdge(
       brollOverlays: clampBroll(roundedStart, clip.end),
       wordTimings: clipTimedWordsToRange(clip.wordTimings, roundedStart, clip.end),
       cameraSwitches: clampCameraStart(roundedStart),
-      cropKeyframes: clampCropStart(roundedStart),
+      cropKeyframes: clampCropStart(roundedStart), cleanup: undefined,
     };
   }
   // Floor the source boundary to a tenth before rounding; otherwise 10.09s
@@ -238,7 +238,7 @@ export function adjustClipEdge(
     brollOverlays: clampBroll(clip.start, nextEnd),
     wordTimings: clipTimedWordsToRange(clip.wordTimings, clip.start, nextEnd),
     cameraSwitches: clampCameraEnd(nextEnd),
-    cropKeyframes: clampCropEnd(nextEnd),
+    cropKeyframes: clampCropEnd(nextEnd), cleanup: undefined,
   };
 }
 
@@ -652,8 +652,8 @@ export function splitClipAt(clip: Clip, at: number): [Clip, Clip] | null {
       narrationFadeIn: narrationStarted ? 0 : audioSettings.narrationFadeIn };
   }
   return [
-    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, captions: leftCaptions, brollOverlays: leftBroll, wordTimings: leftWordTimings, cameraSwitches: leftCameraSwitches, cropKeyframes: leftCropKeyframes, audioSettings: leftAudioSettings },
-    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, captions: rightCaptions, brollOverlays: rightBroll, wordTimings: rightWordTimings, cameraSwitches: rightCameraSwitches, cropKeyframes: rightCropKeyframes, audioSettings: rightAudioSettings },
+    { ...clip, id: clip.id + "-a-" + suffix, title: (clip.title + " (parte 1)").slice(0, 60), end: boundary, cleanup: undefined, captions: leftCaptions, brollOverlays: leftBroll, wordTimings: leftWordTimings, cameraSwitches: leftCameraSwitches, cropKeyframes: leftCropKeyframes, audioSettings: leftAudioSettings },
+    { ...clip, id: clip.id + "-b-" + suffix, title: (clip.title + " (parte 2)").slice(0, 60), start: boundary, cleanup: undefined, captions: rightCaptions, brollOverlays: rightBroll, wordTimings: rightWordTimings, cameraSwitches: rightCameraSwitches, cropKeyframes: rightCropKeyframes, audioSettings: rightAudioSettings },
   ];
 }
 
