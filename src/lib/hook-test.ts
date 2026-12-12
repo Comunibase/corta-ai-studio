@@ -45,7 +45,7 @@ export function cleanHookPhrase(value: string): string {
   return value
     .replace(/^```(?:json)?/i, "")
     .replace(/```$/i, "")
-    .replace(/#\S+/g, "")
+    .replace(/#\S+/g, "")    .replace(/["'“”‘’]/g, "")
     .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
     .replace(/\s+/g, " ")
     .trim();
