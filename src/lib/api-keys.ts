@@ -1,21 +1,24 @@
 /**
- * Chaves de API do usuário (Gemini e Groq).
+ * Chaves de API do usuário (Gemini, Groq e Pexels).
  *
  * As chaves ficam guardadas só no navegador do usuário (localStorage):
  * nunca vão para o nosso servidor e nunca entram em log. A tela de
- * Configurações salva/remove aqui; o uso das chaves entra no Passo 25,
- * lendo com `readApiKey` / `readApiKeys` direto do aparelho do usuário.
+ * Configurações salva/remove aqui; o uso lê com `readApiKey` /
+ * `readApiKeys` direto do aparelho do usuário. A chave da Pexels alimenta
+ * a busca do banco de imagem e vídeo para B-roll, direto do navegador
+ * para a API da Pexels.
  */
 
-export type ApiKeyProvider = "gemini" | "groq";
+export type ApiKeyProvider = "gemini" | "groq" | "pexels";
 
 export type ApiKeyStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-export const API_KEY_PROVIDERS: readonly ApiKeyProvider[] = ["gemini", "groq"];
+export const API_KEY_PROVIDERS: readonly ApiKeyProvider[] = ["gemini", "groq", "pexels"];
 
 export const API_KEY_STORAGE_KEYS: Record<ApiKeyProvider, string> = {
   gemini: "corta-api-key-gemini",
   groq: "corta-api-key-groq",
+  pexels: "corta-api-key-pexels",
 };
 
 export type ApiKeyValidation = { ok: true; value: string } | { ok: false; message: string };
@@ -34,7 +37,7 @@ function browserStorage(): ApiKeyStorage | null {
 /**
  * Validação básica de formato: não vazia e sem espaços no meio.
  * Espaços nas pontas (comuns ao colar) são removidos. Não chama a API
- * do provedor: quem confere se a chave funciona é o uso, no Passo 25.
+ * do provedor: quem confere se a chave funciona é o uso.
  */
 export function validateApiKey(raw: string): ApiKeyValidation {
   const value = raw.trim();
@@ -61,7 +64,7 @@ export function maskApiKey(key: string): string {
 
 /**
  * Lê a chave salva do provedor neste navegador, ou `null` quando não há
- * chave válida salva. É a leitura que o Passo 25 vai consumir.
+ * chave válida salva.
  */
 export function readApiKey(
   provider: ApiKeyProvider,
@@ -78,13 +81,14 @@ export function readApiKey(
   }
 }
 
-/** Lê as chaves de todos os provedores de uma vez (Passo 25). */
+/** Lê as chaves de todos os provedores de uma vez. */
 export function readApiKeys(
   storage: ApiKeyStorage | null = browserStorage(),
 ): Record<ApiKeyProvider, string | null> {
   return {
     gemini: readApiKey("gemini", storage),
     groq: readApiKey("groq", storage),
+    pexels: readApiKey("pexels", storage),
   };
 }
 
@@ -121,10 +125,13 @@ export function removeApiKey(
 
 // Passo 25: uso das chaves do usuário direto do navegador (opt-in por
 // interruptor nas Configurações; ligado por padrão quando há chave salva).
-// Desligar volta ao caminho do servidor sem apagar a chave.
+// Desligar volta ao caminho do servidor sem apagar a chave. A Pexels não
+// tem caminho pelo servidor: sem chave salva, a busca mostra o convite
+// para cadastrar, então o cartão dela não exibe interruptor.
 export const API_KEY_USE_STORAGE_KEYS: Record<ApiKeyProvider, string> = {
   gemini: "corta-api-key-use-gemini",
   groq: "corta-api-key-use-groq",
+  pexels: "corta-api-key-use-pexels",
 };
 
 export const GROQ_TRANSCRIPTION_NOTICE_STORAGE_KEY = "corta-groq-transcription-notice-acknowledged";
