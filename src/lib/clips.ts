@@ -52,6 +52,85 @@ export type VideoMode = "blurred" | "cropped" | "original";
 
 export const DEFAULT_VIDEO_MODE: VideoMode = "blurred";
 
+// Ajuste fino estilo FlipCut: campos opcionais no Clip, padrões = comportamento atual.
+export type VideoAdjust = {
+  zoom: number;
+  offsetX: number;
+  offsetY: number;
+  foregroundScale: number;
+  blurStrength: number;
+  backgroundDarken: number;
+  backgroundColor?: string | undefined;
+};
+export const DEFAULT_VIDEO_ADJUST: VideoAdjust = {
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+  foregroundScale: 100,
+  blurStrength: 32,
+  backgroundDarken: 35,
+};
+function clampVideoAdjustNumber(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, value))
+    : fallback;
+}
+export function normalizeVideoAdjust(value: unknown): VideoAdjust {
+  const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const color =
+    typeof raw.backgroundColor === "string" &&
+    /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw.backgroundColor.trim())
+      ? raw.backgroundColor.trim()
+      : undefined;
+  return {
+    zoom: clampVideoAdjustNumber(raw.zoom, 1, 2.5, DEFAULT_VIDEO_ADJUST.zoom),
+    offsetX: clampVideoAdjustNumber(raw.offsetX, -50, 50, DEFAULT_VIDEO_ADJUST.offsetX),
+    offsetY: clampVideoAdjustNumber(raw.offsetY, -50, 50, DEFAULT_VIDEO_ADJUST.offsetY),
+    foregroundScale: clampVideoAdjustNumber(raw.foregroundScale, 50, 100, DEFAULT_VIDEO_ADJUST.foregroundScale),
+    blurStrength: clampVideoAdjustNumber(raw.blurStrength, 0, 60, DEFAULT_VIDEO_ADJUST.blurStrength),
+    backgroundDarken: clampVideoAdjustNumber(raw.backgroundDarken, 0, 80, DEFAULT_VIDEO_ADJUST.backgroundDarken),
+    ...(color ? { backgroundColor: color } : {}),
+  };
+}
+export function videoAdjustScale(adjust: VideoAdjust, mode: VideoMode): number {
+  return adjust.zoom * (mode === "blurred" ? adjust.foregroundScale / 100 : 1);
+}
+export function videoAdjustTransform(value: unknown, mode: VideoMode): string {
+  const adjust = normalizeVideoAdjust(value);
+  return (
+    "translate(" + adjust.offsetX + "%, " + adjust.offsetY + "%) scale(" + videoAdjustScale(adjust, mode) + ")"
+  );
+}
+export type FramedVideoRect = { x: number; y: number; width: number; height: number };
+// Mesma matemática na prévia (transform) e no canvas de exportação.
+// No Recortado, cropX (manual, keyframes ou seguir rosto) combina com offset manual.
+export function framedVideoRect(input: {
+  canvasWidth: number;
+  canvasHeight: number;
+  sourceWidth: number;
+  sourceHeight: number;
+  mode: VideoMode;
+  cropX?: number | undefined;
+  adjust?: unknown;
+}): FramedVideoRect {
+  const adjust = normalizeVideoAdjust(input.adjust);
+  const base =
+    input.mode === "cropped"
+      ? Math.max(input.canvasWidth / input.sourceWidth, input.canvasHeight / input.sourceHeight)
+      : Math.min(input.canvasWidth / input.sourceWidth, input.canvasHeight / input.sourceHeight);
+  const scale = base * videoAdjustScale(adjust, input.mode);
+  const width = input.sourceWidth * scale;
+  const height = input.sourceHeight * scale;
+  const cropX = clampVideoAdjustNumber(input.cropX, 0, 100, 50);
+  const x =
+    (input.mode === "cropped"
+      ? (input.canvasWidth - width) * (cropX / 100)
+      : (input.canvasWidth - width) / 2) +
+    (adjust.offsetX / 100) * input.canvasWidth;
+  const y = (input.canvasHeight - height) / 2 + (adjust.offsetY / 100) * input.canvasHeight;
+  return { x, y, width, height };
+}
+
 export function isVideoMode(value: unknown): value is VideoMode {
   return value === "blurred" || value === "cropped" || value === "original";
 }
@@ -91,6 +170,7 @@ export type Clip = {
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
   videoMode?: VideoMode | undefined;
+  videoAdjust?: VideoAdjust | undefined;
   wordTimings?: TimedWord[] | undefined;
   audioSettings?: ClipAudioSettings | undefined;
   id: string;
@@ -674,6 +754,7 @@ export function applyClipSettingsToClip(source: Clip, target: Clip): Clip {
     captionStyle: source.captionStyle ? { ...source.captionStyle } : undefined,
     hookEnabled: source.hookEnabled,
     hookSegmentEnabled: source.hookSegmentEnabled,
+    videoAdjust: source.videoAdjust ? normalizeVideoAdjust(source.videoAdjust) : undefined,
   };
 }
 
