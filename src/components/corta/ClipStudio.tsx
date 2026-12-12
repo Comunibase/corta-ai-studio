@@ -854,7 +854,7 @@ export function ClipStudio({
           </div>
         </div>
 
-        <PostingPackage clipId={clip.id} title={clip.title} hook={clip.hook} reason={clip.reason} hashtags={clip.hashtags} transcript={effectiveWords.filter((w) => w.end > clip.start && w.start < clip.end).map((w) => w.word).join(" ")} /><Tabs defaultValue="video" className="space-y-3">
+        <ClipCover src={src} clip={clip} previewTime={time} /><PostingPackage clipId={clip.id} title={clip.title} hook={clip.hook} reason={clip.reason} hashtags={clip.hashtags} transcript={effectiveWords.filter((w) => w.end > clip.start && w.start < clip.end).map((w) => w.word).join(" ")} /><Tabs defaultValue="video" className="space-y-3">
                   <TabsList className="sticky top-0 z-20 flex w-full overflow-x-auto bg-[#1A1246] lg:grid lg:grid-cols-5 [&>*]:shrink-0 [&>*]:px-2 [&>*]:text-xs lg:[&>*]:text-sm">
             <TabsTrigger value="video">Vídeo</TabsTrigger>
             <TabsTrigger value="audio">Áudio</TabsTrigger>
