@@ -13,7 +13,7 @@ import {
   type CoverAccent,
   type CoverTemplate,
 } from "@/lib/clip-cover";
-import { captureClipThumbnail } from "@/lib/clip-thumbnail";
+/** Captura um quadro da prévia (object URL local) em canvas, sem enviar nada. */ async function captureFrame(src: string, time: number, width: number): Promise<{ url: string; time: number }> {   const video = document.createElement("video");   video.muted = true;   video.playsInline = true;   video.preload = "auto";   video.src = src;   try {     await new Promise<void>((resolve, reject) => {       const timer = window.setTimeout(() => reject(new Error("tempo esgotado")), 8000);       video.onloadedmetadata = () => {         video.currentTime = Math.min(Math.max(0, time), Math.max(0, video.duration - 0.05));       };       video.onseeked = () => {         window.clearTimeout(timer);         resolve();       };       video.onerror = () => {         window.clearTimeout(timer);         reject(new Error("vídeo indisponível"));       };     });     if (!video.videoWidth || !video.videoHeight) throw new Error("quadro indisponível");     const canvas = document.createElement("canvas");     canvas.width = Math.min(width, video.videoWidth);     canvas.height = Math.round((canvas.width * video.videoHeight) / video.videoWidth);     const ctx = canvas.getContext("2d");     if (!ctx) throw new Error("canvas indisponível");     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);     return { url: canvas.toDataURL("image/jpeg", 0.92), time: video.currentTime };   } finally {     video.removeAttribute("src");     video.load();   } }
 
 /**
  * Passo 32 — capa do corte (Premium, sem bloquear uso).
@@ -106,15 +106,15 @@ export function ClipCover({
     setLoading(true);
     setError(null);
     try {
-      const shot = await captureClipThumbnail(src, time, { width: 1080, quality: 0.92 });
+      const shot = await captureFrame(src, time, 1080);
       const image = new Image();
       await new Promise<void>((resolve, reject) => {
         image.onload = () => resolve();
         image.onerror = () => reject(new Error("quadro inválido"));
-        image.src = shot.objectUrl;
+        image.src = shot.url;
       });
       if (frameUrlRef.current) URL.revokeObjectURL(frameUrlRef.current);
-      frameUrlRef.current = shot.objectUrl;
+      frameUrlRef.current = shot.url;
       setFrameImage(image);
       setFrameTime(shot.time);
     } catch {
@@ -130,8 +130,8 @@ export function ClipCover({
     const shots = await Promise.all(
       times.map(async (time) => {
         try {
-          const shot = await captureClipThumbnail(src, time, { width: 270, quality: 0.8 });
-          return { time: shot.time, url: shot.objectUrl };
+          const shot = await captureFrame(src, time, 270);
+          return { time: shot.time, url: shot.url };
         } catch {
           return null;
         }
