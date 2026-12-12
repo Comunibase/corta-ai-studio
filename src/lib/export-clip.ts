@@ -6,7 +6,7 @@ import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
 import { captionPresetStyle, drawCaptionLine, resolveCaptionFontFamily } from "./caption-presets";
 import { getDuckedMusicVolume } from "./audio-preview";
-import { loudnessGain, measureLoudness } from "./loudness"; import { buildPlaybackSegments, playbackDuration, playbackElapsed, type ClipCleanup } from "./cleanup";
+import { loudnessGain, measureLoudness } from "./loudness"; import { activeProfanityHits, beepGainForVolume, censorIntervalsForSegments, maskCaptionCues, maskTimedWords } from "./profanity"; import { buildPlaybackSegments, playbackDuration, playbackElapsed, type ClipCleanup } from "./cleanup";
 
 export type ExportOptions = {
   src: string;
@@ -33,7 +33,7 @@ export type ExportOptions = {
   narrationFadeIn?: number | undefined;
   narrationFadeOut?: number | undefined;
   duckMusicDuringNarration?: boolean | undefined;
-  normalizeVolume?: boolean | undefined;
+  normalizeVolume?: boolean | undefined; censorProfanity?: boolean | undefined; censorMode?: "beep" | "silence" | undefined; censorExcluded?: string[] | undefined;
   onWarning?: ((message: string) => void) | undefined;
   cameraAngles?: ClipCameraAngle[] | undefined;
   cameraSwitches?: ClipCameraSwitch[] | undefined;
@@ -374,7 +374,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     orientation === "vertical" &&
     videoModeFromLegacy({ videoMode: opts.videoMode, orientation, framingMode }) === "blurred";
   validateExportResolution(opts.resolution);
-  if (!validateCaptionCues(opts.captionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
+  if (!validateCaptionCues(exportCaptionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
   if (opts.backgroundMusic) validateBackgroundAudio(opts.backgroundMusic);
   if (opts.narration) validateBackgroundAudio(opts.narration);
@@ -434,7 +434,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let narration: HTMLAudioElement | null = null;
   let narrationUrl: string | null = null;
   let narrationStarted = false;
-  let originalGainNode: GainNode | null = null;
+  let originalGainNode: GainNode | null = null; let censorGainNode: GainNode | null = null;
   let musicGainNode: GainNode | null = null;
   let narrationGainNode: GainNode | null = null;
   let cameraVideos: Array<{ id: string; syncOffset: number; element: HTMLVideoElement }> = [];
@@ -501,7 +501,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       throw new Error("O vídeo não possui duração ou dimensões válidas para este corte.");
     }
 
-    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const segments = buildPlaybackSegments({ start: opts.start, end: opts.end, hookSegment: hookSegment ?? undefined, cleanup: opts.cleanup ?? undefined }); const totalDuration = playbackDuration(segments); let segmentIndex = 0; let transitioning = false; if (Math.abs(video.currentTime - (segments[0]?.start ?? opts.start)) > 0.01) {
+    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const segments = buildPlaybackSegments({ start: opts.start, end: opts.end, hookSegment: hookSegment ?? undefined, cleanup: opts.cleanup ?? undefined }); const totalDuration = playbackDuration(segments); const censorHits = opts.censorProfanity ? activeProfanityHits(opts.timedWords ?? [], opts.censorExcluded) : []; const censorIntervals = censorIntervalsForSegments(censorHits, segments); const exportCaptionCues = opts.censorProfanity ? maskCaptionCues(opts.captionCues, censorHits) : opts.captionCues; const exportTimedWords = opts.censorProfanity && opts.timedWords ? maskTimedWords(opts.timedWords, opts.censorExcluded) : opts.timedWords; let segmentIndex = 0; let transitioning = false; if (Math.abs(video.currentTime - (segments[0]?.start ?? opts.start)) > 0.01) {
       const seeked = waitForMediaEvent(video, "seeked", opts.signal);
       video.currentTime = (segments[0]?.start ?? opts.start);
       await seeked;
@@ -793,12 +793,12 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         ctx.restore();
       }
       if (opts.hookEnabled !== false && opts.hook?.trim() && playbackElapsed(segments, segmentIndex, video.currentTime) < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
-        const text = captionCueAt(opts.captionCues, video.currentTime);
+        const text = captionCueAt(exportCaptionCues, video.currentTime);
         if (text) {
           const scaleFactor = W / 1080;
           const style = opts.captionStyle ?? DEFAULT_CAPTION_STYLE;
-          const activeCue = (opts.captionCues ?? []).find((cue) => video.currentTime >= cue.start && video.currentTime < cue.end);
-          const timedWords = activeCue ? (opts.timedWords ?? []).filter((word) => word.start >= activeCue.start && word.end <= activeCue.end) : [];
+          const activeCue = (exportCaptionCues ?? []).find((cue) => video.currentTime >= cue.start && video.currentTime < cue.end);
+          const timedWords = activeCue ? (exportTimedWords ?? []).filter((word) => word.start >= activeCue.start && word.end <= activeCue.end) : [];
           const wordsMatch = !!activeCue && timedWords.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCue.text.trim().replace(/\s+/g, " ").toLowerCase();
           const popScale = style.animation === "pop" && activeCue ? getCaptionPopScale(activeCue.start, video.currentTime) : 1;
           const fontSize = style.fontSize * scaleFactor * popScale;
