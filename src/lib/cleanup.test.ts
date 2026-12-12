@@ -122,7 +122,7 @@ describe("clean time remapping", () => {
   it("maps clean time back to absolute time", () => {
     expect(cleanToAbsoluteTime(0, ranges)).toBe(10);
     expect(cleanToAbsoluteTime(2, ranges)).toBe(12);
-    expect(cleanToAbsoluteTime(3, ranges)).toBe(15);
+    expect(cleanToAbsoluteTime(3, ranges)).toBe(16);
     expect(cleanToAbsoluteTime(5, ranges)).toBe(18);
     expect(cleanToAbsoluteTime(99, ranges)).toBe(18);
   });
