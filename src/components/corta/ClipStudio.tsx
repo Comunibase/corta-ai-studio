@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
 import { BROLL_FILE_TYPES, BROLL_MAX_FILE_BYTES, BROLL_MAX_OVERLAYS, BROLL_MAX_TOTAL_BYTES, getActiveBrollOverlayIds, getBrollOpacity, isBrollImageFile } from "@/lib/broll-edit";
-import { StockBrollSearch } from "./StockBrollSearch";
+import { StockBrollSearch } from "./StockBrollSearch";import { BrollSuggestions } from "./BrollSuggestions";
 import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, activeCleanupRanges, cleanToAbsoluteTime, cleanupRemovedSeconds, detectKeepRanges, keepRangesDuration, remapCaptionCues, snapToKeepRanges } from "@/lib/cleanup";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
@@ -97,7 +97,7 @@ export function ClipStudio({
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(clip.start);
   // Mesmo caminho para arquivo local e item baixado do banco: mesmos limites e modelo.
-  const addBrollFiles = (files: File[]): boolean => {
+  const addBrollFiles = (files: File[], placement?: { start: number; duration: number }): boolean => {
     if (!files.length) return false;
     const existing = clip.brollOverlays ?? [];
     if (existing.length + files.length > BROLL_MAX_OVERLAYS) { toast.error("Você pode adicionar até 3 inserções B-roll por corte."); return false; }
@@ -106,8 +106,8 @@ export function ClipStudio({
     if (!accepted.length) return false;
     const totalBytes = existing.reduce((sum, overlay) => sum + overlay.file.size, 0) + accepted.reduce((sum, file) => sum + file.size, 0);
     if (totalBytes > BROLL_MAX_TOTAL_BYTES) { toast.error("As inserções B-roll podem ocupar até 300 MB por corte."); return false; }
-    const start = Math.max(clip.start, Math.min(clip.end - 1, Math.round(time * 10) / 10));
-    const added: ClipBrollOverlay[] = accepted.map((file) => ({ id: crypto.randomUUID(), name: file.name, file, start, end: Math.min(clip.end, start + 5), sourceOffset: 0, layout: "pip", scale: 35, transitionIn: 0.3, transitionOut: 0.3 }));
+    const start = Math.max(clip.start, Math.min(clip.end - 1, Math.round((placement?.start ?? time) * 10) / 10));
+    const added: ClipBrollOverlay[] = accepted.map((file) => ({ id: crypto.randomUUID(), name: file.name, file, start, end: Math.min(clip.end, start + (placement?.duration ?? 5)), sourceOffset: 0, layout: "pip", scale: 35, transitionIn: 0.3, transitionOut: 0.3 }));
     onChange({ ...clip, brollOverlays: [...existing, ...added] });
     return true;
   };
@@ -893,7 +893,7 @@ export function ClipStudio({
             </div>
           ) : <p className="text-xs text-muted-foreground">Nenhuma inserção B-roll carregada.</p>}
           <Button type="button" variant="outline" className="w-full" onClick={() => brollInput.current?.click()} disabled={(clip.brollOverlays ?? []).length >= BROLL_MAX_OVERLAYS}>Adicionar vídeos ou imagens B-roll</Button>
-              <StockBrollSearch onAdd={(file) => addBrollFiles([file])} disabled={(clip.brollOverlays ?? []).length >= BROLL_MAX_OVERLAYS} onOpenSettings={onOpenSettings} />
+              <BrollSuggestions words={effectiveWords} clipStart={clip.start} clipEnd={clip.end} existing={clip.brollOverlays ?? []} disabled={(clip.brollOverlays ?? []).length >= BROLL_MAX_OVERLAYS} onAccept={(file, suggestion) => addBrollFiles([file], { start: suggestion.start, duration: suggestion.end - suggestion.start })} onOpenSettings={onOpenSettings} /><StockBrollSearch onAdd={(file) => addBrollFiles([file])} disabled={(clip.brollOverlays ?? []).length >= BROLL_MAX_OVERLAYS} onOpenSettings={onOpenSettings} />
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Câmeras adicionais">
