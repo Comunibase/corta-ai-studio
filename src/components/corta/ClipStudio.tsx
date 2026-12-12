@@ -626,10 +626,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
   };
   const clipDuration = Math.max(0.1, clip.end - clip.start);
   const progress = Math.min(1, Math.max(0, previewElapsed / previewDuration));
-  const narrationTimelineStart = Math.min(100, Math.max(0, narrationOffset / clipDuration * 100));
-  const narrationTimelineEnd = Math.min(clipDuration, narrationOffset + (narrationDuration > 0 ? narrationDuration : clipDuration - narrationOffset));
-  const narrationTimelineWidth = Math.max(0, narrationTimelineEnd - narrationOffset) / clipDuration * 100;
-
+         
   const runExport = async (hookVersion?: { variant: HookVariant; phrase: string }): Promise<boolean> => {
     const controller = new AbortController();
     abort.current = controller;
@@ -813,7 +810,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
               </span>
             </button>
           )}
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-background/40">
+          <div role="slider" aria-label="Buscar posição na prévia" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} tabIndex={0} title="Clique para buscar uma posição" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); const ratio = rect.width > 0 ? Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) : 0; seekWithinClip(cleanToAbsoluteTime(ratio * previewDuration, previewRanges)); }} onKeyDown={(event) => { if (event.key === "ArrowRight") seekWithinClip(cleanToAbsoluteTime(Math.min(previewDuration, previewElapsed + 5), previewRanges)); if (event.key === "ArrowLeft") seekWithinClip(cleanToAbsoluteTime(Math.max(0, previewElapsed - 5), previewRanges)); }} className="absolute inset-x-0 bottom-0 z-[60] h-3 cursor-pointer bg-background/40">
             <div className="h-full bg-primary" style={{ width: `${progress * 100}%` }} />
           </div>
         </div>
