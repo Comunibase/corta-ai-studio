@@ -14,6 +14,7 @@ import { Route as ApiFindClipsRouteImport } from './routes/api/find-clips'; impo
 import { Route as ApiTestSessionRouteImport } from './routes/api/test-session'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiYoutubeAnalysisRouteImport } from './routes/api/youtube-analysis'
+import { Route as ApiYoutubeSearchRouteImport } from './routes/api/youtube-search'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiAuthSignupRouteImport } from './routes/api/auth/signup'
@@ -43,6 +44,11 @@ const ApiYoutubeAnalysisRoute = ApiYoutubeAnalysisRouteImport.update({
   path: '/api/youtube-analysis',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiYoutubeSearchRoute = ApiYoutubeSearchRouteImport.update({
+  id: '/api/youtube-search',
+  path: '/api/youtube-search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
   id: '/api/auth/login',
   path: '/api/auth/login',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
+  '/api/youtube-search': typeof ApiYoutubeSearchRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/signup': typeof ApiAuthSignupRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
+  '/api/youtube-search': typeof ApiYoutubeSearchRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/signup': typeof ApiAuthSignupRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
+  '/api/youtube-search': typeof ApiYoutubeSearchRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/signup': typeof ApiAuthSignupRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/api/test-session'
     | '/api/transcribe'
     | '/api/youtube-analysis'
+    | '/api/youtube-search'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/signup'
@@ -108,6 +118,7 @@ export interface FileRouteTypes {
     | '/api/test-session'
     | '/api/transcribe'
     | '/api/youtube-analysis'
+    | '/api/youtube-search'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/signup'
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/api/test-session'
     | '/api/transcribe'
     | '/api/youtube-analysis'
+    | '/api/youtube-search'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/signup'
@@ -129,6 +141,7 @@ export interface RootRouteChildren {
   ApiTestSessionRoute: typeof ApiTestSessionRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiYoutubeAnalysisRoute: typeof ApiYoutubeAnalysisRoute
+  ApiYoutubeSearchRoute: typeof ApiYoutubeSearchRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthSignupRoute: typeof ApiAuthSignupRoute
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiYoutubeAnalysisRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/youtube-search': {
+      id: '/api/youtube-search'
+      path: '/api/youtube-search'
+      fullPath: '/api/youtube-search'
+      preLoaderRoute: typeof ApiYoutubeSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/login': {
       id: '/api/auth/login'
       path: '/api/auth/login'
@@ -201,6 +221,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTestSessionRoute: ApiTestSessionRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiYoutubeAnalysisRoute: ApiYoutubeAnalysisRoute,
+  ApiYoutubeSearchRoute: ApiYoutubeSearchRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthSignupRoute: ApiAuthSignupRoute,
