@@ -100,12 +100,12 @@
 
 @layer base {
   * { border-color: var(--color-border); }
-  html { color-scheme: light; }
+  html { color-scheme: light; max-width: 100%; overflow-x: hidden; overflow-x: clip; }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
+    -webkit-font-smoothing: antialiased; max-width: 100%; overflow-x: hidden; overflow-x: clip;
   }
   h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.03em; }
 }
