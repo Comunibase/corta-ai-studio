@@ -37,7 +37,7 @@ export function useTheme(): {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
-    document.documentElement.dataset.theme = resolvedTheme;
+    document.documentElement.dataset["theme"] = resolvedTheme;
   }, [resolvedTheme]);
 
   const setPreference = useCallback((next: ThemePreference) => {
