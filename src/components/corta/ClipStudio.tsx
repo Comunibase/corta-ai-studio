@@ -171,8 +171,8 @@ export function ClipStudio({
     v.pause();
     const seekToClip = () => {
       if (!Number.isFinite(v.duration) || v.duration <= 0) return;
-      v.currentTime = Math.min(clip.start, Math.max(0, v.duration - 0.05));
-      setTime(previewRanges[0].start);
+      v.currentTime = Math.min((previewRanges[0]?.start ?? clip.start), Math.max(0, v.duration - 0.05));
+      setTime((previewRanges[0]?.start ?? clip.start));
     };
     if (v.readyState >= HTMLMediaElement.HAVE_METADATA) seekToClip();
     else v.addEventListener("loadedmetadata", seekToClip, { once: true });
@@ -381,13 +381,13 @@ export function ClipStudio({
   const onTime = () => {
     const v = video.current;
     if (!v) return;
-    setTime(v.currentTime); if (activeHookSegment && hookIntroRef.current && v.currentTime >= activeHookSegment.end && v.currentTime < clip.end) { hookIntroRef.current = false; previewRangeIndexRef.current = 0; v.currentTime = previewRanges[0].start; syncBlurredBackground(); return; }
-    if (!hookIntroRef.current && cleanupRanges) { const range = previewRanges[previewRangeIndexRef.current]; if (range && v.currentTime >= range.end) { const nextRange = previewRanges[previewRangeIndexRef.current + 1]; if (nextRange) { previewRangeIndexRef.current += 1; v.currentTime = nextRange.start; setTime(nextRange.start); syncPreviewAudio(nextRange.start); syncPreviewCameras(nextRange.start); syncPreviewBroll(nextRange.start); syncBlurredBackground(); return; } } } if (v.currentTime >= previewRanges[previewRanges.length - 1].end) {
+    setTime(v.currentTime); if (activeHookSegment && hookIntroRef.current && v.currentTime >= activeHookSegment.end && v.currentTime < clip.end) { hookIntroRef.current = false; previewRangeIndexRef.current = 0; v.currentTime = (previewRanges[0]?.start ?? clip.start); syncBlurredBackground(); return; }
+    if (!hookIntroRef.current && cleanupRanges) { const range = previewRanges[previewRangeIndexRef.current]; if (range && v.currentTime >= range.end) { const nextRange = previewRanges[previewRangeIndexRef.current + 1]; if (nextRange) { previewRangeIndexRef.current += 1; v.currentTime = nextRange.start; setTime(nextRange.start); syncPreviewAudio(nextRange.start); syncPreviewCameras(nextRange.start); syncPreviewBroll(nextRange.start); syncBlurredBackground(); return; } } } if (v.currentTime >= (previewRanges.at(-1)?.end ?? clip.end)) {
       v.pause();
       musicPreview.current?.pause(); syncBlurredBackground();
       narrationPreview.current?.pause();
-      previewRangeIndexRef.current = 0; v.currentTime = previewRanges[0].start; syncBlurredBackground();
-      setTime(previewRanges[0].start);
+      previewRangeIndexRef.current = 0; v.currentTime = (previewRanges[0]?.start ?? clip.start); syncBlurredBackground();
+      setTime((previewRanges[0]?.start ?? clip.start));
       setPlaying(false);
       return;
     }
@@ -400,7 +400,7 @@ export function ClipStudio({
     const v = video.current;
     if (!v) return;
     if (v.paused) {
-      if (v.currentTime < clip.start || v.currentTime >= previewRanges[previewRanges.length - 1].end || (activeHookSegment && !hookIntroRef.current && v.currentTime <= previewRanges[0].start + 0.05)) { if (activeHookSegment && !hookIntroRef.current) { v.currentTime = activeHookSegment.start; hookIntroRef.current = true; } else { previewRangeIndexRef.current = 0; v.currentTime = previewRanges[0].start; } } else if (cleanupRanges) { const snapped = snapToKeepRanges(v.currentTime, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; if (snapped.time > v.currentTime) v.currentTime = snapped.time; } } syncBlurredBackground();
+      if (v.currentTime < clip.start || v.currentTime >= (previewRanges.at(-1)?.end ?? clip.end) || (activeHookSegment && !hookIntroRef.current && v.currentTime <= (previewRanges[0]?.start ?? clip.start) + 0.05)) { if (activeHookSegment && !hookIntroRef.current) { v.currentTime = activeHookSegment.start; hookIntroRef.current = true; } else { previewRangeIndexRef.current = 0; v.currentTime = (previewRanges[0]?.start ?? clip.start); } } else if (cleanupRanges) { const snapped = snapToKeepRanges(v.currentTime, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; if (snapped.time > v.currentTime) v.currentTime = snapped.time; } } syncBlurredBackground();
       try {
         await v.play();
         setPlaying(true);
@@ -431,7 +431,7 @@ export function ClipStudio({
   };
 
   const seekWithinClip = (nextTime: number) => { hookIntroRef.current = false;
-    const clamped = Math.max(clip.start, Math.min(clip.end, nextTime)); let next = clamped; if (cleanupRanges) { const lastRange = previewRanges[previewRanges.length - 1]; if (clamped >= lastRange.end) { previewRangeIndexRef.current = previewRanges.length - 1; next = Math.max(lastRange.start, lastRange.end - 0.01); } else { const snapped = snapToKeepRanges(clamped, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; next = snapped.time; } } }
+    const clamped = Math.max(clip.start, Math.min(clip.end, nextTime)); let next = clamped; if (cleanupRanges) { const lastRange = previewRanges[previewRanges.length - 1]; if (clamped >= (lastRange?.end ?? clip.end)) { previewRangeIndexRef.current = previewRanges.length - 1; next = Math.max((lastRange?.start ?? clip.start), (lastRange?.end ?? clip.end) - 0.01); } else { const snapped = snapToKeepRanges(clamped, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; next = snapped.time; } } }
     if (video.current) video.current.currentTime = next;
     setTime(next);
     syncPreviewAudio(next);
