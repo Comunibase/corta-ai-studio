@@ -1237,9 +1237,9 @@ function Index() {
 
       <div className="min-w-0 max-w-full overflow-x-clip lg:pl-[264px]">
         <header className="studio-topbar sticky top-0 z-40 flex h-[76px] w-full max-w-full items-center justify-between gap-3 px-4 sm:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Logo variant="mono" size={20} /></div>
-            <span className="font-display text-lg font-extrabold">Corta<span className="text-primary">AI</span></span>
+          <div className="flex items-center gap-3 lg:hidden">
+            <Logo variant="full" size={40} />
+            {/* Logo completa igual à da barra lateral; no desktop a sidebar já a mostra, sem duplicar no topo. */}
           </div>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Navegação principal">
             <button type="button" onClick={() => { reset(); window.scrollTo({ top: 0, behavior: "smooth" }); }} className={`topbar-nav-link${phase.kind === "idle" ? " active" : ""}`} aria-current={phase.kind === "idle" ? "page" : undefined}><LayoutDashboard className="size-4" /> Visão geral</button>
