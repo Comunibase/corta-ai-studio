@@ -67,7 +67,7 @@ export function NicheTemplates({
   words: TimedWord[];
   clipCount: number;
   onChange: (clip: Clip) => void;
-  onApplyToAll?: (template: NicheTemplate) => void;
+  onApplyToAll?: ((template: NicheTemplate) => void) | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [customTemplates, setCustomTemplates] = useState<NicheTemplate[]>([]);
