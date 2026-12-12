@@ -374,7 +374,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     orientation === "vertical" &&
     videoModeFromLegacy({ videoMode: opts.videoMode, orientation, framingMode }) === "blurred";
   validateExportResolution(opts.resolution);
-  if (!validateCaptionCues(exportCaptionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
+  if (!validateCaptionCues(opts.captionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
   if (opts.backgroundMusic) validateBackgroundAudio(opts.backgroundMusic);
   if (opts.narration) validateBackgroundAudio(opts.narration);
