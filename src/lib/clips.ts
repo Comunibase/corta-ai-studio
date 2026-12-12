@@ -78,17 +78,17 @@ function clampVideoAdjustNumber(value: unknown, min: number, max: number, fallba
 export function normalizeVideoAdjust(value: unknown): VideoAdjust {
   const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const color =
-    typeof raw.backgroundColor === "string" &&
-    /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw.backgroundColor.trim())
-      ? raw.backgroundColor.trim()
+    typeof raw["backgroundColor"] === "string" &&
+    /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw["backgroundColor"].trim())
+      ? raw["backgroundColor"].trim()
       : undefined;
   return {
-    zoom: clampVideoAdjustNumber(raw.zoom, 1, 2.5, DEFAULT_VIDEO_ADJUST.zoom),
-    offsetX: clampVideoAdjustNumber(raw.offsetX, -50, 50, DEFAULT_VIDEO_ADJUST.offsetX),
-    offsetY: clampVideoAdjustNumber(raw.offsetY, -50, 50, DEFAULT_VIDEO_ADJUST.offsetY),
-    foregroundScale: clampVideoAdjustNumber(raw.foregroundScale, 50, 100, DEFAULT_VIDEO_ADJUST.foregroundScale),
-    blurStrength: clampVideoAdjustNumber(raw.blurStrength, 0, 60, DEFAULT_VIDEO_ADJUST.blurStrength),
-    backgroundDarken: clampVideoAdjustNumber(raw.backgroundDarken, 0, 80, DEFAULT_VIDEO_ADJUST.backgroundDarken),
+    zoom: clampVideoAdjustNumber(raw["zoom"], 1, 2.5, DEFAULT_VIDEO_ADJUST.zoom),
+    offsetX: clampVideoAdjustNumber(raw["offsetX"], -50, 50, DEFAULT_VIDEO_ADJUST.offsetX),
+    offsetY: clampVideoAdjustNumber(raw["offsetY"], -50, 50, DEFAULT_VIDEO_ADJUST.offsetY),
+    foregroundScale: clampVideoAdjustNumber(raw["foregroundScale"], 50, 100, DEFAULT_VIDEO_ADJUST.foregroundScale),
+    blurStrength: clampVideoAdjustNumber(raw["blurStrength"], 0, 60, DEFAULT_VIDEO_ADJUST.blurStrength),
+    backgroundDarken: clampVideoAdjustNumber(raw["backgroundDarken"], 0, 80, DEFAULT_VIDEO_ADJUST.backgroundDarken),
     ...(color ? { backgroundColor: color } : {}),
   };
 }
