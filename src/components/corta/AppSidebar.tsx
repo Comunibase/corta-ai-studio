@@ -59,7 +59,7 @@ export function AppSidebar({
                 }`}
               >
                 <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                {item.label}
+                <span className="max-w-full break-words text-center leading-tight">{item.label}</span>
                 {item.premium && (
                   <span className="rounded-full bg-gradient-to-r from-amber-400 to-violet-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
                     Premium
@@ -80,7 +80,7 @@ export function AppSidebar({
       </aside>
       <nav
         aria-label="Navegação principal"
-        className={`fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.35)] backdrop-blur lg:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-50 grid w-full max-w-full grid-cols-5 overflow-x-clip border-t px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.35)] backdrop-blur lg:hidden ${
           isDark ? "border-white/10 bg-[#141033]" : "border-[#1A1246]/10 bg-white"
         }`}
       >
@@ -93,7 +93,7 @@ export function AppSidebar({
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={isActive ? "page" : undefined}
-              className={`flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-3 text-xs font-medium ${
+              className={`flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-3 text-[10px] leading-tight font-medium ${
                 isActive
                   ? isDark
                     ? "text-cyan-300"
@@ -110,7 +110,7 @@ export function AppSidebar({
                 aria-hidden="true"
               />
               <Icon className="h-6 w-6" aria-hidden="true" />
-              {item.label}
+              <span className="max-w-full break-words text-center leading-tight">{item.label}</span>
               {item.premium && (
                 <span className="rounded-full bg-gradient-to-r from-amber-400 to-violet-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
                   Premium
