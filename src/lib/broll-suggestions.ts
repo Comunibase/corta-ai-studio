@@ -1,5 +1,5 @@
 import type { TimedWord } from "./clips";
-import { callUserGeminiText } from "./user-gemini-client";
+import { describeUserGeminiError } from "./user-gemini-client";
 
 /**
  * Passo 30 — B-roll automático pela fala (Premium, sem bloquear uso).
@@ -295,7 +295,7 @@ export interface BrollSuggestionResult {
   notice?: string;
 }
 
-export async function suggestBrollFromSpeech(
+async function callGeminiText(apiKey: string, prompt: string): Promise<string> { const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 1024 } }) }); if (!response.ok) throw new Error(describeUserGeminiError(response.status)); const payload = (await response.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }; const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? ""; if (!text) throw new Error("A IA não retornou sugestões analisáveis. Tente de novo."); return text; } export async function suggestBrollFromSpeech(
   words: TimedWord[],
   options: BrollSuggestionOptions,
   deps: BrollSuggestionDeps = {},
@@ -309,7 +309,7 @@ export async function suggestBrollFromSpeech(
   if (apiKey || deps.callText) {
     try {
       const callText =
-        deps.callText ?? ((prompt: string) => callUserGeminiText(apiKey as string, prompt));
+        deps.callText ?? ((prompt: string) => callGeminiText(apiKey as string, prompt));
       const text = await callText(buildBrollSuggestionPrompt(words, options));
       const suggestions = finalizeBrollSuggestions(
         parseBrollSuggestionsResponse(text),
