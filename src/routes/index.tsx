@@ -25,6 +25,9 @@ import { createLocalProjectId, deleteLocalProject, filterLocalProjects, listLoca
 import { canDeleteLocalJob, canResumeLocalJob, deleteLocalJob, listLocalJobsWithIssues, saveLocalJob, withLocalJobLock, type LocalJob } from "@/lib/local-jobs";
 import { exportLocalProjectBackup, importLocalProjectBackup } from "@/lib/project-backup";
 import { detectSceneChanges, type SceneChange } from "@/lib/scene-detection";
+import { readGroqTranscriptionNoticeAcknowledged, resolveUserApiKey, saveGroqTranscriptionNoticeAcknowledged } from "@/lib/api-keys";
+import { GroqTranscriptionError } from "@/lib/groq-transcription";
+import { UserGeminiError, findClipsWithUserGeminiKey } from "@/lib/user-gemini-client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -957,12 +960,21 @@ function Index() {
         let checkpointQueue = Promise.resolve();
         let checkpointWarningShown = false;
         const completedChunks = [...(resumeJob?.completedChunks ?? [])];
-        segs = await transcribeVideo(
+        let groqApiKey = resolveUserApiKey("groq");
+        if (groqApiKey && !readGroqTranscriptionNoticeAcknowledged()) {
+          const useGroq = window.confirm(
+            "Com a sua chave Groq, o áudio é enviado direto do seu aparelho para a Groq, na sua conta.\n\nOK: transcrever com a sua chave Groq. Cancelar: transcrever pelo servidor.",
+          );
+          if (useGroq) saveGroqTranscriptionNoticeAcknowledged();
+          else groqApiKey = null;
+        }
+        const runTranscribe = (key: string | null) => transcribeVideo(
           file,
           (p) => setPhase({ kind: "processing", stage: p.phase, done: p.done, total: p.total }),
           controller.signal,
           {
             completedChunks,
+          groqApiKey: key,
             onChunkComplete: (chunk) => {
               checkpointQueue = checkpointQueue.then(async () => {
                 const existingIndex = completedChunks.findIndex((item) => item.index === chunk.index);
@@ -984,11 +996,18 @@ function Index() {
                     toast.warning((error as Error).message || "Não foi possível salvar todos os blocos concluídos.");
                   }
                 }
-              });
+        });
               return checkpointQueue;
             },
           },
         );
+        try {
+          segs = await runTranscribe(groqApiKey);
+        } catch (error) {
+          if (!(error instanceof GroqTranscriptionError)) throw error;
+          if (!window.confirm(`${error.message}\n\nTentar transcrever pelo servidor? O vídeo e os blocos já transcritos são mantidos.`)) throw error;
+          segs = await runTranscribe(null);
+        }
       }
       if (controller.signal.aborted) return;
       if (jobSaved) {
@@ -1023,10 +1042,7 @@ function Index() {
         toast.info("Seleção cancelada. Nenhum dado foi enviado ao Gemini.");
         return;
       }
-      const response = await fetch("/api/find-clips", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+        const findClipsInput = {
           duration: dur,
           segments: segs,
           visualEvidence,
@@ -1035,19 +1051,52 @@ function Index() {
           maxClipSeconds,
           maxClips,
           selectionMode,
-          consent: { acceptedFreeTierDataUse: true, videoVisibility: "test" },
-        }),
-        signal: controller.signal,
-      });
-      const res = await response.json().catch(() => null) as { ok?: boolean; message?: string; clips?: Clip[]; diagnostic?: { stage?: string; errorType?: string; status?: number; detail?: string } } | null;
-      if (controller.signal.aborted) return;
-      if (!response.ok || !res?.ok || !Array.isArray(res.clips)) {
-        const diagnostic = res?.diagnostic?.stage ? ` [etapa: ${res.diagnostic.stage}; HTTP: ${res.diagnostic.status ?? "n/d"}; tipo: ${res.diagnostic.errorType ?? "unknown"}; detalhe: ${res.diagnostic.detail ?? "indisponível"}]` : "";
-        throw new Error(`${res?.message || `Falha na seleção de cortes (HTTP ${response.status}).`}${diagnostic}`);
-      }
-      if (!res.clips.length) throw new Error("Não foram encontrados cortes nesta tentativa. Você pode retomar a seleção sem reenviar o vídeo.");
-      setClips(res.clips);
-      const nextActiveId = res.clips[0]?.id ?? null;
+        } as Parameters<typeof findClipsWithUserGeminiKey>[0];
+        const consent = {
+          acceptedFreeTierDataUse: true,
+          videoVisibility: "test",
+        } as const;
+        const findClipsOnServer = async (): Promise<Awaited<ReturnType<typeof findClipsWithUserGeminiKey>>> => {
+          const response = await fetch("/api/find-clips", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ...findClipsInput, consent }),
+            signal: controller.signal,
+          });
+          const res = (await response.json().catch(() => null)) as {
+            ok?: boolean; message?: string; clips?: Awaited<ReturnType<typeof findClipsWithUserGeminiKey>>;
+            diagnostic?: { stage?: string; errorType?: string; status?: number; detail?: string };
+          } | null;
+          if (controller.signal.aborted) return [];
+          if (!response.ok || !res?.ok || !Array.isArray(res.clips)) {
+            const diagnostic = res?.diagnostic?.stage
+              ? ` [etapa: ${res.diagnostic.stage}; HTTP: ${res.diagnostic.status ?? "n/d"}; tipo: ${res.diagnostic.errorType ?? "unknown"}; detalhe: ${res.diagnostic.detail ?? "sem detalhe"}]`
+              : "";
+            throw new Error(
+              `${res?.message || `Falha na seleção de cortes (HTTP ${response.status}).`}${diagnostic}`,
+            );
+          }
+          return res.clips;
+        };
+        const geminiApiKey = resolveUserApiKey("gemini");
+        let foundClips: Awaited<ReturnType<typeof findClipsWithUserGeminiKey>>;
+        if (geminiApiKey) {
+          try {
+            foundClips = await findClipsWithUserGeminiKey(
+              findClipsInput, consent, geminiApiKey, fetch, controller.signal,
+             );
+          } catch (error) {
+            if (!(error instanceof UserGeminiError)) throw error;
+            if (!window.confirm(`${error.message}\n\nTentar selecionar os cortes pelo servidor?`)) throw error;
+            foundClips = await findClipsOnServer();
+          }
+        } else {
+          foundClips = await findClipsOnServer();
+        }
+        if (controller.signal.aborted) return;
+      if (!foundClips.length) throw new Error("Não foram encontrados cortes nesta tentativa. Você pode retomar a seleção sem reenviar o vídeo.");
+      setClips(foundClips);
+      const nextActiveId = foundClips[0]?.id ?? null;
       setActiveId(nextActiveId);
       setPhase({ kind: "results" });
       if (jobSaved) {
@@ -1056,7 +1105,7 @@ function Index() {
           stage: "reviewing",
           status: "ready",
           segments: segs,
-          clips: res.clips,
+          clips: foundClips,
           activeId: nextActiveId,
           error: undefined,
           updatedAt: Date.now(),

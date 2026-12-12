@@ -91,7 +91,7 @@ describe("Gemini clip selection adapter", () => {
   it("does not call the provider without a server API key", async () => {
     const fetcher = vi.fn<typeof fetch>();
     await expect(selectClipsWithGemini(input, consent, " ", fetcher))
-      .rejects.toThrow(/GEMINI_API_KEY/);
+      .rejects.toThrow(/Chave do Gemini não configurada/);
     expect(fetcher).not.toHaveBeenCalled();
   });
 

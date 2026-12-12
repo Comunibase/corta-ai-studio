@@ -118,3 +118,65 @@ export function removeApiKey(
     return false;
   }
 }
+
+// Passo 25: uso das chaves do usuário direto do navegador (opt-in por
+// interruptor nas Configurações; ligado por padrão quando há chave salva).
+// Desligar volta ao caminho do servidor sem apagar a chave.
+export const API_KEY_USE_STORAGE_KEYS: Record<ApiKeyProvider, string> = {
+  gemini: "corta-api-key-use-gemini",
+  groq: "corta-api-key-use-groq",
+};
+
+export const GROQ_TRANSCRIPTION_NOTICE_STORAGE_KEY = "corta-groq-transcription-notice-acknowledged";
+
+export function readApiKeyUseEnabled(
+  provider: ApiKeyProvider,
+  storage: ApiKeyStorage | null = browserStorage(),
+): boolean {
+  try {
+    return storage?.getItem(API_KEY_USE_STORAGE_KEYS[provider]) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function saveApiKeyUseEnabled(
+  provider: ApiKeyProvider,
+  enabled: boolean,
+  storage: ApiKeyStorage | null = browserStorage(),
+): void {
+  try {
+    storage?.setItem(API_KEY_USE_STORAGE_KEYS[provider], enabled ? "1" : "0");
+  } catch {
+    // Sem armazenamento disponível, a preferência vale só nesta sessão.
+  }
+}
+
+/** Chave a usar direto do navegador, ou null para seguir pelo servidor. */
+export function resolveUserApiKey(
+  provider: ApiKeyProvider,
+  storage: ApiKeyStorage | null = browserStorage(),
+): string | null {
+  if (!readApiKeyUseEnabled(provider, storage)) return null;
+  return readApiKey(provider, storage);
+}
+
+export function readGroqTranscriptionNoticeAcknowledged(
+  storage: ApiKeyStorage | null = browserStorage(),
+): boolean {
+  try {
+    return storage?.getItem(GROQ_TRANSCRIPTION_NOTICE_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveGroqTranscriptionNoticeAcknowledged(
+  storage: ApiKeyStorage | null = browserStorage(),
+): void {
+  try {
+    storage?.setItem(GROQ_TRANSCRIPTION_NOTICE_STORAGE_KEY, "1");
+  } catch {
+    // Sem armazenamento, o aviso volta na próxima sessão.
+  }
+}

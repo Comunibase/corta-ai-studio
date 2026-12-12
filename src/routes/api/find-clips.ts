@@ -2,8 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 import { readLimitedBody } from "@/lib/limited-body.server";
-import { findClipsInputSchema } from "@/lib/clips.functions";
-import { normalizeClips, selectClipsAcrossTimeline } from "@/lib/clips";
+import { finalizeSelectedClips, findClipsInputSchema } from "@/lib/find-clips-shared";
 import { selectClipsWithGemini, GeminiClipSelectionProviderError } from "@/lib/gemini-clip-selection.server";
 
 const MAX_REQUEST_BYTES = 6 * 1024 * 1024;
@@ -80,10 +79,7 @@ export const Route = createFileRoute("/api/find-clips")({
               fetch,
               signal,
             );
-            const data = parsed.data;
-            const clips = normalizeClips(output.clips, data.duration)
-              .filter((clip) => clip.end - clip.start >= data.minClipSeconds && clip.end - clip.start <= data.maxClipSeconds);
-            const distributedClips = selectClipsAcrossTimeline(clips, data.maxClips, data.duration);
+        const distributedClips = finalizeSelectedClips(output.clips, parsed.data);
             if (!distributedClips.length) {
               return jsonResponse({ ok: false, message: "Não encontrei bons trechos neste vídeo." }, 422);
             }

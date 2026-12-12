@@ -3,6 +3,7 @@ import { createParser } from "eventsource-parser";
 import { encodeWav } from "./audio";
 import { decodeToMonoChunks } from "./audio-stream";
 import type { Segment, TranscribedChunk } from "./clips";
+import { GroqTranscriptionError, transcribeBlobWithGroq } from "./groq-transcription";
 import { getRetryDelayMs, MAX_TRANSIENT_RETRIES } from "./retry";
 
 export class TranscribeError extends Error {
@@ -121,8 +122,36 @@ async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Pr
 export type TranscribeProgress = { phase: "decoding" | "transcribing"; done: number; total: number };
 
 /** Decode and transcribe incrementally, keeping at most three audio windows in flight. */
+
+// Passo 25: mesmo retry transitório do caminho do servidor, direto na Groq.
+async function transcribeChunkWithGroq(
+  blob: Blob,
+  name: string,
+  apiKey: string,
+  chunk: { start: number; end: number },
+  signal: AbortSignal,
+): Promise<Segment | null> {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await transcribeBlobWithGroq({
+        blob, name, apiKey,
+        chunkStart: chunk.start, chunkEnd: chunk.end, signal,
+      });
+    } catch (error) {
+      const status = error instanceof GroqTranscriptionError ? error.status : undefined;
+      const retryable = status === null || (status !== undefined && RETRYABLE_STATUSES.has(status));
+      if (signal.aborted || !retryable || attempt >= MAX_TRANSIENT_RETRIES) throw error;
+      await waitForRetry(getRetryDelayMs(attempt, null), signal);
+      attempt++;
+    }
+  }
+}
+
 export type TranscribeVideoOptions = {
   completedChunks?: TranscribedChunk[];
+  /** Passo 25: chave Groq do usuário; sem ela, transcreve pelo servidor. */
+  groqApiKey?: string | null;
   onChunkComplete?: (chunk: TranscribedChunk) => Promise<void> | void;
 };
 
@@ -196,12 +225,16 @@ export async function transcribeVideo(
       } else {
         let segment: Segment | null = null;
         if (!chunk.silent) {
-          const text = await transcribeBlob(
-            encodeWav(chunk.samples),
-            `chunk-${chunk.index}.wav`,
-            requestAbort.signal,
-          );
-          segment = text ? { start: chunk.start, end: chunk.end, text } : null;
+          const blob = encodeWav(chunk.samples);
+          const name = `chunk-${chunk.index}.wav`;
+          if (options.groqApiKey) {
+            segment = await transcribeChunkWithGroq(
+              blob, name, options.groqApiKey, chunk, requestAbort.signal,
+            );
+          } else {
+            const text = await transcribeBlob(blob, name, requestAbort.signal);
+            segment = text ? { start: chunk.start, end: chunk.end, text } : null;
+          }
         }
         const completedChunk: TranscribedChunk = {
           index: chunk.index,

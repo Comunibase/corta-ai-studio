@@ -4,7 +4,12 @@ import {
   API_KEY_STORAGE_KEYS,
   maskApiKey,
   readApiKey,
+  readApiKeyUseEnabled,
   readApiKeys,
+  readGroqTranscriptionNoticeAcknowledged,
+  resolveUserApiKey,
+  saveApiKeyUseEnabled,
+  saveGroqTranscriptionNoticeAcknowledged,
   removeApiKey,
   saveApiKey,
   validateApiKey,
@@ -133,5 +138,32 @@ describe("falha de armazenamento", () => {
     expect(readApiKey("gemini", null)).toBeNull();
     expect(saveApiKey("gemini", "gemini-chave-1111", null).ok).toBe(false);
     expect(removeApiKey("gemini", null)).toBe(false);
+  });
+});
+
+describe("uso das chaves do usuário (Passo 25)", () => {
+  it("com chave salva e interruptor ligado, resolve a chave", () => {
+    const { storage } = fakeStorage({ [API_KEY_STORAGE_KEYS.groq]: "gsk-1234" });
+    expect(readApiKeyUseEnabled("groq", storage)).toBe(true);
+    expect(resolveUserApiKey("groq", storage)).toBe("gsk-1234");
+  });
+  it("desligado volta ao servidor sem apagar a chave", () => {
+    const { storage } = fakeStorage({ [API_KEY_STORAGE_KEYS.gemini]: "AIza-1234" });
+    saveApiKeyUseEnabled("gemini", false, storage);
+    expect(resolveUserApiKey("gemini", storage)).toBeNull();
+    expect(readApiKey("gemini", storage)).toBe("AIza-1234");
+    saveApiKeyUseEnabled("gemini", true, storage);
+    expect(resolveUserApiKey("gemini", storage)).toBe("AIza-1234");
+  });
+  it("sem chave salva, resolve null", () => {
+    const { storage } = fakeStorage();
+    expect(resolveUserApiKey("groq", storage)).toBeNull();
+    expect(resolveUserApiKey("gemini", null)).toBeNull();
+  });
+  it("aviso Groq é lembrado após confirmar", () => {
+    const { storage } = fakeStorage();
+    expect(readGroqTranscriptionNoticeAcknowledged(storage)).toBe(false);
+    saveGroqTranscriptionNoticeAcknowledged(storage);
+    expect(readGroqTranscriptionNoticeAcknowledged(storage)).toBe(true);
   });
 });

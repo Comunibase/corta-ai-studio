@@ -4,6 +4,8 @@ import { CheckCircle2, ExternalLink, Eye, EyeOff, KeyRound, Trash2 } from "lucid
 import {
   maskApiKey,
   readApiKey,
+  readApiKeyUseEnabled,
+  saveApiKeyUseEnabled,
   removeApiKey,
   saveApiKey,
   type ApiKeyProvider,
@@ -21,14 +23,16 @@ const PROVIDERS: ProviderInfo[] = [
   {
     provider: "gemini",
     title: "Gemini (Google AI Studio)",
-    description: "Para cortes inteligentes e ganchos usando a sua própria chave do Gemini.",
+    description:
+      "Usada nos cortes inteligentes e ganchos, direto do seu aparelho para o Google, na sua conta.",
     getKeyUrl: "https://aistudio.google.com/apikey",
     placeholder: "Cole sua chave do Gemini",
   },
   {
     provider: "groq",
     title: "Groq",
-    description: "Para transcrição rápida (Whisper) usando a sua própria chave da Groq.",
+    description:
+      "Usada na transcrição (Whisper). Com a sua chave Groq, o áudio é enviado direto do seu aparelho para a Groq, na sua conta.",
     getKeyUrl: "https://console.groq.com/keys",
     placeholder: "Cole sua chave da Groq",
   },
@@ -42,12 +46,14 @@ function ApiKeyCard({ info }: { info: ProviderInfo }) {
   const [savedMasked, setSavedMasked] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [useEnabled, setUseEnabled] = useState(true);
   const inputId = `api-key-${info.provider}`;
   const feedbackId = `${inputId}-feedback`;
 
   useEffect(() => {
     const saved = readApiKey(info.provider);
     setSavedMasked(saved ? maskApiKey(saved) : null);
+    setUseEnabled(readApiKeyUseEnabled(info.provider));
   }, [info.provider]);
 
   const onSubmit = (event: FormEvent) => {
@@ -149,6 +155,25 @@ function ApiKeyCard({ info }: { info: ProviderInfo }) {
           </button>
         </div>
       </form>
+      <label className="mt-3 flex items-start gap-2.5 text-xs leading-5">
+        <input
+          type="checkbox"
+          checked={useEnabled}
+          onChange={(event) => {
+            setUseEnabled(event.target.checked);
+            saveApiKeyUseEnabled(info.provider, event.target.checked);
+          }}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-violet-500"
+        />
+        <span>
+          {info.provider === "groq"
+            ? "Usar minha chave Groq na transcrição"
+            : "Usar minha chave Gemini nos cortes e ganchos"}
+          <span className="block text-muted-foreground">
+            Desligado: usa o servidor, sem apagar a chave salva.
+          </span>
+        </span>
+      </label>
       {feedback && (
         <p
           id={feedbackId}
@@ -204,20 +229,16 @@ function ApiKeyCard({ info }: { info: ProviderInfo }) {
  */
 export function ApiKeysSettings() {
   return (
-    <section
-      aria-labelledby="api-keys-title"
-      className="glass-card rounded-[28px] p-5 sm:p-6"
-    >
+    <section aria-labelledby="api-keys-title" className="glass-card rounded-[28px] p-5 sm:p-6">
       <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 text-white">
         <KeyRound className="h-5 w-5" aria-hidden="true" />
       </span>
       <h3 id="api-keys-title" className="mt-4 text-lg font-bold text-white">
-        
         Chaves de API
       </h3>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-violet-100/70">
-        As chaves ficam guardadas só neste navegador e são usadas direto do seu aparelho. Elas
-        nunca são enviadas para o nosso servidor, e você pode remover quando quiser.
+        As chaves ficam guardadas só neste navegador e são usadas direto do seu aparelho. Elas nunca
+        são enviadas para o nosso servidor, e você pode remover quando quiser.
       </p>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {PROVIDERS.map((info) => (
