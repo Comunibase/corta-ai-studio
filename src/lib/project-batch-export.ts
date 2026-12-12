@@ -47,7 +47,7 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
         src: options.src,
         sourceBlob: options.sourceFile,
         start: clip.start,
-        end: clip.end,
+        end: clip.end, cleanup: clip.cleanup,
         cropX: clip.cropX ?? 50,
         cropKeyframes: clip.cropKeyframes,
         framingMode: clip.framingMode,
