@@ -9,7 +9,8 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
-import { getActiveBrollOverlayIds, getBrollOpacity } from "@/lib/broll-edit";
+import { BROLL_FILE_TYPES, BROLL_MAX_FILE_BYTES, BROLL_MAX_OVERLAYS, BROLL_MAX_TOTAL_BYTES, getActiveBrollOverlayIds, getBrollOpacity, isBrollImageFile } from "@/lib/broll-edit";
+import { StockBrollSearch } from "./StockBrollSearch";
 import { getCropXAtTime } from "@/lib/crop-edit";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
@@ -35,6 +36,7 @@ export function ClipStudio({
   onApplyStyleToAll,
   onApplySettingsToAll,
   clipCount,
+  onOpenSettings,
 }: {
   src: string;
   sourceFile?: Blob | null;
@@ -46,6 +48,7 @@ export function ClipStudio({
   onApplyStyleToAll: (style: CaptionStyle) => void;
   onApplySettingsToAll?: (source: Clip) => void;
   clipCount?: number;
+  onOpenSettings?: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const previewContainer = useRef<HTMLDivElement>(null);   
@@ -79,7 +82,7 @@ export function ClipStudio({
   const musicPreview = useRef<HTMLAudioElement>(null);
   const narrationPreview = useRef<HTMLAudioElement>(null);
   const cameraAngleRefs = useRef(new Map<string, HTMLVideoElement>());
-  const brollRefs = useRef(new Map<string, HTMLVideoElement>());
+  const brollRefs = useRef(new Map<string, HTMLVideoElement | HTMLImageElement>());
   const brollOverlaysRef = useRef(clip.brollOverlays ?? []);
   brollOverlaysRef.current = clip.brollOverlays ?? [];
   const [activeBrollIds, setActiveBrollIds] = useState<string[]>([]);
@@ -93,6 +96,21 @@ export function ClipStudio({
   const cameraInput = useRef<HTMLInputElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(clip.start);
+  // Mesmo caminho para arquivo local e item baixado do banco: mesmos limites e modelo.
+  const addBrollFiles = (files: File[]): boolean => {
+    if (!files.length) return false;
+    const existing = clip.brollOverlays ?? [];
+    if (existing.length + files.length > BROLL_MAX_OVERLAYS) { toast.error("Você pode adicionar até 3 inserções B-roll por corte."); return false; }
+    const accepted = files.filter((file) => (BROLL_FILE_TYPES as readonly string[]).includes(file.type.toLowerCase()) && file.size > 0 && file.size <= BROLL_MAX_FILE_BYTES).slice(0, BROLL_MAX_OVERLAYS - existing.length);
+    if (accepted.length < files.length) toast.error("Use vídeos MP4, WebM ou MOV, ou imagens JPG, PNG ou WebP, de até 100 MB cada.");
+    if (!accepted.length) return false;
+    const totalBytes = existing.reduce((sum, overlay) => sum + overlay.file.size, 0) + accepted.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > BROLL_MAX_TOTAL_BYTES) { toast.error("As inserções B-roll podem ocupar até 300 MB por corte."); return false; }
+    const start = Math.max(clip.start, Math.min(clip.end - 1, Math.round(time * 10) / 10));
+    const added: ClipBrollOverlay[] = accepted.map((file) => ({ id: crypto.randomUUID(), name: file.name, file, start, end: Math.min(clip.end, start + 5), sourceOffset: 0, layout: "pip", scale: 35, transitionIn: 0.3, transitionOut: 0.3 }));
+    onChange({ ...clip, brollOverlays: [...existing, ...added] });
+    return true;
+  };
   const [captions, setCaptions] = useState(true);
   const audioSettings = clip.audioSettings ?? DEFAULT_CLIP_AUDIO_SETTINGS;
   const audioEnabled = audioSettings.includeOriginal;
@@ -211,16 +229,18 @@ export function ClipStudio({
       const url = URL.createObjectURL(overlay.file);
       urls.push(url);
       element.src = url;
-      element.muted = true;
-      element.playsInline = true;
-      element.preload = "metadata";
-      element.load();
+      if (element instanceof HTMLVideoElement) {
+        element.muted = true;
+        element.playsInline = true;
+        element.preload = "metadata";
+        element.load();
+      }
     }
     return () => {
       for (const overlay of overlays) {
         const element = refs.get(overlay.id);
-        element?.pause();
-        if (element) { element.removeAttribute("src"); element.load(); }
+        if (element instanceof HTMLVideoElement) element.pause();
+        if (element) { element.removeAttribute("src"); if (element instanceof HTMLVideoElement) element.load(); }
       }
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
@@ -303,7 +323,7 @@ export function ClipStudio({
     music?.pause();
     narration?.pause();
     cameraAngleRefs.current.forEach((angle) => angle.pause());
-    brollRefs.current.forEach((element) => element.pause());
+    brollRefs.current.forEach((element) => { if (element instanceof HTMLVideoElement) element.pause(); });
     if (music) music.currentTime = 0;
     if (narration) narration.currentTime = 0;
   }, [clip.id, clip.start, clip.end]);
@@ -319,6 +339,7 @@ export function ClipStudio({
     for (const overlay of overlays) {
       const element = brollRefs.current.get(overlay.id);
       if (!element) continue;
+      if (element instanceof HTMLImageElement) { if (requestedIds.has(overlay.id)) visibleIds.push(overlay.id); continue; }
       if (!requestedIds.has(overlay.id)) { element.pause(); continue; }
       if (!Number.isFinite(element.duration) || element.duration <= 0) continue;
       const target = overlay.sourceOffset + (masterTime - overlay.start);
@@ -395,7 +416,7 @@ export function ClipStudio({
       musicPreview.current?.pause(); syncBlurredBackground();
       narrationPreview.current?.pause();
       cameraAngleRefs.current.forEach((angle) => angle.pause());
-      brollRefs.current.forEach((element) => element.pause());
+      brollRefs.current.forEach((element) => { if (element instanceof HTMLVideoElement) element.pause(); });
       setPlaying(false);
     }
   };
@@ -719,7 +740,11 @@ export function ClipStudio({
               .map((id) => (clip.brollOverlays ?? []).find((item) => item.id === id))
               .filter((item): item is ClipBrollOverlay => !!item && item.layout === "pip");
             const activePipIndex = activePipOverlays.findIndex((item) => item.id === overlay.id);
-            return <video key={overlay.id} ref={(element) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); }} playsInline muted preload="metadata" className={overlay.layout === "full" ? "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" : "pointer-events-none absolute right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity"} style={{ objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", bottom: overlay.layout === "pip" ? `calc(1rem + ${Math.max(0, activePipIndex) * 30}% )` : undefined, maxHeight: overlay.layout === "pip" && activePipOverlays.length >= 3 ? "28%" : undefined, objectFit: "cover", opacity: activeBrollIds.includes(overlay.id) ? getBrollOpacity(overlay, time) : 0, zIndex: (overlay.layout === "pip" ? 40 : 20) + Math.max(0, activeBrollIds.indexOf(overlay.id)) }} aria-hidden="true" />;
+            const mediaClassName = overlay.layout === "full" ? "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity" : "pointer-events-none absolute right-4 aspect-video rounded-xl border-2 border-white object-cover shadow-xl transition-opacity";
+            const mediaStyle = {  objectPosition: cropX + "% 50%", width: overlay.layout === "pip" ? overlay.scale + "%" : "100%", height: overlay.layout === "full" ? "100%" : "auto", bottom: overlay.layout === "pip" ? `calc(1rem + ${Math.max(0, activePipIndex) * 30}% )` : undefined, maxHeight: overlay.layout === "pip" && activePipOverlays.length >= 3 ? "28%" : undefined, objectFit: "cover", opacity: activeBrollIds.includes(overlay.id) ? getBrollOpacity(overlay, time) : 0, zIndex: (overlay.layout === "pip" ? 40 : 20) + Math.max(0, activeBrollIds.indexOf(overlay.id))  } as const;
+            const mediaRef = (element: HTMLVideoElement | HTMLImageElement | null) => { if (element) brollRefs.current.set(overlay.id, element); else brollRefs.current.delete(overlay.id); };
+            if (isBrollImageFile(overlay.file)) return <img key={overlay.id} ref={mediaRef} alt="" className={mediaClassName} style={mediaStyle} aria-hidden="true" />;
+            return <video key={overlay.id} ref={mediaRef} playsInline muted preload="metadata" className={mediaClassName} style={mediaStyle} aria-hidden="true" />;
           })}
           {(clip.cameraAngles ?? []).map((angle) => (
             <video key={angle.id} ref={(element) => { if (element) cameraAngleRefs.current.set(angle.id, element); else cameraAngleRefs.current.delete(angle.id); }} playsInline muted preload="metadata" className={`pointer-events-none absolute inset-0 h-full w-full ${isFullComposition ? "object-contain" : "object-cover"} transition-opacity`} style={{ objectPosition: `${cropX}% 50%`, objectFit: isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === angle.id ? 1 - cameraTransition.progress : cameraTransition.toId === angle.id ? cameraTransition.progress : 0) : activeCameraId === angle.id ? 1 : 0, zIndex: cameraTransition?.fromId === angle.id ? 2 : cameraTransition?.toId === angle.id ? 3 : 1 }} aria-hidden="true" />
@@ -840,24 +865,10 @@ export function ClipStudio({
           <TabsContent value="broll" className="space-y-5 pt-2">
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Inserções B-roll">
           <div className="flex items-center justify-between gap-3">
-            <div><h3 className="font-semibold">B-roll / imagens de apoio</h3><p className="text-xs text-muted-foreground">Insira até 3 vídeos em pontos específicos, em tela cheia ou picture-in-picture.</p></div>
+            <div><h3 className="font-semibold">B-roll / imagens de apoio</h3><p className="text-xs text-muted-foreground">Insira até 3 vídeos ou imagens em pontos específicos, em tela cheia ou picture-in-picture, do seu aparelho ou do banco abaixo.</p></div>
             <Clapperboard className="size-5 text-primary" />
           </div>
-          <input ref={brollInput} type="file" multiple accept="video/mp4,video/webm,video/quicktime" className="hidden" aria-label="Adicionar vídeos B-roll" onChange={(event) => {
-            const files = Array.from(event.target.files ?? []);
-            const existing = clip.brollOverlays ?? [];
-            if (existing.length + files.length > 3) { toast.error("Você pode adicionar até 3 inserções B-roll por corte."); event.currentTarget.value = ""; return; }
-            const accepted = files.filter((file) => file.size > 0 && file.size <= 100 * 1024 * 1024 && ["video/mp4", "video/webm", "video/quicktime"].includes(file.type.toLowerCase()));
-            if (accepted.length !== files.length) toast.error("Use vídeos MP4, WebM ou MOV de até 100 MB cada.");
-            const total = existing.reduce((sum, item) => sum + item.file.size, 0) + accepted.reduce((sum, file) => sum + file.size, 0);
-            if (total > 300 * 1024 * 1024) { toast.error("As inserções B-roll podem ocupar até 300 MB por corte."); event.currentTarget.value = ""; return; }
-            const added = accepted.map((file) => {
-              const start = Math.max(clip.start, Math.min(clip.end - 1, Math.round(time * 10) / 10));
-              return { id: crypto.randomUUID(), name: file.name, file, start, end: Math.min(clip.end, start + 5), sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 0.3, transitionOut: 0.3 };
-            });
-            if (added.length) onChange({ ...clip, brollOverlays: [...existing, ...added] });
-            event.currentTarget.value = "";
-          }} />
+          <input ref={brollInput} type="file" multiple accept="video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp" className="hidden" aria-label="Adicionar vídeos ou imagens B-roll" onChange={(event) => { addBrollFiles(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} />
           {(clip.brollOverlays ?? []).length > 0 ? (
             <div className="space-y-3">
               {(clip.brollOverlays ?? []).map((overlay) => (
@@ -876,12 +887,13 @@ export function ClipStudio({
                     <label className="text-xs text-muted-foreground">Fade-in <strong>{overlay.transitionIn.toFixed(1)} s</strong><input type="range" min="0" max="2" step="0.1" value={overlay.transitionIn} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, transitionIn: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
                     <label className="text-xs text-muted-foreground">Fade-out <strong>{overlay.transitionOut.toFixed(1)} s</strong><input type="range" min="0" max="2" step="0.1" value={overlay.transitionOut} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, transitionOut: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
                   </div>
-                  <label className="block text-xs text-muted-foreground">Início dentro do arquivo <strong>{overlay.sourceOffset.toFixed(1)} s</strong><input type="range" min="0" max="60" step="0.5" value={overlay.sourceOffset} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, sourceOffset: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
+                  {!isBrollImageFile(overlay.file) && (<label className="block text-xs text-muted-foreground">Início dentro do arquivo <strong>{overlay.sourceOffset.toFixed(1)} s</strong><input type="range" min="0" max="60" step="0.5" value={overlay.sourceOffset} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, sourceOffset: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>)}
                 </div>
               ))}
             </div>
           ) : <p className="text-xs text-muted-foreground">Nenhuma inserção B-roll carregada.</p>}
-          <Button type="button" variant="outline" className="w-full" onClick={() => brollInput.current?.click()} disabled={(clip.brollOverlays ?? []).length >= 3}>Adicionar B-roll</Button>
+          <Button type="button" variant="outline" className="w-full" onClick={() => brollInput.current?.click()} disabled={(clip.brollOverlays ?? []).length >= BROLL_MAX_OVERLAYS}>Adicionar vídeos ou imagens B-roll</Button>
+              <StockBrollSearch onAdd={(file) => addBrollFiles([file])} disabled={(clip.brollOverlays ?? []).length >= BROLL_MAX_OVERLAYS} onOpenSettings={onOpenSettings} />
         </section>
 
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Câmeras adicionais">
