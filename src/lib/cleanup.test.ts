@@ -9,7 +9,7 @@ import {
   isFillerWord,
   keepRangesDuration,
   playbackDuration,
-  playbackElapsed,
+  playbackElapsed, remapCaptionCues,
   snapToKeepRanges,
   validateClipCleanup,
   validateKeepRanges,
@@ -130,7 +130,7 @@ describe("clean time remapping", () => {
   it("snaps a manual seek to the next kept range", () => {
     expect(snapToKeepRanges(11, ranges)).toEqual({ time: 11, index: 0 });
     expect(snapToKeepRanges(13, ranges)).toEqual({ time: 15, index: 1 });
-    expect(snapToKeepRanges(18, ranges)).toBeNull();
+    expect(snapToKeepRanges(18, ranges)).toBeNull(); }); it("remaps caption cues to clean time and drops removed ones", () => { expect(remapCaptionCues([{ start: 10.5, end: 11.5, text: "oi" }, { start: 12.5, end: 14, text: "pausa" }, { start: 15.5, end: 17, text: "bem" }], ranges)).toEqual([{ start: 0.5, end: 1.5, text: "oi" }, { start: 2.5, end: 4, text: "bem" }]);
   });
 });
 
