@@ -103,7 +103,7 @@ export function detectKeepRanges(
     prevSpeech = word;
     fillerSpan = null;
   });
-  const currentStart: number | null = rangeStart; const finalSpeech: { start: number; end: number } | null = prevSpeech; if (currentStart !== null && finalSpeech) {
+  const currentStart = rangeStart as number | null; const finalSpeech = prevSpeech as { start: number; end: number } | null; if (currentStart !== null && finalSpeech) {
     const end = Math.min(clipEnd, finalSpeech.end + breath);
     if (end > currentStart) ranges.push({ start: currentStart, end });
   }
