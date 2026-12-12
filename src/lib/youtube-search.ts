@@ -60,12 +60,12 @@ function textFromValue(value: unknown): string {
   if (typeof value === "string") return value.trim();
   const record = asRecord(value);
   if (!record) return "";
-  if (typeof record.simpleText === "string") return record.simpleText.trim();
-  if (Array.isArray(record.runs)) {
-    return record.runs
+  if (typeof record['simpleText'] === "string") return record['simpleText'].trim();
+  if (Array.isArray(record['runs'])) {
+    return record['runs']
       .map((run) => {
         const runRecord = asRecord(run);
-        return runRecord && typeof runRecord.text === "string" ? runRecord.text : "";
+        return runRecord && typeof runRecord['text'] === "string" ? runRecord['text'] : "";
       })
       .join("")
       .trim();
@@ -76,23 +76,23 @@ function textFromValue(value: unknown): string {
 function thumbnailFromValue(value: unknown, id: string): string {
   const fallback = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   const record = asRecord(value);
-  const thumbnails = record?.thumbnails;
+  const thumbnails = record?.['thumbnails'];
   if (!Array.isArray(thumbnails)) return fallback;
   let bestUrl = "";
   let bestWidth = -1;
   for (const item of thumbnails) {
     const thumb = asRecord(item);
-    if (!thumb || typeof thumb.url !== "string") continue;
+    if (!thumb || typeof thumb['url'] !== "string") continue;
     try {
-      const parsed = new URL(thumb.url);
+      const parsed = new URL(thumb['url']);
       if (parsed.protocol !== "https:" || parsed.hostname !== "i.ytimg.com") continue;
     } catch {
       continue;
     }
-    const width = typeof thumb.width === "number" ? thumb.width : 0;
+    const width = typeof thumb['width'] === "number" ? thumb['width'] : 0;
     if (width >= bestWidth) {
       bestWidth = width;
-      bestUrl = thumb.url;
+      bestUrl = thumb['url'];
     }
   }
   return bestUrl || fallback;
@@ -100,23 +100,23 @@ function thumbnailFromValue(value: unknown, id: string): string {
 
 function resultFromRenderer(value: unknown): YouTubeSearchResult | null {
   const renderer = asRecord(value);
-  if (!renderer || !isYouTubeVideoId(renderer.videoId)) return null;
-  const id = renderer.videoId;
-  const title = textFromValue(renderer.title);
+  if (!renderer || !isYouTubeVideoId(renderer['videoId'])) return null;
+  const id = renderer['videoId'];
+  const title = textFromValue(renderer['title']);
   if (!title) return null;
   const channel =
-    textFromValue(renderer.ownerText) ||
-    textFromValue(renderer.longBylineText) ||
-    textFromValue(renderer.shortBylineText);
-  const durationLabel = textFromValue(renderer.lengthText);
-  const viewCountLabel = textFromValue(renderer.viewCountText);
-  const publishedLabel = textFromValue(renderer.publishedTimeText);
+    textFromValue(renderer['ownerText']) ||
+    textFromValue(renderer['longBylineText']) ||
+    textFromValue(renderer['shortBylineText']);
+  const durationLabel = textFromValue(renderer['lengthText']);
+  const viewCountLabel = textFromValue(renderer['viewCountText']);
+  const publishedLabel = textFromValue(renderer['publishedTimeText']);
   return {
     id,
     title,
     channel,
     url: buildYouTubeWatchUrl(id),
-    thumbnailUrl: thumbnailFromValue(renderer.thumbnail, id),
+    thumbnailUrl: thumbnailFromValue(renderer['thumbnail'], id),
     ...(durationLabel ? { durationLabel } : {}),
     ...(viewCountLabel ? { viewCountLabel } : {}),
     ...(publishedLabel ? { publishedLabel } : {}),
@@ -137,7 +137,7 @@ export function parseYouTubeSearchResults(
     }
     const record = value as Record<string, unknown>;
     if ("videoRenderer" in record) {
-      const result = resultFromRenderer(record.videoRenderer);
+      const result = resultFromRenderer(record['videoRenderer']);
       if (result && !seen.has(result.id)) {
         seen.add(result.id);
         results.push(result);
@@ -196,31 +196,31 @@ export function normalizeYouTubeSearchResults(
   limit: number = YOUTUBE_SEARCH_RESULT_LIMIT,
 ): YouTubeSearchResult[] {
   const record = asRecord(payload);
-  const items = Array.isArray(payload) ? payload : record?.results;
+  const items = Array.isArray(payload) ? payload : record?.['results'];
   if (!Array.isArray(items)) return [];
   const results: YouTubeSearchResult[] = [];
   const seen = new Set<string>();
   for (const item of items) {
     const entry = asRecord(item);
-    if (!entry || !isYouTubeVideoId(entry.id) || seen.has(entry.id)) continue;
-    const title = typeof entry.title === "string" ? entry.title.trim() : "";
+    if (!entry || !isYouTubeVideoId(entry['id']) || seen.has(entry['id'])) continue;
+    const title = typeof entry['title'] === "string" ? entry['title'].trim() : "";
     if (!title) continue;
-    seen.add(entry.id);
+    seen.add(entry['id']);
     const optional = (key: string): string | undefined =>
       typeof entry[key] === "string" && entry[key].trim() ? entry[key].trim() : undefined;
     const durationLabel = optional("durationLabel");
     const viewCountLabel = optional("viewCountLabel");
     const publishedLabel = optional("publishedLabel");
     results.push({
-      id: entry.id,
+      id: entry['id'],
       title,
-      channel: typeof entry.channel === "string" ? entry.channel.trim() : "",
-      url: buildYouTubeWatchUrl(entry.id),
+      channel: typeof entry['channel'] === "string" ? entry['channel'].trim() : "",
+      url: buildYouTubeWatchUrl(entry['id']),
       thumbnailUrl:
-        typeof entry.thumbnailUrl === "string" &&
-        entry.thumbnailUrl.startsWith("https://i.ytimg.com/")
-          ? entry.thumbnailUrl
-          : `https://i.ytimg.com/vi/${entry.id}/hqdefault.jpg`,
+        typeof entry['thumbnailUrl'] === "string" &&
+        entry['thumbnailUrl'].startsWith("https://i.ytimg.com/")
+          ? entry['thumbnailUrl']
+          : `https://i.ytimg.com/vi/${entry['id']}/hqdefault.jpg`,
       ...(durationLabel ? { durationLabel } : {}),
       ...(viewCountLabel ? { viewCountLabel } : {}),
       ...(publishedLabel ? { publishedLabel } : {}),
@@ -245,8 +245,8 @@ export function mapYouTubeSearchHttpError(status: number): YouTubeSearchError {
 
 export function getYouTubeSearchErrorMessage(payload: unknown, status: number): string {
   const record = asRecord(payload);
-  if (record && typeof record.error === "string" && record.error.trim()) {
-    return record.error.trim();
+  if (record && typeof record['error'] === "string" && record['error'].trim()) {
+    return record['error'].trim();
   }
   if (status === 400) return "Digite um tema para buscar no YouTube.";
   return mapYouTubeSearchHttpError(status).message;
