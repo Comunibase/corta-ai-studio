@@ -2,7 +2,7 @@ import { DEFAULT_CAPTION_STYLE, isClipFramingMode, isClipOrientation, isHookSegm
 import { captionPresetStyle, resolveCaptionFontFamily, resolveCaptionPresetId } from "./caption-presets";
 import { parseYouTubeUrl } from "./youtube";
 import { isStorageQuotaError } from "./storage-errors";
-import { BROLL_FILE_TYPES } from "./broll-edit"; import { validateClipCleanup } from "./cleanup";
+import { BROLL_FILE_TYPES } from "./broll-edit"; import { validateClipCleanup } from "./cleanup"; import { isValidCensorExcluded } from "./profanity";
 
 const DB_NAME = "corta-ai-studio-local";
 const DB_VERSION = 1;
@@ -167,7 +167,7 @@ export function validateLocalProject(value: unknown): void {
           (audio.originalFadeIn !== undefined && !validFade(audio.originalFadeIn)) ||
           (audio.originalFadeOut !== undefined && !validFade(audio.originalFadeOut)) ||
           (audio.duckMusicDuringNarration !== undefined && typeof audio.duckMusicDuringNarration !== "boolean") ||
-        (audio.normalizeVolume !== undefined && typeof audio.normalizeVolume !== "boolean") ||
+        (audio.normalizeVolume !== undefined && typeof audio.normalizeVolume !== "boolean") || (audio.censorProfanity !== undefined && typeof audio.censorProfanity !== "boolean") || (audio.censorMode !== undefined && audio.censorMode !== "beep" && audio.censorMode !== "silence") || (audio.censorExcluded !== undefined && !isValidCensorExcluded(audio.censorExcluded)) ||
           (audio.backgroundMusicOffset !== undefined && (!Number.isFinite(audio.backgroundMusicOffset) || audio.backgroundMusicOffset < 0 || audio.backgroundMusicOffset > 86_400)) ||
            (audio.narrationSourceOffset !== undefined && (!Number.isFinite(audio.narrationSourceOffset) || audio.narrationSourceOffset < 0 || audio.narrationSourceOffset > 86_400)) ||
            (audio.narrationDuration !== undefined && (!Number.isFinite(audio.narrationDuration) || audio.narrationDuration <= 0 || audio.narrationDuration > 86_400)) ||
