@@ -72,7 +72,7 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
         narrationFadeIn: audio.narrationFadeIn,
         narrationFadeOut: audio.narrationFadeOut,
         duckMusicDuringNarration: audio.duckMusicDuringNarration,
-        normalizeVolume: audio.normalizeVolume ?? false,
+        normalizeVolume: audio.normalizeVolume ?? false, censorProfanity: audio.censorProfanity ?? false, censorMode: audio.censorMode, censorExcluded: audio.censorExcluded,
         onWarning: options.onWarning,
         cameraAngles: clip.cameraAngles,
         cameraSwitches: clip.cameraSwitches,
