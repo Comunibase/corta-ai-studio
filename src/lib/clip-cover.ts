@@ -60,7 +60,7 @@ export function wrapCoverText(text: string, maxChars = 14, maxLines = 4): string
   push();
   if (lines.length <= maxLines) return lines;
   const kept = lines.slice(0, maxLines);
-  kept[maxLines - 1] = `${kept[maxLines - 1].replace(/[….]$/, "")}…`;
+  kept[maxLines - 1] = `${(kept[maxLines - 1] ?? "").replace(/[….]$/, "")}…`;
   return kept;
 }
 
@@ -206,7 +206,7 @@ export function drawClipCover(
     const crop = coverCropRect(image.width, image.height);
     ctx.drawImage(image, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, COVER_WIDTH, COVER_HEIGHT);
   }
-  const accent = COVER_ACCENTS.find((item) => item.id === options.accent) ?? COVER_ACCENTS[0];
+  const accent = COVER_ACCENTS.find((item) => item.id === options.accent) ?? { id: "gradiente" as const, label: "Violeta → ciano", from: "#7C3AED", to: "#22D3EE" };
   if (options.darken) {
     const shade = ctx.createLinearGradient(0, 0, 0, COVER_HEIGHT);
     shade.addColorStop(0, "rgba(10,8,34,0.55)");
