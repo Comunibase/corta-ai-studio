@@ -85,7 +85,7 @@ describe("capítulos", () => {
     );
     expect(chapters[0]).toEqual({ start: 0, title: "Abertura" });
     for (let i = 1; i < chapters.length; i += 1) {
-      expect(chapters[i].start).toBeGreaterThan(chapters[i - 1].start);
+      expect(chapters[i]!.start).toBeGreaterThan(chapters[i - 1]!.start);
     }
   });
 
@@ -183,9 +183,9 @@ describe("resposta da IA", () => {
   it("valida, normaliza capítulos e dedupe pontos", () => {
     const repurpose = parseGeminiRepurpose(`\`\`\`json\n${valid}\n\`\`\``, input);
     expect(repurpose.source).toBe("gemini");
-    expect(repurpose.chapters[0].start).toBe(0);
+    expect(repurpose.chapters[0]!.start).toBe(0);
     expect(repurpose.keyPoints).toEqual(["Começo forte", "Ritmo"]);
-    expect(repurpose.quotes[0].start).toBe(120);
+    expect(repurpose.quotes[0]!.start).toBe(120);
   });
 
   it("recusa resposta fora do formato com erro em português", () => {
@@ -216,7 +216,7 @@ describe("geração", () => {
   });
 
   it("com chave, chama o Gemini do usuário (mockado) e valida", async () => {
-    const fetchImpl = vi.fn(async () => ({
+    const fetchImpl = vi.fn(async (..._args: unknown[]) => ({
       ok: true,
       status: 200,
       json: async () => ({
@@ -243,7 +243,7 @@ describe("geração", () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(String(fetchImpl.mock.calls[0][0])).toContain("generativelanguage.googleapis.com");
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain("generativelanguage.googleapis.com");
     expect(repurpose.source).toBe("gemini");
     expect(notice).toContain("sua chave Gemini");
   });
@@ -349,6 +349,6 @@ describe("carrossel 1080x1350", () => {
       12,
     );
     expect(segments[0]).toEqual({ start: 0, end: 0.9, text: "Olá mundo" });
-    expect(segments[1].text).toBe("inteiro");
+    expect(segments[1]!.text).toBe("inteiro");
   });
 });
