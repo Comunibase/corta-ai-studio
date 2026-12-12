@@ -229,7 +229,7 @@ export function activeCleanupRanges(
  * Sequência de reprodução/exportação: trecho gancho primeiro (se houver),
  * depois os trechos mantidos da limpeza ou o corte inteiro.
  */
-export function buildPlaybackSegments(input: {
+/** Remapeia legendas (tempo absoluto) para o tempo limpo, descartando as removidas. */ export function remapCaptionCues<T extends { start: number; end: number }>(cues: T[], ranges: KeepRange[]): T[] { return cues.filter((cue) => ranges.some((range) => cue.end > range.start && cue.start < range.end)).map((cue) => ({ ...cue, start: roundMs(absoluteToCleanTime(cue.start, ranges)), end: roundMs(absoluteToCleanTime(cue.end, ranges)) })).filter((cue) => cue.end > cue.start); } export function buildPlaybackSegments(input: {
   start: number;
   end: number;
   hookSegment?: HookSegment | undefined;
