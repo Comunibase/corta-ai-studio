@@ -167,6 +167,7 @@ export function validateLocalProject(value: unknown): void {
           (audio.originalFadeIn !== undefined && !validFade(audio.originalFadeIn)) ||
           (audio.originalFadeOut !== undefined && !validFade(audio.originalFadeOut)) ||
           (audio.duckMusicDuringNarration !== undefined && typeof audio.duckMusicDuringNarration !== "boolean") ||
+        (audio.normalizeVolume !== undefined && typeof audio.normalizeVolume !== "boolean") ||
           (audio.backgroundMusicOffset !== undefined && (!Number.isFinite(audio.backgroundMusicOffset) || audio.backgroundMusicOffset < 0 || audio.backgroundMusicOffset > 86_400)) ||
            (audio.narrationSourceOffset !== undefined && (!Number.isFinite(audio.narrationSourceOffset) || audio.narrationSourceOffset < 0 || audio.narrationSourceOffset > 86_400)) ||
            (audio.narrationDuration !== undefined && (!Number.isFinite(audio.narrationDuration) || audio.narrationDuration <= 0 || audio.narrationDuration > 86_400)) ||
