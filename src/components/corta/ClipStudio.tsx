@@ -11,7 +11,7 @@ import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
 import { BROLL_FILE_TYPES, BROLL_MAX_FILE_BYTES, BROLL_MAX_OVERLAYS, BROLL_MAX_TOTAL_BYTES, getActiveBrollOverlayIds, getBrollOpacity, isBrollImageFile } from "@/lib/broll-edit";
 import { StockBrollSearch } from "./StockBrollSearch";
-import { getCropXAtTime } from "@/lib/crop-edit";
+import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, activeCleanupRanges, cleanToAbsoluteTime, cleanupRemovedSeconds, detectKeepRanges, keepRangesDuration, snapToKeepRanges } from "@/lib/cleanup";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { CAPTION_PRESET_IDS, captionCssForPreset, captionPresetStyle } from "@/lib/caption-presets";
@@ -172,7 +172,7 @@ export function ClipStudio({
     const seekToClip = () => {
       if (!Number.isFinite(v.duration) || v.duration <= 0) return;
       v.currentTime = Math.min(clip.start, Math.max(0, v.duration - 0.05));
-      setTime(clip.start);
+      setTime(previewRanges[0].start);
     };
     if (v.readyState >= HTMLMediaElement.HAVE_METADATA) seekToClip();
     else v.addEventListener("loadedmetadata", seekToClip, { once: true });
@@ -287,23 +287,23 @@ export function ClipStudio({
   }, [narrationFile]);
 
   const syncPreviewAudio = (videoTime: number) => {
-    const elapsed = videoTime - clip.start;
+    const elapsed = cleanupRanges ? absoluteToCleanTime(videoTime, previewRanges) : videoTime - clip.start; const audioVideoTime = clip.start + elapsed; const audioDuration = keepRangesDuration(previewRanges);
     const original = video.current;
-    if (original) original.volume = getAudioTrackGain(elapsed, clip.end - clip.start, originalFadeIn, originalFadeOut, originalVolume / 100);
+    if (original) original.volume = getAudioTrackGain(elapsed, audioDuration, originalFadeIn, originalFadeOut, originalVolume / 100);
     const narration = narrationPreview.current;
     const music = musicPreview.current;
     if (music && backgroundMusic && Number.isFinite(music.duration) && music.duration > 0) {
-      const position = getAudioTrackPosition(videoTime, clip.start, 0, music.duration, true, audioSettings.backgroundMusicOffset ?? 0);
+      const position = getAudioTrackPosition(audioVideoTime, clip.start, 0, music.duration, true, audioSettings.backgroundMusicOffset ?? 0);
       if (position !== null) {
         if (Math.abs(music.currentTime - position) > 0.35) music.currentTime = position;
-        const narrationActive = !!narration && !!narrationFile && Number.isFinite(narration.duration) && narration.duration > 0 && getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0) !== null;
-        music.volume = getDuckedMusicVolume(getAudioTrackGain(elapsed, clip.end - clip.start, backgroundFadeIn, backgroundFadeOut, backgroundVolume / 100), duckMusicDuringNarration, narrationActive);
+        const narrationActive = !!narration && !!narrationFile && Number.isFinite(narration.duration) && narration.duration > 0 && getAudioTrackPosition(audioVideoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0) !== null;
+        music.volume = getDuckedMusicVolume(getAudioTrackGain(elapsed, audioDuration, backgroundFadeIn, backgroundFadeOut, backgroundVolume / 100), duckMusicDuringNarration, narrationActive);
         if (!video.current?.paused && music.paused) void music.play().catch(() => undefined);
       } else music.pause();
     } else music?.pause();
 
     if (narration && narrationFile && Number.isFinite(narration.duration) && narration.duration > 0) {
-      const position = getAudioTrackPosition(videoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0);
+      const position = getAudioTrackPosition(audioVideoTime, clip.start, narrationOffset, narration.duration, false, audioSettings.narrationSourceOffset ?? 0);
       if (position !== null) {
         const sourceOffset = audioSettings.narrationSourceOffset ?? 0;
         const availableDuration = narration.duration - sourceOffset;
@@ -381,13 +381,13 @@ export function ClipStudio({
   const onTime = () => {
     const v = video.current;
     if (!v) return;
-    setTime(v.currentTime); if (activeHookSegment && hookIntroRef.current && v.currentTime >= activeHookSegment.end && v.currentTime < clip.end) { hookIntroRef.current = false; v.currentTime = clip.start; syncBlurredBackground(); return; }
-    if (v.currentTime >= clip.end) {
+    setTime(v.currentTime); if (activeHookSegment && hookIntroRef.current && v.currentTime >= activeHookSegment.end && v.currentTime < clip.end) { hookIntroRef.current = false; previewRangeIndexRef.current = 0; v.currentTime = previewRanges[0].start; syncBlurredBackground(); return; }
+    if (!hookIntroRef.current && cleanupRanges) { const range = previewRanges[previewRangeIndexRef.current]; if (range && v.currentTime >= range.end) { const nextRange = previewRanges[previewRangeIndexRef.current + 1]; if (nextRange) { previewRangeIndexRef.current += 1; v.currentTime = nextRange.start; setTime(nextRange.start); syncPreviewAudio(nextRange.start); syncPreviewCameras(nextRange.start); syncPreviewBroll(nextRange.start); syncBlurredBackground(); return; } } } if (v.currentTime >= previewRanges[previewRanges.length - 1].end) {
       v.pause();
       musicPreview.current?.pause(); syncBlurredBackground();
       narrationPreview.current?.pause();
-      v.currentTime = clip.start; syncBlurredBackground();
-      setTime(clip.start);
+      previewRangeIndexRef.current = 0; v.currentTime = previewRanges[0].start; syncBlurredBackground();
+      setTime(previewRanges[0].start);
       setPlaying(false);
       return;
     }
@@ -400,7 +400,7 @@ export function ClipStudio({
     const v = video.current;
     if (!v) return;
     if (v.paused) {
-      if (v.currentTime < clip.start || v.currentTime >= clip.end || (activeHookSegment && !hookIntroRef.current && v.currentTime <= clip.start + 0.05)) { if (activeHookSegment && !hookIntroRef.current) { v.currentTime = activeHookSegment.start; hookIntroRef.current = true; } else v.currentTime = clip.start; } syncBlurredBackground();
+      if (v.currentTime < clip.start || v.currentTime >= previewRanges[previewRanges.length - 1].end || (activeHookSegment && !hookIntroRef.current && v.currentTime <= previewRanges[0].start + 0.05)) { if (activeHookSegment && !hookIntroRef.current) { v.currentTime = activeHookSegment.start; hookIntroRef.current = true; } else { previewRangeIndexRef.current = 0; v.currentTime = previewRanges[0].start; } } else if (cleanupRanges) { const snapped = snapToKeepRanges(v.currentTime, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; if (snapped.time > v.currentTime) v.currentTime = snapped.time; } } syncBlurredBackground();
       try {
         await v.play();
         setPlaying(true);
@@ -440,8 +440,8 @@ export function ClipStudio({
   };
 
   const caption = useMemo(() => (captions ? captionCueAt(captionCues, time) : ""), [captions, captionCues, time]);
-  const showHook = clip.hookEnabled !== false && (clip.hook ?? "").trim().length > 0; const activeHookSegment = clip.hookSegmentEnabled === true && clip.hookSegment ? clip.hookSegment : null; const hookIntroRef = useRef(false); const [hookSegmentLoading, setHookSegmentLoading] = useState(false); const [hookSegmentError, setHookSegmentError] = useState<string | null>(null); const suggestHookSegment = async () => { if (hookSegmentLoading) return; const phrases: { text: string; start: number; end: number }[] = []; for (const word of effectiveWords) { if (word.start < clip.start || word.end > clip.end) continue; const last = phrases[phrases.length - 1]; if (last && word.start - last.end <= 0.8) { last.text = `${last.text} ${word.word}`.trim(); last.end = word.end; } else phrases.push({ text: word.word, start: word.start, end: word.end }); } if (!phrases.length) return; setHookSegmentLoading(true); setHookSegmentError(null); try { const response = await fetch("/api/hook-segment", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: clip.title, clipStart: clip.start, clipEnd: clip.end, phrases }) }); const data = (await response.json().catch(() => null)) as { ok?: boolean; hookSegment?: { start: number; end: number }; message?: string } | null; if (!response.ok || !data?.ok || !data.hookSegment) { setHookSegmentError(data?.message ?? "Não foi possível achar o trecho gancho agora. Tente de novo."); return; } onChange({ ...clip, hookSegment: data.hookSegment, hookSegmentEnabled: true }); } catch { setHookSegmentError("Não foi possível achar o trecho gancho agora. Verifique a conexão e tente de novo."); } finally { setHookSegmentLoading(false); } };   const [hookPhraseLoading, setHookPhraseLoading] = useState(false);   const [hookPhraseError, setHookPhraseError] = useState<string | null>(null);   const suggestHookPhrase = async () => {     const transcript = effectiveWords.map((word) => word.word).join(" ").trim();     if (!transcript || hookPhraseLoading) return;     setHookPhraseLoading(true);     setHookPhraseError(null);     try {       const response = await fetch("/api/hook-phrase", {         method: "POST",         headers: { "content-type": "application/json" },         body: JSON.stringify({ transcript, title: clip.title }),       });       const data = (await response.json().catch(() => null)) as { ok?: boolean; hookPhrase?: string; message?: string } | null;       if (!response.ok || !data?.ok || !data.hookPhrase) {         setHookPhraseError(data?.message ?? "Não foi possível sugerir o gancho agora. Tente de novo.");         return;       }       onChange({ ...clip, hook: data.hookPhrase, hookEnabled: true });     } catch {       setHookPhraseError("Não foi possível sugerir o gancho agora. Verifique a conexão e tente de novo.");     } finally {       setHookPhraseLoading(false);     }   }; const previewCaptionPositionY = showHook && captionStyle.positionY < 30 ? 32 : captionStyle.positionY;
-  const showCaptionSample = captions && !playing && !caption;
+  const showHook = clip.hookEnabled !== false && (clip.hook ?? "").trim().length > 0; const activeHookSegment = clip.hookSegmentEnabled === true && clip.hookSegment ? clip.hookSegment : null; const hookIntroRef = useRef(false); const previewRangeIndexRef = useRef(0); const [hookSegmentLoading, setHookSegmentLoading] = useState(false); const [hookSegmentError, setHookSegmentError] = useState<string | null>(null); const suggestHookSegment = async () => { if (hookSegmentLoading) return; const phrases: { text: string; start: number; end: number }[] = []; for (const word of effectiveWords) { if (word.start < clip.start || word.end > clip.end) continue; const last = phrases[phrases.length - 1]; if (last && word.start - last.end <= 0.8) { last.text = `${last.text} ${word.word}`.trim(); last.end = word.end; } else phrases.push({ text: word.word, start: word.start, end: word.end }); } if (!phrases.length) return; setHookSegmentLoading(true); setHookSegmentError(null); try { const response = await fetch("/api/hook-segment", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: clip.title, clipStart: clip.start, clipEnd: clip.end, phrases }) }); const data = (await response.json().catch(() => null)) as { ok?: boolean; hookSegment?: { start: number; end: number }; message?: string } | null; if (!response.ok || !data?.ok || !data.hookSegment) { setHookSegmentError(data?.message ?? "Não foi possível achar o trecho gancho agora. Tente de novo."); return; } onChange({ ...clip, hookSegment: data.hookSegment, hookSegmentEnabled: true }); } catch { setHookSegmentError("Não foi possível achar o trecho gancho agora. Verifique a conexão e tente de novo."); } finally { setHookSegmentLoading(false); } };   const [hookPhraseLoading, setHookPhraseLoading] = useState(false);   const [hookPhraseError, setHookPhraseError] = useState<string | null>(null);   const suggestHookPhrase = async () => {     const transcript = effectiveWords.map((word) => word.word).join(" ").trim();     if (!transcript || hookPhraseLoading) return;     setHookPhraseLoading(true);     setHookPhraseError(null);     try {       const response = await fetch("/api/hook-phrase", {         method: "POST",         headers: { "content-type": "application/json" },         body: JSON.stringify({ transcript, title: clip.title }),       });       const data = (await response.json().catch(() => null)) as { ok?: boolean; hookPhrase?: string; message?: string } | null;       if (!response.ok || !data?.ok || !data.hookPhrase) {         setHookPhraseError(data?.message ?? "Não foi possível sugerir o gancho agora. Tente de novo.");         return;       }       onChange({ ...clip, hook: data.hookPhrase, hookEnabled: true });     } catch {       setHookPhraseError("Não foi possível sugerir o gancho agora. Verifique a conexão e tente de novo.");     } finally {       setHookPhraseLoading(false);     }   }; const previewCaptionPositionY = showHook && captionStyle.positionY < 30 ? 32 : captionStyle.positionY;
+  const cleanupRemoveFillers = clip.cleanup?.removeFillers ?? true; const detectedKeepRanges = useMemo(() => detectKeepRanges(effectiveWords, clip.start, clip.end, { removeFillers: cleanupRemoveFillers }), [effectiveWords, clip.start, clip.end, cleanupRemoveFillers]); const cleanupRanges = activeCleanupRanges(clip.cleanup, clip.start, clip.end); const previewRanges = cleanupRanges ?? [{ start: clip.start, end: clip.end }]; const cleanupRemoved = cleanupRemovedSeconds(clip.start, clip.end, cleanupRanges ?? detectedKeepRanges); const previewDuration = (activeHookSegment ? activeHookSegment.end - activeHookSegment.start : 0) + keepRangesDuration(previewRanges); const previewElapsed = hookIntroRef.current && activeHookSegment ? Math.min(activeHookSegment.end - activeHookSegment.start, Math.max(0, time - activeHookSegment.start)) : time <= clip.start + 0.05 ? 0 : (activeHookSegment ? activeHookSegment.end - activeHookSegment.start : 0) + absoluteToCleanTime(time, previewRanges); const showCaptionSample = captions && !playing && !caption;
   const previewCaptionText = showCaptionSample ? "SEU TEXTO AQUI" : caption;
   const activeCaptionCue = captionCues.find((cue) => time >= cue.start && time < cue.end);
   const captionWordsForCue = activeCaptionCue ? effectiveWords.filter((word) => word.start >= activeCaptionCue.start && word.end <= activeCaptionCue.end) : [];
@@ -644,7 +644,7 @@ export function ClipStudio({
         cropKeyframes,
         framingMode,
         orientation,
-        captionStyle, hook: clip.hook, hookEnabled: clip.hookEnabled, hookSegment: activeHookSegment ?? undefined,
+        captionStyle, hook: clip.hook, hookEnabled: clip.hookEnabled, hookSegment: activeHookSegment ?? undefined, cleanup: clip.cleanup,
         resolution,
         signal: controller.signal,
         onProgress: (p) => {
@@ -787,7 +787,7 @@ export function ClipStudio({
             {playing ? "Pausar" : "Assistir"}
           </button>
           <span>
-            {formatTime(Math.max(0, time - clip.start))} / {formatTime(clip.end - clip.start)}
+            {formatTime(previewElapsed)} / {formatTime(previewDuration)}
           </span>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
@@ -820,16 +820,16 @@ export function ClipStudio({
         </div>
         <div className="mt-2 px-1">
           <Slider
-            value={[Math.max(clip.start, Math.min(clip.end, time))]}
-            min={clip.start}
-            max={clip.end}
+            value={[absoluteToCleanTime(time, previewRanges)]}
+            min={0}
+            max={keepRangesDuration(previewRanges)}
             step={0.1}
-            onValueChange={([value]) => seekWithinClip(value ?? clip.start)}
+            onValueChange={([value]) => seekWithinClip(cleanToAbsoluteTime(value ?? 0, previewRanges))}
             aria-label="Navegar pela prévia do corte"
           />
           <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
-            <span>{formatTime(clip.start)}</span>
-            <span>{formatTime(clip.end)}</span>
+            <span>{formatTime(0)}</span>
+            <span>{formatTime(keepRangesDuration(previewRanges))}</span>
           </div>
         </div>
       </div>
@@ -877,8 +877,8 @@ export function ClipStudio({
                     <span className="min-w-0 truncate text-xs font-medium">{overlay.name}</span>
                     <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).filter((item) => item.id !== overlay.id) })} aria-label={"Remover " + overlay.name}><Trash2 className="size-4" /></Button>
                   </div>
-                  <label className="block text-xs text-muted-foreground">Início <strong>{formatTime(overlay.start - clip.start)}</strong><input type="range" min={clip.start} max={Math.max(clip.start, overlay.end - 1)} step="0.1" value={overlay.start} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, start: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
-                  <label className="block text-xs text-muted-foreground">Fim <strong>{formatTime(overlay.end - clip.start)}</strong><input type="range" min={Math.min(clip.end, overlay.start + 1)} max={clip.end} step="0.1" value={overlay.end} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, end: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
+                  <label className="block text-xs text-muted-foreground">Início <strong>{formatTime(overlay.start - clip.start)}</strong><input type="range" min={0} max={Math.max(clip.start, overlay.end - 1)} step="0.1" value={overlay.start} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, start: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
+                  <label className="block text-xs text-muted-foreground">Fim <strong>{formatTime(overlay.end - clip.start)}</strong><input type="range" min={Math.min(clip.end, overlay.start + 1)} max={keepRangesDuration(previewRanges)} step="0.1" value={overlay.end} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, end: Number(event.target.value) } : item) })} className="mt-2 w-full" /></label>
                   <div className="grid grid-cols-2 gap-3">
                     <label className="text-xs text-muted-foreground">Exibir como<select value={overlay.layout} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, layout: event.target.value as "pip" | "full" } : item) })} className="mt-2 h-9 w-full rounded-lg border border-border bg-background px-2"><option value="pip">Picture-in-picture</option><option value="full">Tela cheia</option></select></label>
                     <label className="text-xs text-muted-foreground">Escala <strong>{overlay.scale}%</strong><input type="range" min="20" max="60" value={overlay.scale} onChange={(event) => onChange({ ...clip, brollOverlays: (clip.brollOverlays ?? []).map((item) => item.id === overlay.id ? { ...item, scale: Number(event.target.value) } : item) })} className="mt-2 w-full" disabled={overlay.layout === "full"} /></label>
@@ -1052,7 +1052,7 @@ export function ClipStudio({
         </section>
 
         </TabsContent>
-          <TabsContent value="video" className="space-y-5 pt-2"> <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Gancho no topo"><div className="flex items-center justify-between gap-3"><div><h3 className="font-semibold">Gancho no topo</h3><p className="text-xs text-muted-foreground">Frase curta nos primeiros 3 segundos, na prévia e no export. Escreva a sua ou peça uma sugestão à IA.</p></div><Switch checked={clip.hookEnabled !== false} onCheckedChange={(checked) => onChange({ ...clip, hookEnabled: checked })} aria-label="Mostrar gancho no topo" /></div><label className="block text-xs text-muted-foreground" htmlFor="clip-hook">Texto do gancho</label><div className="flex flex-wrap items-start gap-2"><Input id="clip-hook" className="min-w-[180px] flex-1" value={clip.hook ?? ""} maxLength={80} placeholder="Ex.: Ninguém te contou isso" onChange={(event) => { setHookPhraseError(null); onChange({ ...clip, hook: event.target.value }); }} /><Button type="button" size="sm" variant="outline" disabled={!effectiveWords.length || hookPhraseLoading} onClick={() => void suggestHookPhrase()}>{hookPhraseLoading ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : null}{hookPhraseLoading ? "Achar frase…" : "Achar frase com IA"}</Button></div>{!effectiveWords.length ? <p className="text-xs text-muted-foreground">Sem transcrição neste corte — escreva o gancho manualmente.</p> : null}{hookPhraseError ? <p className="text-xs text-destructive">{hookPhraseError}</p> : null} <div className="flex items-center justify-between gap-3 border-t pt-3"><div><p className="text-sm font-medium">Trecho gancho no início</p><p className="text-xs text-muted-foreground">O melhor momento toca primeiro e depois o corte inteiro, como no FlipCut.</p></div><Switch checked={activeHookSegment !== null} onCheckedChange={(checked) => onChange({ ...clip, hookSegmentEnabled: checked })} aria-label="Tocar trecho gancho no início" /></div><div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" disabled={!effectiveWords.length || hookSegmentLoading} onClick={() => void suggestHookSegment()}>{hookSegmentLoading ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : null}{hookSegmentLoading ? "Achar trecho…" : "Achar trecho com IA"}</Button>{clip.hookSegment ? <span className="text-xs text-muted-foreground">{formatTime(clip.hookSegment.start)}–{formatTime(clip.hookSegment.end)} do vídeo</span> : null}{clip.hookSegment ? <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, hookSegment: undefined, hookSegmentEnabled: undefined })}>Remover</Button> : null}</div>{!effectiveWords.length ? <p className="text-xs text-muted-foreground">Sem transcrição neste corte — o trecho gancho precisa da transcrição.</p> : null}{hookSegmentError ? <p className="text-xs text-destructive">{hookSegmentError}</p> : null}</section>
+          <TabsContent value="video" className="space-y-5 pt-2"> <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Gancho no topo"><div className="flex items-center justify-between gap-3"><div><h3 className="font-semibold">Gancho no topo</h3><p className="text-xs text-muted-foreground">Frase curta nos primeiros 3 segundos, na prévia e no export. Escreva a sua ou peça uma sugestão à IA.</p></div><Switch checked={clip.hookEnabled !== false} onCheckedChange={(checked) => onChange({ ...clip, hookEnabled: checked })} aria-label="Mostrar gancho no topo" /></div><label className="block text-xs text-muted-foreground" htmlFor="clip-hook">Texto do gancho</label><div className="flex flex-wrap items-start gap-2"><Input id="clip-hook" className="min-w-[180px] flex-1" value={clip.hook ?? ""} maxLength={80} placeholder="Ex.: Ninguém te contou isso" onChange={(event) => { setHookPhraseError(null); onChange({ ...clip, hook: event.target.value }); }} /><Button type="button" size="sm" variant="outline" disabled={!effectiveWords.length || hookPhraseLoading} onClick={() => void suggestHookPhrase()}>{hookPhraseLoading ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : null}{hookPhraseLoading ? "Achar frase…" : "Achar frase com IA"}</Button></div>{!effectiveWords.length ? <p className="text-xs text-muted-foreground">Sem transcrição neste corte — escreva o gancho manualmente.</p> : null}{hookPhraseError ? <p className="text-xs text-destructive">{hookPhraseError}</p> : null} <div className="flex items-center justify-between gap-3 border-t pt-3"><div><p className="text-sm font-medium">Trecho gancho no início</p><p className="text-xs text-muted-foreground">O melhor momento toca primeiro e depois o corte inteiro, como no FlipCut.</p></div><Switch checked={activeHookSegment !== null} onCheckedChange={(checked) => onChange({ ...clip, hookSegmentEnabled: checked })} aria-label="Tocar trecho gancho no início" /></div><div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" disabled={!effectiveWords.length || hookSegmentLoading} onClick={() => void suggestHookSegment()}>{hookSegmentLoading ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : null}{hookSegmentLoading ? "Achar trecho…" : "Achar trecho com IA"}</Button>{clip.hookSegment ? <span className="text-xs text-muted-foreground">{formatTime(clip.hookSegment.start)}–{formatTime(clip.hookSegment.end)} do vídeo</span> : null}{clip.hookSegment ? <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ ...clip, hookSegment: undefined, hookSegmentEnabled: undefined })}>Remover</Button> : null}</div>{!effectiveWords.length ? <p className="text-xs text-muted-foreground">Sem transcrição neste corte — o trecho gancho precisa da transcrição.</p> : null}{hookSegmentError ? <p className="text-xs text-destructive">{hookSegmentError}</p> : null}</section> <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Remover silêncios"><div className="flex items-center justify-between gap-3"><div><h3 className="font-semibold">Remover silêncios</h3><p className="text-xs text-muted-foreground">Corta pausas longas{cleanupRemoveFillers ? " e vícios de fala" : ""} na prévia e no export, mantendo um respiro curto.{detectedKeepRanges.length ? ` −${cleanupRemoved.toFixed(1).replace(".", ",")}s de pausas.` : ""}</p></div><Switch checked={cleanupRanges !== undefined} disabled={!detectedKeepRanges.length && !cleanupRanges} onCheckedChange={(checked) => { previewRangeIndexRef.current = 0; onChange({ ...clip, cleanup: checked ? { enabled: true, removeFillers: cleanupRemoveFillers, keepRanges: detectedKeepRanges } : { enabled: false, removeFillers: cleanupRemoveFillers, keepRanges: clip.cleanup?.keepRanges ?? detectedKeepRanges } }); }} aria-label="Remover silêncios" /></div><div className="flex items-center justify-between gap-3 border-t pt-3"><div><p className="text-sm font-medium">Incluir vícios de fala</p><p className="text-xs text-muted-foreground">Remove hesitações e “hum”/“tipo” isolados entre pausas.</p></div><Switch checked={cleanupRemoveFillers} onCheckedChange={(checked) => { const ranges = detectKeepRanges(effectiveWords, clip.start, clip.end, { removeFillers: checked }); previewRangeIndexRef.current = 0; onChange({ ...clip, cleanup: { enabled: cleanupRanges !== undefined && ranges.length > 0, removeFillers: checked, keepRanges: ranges } }); }} aria-label="Incluir vícios de fala" /></div>{!effectiveWords.length ? <p className="text-xs text-muted-foreground">Sem transcrição neste corte — a remoção de silêncios precisa dos timestamps das palavras.</p> : !detectedKeepRanges.length ? <p className="text-xs text-muted-foreground">Sem fala detectada neste corte — nada para manter.</p> : <p className="text-xs text-muted-foreground">{cleanupRanges ? `Duração limpa: ${formatTime(keepRangesDuration(cleanupRanges))} em ${cleanupRanges.length} trecho${cleanupRanges.length === 1 ? "" : "s"}.` : `Duração limpa seria ${formatTime(keepRangesDuration(detectedKeepRanges))}.`}</p>}</section>
             <section className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Timeline multifaixas">
           <div className="flex items-start justify-between gap-3">
             <div><h3 className="font-semibold">Timeline multifaixas</h3><p className="text-xs text-muted-foreground">Visualize vídeo, áudio, música, narração e legendas alinhados ao mesmo playhead.</p></div>
@@ -1260,7 +1260,7 @@ export function ClipStudio({
               })}
               <div className="pointer-events-none absolute inset-y-0 w-px bg-foreground/70" style={{ left: `${progress * 100}%` }} />
             </div>
-            <div className="flex justify-between font-mono text-[10px] text-muted-foreground"><span>{formatTime(clip.start)}</span><span>{formatTime(clip.end)}</span></div>
+            <div className="flex justify-between font-mono text-[10px] text-muted-foreground"><span>{formatTime(0)}</span><span>{formatTime(keepRangesDuration(previewRanges))}</span></div>
             <p className="text-[10px] text-muted-foreground">Arraste o centro dos blocos para mover; arraste as extremidades para ajustar início/fim. Com o bloco selecionado, use ←/→ para mover 0,1 s ou Shift + ←/→ para 0,5 s.</p>
           </div>
           <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
@@ -1271,8 +1271,8 @@ export function ClipStudio({
                   <span className="font-mono text-[10px] text-muted-foreground">{formatTime(cue.start)} – {formatTime(cue.end)} · editar</span>
                 </button>
                 <div className="mb-2 grid grid-cols-2 gap-2">
-                  <label className="text-[10px] text-muted-foreground">Início (s)<input type="number" min={clip.start} max={cue.end - 0.1} step="0.1" value={cue.start} onChange={(event) => editCaptionTiming(index, "start", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
-                  <label className="text-[10px] text-muted-foreground">Fim (s)<input type="number" min={cue.start + 0.1} max={clip.end} step="0.1" value={cue.end} onChange={(event) => editCaptionTiming(index, "end", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
+                  <label className="text-[10px] text-muted-foreground">Início (s)<input type="number" min={0} max={cue.end - 0.1} step="0.1" value={cue.start} onChange={(event) => editCaptionTiming(index, "start", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
+                  <label className="text-[10px] text-muted-foreground">Fim (s)<input type="number" min={cue.start + 0.1} max={keepRangesDuration(previewRanges)} step="0.1" value={cue.end} onChange={(event) => editCaptionTiming(index, "end", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
                 </div>
                 <div className="mb-2 flex items-center justify-between"><Button type="button" size="sm" variant="outline" onClick={() => restoreSpokenCaption(index)}>Voltar ao texto falado</Button><Button type="button" size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive" onClick={() => {
                   const next = removeCaptionCue(captionCues, index);
