@@ -10,7 +10,7 @@ import { COVER_ACCENTS, wrapCoverText } from "./clip-cover";
  */
 
 export type RepurposeChapter = { start: number; title: string };
-export type RepurposeQuote = { text: string; start?: number };
+export type RepurposeQuote = { text: string; start?: number | undefined };
 export type RepurposeSourceKind = "gemini" | "local";
 
 export type VideoRepurpose = {
@@ -24,18 +24,18 @@ export type VideoRepurpose = {
 
 export type RepurposeClipInput = {
   title: string;
-  hook?: string;
-  reason?: string;
+  hook?: string | undefined;
+  reason?: string | undefined;
   start: number;
   end: number;
-  score?: number;
+  score?: number | undefined;
 };
 
 export type RepurposeSegmentInput = { start: number; end: number; text: string };
 
 export type RepurposeInput = {
-  fileName?: string;
-  duration?: number;
+  fileName?: string | undefined;
+  duration?: number | undefined;
   clips: RepurposeClipInput[];
   segments: RepurposeSegmentInput[];
 };
@@ -94,9 +94,9 @@ export function normalizeChapters(
     result.push(chapter);
   }
   if (result.length === 0) return [{ start: 0, title: "Introdução" }];
-  result[0] = { start: 0, title: result[0].title };
+  const first = result[0]; if (first) result[0] = { start: 0, title: first.title };
   return result.filter(
-    (chapter, index) => index === 0 || chapter.start > result[index - 1].start,
+    (chapter, index) => index === 0 || chapter.start > (result[index - 1]?.start ?? -1),
   );
 }
 
@@ -112,9 +112,9 @@ export function parseChaptersText(text: string, duration?: number): RepurposeCha
   for (const line of text.split("\n")) {
     const match = line.trim().match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s*[-–—]?\s+(.+)$/);
     if (!match) continue;
-    const start = parseChapterTime(match[1]);
+    const start = match[1] ? parseChapterTime(match[1]) : null;
     if (start === null) continue;
-    chapters.push({ start, title: match[2] });
+    if (match[2]) chapters.push({ start, title: match[2] });
   }
   return normalizeChapters(chapters, duration);
 }
@@ -309,7 +309,7 @@ const GEMINI_MODEL = "gemini-3.5-flash-lite";
  */
 export async function generateVideoRepurpose(
   input: RepurposeInput,
-  options: { apiKey?: string; fetchImpl?: typeof fetch } = {},
+  options: { apiKey?: string | undefined; fetchImpl?: typeof fetch | undefined } = {},
 ): Promise<{ repurpose: VideoRepurpose; notice: string }> {
   const apiKey = options.apiKey?.trim();
   if (!apiKey) {
@@ -467,7 +467,7 @@ type CanvasContextLike = Pick<
   | "fill"
   | "save"
   | "restore"
-> & { fillStyle: string | CanvasGradient; font: string; textAlign: string; textBaseline: string };
+> & { fillStyle: string | CanvasGradient | CanvasPattern; font: string; textAlign: string; textBaseline: string };
 
 /** Desenha um cartão do carrossel reaproveitando acentos e quebra da capa. */
 export function drawCarouselCard(
@@ -477,7 +477,7 @@ export function drawCarouselCard(
   total: number,
 ): void {
   const geometry = carouselGeometry(quote.text.length);
-  const accent = COVER_ACCENTS[index % COVER_ACCENTS.length];
+  const accent = COVER_ACCENTS[index % COVER_ACCENTS.length] ?? { from: "#7C3AED", to: "#22D3EE" };
   ctx.fillStyle = "#0A0822";
   ctx.fillRect(0, 0, geometry.width, geometry.height);
   const gradient = ctx.createLinearGradient(0, 0, geometry.width, geometry.height);
