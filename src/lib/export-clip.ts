@@ -5,7 +5,7 @@ import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, valid
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
 import { captionPresetStyle, drawCaptionLine, resolveCaptionFontFamily } from "./caption-presets";
-import { getDuckedMusicVolume } from "./audio-preview";
+import { getDuckedMusicVolume } from "./audio-preview"; import { buildPlaybackSegments, playbackDuration, playbackElapsed, type ClipCleanup } from "./cleanup";
 
 export type ExportOptions = {
   src: string;
@@ -41,7 +41,7 @@ export type ExportOptions = {
   videoMode?: VideoMode | undefined;
   captionStyle: CaptionStyle;
   /** Texto do gancho do clipe (regra "topo com gancho"). */
-  hook?: string | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined;
+  hook?: string | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined; cleanup?: ClipCleanup | null | undefined;
   resolution: 720 | 1080;
   onProgress?: ((p: number) => void) | undefined;
   signal?: AbortSignal | undefined;
@@ -349,9 +349,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       throw new Error("O vídeo não possui duração ou dimensões válidas para este corte.");
     }
 
-    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const totalDuration = opts.end - opts.start + hookDuration; let inHookPhase = hookSegment !== null; let transitioning = false; let drawPhaseStart = hookSegment ? hookSegment.start : opts.start; if (Math.abs(video.currentTime - (hookSegment ? hookSegment.start : opts.start)) > 0.01) {
+    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const segments = buildPlaybackSegments({ start: opts.start, end: opts.end, hookSegment: hookSegment ?? undefined, cleanup: opts.cleanup ?? undefined }); const totalDuration = playbackDuration(segments); let segmentIndex = 0; let transitioning = false; if (Math.abs(video.currentTime - segments[0].start) > 0.01) {
       const seeked = waitForMediaEvent(video, "seeked", opts.signal);
-      video.currentTime = hookSegment ? hookSegment.start : opts.start;
+      video.currentTime = segments[0].start;
       await seeked;
     }
     throwIfAborted(opts.signal);
@@ -631,7 +631,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         }
         ctx.restore();
       }
-      if (opts.hookEnabled !== false && opts.hook?.trim() && video.currentTime - drawPhaseStart >= 0 && video.currentTime - drawPhaseStart < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
+      if (opts.hookEnabled !== false && opts.hook?.trim() && playbackElapsed(segments, segmentIndex, video.currentTime) < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
         const text = captionCueAt(opts.captionCues, video.currentTime);
         if (text) {
           const scaleFactor = W / 1080;
@@ -742,7 +742,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
             draw();
             const current = video.currentTime;
             if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, !!narration && narrationStarted && !narration.ended && !narration.paused);
-            if (!inHookPhase && narration && !narrationStarted && narrationSourceOffset < narration.duration && current >= opts.start + narrationStartOffset) {
+            if (segments[segmentIndex]?.kind === "main" && narration && !narrationStarted && narrationSourceOffset < narration.duration && playbackElapsed(segments, segmentIndex, current) - hookDuration >= narrationStartOffset) {
               narrationStarted = true;
               if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, true);
               if (narrationGainNode && narration) {
@@ -751,8 +751,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
               }
               void narration.play().catch(() => finish(new Error("Não foi possível iniciar a narração.")));
             }
-            opts.onProgress?.(Math.min(1, Math.max(0, (inHookPhase && hookSegment ? current - hookSegment.start : hookDuration + (current - opts.start)) / totalDuration)));
-            if (inHookPhase && hookSegment && !transitioning && current >= hookSegment.end) { transitioning = true; video.pause(); const onSeeked = () => { video.removeEventListener("seeked", onSeeked); inHookPhase = false; drawPhaseStart = opts.start; draw(); void video.play().catch(() => finish(new Error("Não foi possível retomar o corte após o trecho gancho."))); }; video.addEventListener("seeked", onSeeked); video.currentTime = opts.start; } else if (!inHookPhase && (current >= opts.end || video.ended)) {
+            opts.onProgress?.(Math.min(1, Math.max(0, playbackElapsed(segments, segmentIndex, current) / totalDuration)));
+            const segment = segments[segmentIndex]; if (!transitioning && segment && (current >= segment.end || video.ended)) { if (segmentIndex >= segments.length - 1) { finish(); return; } transitioning = true; video.pause(); const nextSegment = segments[segmentIndex + 1]; const onSeeked = () => { video.removeEventListener("seeked", onSeeked); segmentIndex += 1; transitioning = false; draw(); void video.play().catch(() => finish(new Error("Não foi possível retomar o corte após a emenda."))); }; video.addEventListener("seeked", onSeeked); video.currentTime = nextSegment.start; } else if (segmentIndex >= segments.length) {
               finish();
               return;
             }
