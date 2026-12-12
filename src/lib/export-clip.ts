@@ -594,7 +594,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       const source = audioCtx.createMediaElementSource(video);
       originalGainNode = audioCtx.createGain();
       originalGainNode.gain.value = originalVolume / 100;
-      source.connect(originalGainNode).connect(masterGainNode);
+      censorGainNode = audioCtx.createGain(); censorGainNode.gain.value = 1; source.connect(originalGainNode).connect(censorGainNode).connect(masterGainNode);
     }
     if (opts.backgroundMusic) {
       musicUrl = URL.createObjectURL(opts.backgroundMusic);
@@ -892,7 +892,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         void audioCtx!.resume().then(() => {
           throwIfAborted(opts.signal);
           const audioStart = audioCtx!.currentTime;
-          if (originalGainNode) scheduleGainEnvelope(originalGainNode, originalVolume / 100, originalFadeIn, originalFadeOut, totalDuration, audioStart);
+          if (originalGainNode) scheduleGainEnvelope(originalGainNode, originalVolume / 100, originalFadeIn, originalFadeOut, totalDuration, audioStart); if (censorGainNode && audioCtx && masterGainNode) { for (const interval of censorIntervals) { const censorStart = audioStart + interval.start; const censorEnd = audioStart + interval.end; censorGainNode.gain.setValueAtTime(1, Math.max(audioStart, censorStart - 0.01)); censorGainNode.gain.linearRampToValueAtTime(0, censorStart); censorGainNode.gain.setValueAtTime(0, censorEnd); censorGainNode.gain.linearRampToValueAtTime(1, censorEnd + 0.01); if ((opts.censorMode ?? "beep") === "beep") { const beep = audioCtx.createOscillator(); const beepGain = audioCtx.createGain(); beep.type = "sine"; beep.frequency.value = 1000; const beepLevel = beepGainForVolume(originalVolume); beepGain.gain.setValueAtTime(0, censorStart); beepGain.gain.linearRampToValueAtTime(beepLevel, censorStart + 0.01); beepGain.gain.setValueAtTime(beepLevel, Math.max(censorStart + 0.01, censorEnd - 0.01)); beepGain.gain.linearRampToValueAtTime(0, censorEnd); beep.connect(beepGain).connect(masterGainNode); beep.start(censorStart); beep.stop(censorEnd + 0.02); } } }
           if (musicGainNode) scheduleGainEnvelope(musicGainNode, backgroundVolume / 100, backgroundFadeIn, backgroundFadeOut, totalDuration, audioStart);
           const videoPlayback = video.play();
           const musicPlayback = music ? music.play() : Promise.resolve();
