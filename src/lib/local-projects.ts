@@ -2,6 +2,7 @@ import { DEFAULT_CAPTION_STYLE, isClipFramingMode, isClipOrientation, isHookSegm
 import { captionPresetStyle, resolveCaptionFontFamily, resolveCaptionPresetId } from "./caption-presets";
 import { parseYouTubeUrl } from "./youtube";
 import { isStorageQuotaError } from "./storage-errors";
+import { BROLL_FILE_TYPES } from "./broll-edit";
 
 const DB_NAME = "corta-ai-studio-local";
 const DB_VERSION = 1;
