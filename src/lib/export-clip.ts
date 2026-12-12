@@ -1,7 +1,7 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
 import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
-import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration } from "./broll-edit";
+import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration, isBrollImageFile } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
 import { captionPresetStyle, drawCaptionLine, resolveCaptionFontFamily } from "./caption-presets";
@@ -146,8 +146,8 @@ function throwIfAborted(signal?: AbortSignal) {
 }
 
 function waitForMediaEvent(
-  video: HTMLVideoElement,
-  event: "loadedmetadata" | "seeked",
+  video: HTMLVideoElement | HTMLImageElement,
+  event: "loadedmetadata" | "seeked" | "load",
   signal?: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -287,7 +287,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   let narrationGainNode: GainNode | null = null;
   let cameraVideos: Array<{ id: string; syncOffset: number; element: HTMLVideoElement }> = [];
   const cameraUrls: string[] = [];
-  let brollVideos: Array<{ overlay: ClipBrollOverlay; element: HTMLVideoElement }> = [];
+  let brollVideos: Array<{ overlay: ClipBrollOverlay; element: HTMLVideoElement | HTMLImageElement }> = [];
   const brollUrls: string[] = [];
   let raf = 0;
   let sourceUrl: string | null = null;
@@ -306,7 +306,11 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       if (narrationUrl) URL.revokeObjectURL(narrationUrl);
       cameraVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
       cameraUrls.forEach((url) => URL.revokeObjectURL(url));
-      brollVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
+      brollVideos.forEach(({ element }) => {
+      if (element instanceof HTMLVideoElement) element.pause();
+      element.removeAttribute("src");
+      if (element instanceof HTMLVideoElement) element.load();
+    });
       brollUrls.forEach((url) => URL.revokeObjectURL(url));
       if (stream) stream.getTracks().forEach((track) => track.stop());
       if (audioCtx && audioCtx.state !== "closed") await audioCtx.close().catch(() => undefined);
@@ -381,12 +385,23 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     brollVideos = [];
     for (const overlay of brollOverlays) {
       throwIfAborted(opts.signal);
+      const url = URL.createObjectURL(overlay.file);
+      brollUrls.push(url);
+      if (isBrollImageFile(overlay.file)) {
+        const element = document.createElement("img");
+        const loaded = waitForMediaEvent(element, "load", opts.signal);
+        element.src = url;
+        await loaded;
+        if (element.naturalWidth <= 0 || element.naturalHeight <= 0) {
+          throw new Error("O arquivo de B-roll " + overlay.name + " não possui imagem válida.");
+        }
+        brollVideos.push({ overlay, element });
+        continue;
+      }
       const element = document.createElement("video");
       element.preload = "auto";
       element.playsInline = true;
       element.muted = true;
-      const url = URL.createObjectURL(overlay.file);
-      brollUrls.push(url);
       const metadata = waitForMediaEvent(element, "loadedmetadata", opts.signal);
       element.src = url;
       element.load();
@@ -569,7 +584,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       }
       const activeBrollIds = new Set(getActiveBrollOverlayIds(brollOverlays, video.currentTime));
       brollVideos.forEach(({ overlay, element }) => {
-        if (!activeBrollIds.has(overlay.id)) element.pause();
+        if (!activeBrollIds.has(overlay.id) && element instanceof HTMLVideoElement) element.pause();
       });
       const activeBroll = brollVideos
         .filter((item) => activeBrollIds.has(item.overlay.id))
@@ -586,8 +601,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         ctx.save();
         ctx.globalAlpha = getBrollOpacity(overlay, video.currentTime);
         if (overlay.layout === "full") {
-          const bw = element.videoWidth;
-          const bh = element.videoHeight;
+          const bw = mediaWidth;
+          const bh = mediaHeight;
           const bScale = Math.max(W / bw, H / bh);
           const bWidth = bw * bScale;
           const bHeight = bh * bScale;
@@ -596,8 +611,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           ctx.drawImage(element, bX, bY, bWidth, bHeight);
         } else {
           let boxW = W * (overlay.scale / 100);
-          let boxH = boxW * (element.videoHeight / element.videoWidth);
-          if (boxH > maxPipHeight) { boxH = maxPipHeight; boxW = boxH * (element.videoWidth / element.videoHeight); }
+          let boxH = boxW * (mediaHeight / mediaWidth);
+          if (boxH > maxPipHeight) { boxH = maxPipHeight; boxW = boxH * (mediaWidth / mediaHeight); }
           const margin = W * 0.035;
           const boxX = W - boxW - margin;
           const boxY = H - boxH - margin - pipIndex * (boxH + margin);
