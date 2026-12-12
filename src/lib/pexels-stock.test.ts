@@ -147,8 +147,7 @@ function jsonResponse(payload: unknown, status = 200): Response {
 
 describe("searchPexelsStock (provedor mockado)", () => {
   it("busca fotos e vídeos com a chave só no cabeçalho para a Pexels", async () => {
-    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => { void init; return
-      jsonResponse(String(url).includes("/videos/") ? videoPayload : photoPayload); });
+    const fetchImpl = vi.fn(async (url: string | URL | Request, _init?: RequestInit) => jsonResponse(String(url).includes("/videos/") ? videoPayload : photoPayload));
     const items = await searchPexelsStock("praia", "chave-secreta-123", fetchImpl as typeof fetch);
     expect(items.map((item) => item.kind)).toEqual(["video", "photo"]);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
