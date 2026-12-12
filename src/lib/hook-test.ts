@@ -2,7 +2,7 @@ import { resolveUserApiKey } from "./api-keys";
 import {
   GEMINI_HOOK_PHRASE_MAX_OUTPUT_TOKENS,
   GEMINI_HOOK_PHRASE_MODEL,
-  extractGeminiText,
+
 } from "./gemini-hook-phrase";
 
 // Passo 36 — testar dois ganchos (Premium, sem bloquear o uso).
@@ -152,8 +152,8 @@ export function localSecondHook(input: SecondHookInput): string {
 export function hookVersionFileName(baseFileName: string, variant: HookVariant): string {
   const trimmed = baseFileName.trim() || "corta-corte.mp4";
   const match = trimmed.match(/^(.*?)(\.[a-z0-9]+)$/i);
-  const stem = (match ? match[1] : trimmed).replace(/-gancho-[ab]$/i, "");
-  const extension = match ? match[2].toLowerCase() : ".mp4";
+  const stem = (match?.[1] ?? trimmed).replace(/-gancho-[ab]$/i, "");
+  const extension = match?.[2]?.toLowerCase() ?? ".mp4";
   return `${stem}-gancho-${variant}${extension}`;
 }
 
@@ -255,7 +255,7 @@ export function buildSecondHookPromptBody(input: SecondHookInput) {
   };
 }
 
-export interface GenerateSecondHookOptions {
+function extractGeminiText(data: unknown): string {   const candidates = (data as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> })?.candidates;   return candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? ""; }  export interface GenerateSecondHookOptions {
   apiKey?: string | null;
   fetchImpl?: typeof fetch;
   signal?: AbortSignal;
@@ -287,7 +287,7 @@ export async function generateSecondHook(
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify(buildSecondHookPromptBody(input)),
-        signal: options.signal,
+        signal: options.signal ?? null,
       },
     );
   } catch {
