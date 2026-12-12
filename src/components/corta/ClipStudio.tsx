@@ -404,7 +404,7 @@ export function ClipStudio({
     const v = video.current;
     if (!v) return;
     if (v.paused) {
-      if (v.currentTime < clip.start || v.currentTime >= (previewRanges.at(-1)?.end ?? clip.end) || (activeHookSegment && !hookIntroRef.current && v.currentTime <= (previewRanges[0]?.start ?? clip.start) + 0.05)) { if (activeHookSegment && !hookIntroRef.current) { v.currentTime = activeHookSegment.start; hookIntroRef.current = true; } else { previewRangeIndexRef.current = 0; v.currentTime = (previewRanges[0]?.start ?? clip.start); } } else if (cleanupRanges) { const snapped = snapToKeepRanges(v.currentTime, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; if (snapped.time > v.currentTime) v.currentTime = snapped.time; } } syncBlurredBackground();
+const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentTime >= (previewRanges.at(-1)?.end ?? clip.end) || (activeHookSegment && !hookIntroRef.current && v.currentTime <= (previewRanges[0]?.start ?? clip.start) + 0.05)) { if (activeHookSegment && !hookIntroRef.current) { v.currentTime = activeHookSegment.start; hookIntroRef.current = true; } else { previewRangeIndexRef.current = 0; v.currentTime = (previewRanges[0]?.start ?? clip.start); } } else if (cleanupRanges) { const snapped = snapToKeepRanges(v.currentTime, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; if (snapped.time > v.currentTime) v.currentTime = snapped.time; } } }; const seekOnPlaying = () => { applySeekBeforePlay(); syncBlurredBackground(); }; if (v.readyState >= 2) seekOnPlaying(); else v.addEventListener("playing", seekOnPlaying, { once: true });
       try {
         await v.play();
         setPlaying(true);
@@ -413,7 +413,7 @@ export function ClipStudio({
         syncPreviewBroll(v.currentTime); syncBlurredBackground();
       } catch {
         setPlaying(false);
-        toast.error("Não foi possível reproduzir este vídeo neste navegador.");
+        v.removeEventListener("playing", seekOnPlaying); toast.error(v.error ? "Não foi possível dar play: o vídeo ainda não carregou neste celular. Toque no botão de play novamente." : "Não foi possível dar play: o navegador bloqueou a reprodução. Toque no botão de play novamente.");
       }
     } else {
       v.pause();
@@ -759,7 +759,7 @@ export function ClipStudio({
             ref={video}
             src={src}
             playsInline
-            preload="metadata"
+            preload="auto"
             onTimeUpdate={onTime}
             onClick={toggle}
             className={`h-full w-full ${blurredBackgroundActive ? "object-contain" : isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
@@ -775,9 +775,9 @@ export function ClipStudio({
               type="button"
               onClick={toggle}
               aria-label="Reproduzir"
-              className="absolute inset-0 flex items-center justify-center"
+              className="absolute inset-0 z-50 flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center"
             >
-              <span className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-glow">
+              <span className="flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-glow">
                 <Play className="ml-1 size-7" />
               </span>
             </button>
@@ -788,8 +788,8 @@ export function ClipStudio({
         </div>
         </div>
         <div className="mt-3 flex items-center justify-between font-mono text-xs text-muted-foreground">
-          <button type="button" onClick={toggle} className="flex items-center gap-1 text-foreground">
-            {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+          <button type="button" onClick={toggle} className="flex min-h-[44px] touch-manipulation items-center gap-2 rounded-full bg-primary px-5 py-2 text-base font-semibold text-primary-foreground shadow-glow">
+            {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
             {playing ? "Pausar" : "Assistir"}
           </button>
           <span>
