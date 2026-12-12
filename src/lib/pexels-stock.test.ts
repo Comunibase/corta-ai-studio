@@ -65,7 +65,7 @@ describe("buildPexelsSearchUrls", () => {
 
 describe("escolha da melhor variante", () => {
   it("foto prefere large2x e miniatura média", () => {
-    expect(pickPexelsPhotoUrls(photoPayload.photos[0].src)).toEqual({
+    expect(pickPexelsPhotoUrls(photoPayload.photos[0]?.src)).toEqual({
       downloadUrl: "https://images.pexels.com/large2x.jpg",
       thumbnailUrl: "https://images.pexels.com/medium.jpg",
     });
@@ -77,7 +77,7 @@ describe("escolha da melhor variante", () => {
   });
 
   it("vídeo prefere a menor variante Full HD aceita pelo B-roll", () => {
-    expect(pickPexelsVideoFile(videoPayload.videos[0].video_files)?.link).toBe(
+    expect(pickPexelsVideoFile(videoPayload.videos[0]?.video_files)?.link).toBe(
       "https://videos.pexels.com/hd.mp4",
     );
     expect(
@@ -147,9 +147,8 @@ function jsonResponse(payload: unknown, status = 200): Response {
 
 describe("searchPexelsStock (provedor mockado)", () => {
   it("busca fotos e vídeos com a chave só no cabeçalho para a Pexels", async () => {
-    const fetchImpl = vi.fn(async (url: string | URL | Request) =>
-      jsonResponse(String(url).includes("/videos/") ? videoPayload : photoPayload),
-    );
+    const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => { void init; return
+      jsonResponse(String(url).includes("/videos/") ? videoPayload : photoPayload); });
     const items = await searchPexelsStock("praia", "chave-secreta-123", fetchImpl as typeof fetch);
     expect(items.map((item) => item.kind)).toEqual(["video", "photo"]);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
@@ -188,7 +187,7 @@ describe("searchPexelsStock (provedor mockado)", () => {
 });
 
 describe("downloadStockMedia (provedor mockado)", () => {
-  const item: StockMediaItem = parsePexelsPhotos(photoPayload)[0];
+  const item = parsePexelsPhotos(photoPayload)[0] as StockMediaItem;
 
   it("baixa para Blob sem enviar a chave", async () => {
     const fetchImpl = vi.fn(async () =>
