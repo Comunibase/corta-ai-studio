@@ -1,5 +1,5 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, framedVideoRect, normalizeVideoAdjust, type VideoAdjust, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration, isBrollImageFile } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
@@ -42,6 +42,7 @@ export type ExportOptions = {
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
   videoMode?: VideoMode | undefined;
+  videoAdjust?: VideoAdjust | undefined;
   captionStyle: CaptionStyle;
   /** Texto do gancho do clipe (regra "topo com gancho"). */
   hook?: string | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined; cleanup?: ClipCleanup | null | undefined;
@@ -694,19 +695,18 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       const drawCameraFrame = (frame: HTMLVideoElement, alpha = 1) => {
         const vw = frame.videoWidth || video.videoWidth;
         const vh = frame.videoHeight || video.videoHeight;
-        const effectiveFramingMode = blurredBackground ? "full" : framingMode;
-        const scale = effectiveFramingMode === "full" ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
-        const dw = vw * scale;
-        const dh = vh * scale;
-        const dx = effectiveFramingMode === "full" ? (W - dw) / 2 : -(dw - W) * (cropX / 100);
-        const dy = effectiveFramingMode === "full" ? (H - dh) / 2 : -(dh - H) / 2;
+        const rect = framedVideoRect({ canvasWidth: W, canvasHeight: H, sourceWidth: vw, sourceHeight: vh, mode: blurredBackground ? "blurred" : framingMode === "full" ? "original" : "cropped", cropX, adjust: videoAdjust });
+      const dw = rect.width;
+      const dh = rect.height;
+      const dx = rect.x;
+      const dy = rect.y;
         ctx.globalAlpha = alpha;
         ctx.drawImage(frame, dx, dy, dw, dh);
         ctx.globalAlpha = 1;
       };
-      ctx.fillStyle = framingMode === "full" ? "#120a1f" : "#000";
+      ctx.fillStyle = blurredBackground && videoAdjust.backgroundColor ? videoAdjust.backgroundColor : framingMode === "full" ? "#120a1f" : "#000";
       ctx.fillRect(0, 0, W, H);
-      if (blurredBackground && video.readyState >= 2) {
+      if (blurredBackground && !videoAdjust.backgroundColor && video.readyState >= 2) {
         const vw = video.videoWidth || 16;
         const vh = video.videoHeight || 9;
         const coverScale = Math.max(W / vw, H / vh) * 1.18;
@@ -714,10 +714,10 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         const bh = vh * coverScale;
         const bx = (W - bw) / 2;
         const by = (H - bh) / 2;
-        const blurPx = Math.round(40 * (W / 1080));
+        const blurPx = Math.round(videoAdjust.blurStrength * (W / 1080));
         let blurredDrawn = false;
         try {
-          ctx.filter = "blur(" + blurPx + "px) brightness(0.65)";
+          ctx.filter = "blur(" + blurPx + "px) brightness(" + (1 - videoAdjust.backgroundDarken / 100) + ")";
           if (typeof ctx.filter === "string" && ctx.filter.includes("blur")) {
             ctx.drawImage(video, bx, by, bw, bh);
             blurredDrawn = true;
@@ -732,7 +732,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         }
         if (!blurredDrawn) {
           ctx.drawImage(video, bx, by, bw, bh);
-          ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.fillStyle = "rgba(0, 0, 0, " + videoAdjust.backgroundDarken / 100 + ")";
           ctx.fillRect(0, 0, W, H);
         }
       }
