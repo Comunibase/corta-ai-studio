@@ -8,7 +8,7 @@ import {
   applyClipSettingsToAll,
   applyVideoMode,
   DEFAULT_CAPTION_STYLE,
-  isVideoMode,
+  isVideoMode, normalizeVideoAdjust, type VideoAdjust,
   videoModeFromLegacy,
   type Clip,
   type TimedWord,
@@ -30,6 +30,7 @@ export type NicheTemplate = {
   description: string;
   captionPreset: CaptionPresetId;
   videoMode: VideoMode;
+  videoAdjust?: VideoAdjust | undefined;
   hookEnabled: boolean;
   hookSegmentEnabled: boolean;
   cleanupEnabled: boolean;
@@ -39,7 +40,7 @@ export type NicheTemplate = {
 
 export const NICHE_TEMPLATES: NicheTemplate[] = [
   {
-    id: "podcast",
+    id: "podcast", videoAdjust: { zoom: 1, offsetX: 0, offsetY: 0, foregroundScale: 96, blurStrength: 36, backgroundDarken: 40 },
     name: "Podcast",
     description:
       "Legenda clássica fácil de ler, vídeo desfocado nas bordas, gancho de texto ligado e silêncios removidos para a conversa não arrastar.",
@@ -50,7 +51,7 @@ export const NICHE_TEMPLATES: NicheTemplate[] = [
     cleanupEnabled: true,
   },
   {
-    id: "loja-vendas",
+    id: "loja-vendas", videoAdjust: { zoom: 1.15, offsetX: 0, offsetY: 0, foregroundScale: 100, blurStrength: 32, backgroundDarken: 35 },
     name: "Loja / Vendas",
     description:
       "Legenda viral chamativa, vídeo recortado no produto, gancho de texto e trecho gancho ligados e silêncios removidos para ir direto ao ponto.",
@@ -61,7 +62,7 @@ export const NICHE_TEMPLATES: NicheTemplate[] = [
     cleanupEnabled: true,
   },
   {
-    id: "igreja",
+    id: "igreja", videoAdjust: { zoom: 1, offsetX: 0, offsetY: 0, foregroundScale: 94, blurStrength: 40, backgroundDarken: 45 },
     name: "Igreja",
     description:
       "Legenda elegante e discreta, vídeo desfocado nas bordas, gancho de texto ligado e pausas preservadas, sem remover silêncios da pregação.",
@@ -72,7 +73,7 @@ export const NICHE_TEMPLATES: NicheTemplate[] = [
     cleanupEnabled: false,
   },
   {
-    id: "humor",
+    id: "humor", videoAdjust: { zoom: 1.1, offsetX: 0, offsetY: 0, foregroundScale: 100, blurStrength: 28, backgroundDarken: 25 },
     name: "Humor",
     description:
       "Legenda de quadrinhos bem colorida, vídeo recortado no rosto, gancho de texto e trecho gancho ligados e pausas preservadas para não estragar o tempo da piada.",
@@ -83,7 +84,7 @@ export const NICHE_TEMPLATES: NicheTemplate[] = [
     cleanupEnabled: false,
   },
   {
-    id: "educacao",
+    id: "educacao", videoAdjust: { zoom: 1, offsetX: 0, offsetY: 0, foregroundScale: 98, blurStrength: 32, backgroundDarken: 35 },
     name: "Educação",
     description:
       "Legenda em caixa preta fácil de acompanhar, vídeo no formato original, sem gancho chamativo e silêncios removidos para a aula ficar direta.",
@@ -94,7 +95,7 @@ export const NICHE_TEMPLATES: NicheTemplate[] = [
     cleanupEnabled: true,
   },
   {
-    id: "noticias",
+    id: "noticias", videoAdjust: { zoom: 1.05, offsetX: 0, offsetY: 0, foregroundScale: 100, blurStrength: 32, backgroundDarken: 35 },
     name: "Notícias",
     description:
       "Legenda fina e limpa, vídeo no formato original, gancho de texto como manchete e silêncios removidos para a notícia ficar enxuta.",
@@ -121,6 +122,7 @@ export function isNicheTemplate(value: unknown): value is NicheTemplate {
     typeof value["captionPreset"] === "string" &&
     (CAPTION_PRESET_IDS as readonly string[]).includes(value["captionPreset"]) &&
     isVideoMode(value["videoMode"]) &&
+    (value["videoAdjust"] === undefined || isRecord(value["videoAdjust"])) &&
     typeof value["hookEnabled"] === "boolean" &&
     typeof value["hookSegmentEnabled"] === "boolean" &&
     typeof value["cleanupEnabled"] === "boolean" &&
@@ -247,6 +249,7 @@ export function nicheTemplateFromClip(
         ? preset
         : DEFAULT_CAPTION_STYLE.preset,
     videoMode: videoModeFromLegacy(clip),
+    videoAdjust: normalizeVideoAdjust(clip.videoAdjust),
     hookEnabled: clip.hookEnabled ?? true,
     hookSegmentEnabled: clip.hookSegmentEnabled ?? false,
     cleanupEnabled: clip.cleanup?.enabled ?? false,
