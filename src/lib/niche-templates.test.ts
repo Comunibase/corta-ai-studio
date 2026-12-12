@@ -196,7 +196,7 @@ describe("applying a niche template", () => {
     expect(result[1]?.hookSegment).toEqual({ start: 32, end: 35 });
     // Os trechos de fala são de cada corte, não cópia do primeiro.
     expect(result[1]?.cleanup?.keepRanges).not.toEqual(
-      result[0].cleanup?.keepRanges,
+      result[0]?.cleanup?.keepRanges,
     );
   });
 
