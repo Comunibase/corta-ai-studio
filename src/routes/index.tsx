@@ -782,7 +782,7 @@ function Index() {
           {heroClip.hashtags.length > 0 && (
             <p className="mt-3 flex flex-wrap gap-2">
               {heroClip.hashtags.map((tag) => (
-                <span key={tag} className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white/85 ring-1 ring-white/15 backdrop-blur-sm">#{tag}</span>
+                <span key={tag} className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white/85 ring-1 ring-white/15 backdrop-blur-sm">{"#" + tag.replace(/^#+/, "")}</span>
               ))}
             </p>
           )}
