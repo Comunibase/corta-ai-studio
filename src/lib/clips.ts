@@ -25,7 +25,7 @@ export type ClipAudioSettings = {
   narrationFadeIn: number;
   narrationFadeOut: number;
   duckMusicDuringNarration: boolean;
-  normalizeVolume?: boolean | undefined;
+  normalizeVolume?: boolean | undefined;  censorProfanity?: boolean | undefined;  censorMode?: "beep" | "silence" | undefined;  censorExcluded?: string[] | undefined;
 };
 
 export const DEFAULT_CLIP_AUDIO_SETTINGS: ClipAudioSettings = {
@@ -685,3 +685,8 @@ export function applyClipSettingsToAll(clips: Clip[], sourceId: string): Clip[] 
     clip.id === source.id ? { ...clip } : applyClipSettingsToClip(source, clip),
   );
 }
+
+  censorProfanity?: boolean | undefined;
+  censorMode?: "beep" | "silence" | undefined;
+  censorExcluded?: string[] | 
+
