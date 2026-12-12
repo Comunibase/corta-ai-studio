@@ -1,0 +1,226 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { CheckCircle2, ExternalLink, Eye, EyeOff, KeyRound, Trash2 } from "lucide-react";
+
+import {
+  maskApiKey,
+  readApiKey,
+  removeApiKey,
+  saveApiKey,
+  type ApiKeyProvider,
+} from "@/lib/api-keys";
+
+type ProviderInfo = {
+  provider: ApiKeyProvider;
+  title: string;
+  description: string;
+  getKeyUrl: string;
+  placeholder: string;
+};
+
+const PROVIDERS: ProviderInfo[] = [
+  {
+    provider: "gemini",
+    title: "Gemini (Google AI Studio)",
+    description: "Para cortes inteligentes e ganchos usando a sua própria chave do Gemini.",
+    getKeyUrl: "https://aistudio.google.com/apikey",
+    placeholder: "Cole sua chave do Gemini",
+  },
+  {
+    provider: "groq",
+    title: "Groq",
+    description: "Para transcrição rápida (Whisper) usando a sua própria chave da Groq.",
+    getKeyUrl: "https://console.groq.com/keys",
+    placeholder: "Cole sua chave da Groq",
+  },
+];
+
+type Feedback = { kind: "error" | "success"; text: string };
+
+function ApiKeyCard({ info }: { info: ProviderInfo }) {
+  const [draft, setDraft] = useState("");
+  const [showKey, setShowKey] = useState(false);
+  const [savedMasked, setSavedMasked] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const inputId = `api-key-${info.provider}`;
+  const feedbackId = `${inputId}-feedback`;
+
+  useEffect(() => {
+    const saved = readApiKey(info.provider);
+    setSavedMasked(saved ? maskApiKey(saved) : null);
+  }, [info.provider]);
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const result = saveApiKey(info.provider, draft);
+    if (!result.ok) {
+      setFeedback({ kind: "error", text: result.message });
+      return;
+    }
+    setSavedMasked(maskApiKey(result.value));
+    setDraft("");
+    setShowKey(false);
+    setConfirmingRemove(false);
+    setFeedback({ kind: "success", text: "Chave salva neste navegador." });
+  };
+
+  const onRemove = () => {
+    if (!removeApiKey(info.provider)) {
+      setFeedback({
+        kind: "error",
+        text: "Não foi possível remover a chave deste navegador. Tente de novo.",
+      });
+      return;
+    }
+    setSavedMasked(null);
+    setDraft("");
+    setShowKey(false);
+    setConfirmingRemove(false);
+    setFeedback({ kind: "success", text: "Chave removida deste navegador." });
+  };
+
+  return (
+    <article className="rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="text-sm font-semibold">{info.title}</h3>
+        <a
+          href={info.getKeyUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          Pegar chave gratuita
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+        </a>
+      </div>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">{info.description}</p>
+      <p aria-live="polite" className="mt-3 flex items-center gap-1.5 text-xs font-medium">
+        {savedMasked ? (
+          <>
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden />
+            <span>Chave salva neste navegador ({savedMasked})</span>
+          </>
+        ) : (
+          <span className="text-muted-foreground">Nenhuma chave salva</span>
+        )}
+      </p>
+      <form onSubmit={onSubmit} className="mt-3">
+        <label
+          htmlFor={inputId}
+          className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+        >
+          Chave de API
+        </label>
+        <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <input
+              id={inputId}
+              type={showKey ? "text" : "password"}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder={info.placeholder}
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-invalid={feedback?.kind === "error" || undefined}
+              aria-describedby={feedback ? feedbackId : undefined}
+              className="w-full rounded-xl border border-white/10 bg-black/20 py-2.5 pl-3 pr-11 text-sm outline-none placeholder:text-muted-foreground/70 focus:border-primary/60"
+            />
+            <button
+              type="button"
+              onClick={() => setShowKey((current) => !current)}
+              aria-label={showKey ? "Ocultar chave" : "Mostrar chave"}
+              title={showKey ? "Ocultar chave" : "Mostrar chave"}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
+            >
+              {showKey ? (
+                <EyeOff className="h-4 w-4" aria-hidden />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden />
+              )}
+            </button>
+          </div>
+          <button
+            type="submit"
+            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+          >
+            Salvar
+          </button>
+        </div>
+      </form>
+      {feedback && (
+        <p
+          id={feedbackId}
+          role={feedback.kind === "error" ? "alert" : "status"}
+          className={`mt-2 text-xs leading-5 ${
+            feedback.kind === "error" ? "text-red-300" : "text-emerald-300"
+          }`}
+        >
+          {feedback.text}
+        </p>
+      )}
+      {savedMasked && !confirmingRemove && (
+        <button
+          type="button"
+          onClick={() => {
+            setConfirmingRemove(true);
+            setFeedback(null);
+          }}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold transition hover:bg-white/10"
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+          Remover
+        </button>
+      )}
+      {savedMasked && confirmingRemove && (
+        <div className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3">
+          <p className="text-xs leading-5">Remover a chave salva deste navegador?</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onRemove}
+              className="rounded-lg bg-red-500/90 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-500"
+            >
+              Sim, remover
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingRemove(false)}
+              className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold transition hover:bg-white/10"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}
+
+/**
+ * Seção "Chaves de API" das Configurações (Passo 24): só a tela e o
+ * armazenamento no navegador do usuário. O uso das chaves é o Passo 25.
+ */
+export function ApiKeysSettings() {
+  return (
+    <section
+      aria-labelledby="api-keys-title"
+      className="rounded-3xl border border-white/10 bg-white/[0.04] p-5"
+    >
+      <h2 id="api-keys-title" className="flex items-center gap-2 text-base font-semibold">
+        <KeyRound className="h-5 w-5 text-primary" aria-hidden />
+        Chaves de API
+      </h2>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">
+        As chaves ficam guardadas só neste navegador e são usadas direto do seu aparelho. Elas
+        nunca são enviadas para o nosso servidor, e você pode remover quando quiser.
+      </p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        {PROVIDERS.map((info) => (
+          <ApiKeyCard key={info.provider} info={info} />
+        ))}
+      </div>
+    </section>
+  );
+}
