@@ -579,6 +579,12 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Não foi possível preparar o quadro de exportação.");
 
+    let normalizationGainValue = 1;
+    if (normalizeVolume) {
+      const measured = await measureMixedLoudnessGain(opts, segments, totalDuration);
+      normalizationGainValue = measured.gain;
+      if (measured.warning) opts.onWarning?.(measured.warning);
+    }
     audioCtx = new AudioContext();
     const audioDestination = audioCtx.createMediaStreamDestination();
     const masterGainNode = audioCtx.createGain();
