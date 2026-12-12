@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, framedVideoRect, videoAdjustTransform, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -23,6 +23,35 @@ const clip = (overrides: Partial<{
   reason: "Tem uma ideia completa e um bom gancho.",
   hashtags: ["cortes", "#video", "destaque"],
   ...overrides,
+});
+
+describe("video adjust", () => {
+  it("uses current behavior as defaults for old projects", () => {
+    expect(normalizeVideoAdjust(undefined)).toEqual(DEFAULT_VIDEO_ADJUST);
+    expect(normalizeVideoAdjust(null)).toEqual(DEFAULT_VIDEO_ADJUST);
+    expect(DEFAULT_VIDEO_ADJUST).toEqual({ zoom: 1, offsetX: 0, offsetY: 0, foregroundScale: 100, blurStrength: 32, backgroundDarken: 35 });
+  });
+  it("clamps ranges and validates background color", () => {
+    expect(normalizeVideoAdjust({ zoom: 9, offsetX: -99, offsetY: 99, foregroundScale: 10, blurStrength: 99, backgroundDarken: -5, backgroundColor: "red" })).toEqual({ zoom: 2.5, offsetX: -50, offsetY: 50, foregroundScale: 50, blurStrength: 60, backgroundDarken: 0 });
+    expect(normalizeVideoAdjust({ backgroundColor: " #1a1246 " }).backgroundColor).toBe("#1a1246");
+    expect(normalizeVideoAdjust({ zoom: Number.NaN }).zoom).toBe(1);
+  });
+  it("builds the preview transform combining zoom, foreground and offsets", () => {
+    expect(videoAdjustTransform({ zoom: 2, foregroundScale: 50, offsetX: 10, offsetY: -5 }, "blurred")).toBe("translate(10%, -5%) scale(1)");
+    expect(videoAdjustTransform({ zoom: 2, foregroundScale: 50 }, "cropped")).toBe("translate(0%, 0%) scale(2)");
+  });
+  it("frames blurred foreground centered with scale and offsets", () => {
+    const rect = framedVideoRect({ canvasWidth: 1080, canvasHeight: 1920, sourceWidth: 1920, sourceHeight: 1080, mode: "blurred", adjust: { foregroundScale: 50, offsetX: 10, offsetY: 0 } });
+    expect(rect.width).toBe(540);
+    expect(rect.height).toBe(303.75);
+    expect(rect.x).toBe(378);
+    expect(rect.y).toBeCloseTo(808.125);
+  });
+  it("combines cropX face framing with manual offset and zoom in cropped mode", () => {
+    const rect = framedVideoRect({ canvasWidth: 1080, canvasHeight: 1920, sourceWidth: 1920, sourceHeight: 1080, mode: "cropped", cropX: 100, adjust: { zoom: 1, offsetX: 10, offsetY: 0 } });
+    expect(rect.height).toBe(1920);
+    expect(rect.x).toBeCloseTo(-2333.333 + 108, 2);
+  });
 });
 
 describe("video modes", () => {
