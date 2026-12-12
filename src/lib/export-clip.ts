@@ -593,11 +593,16 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       const maxPipHeight = H * (pipCount >= 3 ? 0.28 : 0.38);
       let pipIndex = 0;
       for (const { overlay, element } of activeBroll) {
-        const target = overlay.sourceOffset + (video.currentTime - overlay.start);
-        if (target < 0 || target >= element.duration) { element.pause(); continue; }
-        if (Math.abs(element.currentTime - target) > 0.35) element.currentTime = target;
-        if (!video.paused && element.paused) void element.play().catch(() => undefined);
-        if (element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) continue;
+        const isImage = element instanceof HTMLImageElement;
+        if (!isImage) {
+          const target = overlay.sourceOffset + (video.currentTime - overlay.start);
+          if (target < 0 || target >= element.duration) { element.pause(); continue; }
+          if (Math.abs(element.currentTime - target) > 0.35) element.currentTime = target;
+          if (!video.paused && element.paused) void element.play().catch(() => undefined);
+          if (element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) continue;
+        }
+        const mediaWidth = isImage ? element.naturalWidth : element.videoWidth;
+        const mediaHeight = isImage ? element.naturalHeight : element.videoHeight;
         ctx.save();
         ctx.globalAlpha = getBrollOpacity(overlay, video.currentTime);
         if (overlay.layout === "full") {
