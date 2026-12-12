@@ -11,7 +11,7 @@ import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
 import { BROLL_FILE_TYPES, BROLL_MAX_FILE_BYTES, BROLL_MAX_OVERLAYS, BROLL_MAX_TOTAL_BYTES, getActiveBrollOverlayIds, getBrollOpacity, isBrollImageFile } from "@/lib/broll-edit";
 import { StockBrollSearch } from "./StockBrollSearch";
-import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, activeCleanupRanges, cleanToAbsoluteTime, cleanupRemovedSeconds, detectKeepRanges, keepRangesDuration, snapToKeepRanges } from "@/lib/cleanup";
+import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, activeCleanupRanges, cleanToAbsoluteTime, cleanupRemovedSeconds, detectKeepRanges, keepRangesDuration, remapCaptionCues, snapToKeepRanges } from "@/lib/cleanup";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { CAPTION_PRESET_IDS, captionCssForPreset, captionPresetStyle } from "@/lib/caption-presets";
@@ -702,7 +702,7 @@ export function ClipStudio({
   };
 
   const downloadSrt = () => {
-    const content = captionsToSrt(captionCues, clip.start, clip.end);
+    const content = cleanupRanges ? captionsToSrt(remapCaptionCues(captionCues, previewRanges).map((cue) => ({ ...cue, start: cue.start + clip.start, end: cue.end + clip.start })), clip.start, clip.start + keepRangesDuration(previewRanges)) : captionsToSrt(captionCues, clip.start, clip.end);
     if (!content) { toast.error("Não há legendas neste corte para exportar."); return; }
     const url = URL.createObjectURL(new Blob([content], { type: "application/x-subrip;charset=utf-8" }));
     const anchor = document.createElement("a");
@@ -759,7 +759,7 @@ export function ClipStudio({
             className={`h-full w-full ${blurredBackgroundActive ? "object-contain" : isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
             style={{ objectPosition: `${cropX}% 50%`, objectFit: blurredBackgroundActive || isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
-          {showHook && time - clip.start >= 0 && time - clip.start < 3 && (<div className="pointer-events-none absolute inset-x-4 top-[5%] text-center"><span className="inline-block max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${(72 / 1080) * previewWidth}px` }}>{clip.hook}</span></div>)} {showHook && time - clip.start >= 0 && time - clip.start < 3 && (<div className="pointer-events-none absolute inset-x-4 top-[5%] text-center"><span className="inline-block max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${(72 / 1080) * previewWidth}px` }}>{clip.hook}</span></div>)} {previewCaptionText && (
+          {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-4 top-[5%] text-center"><span className="inline-block max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${(72 / 1080) * previewWidth}px` }}>{clip.hook}</span></div>)} {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-4 top-[5%] text-center"><span className="inline-block max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${(72 / 1080) * previewWidth}px` }}>{clip.hook}</span></div>)} {previewCaptionText && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${previewCaptionPositionY}%` }}>{showCaptionSample && (<div className="mb-1"><span className="inline-block rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Amostra</span></div>)}
               <span style={{...captionCssForPreset(captionStyle), fontSize: `${captionStyle.fontSize / 1080 * previewWidth}px`, transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "caixa-preta" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classica" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch && !showCaptionSample ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : previewCaptionText}</span>
             </div>
