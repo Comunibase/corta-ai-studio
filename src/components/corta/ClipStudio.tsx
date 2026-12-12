@@ -860,8 +860,8 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
           </div>
         </div>
 
-        <NicheTemplates clip={clip} words={effectiveWords} clipCount={clipCount ?? 1} onChange={onChange} onApplyToAll={onApplyTemplateToAll} /><ClipCover src={src} clip={clip} previewTime={time} /><PostingPackage clipId={clip.id} title={clip.title} hook={clip.hook} reason={clip.reason} hashtags={clip.hashtags} transcript={effectiveWords.filter((w) => w.end > clip.start && w.start < clip.end).map((w) => w.word).join(" ")} /><Tabs defaultValue="video" className="space-y-3">
-                  <TabsList className="sticky top-14 z-30 flex w-full overflow-x-auto bg-[#1A1246] lg:top-0 lg:grid lg:grid-cols-5 [&>*]:min-h-[44px] [&>*]:shrink-0 [&>*]:px-4 [&>*]:text-sm lg:[&>*]:min-h-0 lg:[&>*]:px-2">
+        <NicheTemplates clip={clip} words={effectiveWords} clipCount={clipCount ?? 1} onChange={onChange} onApplyToAll={onApplyTemplateToAll} /><ClipCover src={src} clip={clip} previewTime={time} /><PostingPackage clipId={clip.id} title={clip.title} hook={clip.hook} reason={clip.reason} hashtags={clip.hashtags} transcript={effectiveWords.filter((w) => w.end > clip.start && w.start < clip.end).map((w) => w.word).join(" ")} /><Tabs defaultValue="video" className="w-full max-w-full min-w-0 space-y-3">
+                  <TabsList className="sticky top-14 z-30 grid h-auto w-full max-w-full grid-cols-3 gap-1 bg-[#1A1246] p-1 lg:top-0 lg:grid-cols-5 [&>*]:min-h-[44px] [&>*]:min-w-0 [&>*]:whitespace-normal [&>*]:px-2 [&>*]:text-center [&>*]:text-xs [&>*]:leading-tight sm:[&>*]:text-sm lg:[&>*]:min-h-0 lg:[&>*]:px-2">
             <TabsTrigger value="video">Vídeo</TabsTrigger>
             <TabsTrigger value="audio">Áudio</TabsTrigger>
             <TabsTrigger value="legendas">Legendas</TabsTrigger>
