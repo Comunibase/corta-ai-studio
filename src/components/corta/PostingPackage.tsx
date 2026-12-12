@@ -3,7 +3,7 @@ import { Check, Copy, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { resolveUserApiKey } from "@/lib/api-keys";
 import {
-  POSTING_PLATFORMS,
+  POSTING_PLATFORMS, POSTING_PLATFORM_SPECS,
   buildLocalPostingPackage,
   formatPostingEntryForCopy,
   generatePostingPackage,
@@ -94,7 +94,7 @@ export function PostingPackage({
   clipId: string;
   title: string;
   hook: string;
-  reason?: string;
+  reason?: string | undefined;
   hashtags: string[];
   transcript: string;
 }) {
@@ -157,7 +157,7 @@ export function PostingPackage({
     }
   }
 
-  const spec = POSTING_PLATFORMS.find((item) => item.id === active) ?? POSTING_PLATFORMS[0];
+  const spec = POSTING_PLATFORM_SPECS[active];
   const entry = pkg?.[active];
 
   return (
