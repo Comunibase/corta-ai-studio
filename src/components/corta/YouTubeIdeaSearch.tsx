@@ -9,8 +9,7 @@ import {
 } from "@/lib/youtube-search";
 
 type SearchState =
-  | { status: "idle" }
-  | { status: "loading" }
+    | { status: "loading" }
   | { status: "success"; results: YouTubeSearchResult[] }
   | { status: "error"; message: string };
 
@@ -23,15 +22,11 @@ export function YouTubeIdeaSearch({
   query: string | null;
   onUseTitle: (title: string) => void;
 }) {
-  const [state, setState] = useState<SearchState>({ status: "idle" });
+  const [state, setState] = useState<SearchState>({ status: "loading" });
 
   useEffect(() => {
-    if (!query) {
-      setState({ status: "idle" });
-      return;
-    }
+    if (!query) return;
     const controller = new AbortController();
-    setState({ status: "loading" });
     void (async () => {
       try {
         const response = await fetch(
@@ -121,7 +116,7 @@ export function YouTubeIdeaSearch({
                 <div className="flex flex-1 flex-col p-4">
                   <h3 className="text-sm font-bold leading-6 text-white">{result.title}</h3>
                   <p className="mt-1 text-xs leading-5 text-violet-200/70">{meta}</p>
-                  <div className="mt-4 flex flex-wrap gap-2 pt-1 mt-auto">
+                  <div className="mt-auto flex flex-wrap gap-2 pt-4">
                     <a
                       href={result.url}
                       target="_blank"
