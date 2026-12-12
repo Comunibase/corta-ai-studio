@@ -1258,7 +1258,7 @@ function Index() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1440px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">{phase.kind === "idle" && view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : phase.kind === "idle" && view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : phase.kind === "idle" && view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
+        <main className="mx-auto max-w-[1440px] px-5 pb-24 pt-8 sm:px-8 sm:pt-10 lg:pb-16">{phase.kind === "idle" && view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : phase.kind === "idle" && view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : phase.kind === "idle" && view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
           {phase.kind === "idle" && (
             <>
               <section data-editor-dark="true" className="studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
