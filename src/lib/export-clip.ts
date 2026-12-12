@@ -349,9 +349,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       throw new Error("O vídeo não possui duração ou dimensões válidas para este corte.");
     }
 
-    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const segments = buildPlaybackSegments({ start: opts.start, end: opts.end, hookSegment: hookSegment ?? undefined, cleanup: opts.cleanup ?? undefined }); const totalDuration = playbackDuration(segments); let segmentIndex = 0; let transitioning = false; if (Math.abs(video.currentTime - segments[0].start) > 0.01) {
+    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const segments = buildPlaybackSegments({ start: opts.start, end: opts.end, hookSegment: hookSegment ?? undefined, cleanup: opts.cleanup ?? undefined }); const totalDuration = playbackDuration(segments); let segmentIndex = 0; let transitioning = false; if (Math.abs(video.currentTime - (segments[0]?.start ?? opts.start)) > 0.01) {
       const seeked = waitForMediaEvent(video, "seeked", opts.signal);
-      video.currentTime = segments[0].start;
+      video.currentTime = (segments[0]?.start ?? opts.start);
       await seeked;
     }
     throwIfAborted(opts.signal);
@@ -752,7 +752,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
               void narration.play().catch(() => finish(new Error("Não foi possível iniciar a narração.")));
             }
             opts.onProgress?.(Math.min(1, Math.max(0, playbackElapsed(segments, segmentIndex, current) / totalDuration)));
-            const segment = segments[segmentIndex]; if (!transitioning && segment && (current >= segment.end || video.ended)) { if (segmentIndex >= segments.length - 1) { finish(); return; } transitioning = true; video.pause(); const nextSegment = segments[segmentIndex + 1]; const onSeeked = () => { video.removeEventListener("seeked", onSeeked); segmentIndex += 1; transitioning = false; draw(); void video.play().catch(() => finish(new Error("Não foi possível retomar o corte após a emenda."))); }; video.addEventListener("seeked", onSeeked); video.currentTime = nextSegment.start; } else if (segmentIndex >= segments.length) {
+            const segment = segments[segmentIndex]; if (!transitioning && segment && (current >= segment.end || video.ended)) { if (segmentIndex >= segments.length - 1) { finish(); return; } transitioning = true; video.pause(); const nextSegment = segments[segmentIndex + 1]; const onSeeked = () => { video.removeEventListener("seeked", onSeeked); segmentIndex += 1; transitioning = false; draw(); void video.play().catch(() => finish(new Error("Não foi possível retomar o corte após a emenda."))); }; video.addEventListener("seeked", onSeeked); video.currentTime = (nextSegment?.start ?? opts.end); } else if (segmentIndex >= segments.length) {
               finish();
               return;
             }
