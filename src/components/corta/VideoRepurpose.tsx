@@ -46,8 +46,8 @@ export function VideoRepurpose({
   words,
 }: {
   projectKey: string;
-  fileName?: string;
-  duration?: number;
+  fileName?: string | undefined;
+  duration?: number | undefined;
   clips: RepurposeClipInput[];
   words: { word: string; start: number; end: number }[];
 }) {
@@ -127,7 +127,7 @@ export function VideoRepurpose({
       .filter(Boolean);
     persist({
       ...repurpose,
-      summary: summaryPart.trim() || repurpose.summary,
+      summary: (summaryPart ?? "").trim() || repurpose.summary,
       keyPoints: keyPoints.length > 0 ? keyPoints : repurpose.keyPoints,
     });
   };
