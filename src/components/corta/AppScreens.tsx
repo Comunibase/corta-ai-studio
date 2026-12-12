@@ -189,8 +189,8 @@ export function SettingsScreen({
                 onClick={() => onThemeChange(option.id)}
                 className={`flex flex-col items-start gap-2 rounded-2xl border p-4 text-left transition ${
                   isSelected
-                    ? "border-cyan-300/70 bg-gradient-to-br from-violet-600/30 to-cyan-500/20 text-white"
-                    : "border-white/10 bg-white/5 text-violet-100 hover:bg-white/10"
+                    ? resolvedTheme === "dark" ? "border-cyan-300/70 bg-gradient-to-br from-violet-600/30 to-cyan-500/20 text-white" : "border-violet-500/60 bg-violet-100 text-[#1A1246]"
+                    : resolvedTheme === "dark" ? "border-white/10 bg-white/5 text-violet-100 hover:bg-white/10" : "border-violet-900/15 bg-white/60 text-[#1A1246] hover:bg-white"
                 }`}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
@@ -201,7 +201,7 @@ export function SettingsScreen({
           })}
         </div>
         <p role="status" className="mt-4 text-sm leading-6 text-violet-100/80">
-          Tema aplicado agora: {resolvedTheme === "dark" ? "escuro" : "claro"}
+          Tema aplicado agora:{" "}{resolvedTheme === "dark" ? "escuro" : "claro"}
           {themePreference === "system" ? " (seguindo o sistema)" : ""}. O editor e a prévia do
           vídeo continuam escuros por dentro.
         </p>
