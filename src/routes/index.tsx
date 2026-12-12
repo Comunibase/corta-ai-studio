@@ -8,7 +8,8 @@ import { toast } from "sonner";
 
 import { ClipCard } from "@/components/corta/ClipCard";
 import { ClipStudio } from "@/components/corta/ClipStudio";
-import { Logo } from "@/components/corta/Logo"; import { AppSidebar, type AppSection } from "@/components/corta/AppSidebar"; import { IdeasScreen, SettingsScreen } from "@/components/corta/AppScreens"; import { useTheme } from "@/hooks/useTheme";
+import { Logo } from "@/components/corta/Logo"; import { AppSidebar, type AppSection } from "@/components/corta/AppSidebar"; import { IdeasScreen, SettingsScreen } from "@/components/corta/AppScreens";
+import { CompilationStudio } from "@/components/corta/CompilationStudio"; import { useTheme } from "@/hooks/useTheme";
 import { ProjectBatchExport } from "@/components/corta/ProjectBatchExport";
 import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
 import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
@@ -1257,7 +1258,7 @@ function Index() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1440px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">{phase.kind === "idle" && view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : phase.kind === "idle" && view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
+        <main className="mx-auto max-w-[1440px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">{phase.kind === "idle" && view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : phase.kind === "idle" && view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : phase.kind === "idle" && view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
           {phase.kind === "idle" && (
             <>
               <section data-editor-dark="true" className="studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">

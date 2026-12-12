@@ -1,18 +1,20 @@
-import { FolderOpen, Home, Lightbulb, Settings } from "lucide-react";
+import { Clapperboard, FolderOpen, Home, Lightbulb, Settings } from "lucide-react";
 import { Logo } from "@/components/corta/Logo";
 import type { ResolvedTheme } from "@/lib/theme";
 
-export type AppSection = "inicio" | "projetos" | "ideias" | "configuracoes";
+export type AppSection = "inicio" | "projetos" | "compilado" | "ideias" | "configuracoes";
 
 type NavItem = {
   id: AppSection;
   label: string;
   icon: typeof Home;
+  premium?: boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
   { id: "inicio", label: "Início", icon: Home },
   { id: "projetos", label: "Projetos", icon: FolderOpen },
+  { id: "compilado", label: "Compilado", icon: Clapperboard, premium: true },
   { id: "ideias", label: "Ideias", icon: Lightbulb },
   { id: "configuracoes", label: "Configurações", icon: Settings },
 ];
@@ -58,6 +60,11 @@ export function AppSidebar({
               >
                 <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                 {item.label}
+                {item.premium && (
+                  <span className="rounded-full bg-gradient-to-r from-amber-400 to-violet-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
+                    Premium
+                  </span>
+                )}
               </button>
             );
           })}
@@ -73,10 +80,8 @@ export function AppSidebar({
       </aside>
       <nav
         aria-label="Navegação principal"
-        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden ${
-          isDark
-            ? "border-white/10 bg-[#0A0822]/95"
-            : "border-[#1A1246]/10 bg-white/95"
+        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden ${
+          isDark ? "border-white/10 bg-[#0A0822]/95" : "border-[#1A1246]/10 bg-white/95"
         }`}
       >
         {NAV_ITEMS.map((item) => {
@@ -106,6 +111,11 @@ export function AppSidebar({
               />
               <Icon className="h-5 w-5" aria-hidden="true" />
               {item.label}
+              {item.premium && (
+                <span className="rounded-full bg-gradient-to-r from-amber-400 to-violet-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
+                  Premium
+                </span>
+              )}
             </button>
           );
         })}
