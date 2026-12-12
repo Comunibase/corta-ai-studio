@@ -431,7 +431,7 @@ export function ClipStudio({
   };
 
   const seekWithinClip = (nextTime: number) => { hookIntroRef.current = false;
-    const next = Math.max(clip.start, Math.min(clip.end, nextTime));
+    const clamped = Math.max(clip.start, Math.min(clip.end, nextTime)); let next = clamped; if (cleanupRanges) { const lastRange = previewRanges[previewRanges.length - 1]; if (clamped >= lastRange.end) { previewRangeIndexRef.current = previewRanges.length - 1; next = Math.max(lastRange.start, lastRange.end - 0.01); } else { const snapped = snapToKeepRanges(clamped, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; next = snapped.time; } } }
     if (video.current) video.current.currentTime = next;
     setTime(next);
     syncPreviewAudio(next);
@@ -590,7 +590,7 @@ export function ClipStudio({
     faceTrackingAbort.current?.abort();
   };
   const clipDuration = Math.max(0.1, clip.end - clip.start);
-  const progress = Math.min(1, Math.max(0, (time - clip.start) / clipDuration));
+  const progress = Math.min(1, Math.max(0, previewElapsed / previewDuration));
   const narrationTimelineStart = Math.min(100, Math.max(0, narrationOffset / clipDuration * 100));
   const narrationTimelineEnd = Math.min(clipDuration, narrationOffset + (narrationDuration > 0 ? narrationDuration : clipDuration - narrationOffset));
   const narrationTimelineWidth = Math.max(0, narrationTimelineEnd - narrationOffset) / clipDuration * 100;
