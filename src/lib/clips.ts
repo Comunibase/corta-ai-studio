@@ -686,7 +686,4 @@ export function applyClipSettingsToAll(clips: Clip[], sourceId: string): Clip[] 
   );
 }
 
-  censorProfanity?: boolean | undefined;
-  censorMode?: "beep" | "silence" | undefined;
-  censorExcluded?: string[] | 
-
+  
