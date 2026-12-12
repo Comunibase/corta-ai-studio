@@ -56,3 +56,18 @@ describe("B-roll source duration", () => {
     expect(() => validateBrollSourceDuration(overlay, Number.NaN)).toThrow();
   });
 });
+
+describe("B-roll de foto (banco de imagem)", () => {
+  const photo = { id: "photo", name: "pexels-foto-101.jpg", file: new Blob(["jpg"], { type: "image/jpeg" }), start: 10, end: 15, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 0, transitionOut: 0 };
+
+  it("accepts image types in the same overlay model", () => {
+    expect(() => validateBrollOverlays([photo], 0, 30)).not.toThrow();
+    expect(() => validateBrollOverlays([{ ...photo, file: new Blob(["x"], { type: "image/png" }) }], 0, 30)).not.toThrow();
+    expect(() => validateBrollOverlays([{ ...photo, file: new Blob(["x"], { type: "image/gif" }) }], 0, 30)).toThrow();
+  });
+
+  it("photo has no source duration to validate", () => {
+    expect(() => validateBrollSourceDuration(photo, 0)).not.toThrow();
+    expect(() => validateBrollSourceDuration(photo, Number.NaN)).not.toThrow();
+  });
+});
