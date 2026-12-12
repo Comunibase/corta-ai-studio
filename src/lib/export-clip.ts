@@ -5,7 +5,8 @@ import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, valid
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
 import { captionPresetStyle, drawCaptionLine, resolveCaptionFontFamily } from "./caption-presets";
-import { getDuckedMusicVolume } from "./audio-preview"; import { buildPlaybackSegments, playbackDuration, playbackElapsed, type ClipCleanup } from "./cleanup";
+import { getDuckedMusicVolume } from "./audio-preview";
+import { loudnessGain, measureLoudness } from "./loudness"; import { buildPlaybackSegments, playbackDuration, playbackElapsed, type ClipCleanup } from "./cleanup";
 
 export type ExportOptions = {
   src: string;
@@ -32,6 +33,8 @@ export type ExportOptions = {
   narrationFadeIn?: number | undefined;
   narrationFadeOut?: number | undefined;
   duckMusicDuringNarration?: boolean | undefined;
+  normalizeVolume?: boolean | undefined;
+  onWarning?: ((message: string) => void) | undefined;
   cameraAngles?: ClipCameraAngle[] | undefined;
   cameraSwitches?: ClipCameraSwitch[] | undefined;
   brollOverlays?: ClipBrollOverlay[] | undefined;
@@ -213,6 +216,153 @@ function scheduleGainEnvelope(gain: GainNode, target: number, fadeIn: number, fa
   }
 }
 
+/**
+ * Mede a mistura final (voz + música + narração, com fades e ducking)
+ * renderizando offline e devolve o ganho de normalização. Quando não dá
+ * para medir, devolve ganho 1 com aviso em português: exporta como hoje.
+ */
+async function measureMixedLoudnessGain(
+  opts: ExportOptions,
+  segments: readonly { start: number; end: number }[],
+  totalDuration: number,
+): Promise<{ gain: number; warning?: string }> {
+  const sourceBlob = opts.includeAudio ? opts.sourceBlob : null;
+  const blobs = [sourceBlob, opts.backgroundMusic, opts.narration].filter(
+    (blob): blob is Blob => Boolean(blob),
+  );
+  if (blobs.length === 0) {
+    return {
+      gain: 1,
+      warning:
+        "Volume normalizado: este corte não tem áudio para medir, então foi exportado sem ajuste de volume.",
+    };
+  }
+  if (blobs.some((blob) => blob.size > 180 * 1024 * 1024) || !(totalDuration > 0)) {
+    return {
+      gain: 1,
+      warning:
+        "Volume normalizado: não foi possível medir o áudio deste corte, então ele foi exportado sem ajuste de volume.",
+    };
+  }
+  try {
+    const sampleRate = 44100;
+    const offline = new OfflineAudioContext(
+      2,
+      Math.max(1, Math.ceil(totalDuration * sampleRate)),
+      sampleRate,
+    );
+    const decode = async (blob: Blob) =>
+      offline.decodeAudioData(await blob.arrayBuffer());
+    const narrationBuffer = opts.narration ? await decode(opts.narration) : null;
+    const narrationStart = opts.narrationStartOffset ?? 0;
+    if (sourceBlob) {
+      const buffer = await decode(sourceBlob);
+      const gainNode = offline.createGain();
+      scheduleGainEnvelope(
+        gainNode,
+        (opts.originalVolume ?? 100) / 100,
+        opts.originalFadeIn ?? 0,
+        opts.originalFadeOut ?? 0,
+        totalDuration,
+        0,
+      );
+      gainNode.connect(offline.destination);
+      let cursor = 0;
+      for (const segment of segments) {
+        const duration = Math.max(0, segment.end - segment.start);
+        if (duration > 0) {
+          const source = offline.createBufferSource();
+          source.buffer = buffer;
+          source.connect(gainNode);
+          source.start(cursor, segment.start, duration);
+        }
+        cursor += duration;
+      }
+    }
+    if (opts.backgroundMusic) {
+      const buffer = await decode(opts.backgroundMusic);
+      const source = offline.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const duckGain = offline.createGain();
+      const gainNode = offline.createGain();
+      scheduleGainEnvelope(
+        gainNode,
+        (opts.backgroundVolume ?? 20) / 100,
+        opts.backgroundFadeIn ?? 0,
+        opts.backgroundFadeOut ?? 0,
+        totalDuration,
+        0,
+      );
+      if (opts.duckMusicDuringNarration && narrationBuffer) {
+        const narrationEnd = Math.min(
+          totalDuration,
+          narrationStart +
+            Math.max(0, narrationBuffer.duration - (opts.narrationSourceOffset ?? 0)),
+        );
+        if (narrationEnd > narrationStart) {
+          duckGain.gain.setValueAtTime(1, 0);
+          duckGain.gain.setTargetAtTime(
+            getDuckedMusicVolume(1, true, true),
+            narrationStart,
+            0.05,
+          );
+          duckGain.gain.setTargetAtTime(1, narrationEnd, 0.05);
+        }
+      }
+      source.connect(duckGain);
+      duckGain.connect(gainNode);
+      gainNode.connect(offline.destination);
+      source.start(
+        0,
+        buffer.duration > 0
+          ? (opts.backgroundMusicOffset ?? 0) % buffer.duration
+          : 0,
+      );
+    }
+    if (narrationBuffer) {
+      const source = offline.createBufferSource();
+      source.buffer = narrationBuffer;
+      const gainNode = offline.createGain();
+      scheduleGainEnvelope(
+        gainNode,
+        (opts.narrationVolume ?? 100) / 100,
+        opts.narrationFadeIn ?? 0,
+        opts.narrationFadeOut ?? 0,
+        Math.max(0, totalDuration - narrationStart),
+        narrationStart,
+      );
+      source.connect(gainNode);
+      gainNode.connect(offline.destination);
+      source.start(
+        narrationStart,
+        opts.narrationSourceOffset ?? 0,
+        Math.max(0, totalDuration - narrationStart),
+      );
+    }
+    const rendered = await offline.startRendering();
+    const channels = Array.from(
+      { length: rendered.numberOfChannels },
+      (_, channel) => rendered.getChannelData(channel),
+    );
+    const result = loudnessGain(measureLoudness(channels));
+    if (result.status !== "adjusted") {
+      return {
+        gain: 1,
+        warning:
+          "Volume normalizado: o áudio deste corte está em silêncio, então foi exportado sem ajuste de volume.",
+      };
+    }
+    return { gain: result.gain };
+  } catch {
+    return {
+      gain: 1,
+      warning:
+        "Volume normalizado: não foi possível medir o áudio deste corte, então ele foi exportado sem ajuste de volume.",
+    };
+  }
+}
+
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
   throwIfAborted(opts.signal);
   validateExportRange(opts.start, opts.end, opts.cropX);
@@ -250,6 +400,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   const narrationFadeIn = opts.narrationFadeIn ?? 0;
   const narrationFadeOut = opts.narrationFadeOut ?? 0;
   const duckMusicDuringNarration = opts.duckMusicDuringNarration ?? false;
+  const normalizeVolume = opts.normalizeVolume ?? false;
+  if (typeof normalizeVolume !== "boolean") throw new Error("Invalid normalizeVolume");
   if (typeof duckMusicDuringNarration !== "boolean") throw new TypeError("A opção de redução automática da música é inválida.");
   validateFadeDuration(originalFadeIn);
   validateFadeDuration(originalFadeOut);
@@ -429,11 +581,14 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
 
     audioCtx = new AudioContext();
     const audioDestination = audioCtx.createMediaStreamDestination();
+    const masterGainNode = audioCtx.createGain();
+    masterGainNode.gain.value = normalizationGainValue;
+    masterGainNode.connect(audioDestination);
     if (opts.includeAudio) {
       const source = audioCtx.createMediaElementSource(video);
       originalGainNode = audioCtx.createGain();
       originalGainNode.gain.value = originalVolume / 100;
-      source.connect(originalGainNode).connect(audioDestination);
+      source.connect(originalGainNode).connect(masterGainNode);
     }
     if (opts.backgroundMusic) {
       musicUrl = URL.createObjectURL(opts.backgroundMusic);
@@ -444,7 +599,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       const musicSource = audioCtx.createMediaElementSource(music);
       musicGainNode = audioCtx.createGain();
       musicGainNode.gain.value = backgroundVolume / 100;
-      musicSource.connect(musicGainNode).connect(audioDestination);
+      musicSource.connect(musicGainNode).connect(masterGainNode);
       await new Promise<void>((resolve, reject) => {
         if (music!.readyState >= HTMLMediaElement.HAVE_METADATA) { resolve(); return; }
         const cleanupListeners = () => {
@@ -471,7 +626,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       const narrationSource = audioCtx.createMediaElementSource(narration);
       narrationGainNode = audioCtx.createGain();
       narrationGainNode.gain.value = narrationVolume / 100;
-      narrationSource.connect(narrationGainNode).connect(audioDestination);
+      narrationSource.connect(narrationGainNode).connect(masterGainNode);
       await new Promise<void>((resolve, reject) => {
         if (narration!.readyState >= HTMLMediaElement.HAVE_METADATA) { resolve(); return; }
         const cleanupListeners = () => {
