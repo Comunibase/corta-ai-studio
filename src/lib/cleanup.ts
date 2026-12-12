@@ -89,23 +89,23 @@ export function detectKeepRanges(
         : { start: word.start, end: word.end };
       return;
     }
-    if (rangeStart === null || !prevSpeech) {
+    const currentStart = rangeStart; const previousSpeech = prevSpeech; if (currentStart === null || !previousSpeech) {
       rangeStart = Math.max(clipStart, word.start - breath, fillerSpan?.end ?? -Infinity);
-    } else if (word.start - prevSpeech.end > threshold || fillerSpan) {
+    } else if (word.start - previousSpeech.end > threshold || fillerSpan) {
       const end = Math.min(
         clipEnd,
-        prevSpeech.end + breath / 2,
+        previousSpeech.end + breath / 2,
         fillerSpan?.start ?? word.start - breath / 2,
       );
-      if (end > rangeStart) ranges.push({ start: rangeStart, end });
+      if (end > currentStart) ranges.push({ start: currentStart, end });
       rangeStart = Math.max(clipStart, word.start - breath / 2, fillerSpan?.end ?? -Infinity);
     }
     prevSpeech = word;
     fillerSpan = null;
   });
-  if (rangeStart !== null && prevSpeech) {
+  const currentStart = rangeStart; if (currentStart !== null && prevSpeech) {
     const end = Math.min(clipEnd, prevSpeech.end + breath);
-    if (end > rangeStart) ranges.push({ start: rangeStart, end });
+    if (end > currentStart) ranges.push({ start: currentStart, end });
   }
   const merged: KeepRange[] = [];
   for (const range of ranges) {
@@ -150,7 +150,7 @@ export function cleanToAbsoluteTime(clean: number, ranges: KeepRange[]): number 
     if (remaining <= duration) return range.start + remaining;
     remaining -= duration;
   }
-  return ranges[ranges.length - 1].end;
+  return ranges.at(-1)?.end ?? 0;
 }
 
 /** Trecho mantido que contém `absolute`, ou o próximo; null depois do último. */
@@ -160,7 +160,7 @@ export function snapToKeepRanges(
 ): { time: number; index: number } | null {
   for (let index = 0; index < ranges.length; index += 1) {
     const range = ranges[index];
-    if (absolute < range.end) return { time: Math.max(absolute, range.start), index };
+    if (range && absolute < range.end) return { time: Math.max(absolute, range.start), index };
   }
   return null;
 }
@@ -200,16 +200,16 @@ export function validateClipCleanup(
   clipStart: number,
   clipEnd: number,
 ): ClipCleanup | undefined {
-  if (!isRecord(value) || typeof value.enabled !== "boolean") return undefined;
-  if (value.removeFillers !== undefined && typeof value.removeFillers !== "boolean") {
+  if (!isRecord(value) || typeof value["enabled"] !== "boolean") return undefined;
+  if (value["removeFillers"] !== undefined && typeof value["removeFillers"] !== "boolean") {
     return undefined;
   }
-  const keepRanges = validateKeepRanges(value.keepRanges ?? [], clipStart, clipEnd);
+  const keepRanges = validateKeepRanges(value["keepRanges"] ?? [], clipStart, clipEnd);
   if (!keepRanges) return undefined;
-  if (value.enabled && keepRanges.length === 0) return undefined;
+  if (value["enabled"] && keepRanges.length === 0) return undefined;
   return {
-    enabled: value.enabled,
-    removeFillers: value.removeFillers ?? true,
+    enabled: value["enabled"],
+    removeFillers: value["removeFillers"] ?? true,
     keepRanges,
   };
 }
@@ -261,7 +261,7 @@ export function playbackElapsed(
 ): number {
   const clampedIndex = Math.min(Math.max(0, index), Math.max(0, segments.length - 1));
   let elapsed = 0;
-  for (let i = 0; i < clampedIndex; i += 1) elapsed += segments[i].end - segments[i].start;
+  elapsed = segments.slice(0, clampedIndex).reduce((sum, s) => sum + (s.end - s.start), 0);
   const segment = segments[clampedIndex];
   if (!segment) return 0;
   return elapsed + Math.min(Math.max(0, absolute - segment.start), segment.end - segment.start);
