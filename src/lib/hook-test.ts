@@ -113,7 +113,7 @@ export function parseSecondHookPhrase(raw: unknown, currentHook: string): string
     }
   } else if (raw && typeof raw === "object") {
     const record = raw as Record<string, unknown>;
-    const candidate = record.hookPhrase ?? record.phrase ?? record.ganchoB;
+    const candidate = record["hookPhrase"] ?? record["phrase"] ?? record["ganchoB"];
     text = typeof candidate === "string" ? candidate : "";
   }
   const firstLine = text.split(/\r?\n/).map((line) => line.trim()).find(Boolean) ?? "";
