@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
 import { BROLL_FILE_TYPES, BROLL_MAX_FILE_BYTES, BROLL_MAX_OVERLAYS, BROLL_MAX_TOTAL_BYTES, getActiveBrollOverlayIds, getBrollOpacity, isBrollImageFile } from "@/lib/broll-edit";
-import { StockBrollSearch } from "./StockBrollSearch";import { BrollSuggestions } from "./BrollSuggestions";import { PostingPackage } from "./PostingPackage";
+import { StockBrollSearch } from "./StockBrollSearch";import { BrollSuggestions } from "./BrollSuggestions";import { PostingPackage } from "./PostingPackage";import { ClipCover } from "./ClipCover";
 import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, activeCleanupRanges, cleanToAbsoluteTime, cleanupRemovedSeconds, detectKeepRanges, keepRangesDuration, remapCaptionCues, snapToKeepRanges } from "@/lib/cleanup";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
