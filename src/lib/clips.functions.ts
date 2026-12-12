@@ -1,89 +1,111 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import { getRequest, setResponseHeaders, setResponseStatus } from "@tanstack/react-start/server";
+import { hasValidPrivateTestSession } from "./private-test-session.server";
 
-import { MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, formatTime, normalizeClips } from "./clips";
+import { normalizeClips } from "./clips";
 
-const inputSchema = z.object({
-  duration: z.number().positive().max(60 * 60),
-  goal: z.string().max(300).optional(),
-  segments: z
-    .array(z.object({ start: z.number(), end: z.number(), text: z.string().max(4000) }))
-    .min(1)
-    .max(400),
-});
+import {
+  MAX_CLIP_AI_RETRIES,
+  MAX_CLIP_OUTPUT_TOKENS,
+  buildFindClipsInstructions,
+  buildFindClipsPrompt,
+  findClipsInputSchema,
+  findClipsOutputSchema,
+  type SerializableClip,
+} from "./find-clips-shared";
+
+export * from "./find-clips-shared";
 
 export const findClips = createServerFn({ method: "POST" })
-  .validator((input: unknown) => inputSchema.parse(input))
+  .validator((input: unknown) => findClipsInputSchema.parse(input))
   .handler(async ({ data }) => {
-    const { streamText, Output, NoObjectGeneratedError } = await import("ai");
-    const { createResponsesProvider, CHAT_MODEL, describeAiError } = await import("./ai-gateway.server");
+    // DECISÃO P0-1 (10/12/2026): caminho congelado na fase privada.
+    // A seleção oficial de cortes é POST /api/find-clips (Gemini).
+    // Esta server function NÃO deve ser chamada pela UI até nova decisão.
+    // Autenticação alinhada à rota: somente sessão do operador.
+    const request = getRequest();
+    setResponseHeaders(new Headers({ "Cache-Control": "no-store" }));
+    if (!(await hasValidPrivateTestSession(request))) {
+      setResponseStatus(401);
+      return {
+        ok: false as const,
+        message: "Libere o acesso privado de testes antes de selecionar cortes.",
+      };
+    }
+    if (
+      !data.consent ||
+      data.consent.acceptedFreeTierDataUse !== true ||
+      data.consent.videoVisibility !== "test"
+    ) {
+      setResponseStatus(400);
+      return {
+        ok: false as const,
+        message:
+          "Antes de enviar a transcrição e os quadros ao Google Gemini, confirme o uso do nível gratuito para este vídeo de teste.",
+      };
+    }
+
+    const { generateText, Output, NoObjectGeneratedError } = await import("ai");
+    const { createResponsesProvider, CHAT_MODEL, describeAiError } =
+      await import("./ai-gateway.server");
 
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) return { ok: false as const, message: "IA não configurada." };
 
-    const transcript = data.segments
-      .map((s) => `[${s.start.toFixed(1)}s–${s.end.toFixed(1)}s] ${s.text}`)
-      .join("\n");
+    const instructions = buildFindClipsInstructions(data);
 
-    const schema = z.object({
-      clips: z.array(
-        z.object({
-          title: z.string(),
-          hook: z.string(),
-          start: z.number(),
-          end: z.number(),
-          score: z.number(),
-          reason: z.string(),
-          hashtags: z.array(z.string()),
-        }),
-      ),
-    });
-
-    const instructions = `Você é um editor de vídeos curtos virais (TikTok, Reels, Shorts).
-Recebe a transcrição de um vídeo com marcações de tempo aproximadas, em segundos.
-Escolha de 3 a 8 trechos autônomos que funcionam sozinhos como vídeos curtos: começam com um gancho forte, têm uma ideia completa e terminam em um ponto natural.
-Regras:
-- Cada trecho entre ${MIN_CLIP_SECONDS} e ${MAX_CLIP_SECONDS} segundos (ideal 20–60s).
-- start e end em segundos, dentro de 0 e ${data.duration.toFixed(1)}, alinhados às marcações da transcrição.
-- Evite sobreposição entre trechos.
-- title: título curto e chamativo (máx. 60 caracteres), no idioma do vídeo.
-- hook: a primeira frase/ideia que prende a atenção (máx. 120 caracteres).
-- score: potencial viral de 0 a 100.
-- reason: uma frase explicando por que funciona.
-- hashtags: 3 a 5 hashtags relevantes.
-Responda no idioma falado no vídeo.`;
-
-    const prompt = `Duração total: ${formatTime(data.duration)} (${data.duration.toFixed(1)}s).
-${data.goal ? `Objetivo do criador: ${data.goal}\n` : ""}
-Transcrição:
-${transcript}`;
+    const prompt = buildFindClipsPrompt(data);
 
     try {
       const provider = createResponsesProvider(apiKey);
-      const result = streamText({
+      const aiSignal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]);
+      const result = await generateText({
         model: provider.responses(CHAT_MODEL),
+        abortSignal: aiSignal,
         instructions,
         prompt,
-        output: Output.object({ schema }),
-        providerOptions: {
-          openai: {
-            forceReasoning: true,
-            reasoningEffort: "low",
-            reasoningSummary: "auto",
-            store: false,
-            include: ["reasoning.encrypted_content"],
-          },
-        },
+        output: Output.object({ schema: findClipsOutputSchema }),
+        maxOutputTokens: MAX_CLIP_OUTPUT_TOKENS,
+        maxRetries: MAX_CLIP_AI_RETRIES,
+        providerOptions: { openai: { store: false } },
       });
       const output = await result.output;
-      const clips = normalizeClips(output.clips, data.duration);
-      if (!clips.length) return { ok: false as const, message: "Não encontrei bons trechos neste vídeo." };
+      const normalizedClips = normalizeClips(output.clips, data.duration)
+        .filter(
+          (clip) =>
+            clip.end - clip.start >= data.minClipSeconds &&
+            clip.end - clip.start <= data.maxClipSeconds,
+        )
+        .slice(0, data.maxClips);
+      if (!normalizedClips.length)
+        return { ok: false as const, message: "Não encontrei bons trechos neste vídeo." };
+      const clips: SerializableClip[] = normalizedClips.map((clip) => ({
+        id: clip.id,
+        title: clip.title,
+        hook: clip.hook,
+        start: clip.start,
+        end: clip.end,
+        score: clip.score,
+        reason: clip.reason,
+        hashtags: clip.hashtags,
+        ...(clip.cropKeyframes !== undefined ? { cropKeyframes: clip.cropKeyframes } : {}),
+      }));
       return { ok: true as const, clips };
     } catch (error) {
+      if (request.signal.aborted) throw error;
       if (NoObjectGeneratedError.isInstance(error)) {
-        return { ok: false as const, message: "A IA não retornou cortes válidos. Tente novamente." };
+        return {
+          ok: false as const,
+          message: "A IA não retornou cortes válidos. Tente novamente.",
+        };
       }
-      console.error("findClips failed", error);
+      if (error instanceof Error && error.name === "AbortError") {
+        return {
+          ok: false as const,
+          message: "A seleção de cortes excedeu o tempo limite. Tente novamente.",
+        };
+      }
+      console.error("findClips failed");
       const { message } = describeAiError(error);
       return { ok: false as const, message };
     }

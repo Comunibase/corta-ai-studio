@@ -1,21 +1,55 @@
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionAt, type TimedWord } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
+import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration, isBrollImageFile } from "./broll-edit";
+import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
+import { getActiveCaptionWordIndex, getCaptionPopScale } from "./caption-animation";
+import { captionPresetStyle, drawCaptionLine, resolveCaptionFontFamily } from "./caption-presets";
+import { getDuckedMusicVolume } from "./audio-preview"; import { buildPlaybackSegments, playbackDuration, playbackElapsed, type ClipCleanup } from "./cleanup";
 
 export type ExportOptions = {
   src: string;
+  sourceBlob?: Blob | null | undefined;
   start: number;
   end: number;
   cropX: number; // 0..100 horizontal focus
-  words: TimedWord[];
+  captionCues: CaptionCue[];
+  timedWords?: TimedWord[] | undefined;
   captions: boolean;
-  onProgress?: (p: number) => void;
-  signal?: AbortSignal;
+  includeAudio: boolean;
+  originalVolume?: number | undefined;
+  originalFadeIn?: number | undefined;
+  originalFadeOut?: number | undefined;
+  backgroundMusic?: Blob | null | undefined;
+  backgroundMusicOffset?: number | undefined;
+  backgroundVolume?: number | undefined;
+  narration?: Blob | null | undefined;
+  narrationSourceOffset?: number | undefined;
+  narrationVolume?: number | undefined;
+  narrationStartOffset?: number | undefined;
+  backgroundFadeIn?: number | undefined;
+  backgroundFadeOut?: number | undefined;
+  narrationFadeIn?: number | undefined;
+  narrationFadeOut?: number | undefined;
+  duckMusicDuringNarration?: boolean | undefined;
+  cameraAngles?: ClipCameraAngle[] | undefined;
+  cameraSwitches?: ClipCameraSwitch[] | undefined;
+  brollOverlays?: ClipBrollOverlay[] | undefined;
+  cropKeyframes?: CropKeyframe[] | undefined;
+  framingMode?: ClipFramingMode | undefined;
+  orientation?: ClipOrientation | undefined;
+  videoMode?: VideoMode | undefined;
+  captionStyle: CaptionStyle;
+  /** Texto do gancho do clipe (regra "topo com gancho"). */
+  hook?: string | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined; cleanup?: ClipCleanup | null | undefined;
+  resolution: 720 | 1080;
+  onProgress?: ((p: number) => void) | undefined;
+  signal?: AbortSignal | undefined;
 };
 
-const W = 1080;
-const H = 1920;
 
-function pickMime() {
+
+export function getSupportedExportMimes(isSupported: (mime: string) => boolean): string[] {
   const options = [
     "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
     "video/mp4",
@@ -23,7 +57,131 @@ function pickMime() {
     "video/webm;codecs=vp8,opus",
     "video/webm",
   ];
-  return options.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
+  return options.filter((mime) => {
+    try { return isSupported(mime); } catch { return false; }
+  });
+}
+
+export function createValidatedExportOutput(parts: Blob[], mime: string): { blob: Blob; ext: "mp4" | "webm" } {
+  const normalizedMime = mime.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (normalizedMime !== "video/mp4" && normalizedMime !== "video/webm") {
+    throw new Error("O navegador gerou um formato de vídeo não reconhecido. A exportação foi cancelada.");
+  }
+  const blob = new Blob(parts, { type: normalizedMime });
+  if (blob.size === 0) {
+    throw new Error("O navegador terminou a exportação sem gerar dados. Tente novamente ou use outra resolução/navegador.");
+  }
+  return { blob, ext: normalizedMime === "video/mp4" ? "mp4" : "webm" };
+}
+
+function createExportRecorder(stream: MediaStream, resolution: 720 | 1080): { recorder: MediaRecorder; mime: string } {
+  const candidates = getSupportedExportMimes((mime) => MediaRecorder.isTypeSupported(mime));
+  for (const mime of candidates) {
+    try {
+      const recorder = new MediaRecorder(stream, {
+        mimeType: mime,
+        videoBitsPerSecond: resolution === 1080 ? 8_000_000 : 4_000_000,
+      });
+      return { recorder, mime: recorder.mimeType || mime };
+    } catch {
+      // Some browsers report a MIME as supported but reject it when the
+      // actual stream is constructed. Try the next browser-supported format.
+    }
+  }
+  throw new Error("Não foi possível iniciar a gravação neste navegador. Atualize o Chrome ou tente outro navegador compatível.");
+}
+
+export function createExportFileName(title: string, ext: string): string {
+  const slug = title
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  const safeExtension = ext === "mp4" ? "mp4" : "webm";
+  return `corta-${slug || "video"}.${safeExtension}`;
+}
+
+export const MAX_BACKGROUND_AUDIO_BYTES = 25 * 1024 * 1024;
+
+export function validateBackgroundAudio(file: Pick<Blob, "size" | "type">): void {
+  if (!file || file.size <= 0 || file.size > MAX_BACKGROUND_AUDIO_BYTES || !file.type.toLowerCase().startsWith("audio/")) {
+    throw new Error("Escolha um áudio válido de até 25 MB.");
+  }
+}
+
+export function validateFadeDuration(duration: number): void {
+  if (!Number.isFinite(duration) || duration < 0 || duration > 5) throw new Error("A duração do fade deve ficar entre 0 e 5 segundos.");
+}
+
+export function validateNarrationOffset(offset: number): void {
+  if (!Number.isFinite(offset) || offset < 0 || offset > 60) throw new Error("O início da narração deve ficar entre 0 e 60 segundos.");
+}
+export function validateAudioTrackOffset(offset: number): void {
+  if (!Number.isFinite(offset) || offset < 0 || offset > 86_400) throw new Error("A posição inicial da faixa de áudio é inválida.");
+}
+
+export function validateAudioVolume(volume: number): void {
+  if (!Number.isFinite(volume) || volume < 0 || volume > 100) {
+    throw new Error("O volume do áudio deve ficar entre 0 e 100%.");
+  }
+}
+
+export function validateExportResolution(resolution: number): asserts resolution is 720 | 1080 {
+  if (resolution !== 720 && resolution !== 1080) throw new Error("Escolha uma resolução de 720p ou 1080p.");
+}
+
+export function validateExportRange(start: number, end: number, cropX: number): void {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end - start < MIN_CLIP_SECONDS || end - start > MAX_CLIP_SECONDS) {
+    throw new Error("O intervalo do corte deve ter entre 10 e 90 segundos.");
+  }
+  if (!Number.isFinite(cropX) || cropX < 0 || cropX > 100) {
+    throw new Error("O enquadramento do vídeo é inválido.");
+  }
+}
+
+function throwIfAborted(signal?: AbortSignal) {
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+}
+
+function waitForMediaEvent(
+  video: HTMLVideoElement | HTMLImageElement,
+  event: "loadedmetadata" | "seeked" | "load",
+  signal?: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let timer = 0;
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      video.removeEventListener(event, onReady);
+      video.removeEventListener("error", onError);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const onReady = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error("Não consegui abrir o vídeo para exportação."));
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    video.addEventListener(event, onReady, { once: true });
+    video.addEventListener("error", onError, { once: true });
+    signal?.addEventListener("abort", onAbort, { once: true });
+    timer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error("O navegador demorou demais para preparar o vídeo."));
+    }, 20_000);
+  });
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
@@ -41,102 +199,575 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
   return lines;
 }
 
+function scheduleGainEnvelope(gain: GainNode, target: number, fadeIn: number, fadeOut: number, duration: number, startAt: number): void {
+  const fadeInDuration = Math.min(fadeIn, duration / 2);
+  const fadeOutDuration = Math.min(fadeOut, duration / 2);
+  const fadeInEnd = startAt + fadeInDuration;
+  const fadeOutStart = startAt + Math.max(fadeInDuration, duration - fadeOutDuration);
+  gain.gain.cancelScheduledValues(startAt);
+  gain.gain.setValueAtTime(fadeInDuration > 0 ? 0 : target, startAt);
+  if (fadeInDuration > 0) gain.gain.linearRampToValueAtTime(target, fadeInEnd);
+  if (fadeOutDuration > 0) {
+    gain.gain.setValueAtTime(target, fadeOutStart);
+    gain.gain.linearRampToValueAtTime(0, startAt + duration);
+  }
+}
+
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
-  const mime = pickMime();
-  if (!mime) throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome.");
+  throwIfAborted(opts.signal);
+  validateExportRange(opts.start, opts.end, opts.cropX);
+  const framingMode = opts.framingMode ?? DEFAULT_CLIP_FRAMING_MODE;
+  if (!isClipFramingMode(framingMode)) throw new Error("O modo de enquadramento é inválido.");
+  const orientation = opts.orientation ?? DEFAULT_CLIP_ORIENTATION;
+  if (!isClipOrientation(orientation)) throw new Error("A orientação de exportação é inválida.");
+  const blurredBackground =
+    orientation === "vertical" &&
+    videoModeFromLegacy({ videoMode: opts.videoMode, orientation, framingMode }) === "blurred";
+  validateExportResolution(opts.resolution);
+  if (!validateCaptionCues(opts.captionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
+  if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
+  if (opts.backgroundMusic) validateBackgroundAudio(opts.backgroundMusic);
+  if (opts.narration) validateBackgroundAudio(opts.narration);
+  const cameraAngles = opts.cameraAngles ?? [];
+  const cameraSwitches = opts.cameraSwitches ?? [];
+  validateCameraAngleSources(cameraAngles);
+  validateCameraSwitches(cameraSwitches, cameraAngles, opts.start, opts.end);
+  const brollOverlays = opts.brollOverlays ?? [];
+  validateBrollOverlays(brollOverlays, opts.start, opts.end);
+  if (opts.cropX !== undefined && (!Number.isFinite(opts.cropX) || opts.cropX < 0 || opts.cropX > 100)) throw new TypeError("Enquadramento base inválido.");
+  const cropKeyframes = opts.cropKeyframes ?? [];
+  validateCropKeyframes(cropKeyframes, opts.end, opts.start);
+  const backgroundVolume = opts.backgroundVolume ?? 20;
+  const originalVolume = opts.originalVolume ?? 100;
+  const originalFadeIn = opts.originalFadeIn ?? 0;
+  const originalFadeOut = opts.originalFadeOut ?? 0;
+  const narrationVolume = opts.narrationVolume ?? 100;
+  const narrationStartOffset = opts.narrationStartOffset ?? 0;
+  const backgroundMusicOffset = opts.backgroundMusicOffset ?? 0;
+  const narrationSourceOffset = opts.narrationSourceOffset ?? 0;
+  const backgroundFadeIn = opts.backgroundFadeIn ?? 0;
+  const backgroundFadeOut = opts.backgroundFadeOut ?? 0;
+  const narrationFadeIn = opts.narrationFadeIn ?? 0;
+  const narrationFadeOut = opts.narrationFadeOut ?? 0;
+  const duckMusicDuringNarration = opts.duckMusicDuringNarration ?? false;
+  if (typeof duckMusicDuringNarration !== "boolean") throw new TypeError("A opção de redução automática da música é inválida.");
+  validateFadeDuration(originalFadeIn);
+  validateFadeDuration(originalFadeOut);
+  validateFadeDuration(backgroundFadeIn);
+  validateFadeDuration(backgroundFadeOut);
+  validateFadeDuration(narrationFadeIn);
+  validateFadeDuration(narrationFadeOut);
+  validateAudioVolume(backgroundVolume);
+  validateAudioVolume(originalVolume);
+  validateAudioVolume(narrationVolume);
+  validateNarrationOffset(narrationStartOffset);
+  validateAudioTrackOffset(backgroundMusicOffset);
+  validateAudioTrackOffset(narrationSourceOffset);
+  if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement.prototype.captureStream !== "function") {
+    throw new Error("Seu navegador não suporta exportar vídeo. Tente no Chrome atualizado.");
+  }
+  if (typeof MediaRecorder === "undefined" || getSupportedExportMimes((candidate) => MediaRecorder.isTypeSupported(candidate)).length === 0) {
+    throw new Error("Seu navegador não oferece um formato de vídeo compatível para exportação.");
+  }
 
   const video = document.createElement("video");
-  video.src = opts.src;
-  video.crossOrigin = "anonymous";
-  video.playsInline = true;
   video.preload = "auto";
-  await new Promise<void>((res, rej) => {
-    video.onloadedmetadata = () => res();
-    video.onerror = () => rej(new Error("Não consegui abrir o vídeo."));
-  });
-  video.currentTime = opts.start;
-  await new Promise<void>((res) => (video.onseeked = () => res()));
+  video.playsInline = true;
+  video.muted = false;
+  let audioCtx: AudioContext | null = null;
+  let stream: MediaStream | null = null;
+  let recorder: MediaRecorder | null = null;
+  let music: HTMLAudioElement | null = null;
+  let musicUrl: string | null = null;
+  let narration: HTMLAudioElement | null = null;
+  let narrationUrl: string | null = null;
+  let narrationStarted = false;
+  let originalGainNode: GainNode | null = null;
+  let musicGainNode: GainNode | null = null;
+  let narrationGainNode: GainNode | null = null;
+  let cameraVideos: Array<{ id: string; syncOffset: number; element: HTMLVideoElement }> = [];
+  const cameraUrls: string[] = [];
+  let brollVideos: Array<{ overlay: ClipBrollOverlay; element: HTMLVideoElement | HTMLImageElement }> = [];
+  const brollUrls: string[] = [];
+  let raf = 0;
+  let sourceUrl: string | null = null;
 
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d")!;
-
-  const audioCtx = new AudioContext();
-  const source = audioCtx.createMediaElementSource(video);
-  const dest = audioCtx.createMediaStreamDestination();
-  source.connect(dest);
-
-  const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
-  const parts: Blob[] = [];
-  recorder.ondataavailable = (e) => e.data.size && parts.push(e.data);
-
-  const vw = video.videoWidth;
-  const vh = video.videoHeight;
-  const scale = Math.max(W / vw, H / vh);
-  const dw = vw * scale;
-  const dh = vh * scale;
-  const dx = -(dw - W) * (opts.cropX / 100);
-  const dy = -(dh - H) / 2;
-
-  const draw = () => {
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(video, dx, dy, dw, dh);
-    if (opts.captions) {
-      const text = captionAt(opts.words, video.currentTime).toUpperCase();
-      if (text) {
-        ctx.font = "800 92px 'Bricolage Grotesque', system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.lineJoin = "round";
-        const lines = wrap(ctx, text, W - 160);
-        const lh = 104;
-        const y0 = H * 0.7 - ((lines.length - 1) * lh) / 2;
-        lines.forEach((l, i) => {
-          ctx.lineWidth = 16;
-          ctx.strokeStyle = "rgba(0,0,0,0.9)";
-          ctx.strokeText(l, W / 2, y0 + i * lh);
-          ctx.fillStyle = i === 0 ? "#d7f75b" : "#ffffff";
-          ctx.fillText(l, W / 2, y0 + i * lh);
-        });
-      }
-    }
-  };
-
-  return new Promise((resolve, reject) => {
-    let raf = 0;
-    const finish = () => {
+  let cleanupPromise: Promise<void> | null = null;
+  const cleanup = (): Promise<void> => {
+    if (cleanupPromise) return cleanupPromise;
+    cleanupPromise = (async () => {
       cancelAnimationFrame(raf);
       video.pause();
-      if (recorder.state !== "inactive") recorder.stop();
-    };
-    recorder.onstop = () => {
-      void audioCtx.close();
-      stream.getTracks().forEach((t) => t.stop());
-      if (opts.signal?.aborted) return reject(new DOMException("Aborted", "AbortError"));
-      resolve({ blob: new Blob(parts, { type: mime.split(";")[0] ?? mime }), ext: mime.includes("mp4") ? "mp4" : "webm" });
-    };
-    opts.signal?.addEventListener("abort", finish);
+      music?.pause();
+      if (music) { music.removeAttribute("src"); music.load(); }
+      if (musicUrl) URL.revokeObjectURL(musicUrl);
+      narration?.pause();
+      if (narration) { narration.removeAttribute("src"); narration.load(); }
+      if (narrationUrl) URL.revokeObjectURL(narrationUrl);
+      cameraVideos.forEach(({ element }) => { element.pause(); element.removeAttribute("src"); element.load(); });
+      cameraUrls.forEach((url) => URL.revokeObjectURL(url));
+      brollVideos.forEach(({ element }) => {
+      if (element instanceof HTMLVideoElement) element.pause();
+      element.removeAttribute("src");
+      if (element instanceof HTMLVideoElement) element.load();
+    });
+      brollUrls.forEach((url) => URL.revokeObjectURL(url));
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      if (audioCtx && audioCtx.state !== "closed") await audioCtx.close().catch(() => undefined);
+      video.removeAttribute("src");
+      video.load();
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    })();
+    return cleanupPromise;
+  };
 
-    const loop = () => {
-      draw();
-      const t = video.currentTime;
-      opts.onProgress?.(Math.min(1, (t - opts.start) / (opts.end - opts.start)));
-      if (t >= opts.end || video.ended) return finish();
-      raf = requestAnimationFrame(loop);
+  try {
+    sourceUrl = opts.sourceBlob ? URL.createObjectURL(opts.sourceBlob) : null;
+    const loadSource = async (url: string) => {
+      const metadata = waitForMediaEvent(video, "loadedmetadata", opts.signal);
+      video.src = url;
+      video.load();
+      await metadata;
     };
-    draw();
-    recorder.start(250);
-    video
-      .play()
-      .then(() => {
-        raf = requestAnimationFrame(loop);
-      })
-      .catch((e) => {
-        finish();
-        reject(e);
+    if (sourceUrl) {
+      try {
+        await loadSource(sourceUrl);
+      } catch (error) {
+        throwIfAborted(opts.signal);
+        // The preview URL may already be playable even when a second object URL
+        // for the same File is rejected by a browser/media decoder.
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        await loadSource(opts.src);
+      }
+    } else {
+      await loadSource(opts.src);
+    }
+    throwIfAborted(opts.signal);
+    if (!Number.isFinite(video.duration) || opts.end > video.duration + 0.25 || video.videoWidth <= 0 || video.videoHeight <= 0) {
+      throw new Error("O vídeo não possui duração ou dimensões válidas para este corte.");
+    }
+
+    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const segments = buildPlaybackSegments({ start: opts.start, end: opts.end, hookSegment: hookSegment ?? undefined, cleanup: opts.cleanup ?? undefined }); const totalDuration = playbackDuration(segments); let segmentIndex = 0; let transitioning = false; if (Math.abs(video.currentTime - (segments[0]?.start ?? opts.start)) > 0.01) {
+      const seeked = waitForMediaEvent(video, "seeked", opts.signal);
+      video.currentTime = (segments[0]?.start ?? opts.start);
+      await seeked;
+    }
+    throwIfAborted(opts.signal);
+
+    cameraVideos = [];
+    for (const angle of cameraAngles) {
+      throwIfAborted(opts.signal);
+      const element = document.createElement("video");
+      element.preload = "auto";
+      element.playsInline = true;
+      element.muted = true;
+      const url = URL.createObjectURL(angle.file);
+      cameraUrls.push(url);
+      const metadata = waitForMediaEvent(element, "loadedmetadata", opts.signal);
+      element.src = url;
+      element.load();
+      await metadata;
+      if (!Number.isFinite(element.duration) || element.duration <= 0 || element.videoWidth <= 0 || element.videoHeight <= 0) {
+        throw new Error(`O arquivo da ${angle.name} não possui vídeo válido.`);
+      }
+      const requestedStart = opts.start + angle.syncOffset;
+      const seekTarget = Math.max(0, Math.min(Math.max(0, element.duration - 0.05), requestedStart));
+      if (Math.abs(element.currentTime - seekTarget) > 0.01) {
+        const seeked = waitForMediaEvent(element, "seeked", opts.signal);
+        element.currentTime = seekTarget;
+        await seeked;
+      }
+      cameraVideos.push({ id: angle.id, syncOffset: angle.syncOffset, element });
+    }
+
+    brollVideos = [];
+    for (const overlay of brollOverlays) {
+      throwIfAborted(opts.signal);
+      const url = URL.createObjectURL(overlay.file);
+      brollUrls.push(url);
+      if (isBrollImageFile(overlay.file)) {
+        const element = document.createElement("img");
+        const loaded = waitForMediaEvent(element, "load", opts.signal);
+        element.src = url;
+        await loaded;
+        if (element.naturalWidth <= 0 || element.naturalHeight <= 0) {
+          throw new Error("O arquivo de B-roll " + overlay.name + " não possui imagem válida.");
+        }
+        brollVideos.push({ overlay, element });
+        continue;
+      }
+      const element = document.createElement("video");
+      element.preload = "auto";
+      element.playsInline = true;
+      element.muted = true;
+      const metadata = waitForMediaEvent(element, "loadedmetadata", opts.signal);
+      element.src = url;
+      element.load();
+      await metadata;
+      if (!Number.isFinite(element.duration) || element.duration <= 0 || element.videoWidth <= 0 || element.videoHeight <= 0) {
+        throw new Error("O arquivo de B-roll " + overlay.name + " não possui vídeo válido.");
+      }
+      validateBrollSourceDuration(overlay, element.duration);
+      const target = Math.max(0, Math.min(Math.max(0, element.duration - 0.05), overlay.sourceOffset));
+      if (Math.abs(element.currentTime - target) > 0.01) {
+        const seeked = waitForMediaEvent(element, "seeked", opts.signal);
+        element.currentTime = target;
+        await seeked;
+      }
+      brollVideos.push({ overlay, element });
+    }
+
+    const canvas = document.createElement("canvas");
+    const W = opts.resolution;
+    const H = Math.round(W * (orientation === "vertical" ? 16 / 9 : 9 / 16));
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Não foi possível preparar o quadro de exportação.");
+
+    audioCtx = new AudioContext();
+    const audioDestination = audioCtx.createMediaStreamDestination();
+    if (opts.includeAudio) {
+      const source = audioCtx.createMediaElementSource(video);
+      originalGainNode = audioCtx.createGain();
+      originalGainNode.gain.value = originalVolume / 100;
+      source.connect(originalGainNode).connect(audioDestination);
+    }
+    if (opts.backgroundMusic) {
+      musicUrl = URL.createObjectURL(opts.backgroundMusic);
+      music = document.createElement("audio");
+      music.src = musicUrl;
+      music.loop = true;
+      music.preload = "auto";
+      const musicSource = audioCtx.createMediaElementSource(music);
+      musicGainNode = audioCtx.createGain();
+      musicGainNode.gain.value = backgroundVolume / 100;
+      musicSource.connect(musicGainNode).connect(audioDestination);
+      await new Promise<void>((resolve, reject) => {
+        if (music!.readyState >= HTMLMediaElement.HAVE_METADATA) { resolve(); return; }
+        const cleanupListeners = () => {
+          music!.removeEventListener("canplay", onReady);
+          music!.removeEventListener("error", onError);
+          opts.signal?.removeEventListener("abort", onAbort);
+        };
+        const onReady = () => { cleanupListeners(); resolve(); };
+        const onError = () => { cleanupListeners(); reject(new Error("Não foi possível carregar a música de fundo.")); };
+        const onAbort = () => { cleanupListeners(); reject(new DOMException("Aborted", "AbortError")); };
+        music!.addEventListener("canplay", onReady, { once: true });
+        music!.addEventListener("error", onError, { once: true });
+        opts.signal?.addEventListener("abort", onAbort, { once: true });
+        music!.load();
       });
-  });
+      if (Number.isFinite(music.duration) && music.duration > 0) music.currentTime = backgroundMusicOffset % music.duration;
+    }
+    if (opts.narration) {
+      narrationUrl = URL.createObjectURL(opts.narration);
+      narration = document.createElement("audio");
+      narration.src = narrationUrl;
+      narration.loop = false;
+      narration.preload = "auto";
+      const narrationSource = audioCtx.createMediaElementSource(narration);
+      narrationGainNode = audioCtx.createGain();
+      narrationGainNode.gain.value = narrationVolume / 100;
+      narrationSource.connect(narrationGainNode).connect(audioDestination);
+      await new Promise<void>((resolve, reject) => {
+        if (narration!.readyState >= HTMLMediaElement.HAVE_METADATA) { resolve(); return; }
+        const cleanupListeners = () => {
+          narration!.removeEventListener("canplay", onReady);
+          narration!.removeEventListener("error", onError);
+          opts.signal?.removeEventListener("abort", onAbort);
+        };
+        const onReady = () => { cleanupListeners(); resolve(); };
+        const onError = () => { cleanupListeners(); reject(new Error("Não foi possível carregar a narração.")); };
+        const onAbort = () => { cleanupListeners(); reject(new DOMException("Aborted", "AbortError")); };
+        narration!.addEventListener("canplay", onReady, { once: true });
+        narration!.addEventListener("error", onError, { once: true });
+        opts.signal?.addEventListener("abort", onAbort, { once: true });
+        narration!.load();
+      });
+      if (Number.isFinite(narration.duration) && narration.duration > narrationSourceOffset) narration.currentTime = narrationSourceOffset;
+    }
+    stream = new MediaStream([
+      ...canvas.captureStream(30).getVideoTracks(),
+      ...((opts.includeAudio || music || narration) ? audioDestination.stream.getAudioTracks() : []),
+    ]);
+    const createdRecorder = createExportRecorder(stream, opts.resolution);
+    recorder = createdRecorder.recorder;
+    const outputMime = createdRecorder.mime;
+    // Passo 7: carrega a fonte real da legenda antes do primeiro quadro (timeout de ~3s; se falhar, segue com a fonte genérica).
+    const captionStyle = opts.captionStyle ?? DEFAULT_CAPTION_STYLE;
+    const captionPreset = captionPresetStyle(captionStyle.preset ?? "classica");
+    const captionFontFamily =
+        captionStyle.fontFamily === "sans-serif"
+      ? captionPreset.fontFamily
+      : resolveCaptionFontFamily(captionStyle.fontFamily) || captionPreset.fontFamily;
+    if (opts.captions) {
+      try {
+        await Promise.race([
+          document.fonts.load(
+            `${captionPreset.fontWeight} ${captionStyle.fontSize}px "${captionFontFamily}"`,
+        ),
+          new Promise((resolve) => window.setTimeout(resolve, 3000)),
+      ]);
+      } catch {
+        // Fonte indisponível: o canvas usa a fonte genérica de fallback.
+      }
+    }
+
+    const draw = () => {
+      const cropX = getCropXAtTime(cropKeyframes, video.currentTime, opts.cropX ?? 50, opts.start);
+      const activeId = getActiveCameraAngleId(cameraSwitches, video.currentTime);
+      const transition = getCameraTransitionState(cameraSwitches, video.currentTime);
+      const resolveCamera = (id: string | null) => {
+        const camera = id ? cameraVideos.find((item) => item.id === id) : undefined;
+        if (!camera) return video;
+        const target = video.currentTime + camera.syncOffset;
+        if (target < 0 || target >= camera.element.duration) { camera.element.pause(); return video; }
+        if (Math.abs(camera.element.currentTime - target) > 0.35) camera.element.currentTime = target;
+        if (!video.paused && camera.element.paused) void camera.element.play().catch(() => undefined);
+        if (video.paused) camera.element.pause();
+        return camera.element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA ? camera.element : video;
+      };
+      const drawCameraFrame = (frame: HTMLVideoElement, alpha = 1) => {
+        const vw = frame.videoWidth || video.videoWidth;
+        const vh = frame.videoHeight || video.videoHeight;
+        const effectiveFramingMode = blurredBackground ? "full" : framingMode;
+        const scale = effectiveFramingMode === "full" ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        const dx = effectiveFramingMode === "full" ? (W - dw) / 2 : -(dw - W) * (cropX / 100);
+        const dy = effectiveFramingMode === "full" ? (H - dh) / 2 : -(dh - H) / 2;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(frame, dx, dy, dw, dh);
+        ctx.globalAlpha = 1;
+      };
+      ctx.fillStyle = framingMode === "full" ? "#120a1f" : "#000";
+      ctx.fillRect(0, 0, W, H);
+      if (blurredBackground && video.readyState >= 2) {
+        const vw = video.videoWidth || 16;
+        const vh = video.videoHeight || 9;
+        const coverScale = Math.max(W / vw, H / vh) * 1.18;
+        const bw = vw * coverScale;
+        const bh = vh * coverScale;
+        const bx = (W - bw) / 2;
+        const by = (H - bh) / 2;
+        const blurPx = Math.round(40 * (W / 1080));
+        let blurredDrawn = false;
+        try {
+          ctx.filter = "blur(" + blurPx + "px) brightness(0.65)";
+          if (typeof ctx.filter === "string" && ctx.filter.includes("blur")) {
+            ctx.drawImage(video, bx, by, bw, bh);
+            blurredDrawn = true;
+          }
+        } catch {
+          blurredDrawn = false;
+        }
+        try {
+          ctx.filter = "none";
+        } catch {
+          // ctx.filter sem suporte: nada a resetar
+        }
+        if (!blurredDrawn) {
+          ctx.drawImage(video, bx, by, bw, bh);
+          ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+      if (transition) {
+        drawCameraFrame(resolveCamera(transition.fromId));
+        drawCameraFrame(resolveCamera(transition.toId), transition.progress);
+      } else {
+        drawCameraFrame(resolveCamera(activeId));
+        cameraVideos.forEach((camera) => { if (camera.id !== activeId) camera.element.pause(); });
+      }
+      const activeBrollIds = new Set(getActiveBrollOverlayIds(brollOverlays, video.currentTime));
+      brollVideos.forEach(({ overlay, element }) => {
+        if (!activeBrollIds.has(overlay.id) && element instanceof HTMLVideoElement) element.pause();
+      });
+      const activeBroll = brollVideos
+        .filter((item) => activeBrollIds.has(item.overlay.id))
+        .sort((a, b) => Number(a.overlay.layout === "pip") - Number(b.overlay.layout === "pip") || a.overlay.start - b.overlay.start);
+      const pipCount = activeBroll.filter((item) => item.overlay.layout === "pip").length;
+      const maxPipHeight = H * (pipCount >= 3 ? 0.28 : 0.38);
+      let pipIndex = 0;
+      for (const { overlay, element } of activeBroll) {
+        const isImage = element instanceof HTMLImageElement;
+        if (!isImage) {
+          const target = overlay.sourceOffset + (video.currentTime - overlay.start);
+          if (target < 0 || target >= element.duration) { element.pause(); continue; }
+          if (Math.abs(element.currentTime - target) > 0.35) element.currentTime = target;
+          if (!video.paused && element.paused) void element.play().catch(() => undefined);
+          if (element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) continue;
+        }
+        const mediaWidth = isImage ? element.naturalWidth : element.videoWidth;
+        const mediaHeight = isImage ? element.naturalHeight : element.videoHeight;
+        ctx.save();
+        ctx.globalAlpha = getBrollOpacity(overlay, video.currentTime);
+        if (overlay.layout === "full") {
+          const bw = mediaWidth;
+          const bh = mediaHeight;
+          const bScale = Math.max(W / bw, H / bh);
+          const bWidth = bw * bScale;
+          const bHeight = bh * bScale;
+          const bX = -(bWidth - W) * (cropX / 100);
+          const bY = -(bHeight - H) / 2;
+          ctx.drawImage(element, bX, bY, bWidth, bHeight);
+        } else {
+          let boxW = W * (overlay.scale / 100);
+          let boxH = boxW * (mediaHeight / mediaWidth);
+          if (boxH > maxPipHeight) { boxH = maxPipHeight; boxW = boxH * (mediaWidth / mediaHeight); }
+          const margin = W * 0.035;
+          const boxX = W - boxW - margin;
+          const boxY = H - boxH - margin - pipIndex * (boxH + margin);
+          pipIndex += 1;
+          ctx.shadowColor = "rgba(0,0,0,0.4)";
+          ctx.shadowBlur = 16;
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = Math.max(3, W * 0.004);
+          ctx.strokeRect(boxX, boxY, boxW, boxH);
+          ctx.drawImage(element, boxX, boxY, boxW, boxH);
+        }
+        ctx.restore();
+      }
+      if (opts.hookEnabled !== false && opts.hook?.trim() && playbackElapsed(segments, segmentIndex, video.currentTime) < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
+        const text = captionCueAt(opts.captionCues, video.currentTime);
+        if (text) {
+          const scaleFactor = W / 1080;
+          const style = opts.captionStyle ?? DEFAULT_CAPTION_STYLE;
+          const activeCue = (opts.captionCues ?? []).find((cue) => video.currentTime >= cue.start && video.currentTime < cue.end);
+          const timedWords = activeCue ? (opts.timedWords ?? []).filter((word) => word.start >= activeCue.start && word.end <= activeCue.end) : [];
+          const wordsMatch = !!activeCue && timedWords.map((word) => word.word).join(" ").trim().replace(/\s+/g, " ").toLowerCase() === activeCue.text.trim().replace(/\s+/g, " ").toLowerCase();
+          const popScale = style.animation === "pop" && activeCue ? getCaptionPopScale(activeCue.start, video.currentTime) : 1;
+          const fontSize = style.fontSize * scaleFactor * popScale;
+          ctx.font = `${captionPreset.fontWeight} ${fontSize}px "${captionFontFamily}", ${captionFontFamily === "Playfair Display"? "Georgia, serif": "Arial, sans-serif"}`;
+          // Passo 8: aplica a caixa alta antes de medir/quebrar o texto, para a largura medida ser a desenhada.
+          const displayText = style.uppercase ? text.toUpperCase() : text;
+          // Passo 8 (regra "topo com gancho"): com gancho, a legenda do topo (~22%) desce para ~32% da altura.
+          const hasHook = opts.hookEnabled !== false && (opts.hook ?? "").trim().length > 0;
+          const positionY = hasHook && style.positionY < 30 ? 32 : style.positionY;
+          if (style.animation === "word-highlight" && wordsMatch && timedWords.length > 0) {
+            const displayWords = timedWords.map((word) => ({...word, word: style.uppercase ? word.word.toUpperCase() : word.word}));
+            const maxWidth = W - 150 * scaleFactor;
+            const spaceWidth = ctx.measureText(" ").width;
+            const wordLines: TimedWord[][] = [];
+            let currentLine: TimedWord[] = [];
+            let currentWidth = 0;
+            for (const word of displayWords) {
+              const wordWidth = ctx.measureText(word.word).width + (currentLine.length ? spaceWidth : 0);
+              if (currentLine.length && currentWidth + wordWidth > maxWidth) {
+                wordLines.push(currentLine);
+                currentLine = [];
+                currentWidth = 0;
+              }
+              currentWidth += ctx.measureText(word.word).width + (currentLine.length ? spaceWidth : 0);
+              currentLine.push(word);
+            }
+            if (currentLine.length) wordLines.push(currentLine);
+            const lineHeight = fontSize * 1.16;
+            const firstY = H * (positionY / 100) - ((wordLines.length - 1) * lineHeight) / 2;
+            wordLines.forEach((line, lineIndex) => {
+              const y = firstY + lineIndex * lineHeight;
+              const activeWordIndex = getActiveCaptionWordIndex(line, video.currentTime);
+              drawCaptionLine(ctx, line.map((word) => word.word).join(" "), W / 2, y, style, { fontSize, highlightWordIndex: activeWordIndex >= 0 ? activeWordIndex : null });
+            });
+          } else {
+                        const lines = wrap(ctx, displayText, W - 150 * scaleFactor);
+          const lineHeight = fontSize * 1.16;
+          const firstY = H * (positionY / 100) - ((lines.length - 1) * lineHeight) / 2;
+          lines.forEach((line, index) => {
+            drawCaptionLine(ctx, line, W / 2, firstY + index * lineHeight, style, { fontSize });
+          });
+          }
+        }
+      }
+    };
+
+    return await new Promise((resolve, reject) => {
+      const parts: Blob[] = [];
+      let stopped = false;
+      let stopError: Error | null = null;
+      const finish = (error?: Error) => {
+        if (stopped) return;
+        stopped = true;
+        opts.signal?.removeEventListener("abort", onAbort);
+        stopError = error ?? null;
+        cancelAnimationFrame(raf);
+        video.pause();
+        if (recorder?.state === "recording") {
+          try {
+            recorder.stop();
+          } catch (stopFailure) {
+            void cleanup().then(() => reject(stopFailure));
+          }
+        } else {
+          void cleanup().then(() => reject(error ?? new Error("A gravação foi interrompida antes de iniciar.")));
+        }
+      };
+      const onAbort = () => finish(new DOMException("Aborted", "AbortError"));
+      recorder!.ondataavailable = (event) => {
+        if (event.data.size) parts.push(event.data);
+      };
+      recorder!.onerror = () => finish(new Error("O navegador encontrou um erro durante a exportação."));
+      recorder!.onstop = () => {
+        void cleanup().then(() => {
+          if (stopError) {
+            reject(stopError);
+            return;
+          }
+          try {
+            resolve(createValidatedExportOutput(parts, outputMime));
+          } catch (error) {
+            reject(error);
+          }
+        });
+      };
+      opts.signal?.addEventListener("abort", onAbort, { once: true });
+      try {
+        throwIfAborted(opts.signal);
+        draw();
+        recorder!.start(250);
+        void audioCtx!.resume().then(() => {
+          throwIfAborted(opts.signal);
+          const audioStart = audioCtx!.currentTime;
+          if (originalGainNode) scheduleGainEnvelope(originalGainNode, originalVolume / 100, originalFadeIn, originalFadeOut, totalDuration, audioStart);
+          if (musicGainNode) scheduleGainEnvelope(musicGainNode, backgroundVolume / 100, backgroundFadeIn, backgroundFadeOut, totalDuration, audioStart);
+          const videoPlayback = video.play();
+          const musicPlayback = music ? music.play() : Promise.resolve();
+          return Promise.all([videoPlayback, musicPlayback]);
+        }).then(() => {
+          const loop = () => {
+            if (stopped) return;
+            draw();
+            const current = video.currentTime;
+            if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, !!narration && narrationStarted && !narration.ended && !narration.paused);
+            if (segments[segmentIndex]?.kind === "main" && narration && !narrationStarted && narrationSourceOffset < narration.duration && playbackElapsed(segments, segmentIndex, current) - hookDuration >= narrationStartOffset) {
+              narrationStarted = true;
+              if (music) music.volume = getDuckedMusicVolume(1, duckMusicDuringNarration, true);
+              if (narrationGainNode && narration) {
+                const narrationDuration = Math.max(0.1, (narration.duration || opts.end - opts.start) - narrationSourceOffset);
+                scheduleGainEnvelope(narrationGainNode, narrationVolume / 100, narrationFadeIn, narrationFadeOut, narrationDuration, audioCtx!.currentTime);
+              }
+              void narration.play().catch(() => finish(new Error("Não foi possível iniciar a narração.")));
+            }
+            opts.onProgress?.(Math.min(1, Math.max(0, playbackElapsed(segments, segmentIndex, current) / totalDuration)));
+            const segment = segments[segmentIndex]; if (!transitioning && segment && (current >= segment.end || video.ended)) { if (segmentIndex >= segments.length - 1) { finish(); return; } transitioning = true; video.pause(); const nextSegment = segments[segmentIndex + 1]; const onSeeked = () => { video.removeEventListener("seeked", onSeeked); segmentIndex += 1; transitioning = false; draw(); void video.play().catch(() => finish(new Error("Não foi possível retomar o corte após a emenda."))); }; video.addEventListener("seeked", onSeeked); video.currentTime = (nextSegment?.start ?? opts.end); } else if (segmentIndex >= segments.length) {
+              finish();
+              return;
+            }
+            raf = requestAnimationFrame(loop);
+          };
+          raf = requestAnimationFrame(loop);
+        }).catch((error: unknown) => {
+          finish(error instanceof Error ? error : new Error("Não foi possível iniciar a exportação."));
+        });
+      } catch (error) {
+        finish(error instanceof Error ? error : new Error("Não foi possível iniciar a exportação."));
+      }
+    });
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
 }

@@ -1,4 +1,5 @@
-import { Check, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Clock3, Film, Loader2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -10,15 +11,55 @@ const STEPS: { key: Stage; label: string }[] = [
   { key: "finding", label: "Encontrando os melhores cortes" },
 ];
 
+function formatClock(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 export function ProgressPanel({ stage, done, total }: { stage: Stage; done: number; total: number }) {
   const current = STEPS.findIndex((s) => s.key === stage);
   const pct = stage === "transcribing" && total ? Math.round((done / total) * 100) : null;
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  useEffect(() => {
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const overallProgress = Math.min(1, (current + (pct ?? 50) / 100) / STEPS.length);
+  const estimatedRemainingSeconds =
+    overallProgress > 0.05 && elapsedSeconds > 0
+      ? Math.max(0, Math.round((elapsedSeconds / overallProgress) * (1 - overallProgress)))
+      : null;
+  const currentStep = STEPS[current];
 
   return (
     <div className="rounded-3xl border border-border bg-surface p-6 shadow-card sm:p-8">
-      <div className="relative h-1.5 overflow-hidden rounded-full bg-muted">
+      <div className="flex items-start gap-4">
+        <div className="gradient-highlight relative flex aspect-video w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+          <Film className="size-7 text-white/85" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{currentStep ? currentStep.label : "Processando vídeo"}</p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-xs text-muted-foreground">
+            <Clock3 className="size-3.5" />
+            <span>Decorrido {formatClock(elapsedSeconds)}</span>
+            <span aria-hidden>·</span>
+            <span>
+              {estimatedRemainingSeconds === null
+                ? "estimando tempo restante"
+                : `restante ~${formatClock(estimatedRemainingSeconds)}`}
+            </span>
+          </p>
+        </div>
+      </div>
+      <div className="relative mt-6 h-1.5 overflow-hidden rounded-full bg-muted">
         <div
-          className="absolute inset-y-0 left-0 rounded-full bg-primary transition-all duration-500"
+          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#C026D3] transition-all duration-500"
           style={{ width: `${((current + (pct ?? 50) / 100) / STEPS.length) * 100}%` }}
         />
       </div>

@@ -10,11 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiFindClipsRouteImport } from './routes/api/find-clips'; import { Route as ApiHookPhraseRouteImport } from './routes/api/hook-phrase'; import { Route as ApiHookSegmentRouteImport } from './routes/api/hook-segment'
+import { Route as ApiTestSessionRouteImport } from './routes/api/test-session'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
+import { Route as ApiYoutubeAnalysisRouteImport } from './routes/api/youtube-analysis'
+import { Route as ApiYoutubeSearchRouteImport } from './routes/api/youtube-search'
+import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
+import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
+import { Route as ApiAuthSignupRouteImport } from './routes/api/auth/signup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFindClipsRoute = ApiFindClipsRouteImport.update({
+  id: '/api/find-clips',
+  path: '/api/find-clips',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHookPhraseRoute = ApiHookPhraseRouteImport.update({ id: '/api/hook-phrase', path: '/api/hook-phrase', getParentRoute: () => rootRouteImport, } as any);  const ApiHookSegmentRoute = ApiHookSegmentRouteImport.update({ id: '/api/hook-segment', path: '/api/hook-segment', getParentRoute: () => rootRouteImport, } as any);const ApiTestSessionRoute = ApiTestSessionRouteImport.update({
+  id: '/api/test-session',
+  path: '/api/test-session',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
@@ -22,31 +39,112 @@ const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
   path: '/api/transcribe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiYoutubeAnalysisRoute = ApiYoutubeAnalysisRouteImport.update({
+  id: '/api/youtube-analysis',
+  path: '/api/youtube-analysis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiYoutubeSearchRoute = ApiYoutubeSearchRouteImport.update({
+  id: '/api/youtube-search',
+  path: '/api/youtube-search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
+  id: '/api/auth/login',
+  path: '/api/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
+  id: '/api/auth/logout',
+  path: '/api/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSignupRoute = ApiAuthSignupRouteImport.update({
+  id: '/api/auth/signup',
+  path: '/api/auth/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/find-clips': typeof ApiFindClipsRoute; '/api/hook-phrase': typeof ApiHookPhraseRoute; '/api/hook-segment': typeof ApiHookSegmentRoute
+  '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
+  '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
+  '/api/youtube-search': typeof ApiYoutubeSearchRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/signup': typeof ApiAuthSignupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/find-clips': typeof ApiFindClipsRoute; '/api/hook-phrase': typeof ApiHookPhraseRoute; '/api/hook-segment': typeof ApiHookSegmentRoute
+  '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
+  '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
+  '/api/youtube-search': typeof ApiYoutubeSearchRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/signup': typeof ApiAuthSignupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/find-clips': typeof ApiFindClipsRoute; '/api/hook-phrase': typeof ApiHookPhraseRoute; '/api/hook-segment': typeof ApiHookSegmentRoute
+  '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
+  '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
+  '/api/youtube-search': typeof ApiYoutubeSearchRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/signup': typeof ApiAuthSignupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/transcribe'
+  fullPaths:
+    | '/'
+    | '/api/find-clips' | '/api/hook-phrase' | '/api/hook-segment'
+    | '/api/test-session'
+    | '/api/transcribe'
+    | '/api/youtube-analysis'
+    | '/api/youtube-search'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/signup'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/transcribe'
-  id: '__root__' | '/' | '/api/transcribe'
+  to:
+    | '/'
+    | '/api/find-clips' | '/api/hook-phrase' | '/api/hook-segment'
+    | '/api/test-session'
+    | '/api/transcribe'
+    | '/api/youtube-analysis'
+    | '/api/youtube-search'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/signup'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/find-clips' | '/api/hook-phrase' | '/api/hook-segment'
+    | '/api/test-session'
+    | '/api/transcribe'
+    | '/api/youtube-analysis'
+    | '/api/youtube-search'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/signup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiFindClipsRoute: typeof ApiFindClipsRoute; ApiHookPhraseRoute: typeof ApiHookPhraseRoute; ApiHookSegmentRoute: typeof ApiHookSegmentRoute
+  ApiTestSessionRoute: typeof ApiTestSessionRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
+  ApiYoutubeAnalysisRoute: typeof ApiYoutubeAnalysisRoute
+  ApiYoutubeSearchRoute: typeof ApiYoutubeSearchRoute
+  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
+  ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
+  ApiAuthSignupRoute: typeof ApiAuthSignupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +156,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/hook-phrase': { id: '/api/hook-phrase'; path: '/api/hook-phrase'; fullPath: '/api/hook-phrase'; preLoaderRoute: typeof ApiHookPhraseRouteImport; parentRoute: typeof rootRouteImport; }; '/api/hook-segment': { id: '/api/hook-segment'; path: '/api/hook-segment'; fullPath: '/api/hook-segment'; preLoaderRoute: typeof ApiHookSegmentRouteImport; parentRoute: typeof rootRouteImport; }; '/api/find-clips': {
+      id: '/api/find-clips'
+      path: '/api/find-clips'
+      fullPath: '/api/find-clips'
+      preLoaderRoute: typeof ApiFindClipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/test-session': {
+      id: '/api/test-session'
+      path: '/api/test-session'
+      fullPath: '/api/test-session'
+      preLoaderRoute: typeof ApiTestSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/transcribe': {
       id: '/api/transcribe'
       path: '/api/transcribe'
@@ -65,12 +177,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTranscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/youtube-analysis': {
+      id: '/api/youtube-analysis'
+      path: '/api/youtube-analysis'
+      fullPath: '/api/youtube-analysis'
+      preLoaderRoute: typeof ApiYoutubeAnalysisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/youtube-search': {
+      id: '/api/youtube-search'
+      path: '/api/youtube-search'
+      fullPath: '/api/youtube-search'
+      preLoaderRoute: typeof ApiYoutubeSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/login': {
+      id: '/api/auth/login'
+      path: '/api/auth/login'
+      fullPath: '/api/auth/login'
+      preLoaderRoute: typeof ApiAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/logout': {
+      id: '/api/auth/logout'
+      path: '/api/auth/logout'
+      fullPath: '/api/auth/logout'
+      preLoaderRoute: typeof ApiAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/signup': {
+      id: '/api/auth/signup'
+      path: '/api/auth/signup'
+      fullPath: '/api/auth/signup'
+      preLoaderRoute: typeof ApiAuthSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiFindClipsRoute: ApiFindClipsRoute, ApiHookPhraseRoute: ApiHookPhraseRoute, ApiHookSegmentRoute: ApiHookSegmentRoute,
+  ApiTestSessionRoute: ApiTestSessionRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
+  ApiYoutubeAnalysisRoute: ApiYoutubeAnalysisRoute,
+  ApiYoutubeSearchRoute: ApiYoutubeSearchRoute,
+  ApiAuthLoginRoute: ApiAuthLoginRoute,
+  ApiAuthLogoutRoute: ApiAuthLogoutRoute,
+  ApiAuthSignupRoute: ApiAuthSignupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

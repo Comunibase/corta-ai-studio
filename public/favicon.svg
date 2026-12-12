@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160" role="img" aria-label="Corta AI Studio">
+  <title>Corta AI Studio</title>
+  <defs>
+    <linearGradient id="cortaGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C3AED" />
+      <stop offset="1" stop-color="#C026D3" />
+    </linearGradient>
+    <clipPath id="cortaUpper">
+      <polygon points="5,5 85,5 85,125 5,30" />
+    </clipPath>
+    <clipPath id="cortaLower">
+      <polygon points="5,30 85,125 85,155 5,155" />
+    </clipPath>
+  </defs>
+  <rect x="5" y="5" width="80" height="150" rx="18" fill="url(#cortaGradient)" clip-path="url(#cortaUpper)" />
+  <rect x="5" y="5" width="80" height="150" rx="18" fill="none" stroke="url(#cortaGradient)" stroke-width="6" clip-path="url(#cortaLower)" />
+  <line x1="5" y1="30" x2="85" y2="125" stroke="#ffffff" stroke-width="6" stroke-linecap="round" />
+  <polygon points="44,38 44,66 66,52" fill="#ffffff" />
+</svg>
