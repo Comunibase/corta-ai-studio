@@ -83,7 +83,7 @@ export function isProfanityWord(word: string): boolean {
 function maskPart(part: string): string {
   const match = part.match(/^([^A-Za-zÀ-ÿ0-9@$]*)(.*?)([^A-Za-zÀ-ÿ0-9@$]*)$/);
   if (!match) return part;
-  const [, before, core, after] = match;
+  const [, before = "", core = "", after = ""] = match;
   if (core.length <= 2) return `${before}${core.charAt(0)}***${after}`;
   return `${before}${core.charAt(0)}***${core.charAt(core.length - 1)}${after}`;
 }
