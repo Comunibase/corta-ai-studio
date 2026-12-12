@@ -760,7 +760,7 @@ function Index() {
   );
 
   const resultsHero = heroClip ? (
-    <section aria-label="Corte em destaque" className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#1A1246] shadow-2xl">
+    <section aria-label="Corte em destaque" className="relative w-full max-w-full overflow-hidden rounded-[28px] border border-white/10 bg-[#1A1246] shadow-2xl">
       <div className="relative">
         <div aria-hidden="true" className="netflix-hero-shade absolute inset-0 z-[1]" />        <div className="absolute inset-0 overflow-hidden bg-[#211441]">
           {heroThumbnail ? (
@@ -801,7 +801,7 @@ function Index() {
   ) : null;
 
   const resultsToolbar = (
-    <div className="mt-6 flex flex-wrap items-center gap-3">
+    <div className="mt-6 flex w-full max-w-full flex-wrap items-center gap-3">
       <label className="flex items-center gap-2 text-sm font-medium">Ordenar
         <select aria-label="Ordenar cortes" className="h-10 rounded-xl border border-input bg-background px-3 text-sm" value={resultsSort} onChange={(event) => setResultsSort(event.target.value as ResultsSort)}>
           <option value="score">Maior score</option>
@@ -819,7 +819,7 @@ function Index() {
   );
 
   const resultsGrid = (
-    <div className="netflix-poster-grid mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div className="netflix-poster-grid mt-4 grid w-full max-w-full grid-cols-2 gap-3 sm:gap-4 [&>*]:min-w-0 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {sortedClips.map((clip, sortedIndex) => {
         const thumbnailUrl = thumbnailForClip(clip);
         const progress = clip.exportUrl ? 1 : undefined;
@@ -1232,11 +1232,11 @@ function Index() {
   }
 
   return (
-    <div className={resolvedTheme === "dark" ? "studio-shell dark min-h-screen" : "studio-shell min-h-screen"}>
+    <div className={resolvedTheme === "dark" ? "studio-shell dark min-h-screen w-full max-w-full overflow-x-clip" : "studio-shell min-h-screen w-full max-w-full overflow-x-clip"}>
       <AppSidebar activeSection={view} onNavigate={navigateTo} resolvedTheme={resolvedTheme} />
 
-      <div className="min-w-0 lg:pl-[264px]">
-        <header className="studio-topbar sticky top-0 z-40 flex h-[76px] items-center justify-between gap-3 px-5 sm:px-8">
+      <div className="min-w-0 max-w-full overflow-x-clip lg:pl-[264px]">
+        <header className="studio-topbar sticky top-0 z-40 flex h-[76px] w-full max-w-full items-center justify-between gap-3 px-4 sm:px-8">
           <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Logo variant="mono" size={20} /></div>
             <span className="font-display text-lg font-extrabold">Corta<span className="text-primary">AI</span></span>
@@ -1253,7 +1253,7 @@ function Index() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1440px] px-5 pb-24 pt-8 sm:px-8 sm:pt-10 lg:pb-16">{view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
+        <main className="mx-auto w-full min-w-0 max-w-[1440px] overflow-x-clip px-4 pb-24 pt-8 sm:px-8 sm:pt-10 lg:pb-16">{view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
           {(phase.kind === "idle" || view === "projetos") && (
             <>
               <section data-editor-dark="true" className="dark studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
