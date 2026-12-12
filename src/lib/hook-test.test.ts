@@ -25,7 +25,7 @@ function memoryStorage(): HookTestStorage & { data: Map<string, string> } {
 describe("parseSecondHookPhrase", () => {
   it("aceita JSON do provedor e limpa a frase", () => {
     expect(
-      parseSecondHookPhrase('{"hookPhrase":"  \"Isso muda tudo\" #corte "}', "Você já viu isso?"),
+      parseSecondHookPhrase(JSON.stringify({ hookPhrase: '  "Isso muda tudo" #corte ' }), "Você já viu isso?"),
     ).toBe("Isso muda tudo");
   });
 
