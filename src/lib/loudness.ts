@@ -36,7 +36,7 @@ export type LoudnessResult = {
 export function peakFromSamples(samples: ArrayLike<number>): number {
   let peak = 0;
   for (let index = 0; index < samples.length; index += 1) {
-    const value = Math.abs(samples[index]);
+    const value = Math.abs(samples[index] ?? 0);
     if (Number.isFinite(value) && value > peak) peak = value;
   }
   return peak;
