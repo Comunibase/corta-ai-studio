@@ -18,6 +18,7 @@ export type ProjectBatchExportOptions = {
   signal?: AbortSignal;
   onProgress?: (progress: BatchRenderProgress) => void;
   onItemResult?: (result: BatchRenderItemResult<ProjectBatchExportOutput>) => void;
+  onWarning?: (message: string) => void;
 };
 
 /** Render every selected clip with its own saved editing configuration and persist each Blob locally. */
@@ -71,6 +72,8 @@ export async function exportProjectClipsBatch(options: ProjectBatchExportOptions
         narrationFadeIn: audio.narrationFadeIn,
         narrationFadeOut: audio.narrationFadeOut,
         duckMusicDuringNarration: audio.duckMusicDuringNarration,
+        normalizeVolume: audio.normalizeVolume ?? false,
+        onWarning: options.onWarning,
         cameraAngles: clip.cameraAngles,
         cameraSwitches: clip.cameraSwitches,
         brollOverlays: clip.brollOverlays,
