@@ -213,8 +213,10 @@ function interleave(photos: StockMediaItem[], videos: StockMediaItem[]): StockMe
   const mixed: StockMediaItem[] = [];
   const total = Math.max(photos.length, videos.length);
   for (let index = 0; index < total; index += 1) {
-    if (videos[index]) mixed.push(videos[index]);
-    if (photos[index]) mixed.push(photos[index]);
+    const video = videos[index];
+    if (video) mixed.push(video);
+    const photo = photos[index];
+    if (photo) mixed.push(photo);
   }
   return mixed;
 }
