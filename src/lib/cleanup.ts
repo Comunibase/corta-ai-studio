@@ -103,8 +103,8 @@ export function detectKeepRanges(
     prevSpeech = word;
     fillerSpan = null;
   });
-  const currentStart = rangeStart; if (currentStart !== null && prevSpeech) {
-    const end = Math.min(clipEnd, prevSpeech.end + breath);
+  const currentStart = rangeStart; const finalSpeech = prevSpeech; if (currentStart !== null && finalSpeech) {
+    const end = Math.min(clipEnd, finalSpeech.end + breath);
     if (end > currentStart) ranges.push({ start: currentStart, end });
   }
   const merged: KeepRange[] = [];
