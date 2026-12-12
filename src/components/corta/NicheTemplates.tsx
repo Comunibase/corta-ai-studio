@@ -74,6 +74,8 @@ export function NicheTemplates({
   const [pending, setPending] = useState<NicheTemplate | null>(null);
   const [applyToAll, setApplyToAll] = useState(false);
   const [appliedId, setAppliedId] = useState<string | null>(null);
+  // Seleção visual imediata ao clicar no modelo; persiste com o editor aberto neste corte.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [customName, setCustomName] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
@@ -90,6 +92,7 @@ export function NicheTemplates({
     setApplyToAll(false);
     setAppliedId(null);
     setPendingDelete(null);
+    setSelectedId(null);
   }, [clip.id]);
 
   const confirmApply = () => {
@@ -100,6 +103,7 @@ export function NicheTemplates({
       onChange(applyNicheTemplateToClip(clip, pending, words));
     }
     setAppliedId(pending.id);
+    setSelectedId(pending.id);
     setPending(null);
     setApplyToAll(false);
   };
@@ -130,14 +134,18 @@ export function NicheTemplates({
     setPendingDelete(null);
   };
 
+  const selectedTemplate = [...NICHE_TEMPLATES, ...customTemplates].find((template) => template.id === selectedId);
+
   const renderCard = (template: NicheTemplate) => (
     <div
       key={template.id}
-      className="flex flex-col gap-2 rounded-xl border border-border/60 bg-card/60 p-3"
+      onClick={() => setSelectedId(template.id)}
+      className={selectedId === template.id ? "flex cursor-pointer flex-col gap-2 rounded-xl border-2 border-transparent bg-gradient-to-br from-primary/30 via-card/80 to-fuchsia-500/25 p-3 shadow-lg ring-2 ring-primary transition" : "flex cursor-pointer flex-col gap-2 rounded-xl border border-border/60 bg-card/60 p-3 transition hover:border-primary/50"}
     >
       <div className="flex items-center gap-2">
         <p className="text-sm font-semibold">{template.name}</p>
         <PremiumSeal />
+        {selectedId === template.id ? (<span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-primary to-fuchsia-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white"><Check className="h-3 w-3" />Selecionado</span>) : null}
         {template.custom ? (
           <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
             Meu modelo
@@ -157,7 +165,9 @@ export function NicheTemplates({
           type="button"
           size="sm"
           className="flex-1"
+          aria-pressed={selectedId === template.id}
           onClick={() => {
+            setSelectedId(template.id);
             setPending(template);
             setApplyToAll(false);
             setAppliedId(null);
@@ -178,8 +188,10 @@ export function NicheTemplates({
             size="sm"
             variant="outline"
             aria-label={`Excluir o modelo ${template.name}`}
-            onClick={() => {
-              setPendingDelete(template);
+            onClick={(event) => {
+            event.stopPropagation();
+            if (selectedId === template.id) setSelectedId(null);
+            setPendingDelete(template);
               setPending(null);
             }}
           >
@@ -200,6 +212,7 @@ export function NicheTemplates({
       >
         <LayoutTemplate className="h-4 w-4 text-primary" />
         <span className="text-sm font-semibold">Modelos prontos por nicho</span>
+        {selectedTemplate ? (<span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-gradient-to-r from-primary to-fuchsia-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white"><Check className="h-3 w-3 shrink-0" />Selecionado: {selectedTemplate.name}</span>) : null}
         <PremiumSeal />
         <ChevronDown
           className={`ml-auto h-4 w-4 text-muted-foreground transition-transform ${
@@ -261,7 +274,7 @@ export function NicheTemplates({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => setPending(null)}
+                  onClick={() => { setPending(null); setSelectedId(null); }}
                 >
                   Cancelar
                 </Button>
