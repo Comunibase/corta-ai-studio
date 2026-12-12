@@ -1489,7 +1489,7 @@ export function ClipStudio({
         </div>
         </div><div className="flex shrink-0 flex-col gap-3 border-t border-white/10 bg-[#0A0822] px-1 pt-3 sm:flex-row">
           {exporting === null ? (
-            <Button variant="signal" size="xl" className="flex-1" onClick={runExport}>
+            <Button variant="signal" size="xl" className="flex-1" onClick={() => void runExport()}>
               <Download /> Exportar {orientation === "vertical" ? "vertical" : "horizontal"}
             </Button>
           ) : (
