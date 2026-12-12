@@ -88,6 +88,7 @@ describe("saveApiKey / readApiKey / removeApiKey", () => {
     expect(readApiKeys(storage)).toEqual({
       gemini: "gemini-chave-1111",
       groq: "groq-chave-2222",
+      pexels: null,
     });
   });
 
@@ -96,13 +97,13 @@ describe("saveApiKey / readApiKey / removeApiKey", () => {
     saveApiKey("gemini", "gemini-chave-1111", storage);
     saveApiKey("groq", "groq-chave-2222", storage);
     expect(removeApiKey("gemini", storage)).toBe(true);
-    expect(readApiKeys(storage)).toEqual({ gemini: null, groq: "groq-chave-2222" });
+    expect(readApiKeys(storage)).toEqual({ gemini: null, groq: "groq-chave-2222", pexels: null });
   });
 
   it("lê null quando não há chave salva", () => {
     const { storage } = fakeStorage();
     expect(readApiKey("gemini", storage)).toBeNull();
-    expect(readApiKeys(storage)).toEqual({ gemini: null, groq: null });
+    expect(readApiKeys(storage)).toEqual({ gemini: null, groq: null, pexels: null });
   });
 
   it("não salva chave inválida", () => {
@@ -121,7 +122,7 @@ describe("saveApiKey / readApiKey / removeApiKey", () => {
 describe("falha de armazenamento", () => {
   it("ler com armazenamento bloqueado devolve null, sem lançar", () => {
     expect(readApiKey("gemini", throwingStorage)).toBeNull();
-    expect(readApiKeys(throwingStorage)).toEqual({ gemini: null, groq: null });
+    expect(readApiKeys(throwingStorage)).toEqual({ gemini: null, groq: null, pexels: null });
   });
 
   it("salvar com armazenamento bloqueado devolve mensagem em português", () => {
@@ -138,6 +139,18 @@ describe("falha de armazenamento", () => {
     expect(readApiKey("gemini", null)).toBeNull();
     expect(saveApiKey("gemini", "gemini-chave-1111", null).ok).toBe(false);
     expect(removeApiKey("gemini", null)).toBe(false);
+  });
+});
+
+describe("chave da Pexels (Passo 26)", () => {
+  it("salva, lê e remove a chave da Pexels separada das demais", () => {
+    const { storage, values } = fakeStorage();
+    expect(saveApiKey("pexels", "pexels-chave-3333", storage).ok).toBe(true);
+    expect(values.get(API_KEY_STORAGE_KEYS.pexels)).toBe("pexels-chave-3333");
+    expect(readApiKey("pexels", storage)).toBe("pexels-chave-3333");
+    expect(readApiKeys(storage)).toEqual({ gemini: null, groq: null, pexels: "pexels-chave-3333" });
+    expect(removeApiKey("pexels", storage)).toBe(true);
+    expect(readApiKey("pexels", storage)).toBeNull();
   });
 });
 
