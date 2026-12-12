@@ -5,10 +5,9 @@ import {
   Moon,
   Search,
   Sparkles,
-  Sun,
-  Youtube,
-} from "lucide-react";
-import { buildYouTubeSearchUrl, generateVideoIdeas, type VideoIdea } from "@/lib/ideas";
+  Sun,} from "lucide-react";
+import { generateVideoIdeas, type VideoIdea } from "@/lib/ideas";
+import { YouTubeIdeaSearch } from "./YouTubeIdeaSearch";
 import type { ResolvedTheme, ThemePreference } from "@/lib/theme";
 import { ApiKeysSettings } from "./ApiKeysSettings";
 
@@ -16,7 +15,9 @@ export function IdeasScreen({ onUseIdea }: { onUseIdea: () => void }) {
   const [topic, setTopic] = useState("");
   const [ideas, setIdeas] = useState<VideoIdea[]>(() => generateVideoIdeas(""));
   const [searchInput, setSearchInput] = useState("");
-  const [preparedQuery, setPreparedQuery] = useState<string | null>(null);
+  const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchNonce, setSearchNonce] = useState(0);
 
   const handleGenerate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -26,7 +27,14 @@ export function IdeasScreen({ onUseIdea }: { onUseIdea: () => void }) {
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const query = searchInput.trim();
-    setPreparedQuery(query.length > 0 ? query : null);
+    if (!query) {
+      setSubmittedQuery(null);
+      setSearchError("Digite um tema para buscar no YouTube.");
+      return;
+    }
+    setSearchError(null);
+    setSubmittedQuery(query);
+    setSearchNonce((value) => value + 1);
   };
 
   return (
@@ -37,8 +45,9 @@ export function IdeasScreen({ onUseIdea }: { onUseIdea: () => void }) {
           O que você vai gravar hoje?
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-violet-100/70">
-          Sugestões rápidas de vídeos e cortes a partir de um tema, e um campo para preparar
-          a busca de ideias no YouTube.
+          Sugestões rápidas de vídeos e cortes a partir de um tema, e busca de ideias e
+          referências no YouTube sem sair do app. Nada é baixado: só título, canal,
+          miniatura e link.
         </p>
       </div>
 
@@ -63,26 +72,19 @@ export function IdeasScreen({ onUseIdea }: { onUseIdea: () => void }) {
             Buscar no YouTube
           </button>
         </div>
-        {preparedQuery !== null ? (
-          <div
-            role="status"
-            className="mt-4 rounded-2xl border border-cyan-300/30 bg-cyan-400/10 p-4 text-sm leading-6 text-violet-100"
-          >
-            <p>
-              Busca preparada para “{preparedQuery}”. A busca real dentro do app chega no
-              Passo 27 — por enquanto, nenhum resultado foi buscado aqui.
-            </p>
-            <a
-              href={buildYouTubeSearchUrl(preparedQuery)}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 inline-flex items-center gap-2 font-semibold text-cyan-300 underline"
-            >
-              <Youtube className="h-4 w-4" aria-hidden="true" />
-              Abrir esta busca no YouTube
-            </a>
-          </div>
+        {searchError ? (
+          <p role="alert" className="mt-4 text-sm font-semibold text-amber-200">
+            {searchError}
+          </p>
         ) : null}
+        <YouTubeIdeaSearch
+          key={String(submittedQuery) + "-" + searchNonce}
+          query={submittedQuery}
+          onUseTitle={(title) => {
+            setTopic(title);
+            setIdeas(generateVideoIdeas(title));
+          }}
+        />
       </form>
 
       <form onSubmit={handleGenerate} className="glass-card rounded-[28px] p-5 sm:p-6">
