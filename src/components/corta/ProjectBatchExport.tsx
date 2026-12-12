@@ -37,6 +37,7 @@ export function ProjectBatchExport({ projectId, src, sourceFile, clips, words }:
       const results = await exportProjectClipsBatch({
         projectId, src, sourceFile, clips, words, resolution, orientation, signal: controller.signal,
         onProgress: setProgress,
+        onWarning: (message) => toast.warning(message),
       });
       await refresh();
       const completed = results.filter((item) => item.status === "completed").length;
