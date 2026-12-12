@@ -729,9 +729,9 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
   };
 
   return (
-          <div className="grid grid-cols-[minmax(0,44%)_minmax(0,1fr)] items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-6">
-            <div className="sticky top-14 z-30 max-h-[calc(100dvh-72px)] min-w-0 self-start overflow-y-auto lg:top-[88px] lg:z-20 lg:max-h-[calc(100vh-96px)]">
-        <div className="sticky top-0 z-20 mx-auto w-full bg-[#0A0822] pb-2 lg:mx-0 lg:max-w-[440px]">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-6">
+            <div className="min-w-0 self-start lg:sticky lg:top-[88px] lg:z-20 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
+        <div className="mx-auto w-full max-w-[340px] bg-[#0A0822] pb-2 lg:sticky lg:top-0 lg:z-20 lg:mx-0 lg:max-w-[440px]">
           <div ref={previewContainer} className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black isolate`}>
             {blurredBackgroundActive ? (<video ref={blurredBackgroundVideo} src={src} muted playsInline preload="metadata" onLoadedMetadata={() => { const master = video.current; const background = blurredBackgroundVideo.current; if (!master || !background) return; background.currentTime = master.currentTime; if (master.paused) background.pause(); else void background.play().catch(() => undefined); }} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ objectFit: "cover", transform: "scale(1.18)", filter: "blur(28px) brightness(0.65)", zIndex: -1 }} />) : null}
 <Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
@@ -765,7 +765,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
             className={`h-full w-full ${blurredBackgroundActive ? "object-contain" : isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
             style={{ objectPosition: `${cropX}% 50%`, objectFit: blurredBackgroundActive || isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
-          {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-4 top-[5%] text-center"><span className="inline-block max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${(72 / 1080) * previewWidth}px` }}>{clip.hook}</span></div>)} {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-4 top-[5%] text-center"><span className="inline-block max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${(72 / 1080) * previewWidth}px` }}>{clip.hook}</span></div>)} {previewCaptionText && (
+          {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-3 top-[4%] text-center"><span className="line-clamp-3 max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${Math.min(22, Math.max(13, (56 / 1080) * previewWidth))}px` }}>{clip.hook}</span></div>)} {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-3 top-[4%] text-center"><span className="line-clamp-3 max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${Math.min(22, Math.max(13, (56 / 1080) * previewWidth))}px` }}>{clip.hook}</span></div>)} {previewCaptionText && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${previewCaptionPositionY}%` }}>{showCaptionSample && (<div className="mb-1"><span className="inline-block rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Amostra</span></div>)}
               <span style={{...captionCssForPreset(captionStyle), fontSize: `${captionStyle.fontSize / 1080 * previewWidth}px`, transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "caixa-preta" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classica" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch && !showCaptionSample ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : previewCaptionText}</span>
             </div>
@@ -840,7 +840,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
         </div>
       </div>
 
-      <div className="flex max-h-[calc(100dvh-72px)] min-w-0 flex-col lg:max-h-[calc(100vh-96px)]"><div className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto pr-1">
+      <div className="flex min-w-0 flex-col lg:max-h-[calc(100vh-96px)]"><div className="min-w-0 space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
         <div>
           <label className="block text-xs font-semibold text-muted-foreground" htmlFor="clip-title">Título do corte</label>
           <Input
@@ -861,7 +861,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
         </div>
 
         <NicheTemplates clip={clip} words={effectiveWords} clipCount={clipCount ?? 1} onChange={onChange} onApplyToAll={onApplyTemplateToAll} /><ClipCover src={src} clip={clip} previewTime={time} /><PostingPackage clipId={clip.id} title={clip.title} hook={clip.hook} reason={clip.reason} hashtags={clip.hashtags} transcript={effectiveWords.filter((w) => w.end > clip.start && w.start < clip.end).map((w) => w.word).join(" ")} /><Tabs defaultValue="video" className="space-y-3">
-                  <TabsList className="sticky top-0 z-20 flex w-full overflow-x-auto bg-[#1A1246] lg:grid lg:grid-cols-5 [&>*]:shrink-0 [&>*]:px-2 [&>*]:text-xs lg:[&>*]:text-sm">
+                  <TabsList className="sticky top-14 z-30 flex w-full overflow-x-auto bg-[#1A1246] lg:top-0 lg:grid lg:grid-cols-5 [&>*]:min-h-[44px] [&>*]:shrink-0 [&>*]:px-4 [&>*]:text-sm lg:[&>*]:min-h-0 lg:[&>*]:px-2">
             <TabsTrigger value="video">Vídeo</TabsTrigger>
             <TabsTrigger value="audio">Áudio</TabsTrigger>
             <TabsTrigger value="legendas">Legendas</TabsTrigger>
