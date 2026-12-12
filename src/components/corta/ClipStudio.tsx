@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
 import { BROLL_FILE_TYPES, BROLL_MAX_FILE_BYTES, BROLL_MAX_OVERLAYS, BROLL_MAX_TOTAL_BYTES, getActiveBrollOverlayIds, getBrollOpacity, isBrollImageFile } from "@/lib/broll-edit";
-import { StockBrollSearch } from "./StockBrollSearch";import { BrollSuggestions } from "./BrollSuggestions";
+import { StockBrollSearch } from "./StockBrollSearch";import { BrollSuggestions } from "./BrollSuggestions";import { PostingPackage } from "./PostingPackage";
 import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, activeCleanupRanges, cleanToAbsoluteTime, cleanupRemovedSeconds, detectKeepRanges, keepRangesDuration, remapCaptionCues, snapToKeepRanges } from "@/lib/cleanup";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
@@ -854,7 +854,7 @@ export function ClipStudio({
           </div>
         </div>
 
-        <Tabs defaultValue="video" className="space-y-3">
+        <PostingPackage clipId={clip.id} title={clip.title} hook={clip.hook} reason={clip.reason} hashtags={clip.hashtags} transcript={effectiveWords.filter((w) => w.end > clip.start && w.start < clip.end).map((w) => w.word).join(" ")} /><Tabs defaultValue="video" className="space-y-3">
                   <TabsList className="sticky top-0 z-20 flex w-full overflow-x-auto bg-[#1A1246] lg:grid lg:grid-cols-5 [&>*]:shrink-0 [&>*]:px-2 [&>*]:text-xs lg:[&>*]:text-sm">
             <TabsTrigger value="video">Vídeo</TabsTrigger>
             <TabsTrigger value="audio">Áudio</TabsTrigger>
