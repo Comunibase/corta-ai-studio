@@ -854,13 +854,12 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
           <div className="mt-3 flex flex-wrap gap-2">
             {clip.hashtags.map((h) => (
               <span key={h} className="rounded-full bg-secondary px-3 py-1 font-mono text-xs">
-                {h}
-              </span>
+                {"#" + h.replace(/^#+/, "")}</span>
             ))}
           </div>
         </div>
 
-        <NicheTemplates clip={clip} words={effectiveWords} clipCount={clipCount ?? 1} onChange={onChange} onApplyToAll={onApplyTemplateToAll} /><ClipCover src={src} clip={clip} previewTime={time} /><PostingPackage clipId={clip.id} title={clip.title} hook={clip.hook} reason={clip.reason} hashtags={clip.hashtags} transcript={effectiveWords.filter((w) => w.end > clip.start && w.start < clip.end).map((w) => w.word).join(" ")} /><Tabs defaultValue="video" className="w-full max-w-full min-w-0 space-y-3">
+        <NicheTemplates clip={clip} words={effectiveWords} clipCount={clipCount ?? 1} onChange={onChange} onApplyToAll={onApplyTemplateToAll} /><ClipCover src={src} clip={clip} previewTime={time} /><PostingPackage clipId={clip.id} title={clip.title} hook={clip.hook} reason={clip.reason} hashtags={clip.hashtags.map((h) => "#" + h.replace(/^#+/, ""))} transcript={effectiveWords.filter((w) => w.end > clip.start && w.start < clip.end).map((w) => w.word).join(" ")} /><Tabs defaultValue="video" className="w-full max-w-full min-w-0 space-y-3">
                   <TabsList className="sticky top-14 z-30 grid h-auto w-full max-w-full grid-cols-3 gap-1 bg-[#1A1246] p-1 lg:top-0 lg:grid-cols-5 [&>*]:min-h-[44px] [&>*]:min-w-0 [&>*]:whitespace-normal [&>*]:px-2 [&>*]:text-center [&>*]:text-xs [&>*]:leading-tight sm:[&>*]:text-sm lg:[&>*]:min-h-0 lg:[&>*]:px-2">
             <TabsTrigger value="video">Vídeo</TabsTrigger>
             <TabsTrigger value="audio">Áudio</TabsTrigger>
@@ -987,10 +986,10 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
             <div><p className="text-sm font-medium">Áudio original</p><p className="text-[11px] text-muted-foreground">{audioEnabled ? "Incluído na exportação" : "Silenciado na exportação"}</p></div>
             <Switch checked={audioEnabled} onCheckedChange={(checked) => updateAudioSettings({ includeOriginal: checked })} aria-label="Incluir áudio original na exportação" />
           </div>
-          <label className="block rounded-xl border border-border/70 bg-background/60 p-3 text-xs text-muted-foreground">Volume do áudio original <strong>{originalVolume}%</strong><input type="range" min="0" max="100" step="1" value={originalVolume} onChange={(event) => updateAudioSettings({ originalVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
+          <label className="block rounded-xl border border-border/70 bg-background/60 p-3 text-xs text-muted-foreground">Volume do áudio original <strong className="ml-1">{originalVolume}%</strong><input type="range" min="0" max="100" step="1" value={originalVolume} onChange={(event) => updateAudioSettings({ originalVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-background/60 p-3">
-            <label className="text-xs text-muted-foreground">Fade-in <strong>{originalFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={originalFadeIn} onChange={(event) => updateAudioSettings({ originalFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
-            <label className="text-xs text-muted-foreground">Fade-out <strong>{originalFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={originalFadeOut} onChange={(event) => updateAudioSettings({ originalFadeOut: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
+            <label className="text-xs text-muted-foreground">Fade-in <strong className="ml-1">{originalFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={originalFadeIn} onChange={(event) => updateAudioSettings({ originalFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
+            <label className="text-xs text-muted-foreground">Fade-out <strong className="ml-1">{originalFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={originalFadeOut} onChange={(event) => updateAudioSettings({ originalFadeOut: Number(event.target.value) })} className="mt-2 w-full" disabled={!audioEnabled} /></label>
           </div>
           <div className="space-y-3 rounded-xl border border-border/70 bg-background/60 p-3">
             <div className="flex items-center justify-between gap-3">
@@ -1013,10 +1012,10 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
                 <Button type="button" size="sm" variant="ghost" onClick={() => { updateAudioSettings({ backgroundMusic: undefined, backgroundMusicName: undefined, backgroundMusicOffset: 0 }); if (musicInput.current) musicInput.current.value = ""; }} aria-label="Remover música de fundo"><Trash2 className="size-4" /></Button>
               </div>
             ) : <Button type="button" variant="outline" className="w-full" onClick={() => musicInput.current?.click()}>Adicionar música de fundo</Button>}
-            <label className="block text-xs text-muted-foreground">Volume da música <strong>{backgroundVolume}%</strong><input type="range" min="0" max="100" step="1" value={backgroundVolume} onChange={(event) => updateAudioSettings({ backgroundVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
+            <label className="block text-xs text-muted-foreground">Volume da música <strong className="ml-1">{backgroundVolume}%</strong><input type="range" min="0" max="100" step="1" value={backgroundVolume} onChange={(event) => updateAudioSettings({ backgroundVolume: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="text-xs text-muted-foreground">Fade-in <strong>{backgroundFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeIn} onChange={(event) => updateAudioSettings({ backgroundFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
-              <label className="text-xs text-muted-foreground">Fade-out <strong>{backgroundFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeOut} onChange={(event) => updateAudioSettings({ backgroundFadeOut: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
+              <label className="text-xs text-muted-foreground">Fade-in <strong className="ml-1">{backgroundFadeIn.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeIn} onChange={(event) => updateAudioSettings({ backgroundFadeIn: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
+              <label className="text-xs text-muted-foreground">Fade-out <strong className="ml-1">{backgroundFadeOut.toFixed(1)} s</strong><input type="range" min="0" max="5" step="0.5" value={backgroundFadeOut} onChange={(event) => updateAudioSettings({ backgroundFadeOut: Number(event.target.value) })} className="mt-2 w-full" disabled={!backgroundMusic} /></label>
             </div>
             <p className="text-[10px] text-muted-foreground">A música começa no ponto salvo do arquivo, repete se for mais curta e mantém a continuidade ao dividir cortes.</p>
           </div>
@@ -1162,9 +1161,9 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
                 aria-pressed={selected}
                 onClick={() => updateCaptionStyle({ ...sampleStyle, uppercase: preset.uppercase })}
                 
-              className={`rounded-xl border p-2 text-left ${selected ? "border-primary bg-primary/10" : "border-border bg-background"}`}>
-              <span className="block truncate" style={{ ...captionCssForPreset(sampleStyle), fontSize: 15 }}>SEU TEXTO AQUI</span>
-                <span className="mt-1 block text-[11px] font-medium">{preset.label}</span>
+              className={`min-h-[64px] w-full min-w-0 cursor-pointer touch-manipulation rounded-xl border p-2 text-left ${selected ? "border-primary bg-primary/10" : "border-border bg-background"}`}>
+              <span className="pointer-events-none block max-w-full break-words whitespace-normal leading-tight" style={{ ...captionCssForPreset(sampleStyle), fontSize: 12 }}>SEU TEXTO AQUI</span>
+                <span className="pointer-events-none mt-1 block break-words text-[11px] font-medium leading-tight">{preset.label}</span>
               </button>
               );
           })}
@@ -1278,8 +1277,8 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
                   <span className="font-mono text-[10px] text-muted-foreground">{formatTime(cue.start)} – {formatTime(cue.end)} · editar</span>
                 </button>
                 <div className="mb-2 grid grid-cols-2 gap-2">
-                  <label className="text-[10px] text-muted-foreground">Início (s)<input type="number" min={0} max={cue.end - 0.1} step="0.1" value={cue.start} onChange={(event) => editCaptionTiming(index, "start", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
-                  <label className="text-[10px] text-muted-foreground">Fim (s)<input type="number" min={cue.start + 0.1} max={keepRangesDuration(previewRanges)} step="0.1" value={cue.end} onChange={(event) => editCaptionTiming(index, "end", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
+                  <label className="text-[10px] text-muted-foreground">Início (s)<input type="number" min={0} max={(cue.end - 0.1).toFixed(2)} step="0.01" inputMode="decimal" value={cue.start.toFixed(2)} onChange={(event) => editCaptionTiming(index, "start", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
+                  <label className="text-[10px] text-muted-foreground">Fim (s)<input type="number" min={(cue.start + 0.1).toFixed(2)} max={keepRangesDuration(previewRanges).toFixed(2)} step="0.01" inputMode="decimal" value={cue.end.toFixed(2)} onChange={(event) => editCaptionTiming(index, "end", Number(event.target.value))} className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-2 text-xs text-foreground" /></label>
                 </div>
                 <div className="mb-2 flex items-center justify-between"><Button type="button" size="sm" variant="outline" onClick={() => restoreSpokenCaption(index)}>Voltar ao texto falado</Button><Button type="button" size="sm" variant="ghost" className="h-8 text-destructive hover:text-destructive" onClick={() => {
                   const next = removeCaptionCue(captionCues, index);
@@ -1293,15 +1292,15 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
                   {effectiveWords.map((word, wordIndex) => ({ word, wordIndex })).filter(({ word }) => word.start >= cue.start && word.end <= cue.end).map(({ word, wordIndex }) => (
                     <div key={wordIndex} className="grid grid-cols-[minmax(0,1fr)_76px_76px] items-center gap-2">
                       <span className="truncate text-xs">{word.word}</span>
-                      <label className="text-[9px] text-muted-foreground">Início<input type="number" step="0.01" value={word.start} onChange={(event) => onChange({ ...clip, wordTimings: adjustTimedWord(effectiveWords, wordIndex, "start", Number(event.target.value), clip.start, clip.end) })} className="mt-1 h-8 w-full rounded-md border border-border bg-background px-1 text-xs text-foreground" /></label>
-                      <label className="text-[9px] text-muted-foreground">Fim<input type="number" step="0.01" value={word.end} onChange={(event) => onChange({ ...clip, wordTimings: adjustTimedWord(effectiveWords, wordIndex, "end", Number(event.target.value), clip.start, clip.end) })} className="mt-1 h-8 w-full rounded-md border border-border bg-background px-1 text-xs text-foreground" /></label>
+                      <label className="text-[9px] text-muted-foreground">Início<input type="number" step="0.01" inputMode="decimal" value={word.start.toFixed(2)} onChange={(event) => onChange({ ...clip, wordTimings: adjustTimedWord(effectiveWords, wordIndex, "start", Number(event.target.value), clip.start, clip.end) })} className="mt-1 h-8 w-full rounded-md border border-border bg-background px-1 text-xs text-foreground" /></label>
+                      <label className="text-[9px] text-muted-foreground">Fim<input type="number" step="0.01" inputMode="decimal" value={word.end.toFixed(2)} onChange={(event) => onChange({ ...clip, wordTimings: adjustTimedWord(effectiveWords, wordIndex, "end", Number(event.target.value), clip.start, clip.end) })} className="mt-1 h-8 w-full rounded-md border border-border bg-background px-1 text-xs text-foreground" /></label>
                     </div>
                   ))}
                 </div>
               </div>
             )) : <p className="text-sm text-muted-foreground">Nenhuma fala reconhecida neste corte.</p>}
           </div>
-          <p className="text-[11px] text-muted-foreground">Selecione um bloco na timeline para posicionar a prévia. Ajuste início/fim em décimos de segundo; os blocos vizinhos não se sobrepõem.</p><Button type="button" variant="outline" className="w-full rounded-xl" onClick={() => onApplyStyleToAll(captionStyle)}>Aplicar este estilo a todos os cortes</Button>
+          <p className="text-[11px] text-muted-foreground">Selecione um bloco na timeline para posicionar a prévia. Ajuste início/fim em centésimos de segundo; os blocos vizinhos não se sobrepõem.</p><Button type="button" variant="outline" className="w-full rounded-xl" onClick={() => onApplyStyleToAll(captionStyle)}>Aplicar este estilo a todos os cortes</Button>
         </section>
 
         </TabsContent>
