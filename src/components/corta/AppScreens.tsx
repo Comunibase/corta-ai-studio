@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import {
-  KeyRound,
   Lightbulb,
   Monitor,
   Moon,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 import { buildYouTubeSearchUrl, generateVideoIdeas, type VideoIdea } from "@/lib/ideas";
 import type { ResolvedTheme, ThemePreference } from "@/lib/theme";
+import { ApiKeysSettings } from "./ApiKeysSettings";
 
 export function IdeasScreen({ onUseIdea }: { onUseIdea: () => void }) {
   const [topic, setTopic] = useState("");
@@ -205,23 +205,7 @@ export function SettingsScreen({
         </p>
       </div>
 
-      <div className="glass-card rounded-[28px] p-5 sm:p-6">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 text-white">
-          <KeyRound className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <h3 className="mt-4 text-lg font-bold text-white">Chaves de API</h3>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-violet-100/70">
-          Espaço reservado para o Passo 24: aqui você vai cadastrar suas chaves com segurança.
-          Nenhum campo de chave por enquanto.
-        </p>
-        <button
-          type="button"
-          disabled
-          className="mt-4 inline-flex min-h-11 cursor-not-allowed items-center rounded-2xl border border-white/10 bg-white/5 px-4 text-sm font-bold text-violet-200/60"
-        >
-          Em breve
-        </button>
-      </div>
+            <ApiKeysSettings />
     </section>
   );
 }
