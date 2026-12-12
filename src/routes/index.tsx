@@ -1261,7 +1261,7 @@ function Index() {
         <main className="mx-auto max-w-[1440px] px-5 pb-24 pt-8 sm:px-8 sm:pt-10 lg:pb-16">{phase.kind === "idle" && view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : phase.kind === "idle" && view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : phase.kind === "idle" && view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
           {phase.kind === "idle" && (
             <>
-              <section data-editor-dark="true" className="studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
+              <section data-editor-dark="true" className="dark studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
                 {homeHeroThumbnail ? (
           <>
             <img
@@ -1455,7 +1455,7 @@ function Index() {
             </section>
           )}
 
-          {phase.kind === "results" && !src && active && parseYouTubeUrl(youtubeUrl) && <section data-editor-dark="true" className="pt-4">
+          {phase.kind === "results" && !src && active && parseYouTubeUrl(youtubeUrl) && <section data-editor-dark="true" className="dark mt-4 rounded-[24px] bg-[#0A0822] px-3 py-4 text-white shadow-2xl shadow-black/30 sm:px-6">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Análise do YouTube concluída</p>
@@ -1500,7 +1500,7 @@ function Index() {
           </section>}
 
           {phase.kind === "processing" && (
-            <section data-editor-dark="true" className="pt-8">
+            <section data-editor-dark="true" className="dark mt-6 rounded-[24px] bg-[#0A0822] px-3 py-6 text-white shadow-2xl shadow-black/30 sm:px-6">
               <div className="mx-auto max-w-xl">
                 <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p>
                 <h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1>
@@ -1519,7 +1519,7 @@ function Index() {
             </section>
           )}
 
-          {phase.kind === "results" && src && active && <section data-editor-dark="true" className="pt-4">
+          {phase.kind === "results" && src && active && <section data-editor-dark="true" className="dark mt-4 rounded-[24px] bg-[#0A0822] px-3 py-4 text-white shadow-2xl shadow-black/30 sm:px-6">
             <div className="mb-6 rounded-2xl border border-border bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
