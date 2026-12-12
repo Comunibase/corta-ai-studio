@@ -10,7 +10,7 @@ import { ClipCard } from "@/components/corta/ClipCard";
 import { ClipStudio } from "@/components/corta/ClipStudio";
 import { Logo } from "@/components/corta/Logo"; import { AppSidebar, type AppSection } from "@/components/corta/AppSidebar"; import { IdeasScreen, SettingsScreen } from "@/components/corta/AppScreens";
 import { CompilationStudio } from "@/components/corta/CompilationStudio"; import { useTheme } from "@/hooks/useTheme";
-import { ProjectBatchExport } from "@/components/corta/ProjectBatchExport";
+import { ProjectBatchExport } from "@/components/corta/ProjectBatchExport"; import { VideoRepurpose } from "@/components/corta/VideoRepurpose";
 import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
 import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
 import { Button } from "@/components/ui/button";
@@ -1600,7 +1600,7 @@ function Index() {
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div>{currentFile && currentProjectId.current && <ProjectBatchExport projectId={currentProjectId.current} src={src} sourceFile={currentFile} clips={clips} words={words} />}
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div>{currentFile && currentProjectId.current && <ProjectBatchExport projectId={currentProjectId.current} src={src} sourceFile={currentFile} clips={clips} words={words} />} <VideoRepurpose projectKey={currentProjectId.current ?? fileName ?? "video"} fileName={fileName ?? undefined} duration={duration || undefined} clips={clips} words={words} />} <VideoRepurpose projectKey={currentProjectId.current ?? fileName ?? "video"} fileName={fileName ?? undefined} duration={duration || undefined} clips={clips} words={words} />
             <div className="mt-6">{resultsHero}</div>
             {resultsToolbar}
             {resultsGrid}
