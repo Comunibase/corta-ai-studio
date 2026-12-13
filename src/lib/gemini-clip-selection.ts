@@ -112,13 +112,13 @@ export async function selectClipsWithGemini(
     ?.map((part) => part.text ?? "")
     .join("")
     .trim();
-  if (!text) throw new Error("Gemini não retornou conteúdo analisável.");
+  if (!text) throw new GeminiJsonError();
 
   let output: unknown;
   try {
-    output = JSON.parse(text);
+    output = parseGeminiJson(text);
   } catch {
     throw new GeminiJsonError();
   }
-  return findClipsOutputSchema.parse(output);
+  try { return findClipsOutputSchema.parse(output); } catch { throw new GeminiJsonError(); } });
 }
