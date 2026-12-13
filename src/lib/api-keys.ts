@@ -1,24 +1,24 @@
 /**
- * Chaves de API do usuário (Gemini, Groq e Pexels).
+ * Chaves de API do usuário (Gemini, Groq e Pixabay).
  *
  * As chaves ficam guardadas só no navegador do usuário (localStorage):
  * nunca vão para o nosso servidor e nunca entram em log. A tela de
  * Configurações salva/remove aqui; o uso lê com `readApiKey` /
- * `readApiKeys` direto do aparelho do usuário. A chave da Pexels alimenta
+ * `readApiKeys` direto do aparelho do usuário. A chave da Pixabay alimenta
  * a busca do banco de imagem e vídeo para B-roll, direto do navegador
- * para a API da Pexels.
+ * para a API da Pixabay.
  */
 
-export type ApiKeyProvider = "gemini" | "groq" | "pexels";
+export type ApiKeyProvider = "gemini" | "groq" | "pexels" | "pixabay";
 
 export type ApiKeyStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-export const API_KEY_PROVIDERS: readonly ApiKeyProvider[] = ["gemini", "groq", "pexels"];
+export const API_KEY_PROVIDERS: readonly ApiKeyProvider[] = ["gemini", "groq", "pexels", "pixabay"];
 
 export const API_KEY_STORAGE_KEYS: Record<ApiKeyProvider, string> = {
   gemini: "corta-api-key-gemini",
   groq: "corta-api-key-groq",
-  pexels: "corta-api-key-pexels",
+  pexels: "corta-api-key-pexels", pixabay: "corta-api-key-pixabay",
 };
 
 export type ApiKeyValidation = { ok: true; value: string } | { ok: false; message: string };
@@ -88,7 +88,7 @@ export function readApiKeys(
   return {
     gemini: readApiKey("gemini", storage),
     groq: readApiKey("groq", storage),
-    pexels: readApiKey("pexels", storage),
+    pexels: readApiKey("pexels", storage), pixabay: readApiKey("pixabay", storage),
   };
 }
 
@@ -131,7 +131,7 @@ export function removeApiKey(
 export const API_KEY_USE_STORAGE_KEYS: Record<ApiKeyProvider, string> = {
   gemini: "corta-api-key-use-gemini",
   groq: "corta-api-key-use-groq",
-  pexels: "corta-api-key-use-pexels",
+  pexels: "corta-api-key-use-pexels", pixabay: "corta-api-key-use-pixabay",
 };
 
 export const GROQ_TRANSCRIPTION_NOTICE_STORAGE_KEY = "corta-groq-transcription-notice-acknowledged";
