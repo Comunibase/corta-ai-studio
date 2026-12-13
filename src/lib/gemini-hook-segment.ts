@@ -1,5 +1,5 @@
 // Passo 25: módulo neutro (servidor e navegador com a chave do usuário).
-import { z } from "zod";
+import { z } from "zod"; import { assertGeminiNotBlocked, GeminiJsonError, parseGeminiJson, withGeminiJsonRetry } from "./gemini-json";
 import {
   HOOK_SEGMENT_MAX_SECONDS,
   HOOK_SEGMENT_MIN_SECONDS,
@@ -8,7 +8,7 @@ import {
 } from "./clips";
 
 export const GEMINI_HOOK_SEGMENT_MODEL = "gemini-3.5-flash-lite";
-export const GEMINI_HOOK_SEGMENT_MAX_OUTPUT_TOKENS = 64;
+export const GEMINI_HOOK_SEGMENT_MAX_OUTPUT_TOKENS = 256;
 
 export class GeminiHookSegmentProviderError extends Error {
   constructor(readonly status: number) {
@@ -62,7 +62,7 @@ export function buildGeminiHookSegmentBody(input: HookSegmentInput) {
   return {
     contents: [{ role: "user", parts: [{ text: lines.join("\n") }] }],
     generationConfig: {
-      responseMimeType: "application/json",
+      responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { start: { type: "NUMBER" }, end: { type: "NUMBER" } }, required: ["start", "end"] },
       maxOutputTokens: GEMINI_HOOK_SEGMENT_MAX_OUTPUT_TOKENS,
     },
   };
@@ -71,11 +71,11 @@ export function buildGeminiHookSegmentBody(input: HookSegmentInput) {
 function parseHookSegment(value: unknown, input: HookSegmentInput): HookSegment {
   const parsed = hookSegmentOutputSchema.safeParse(value);
   if (!parsed.success) {
-    throw new Error("Gemini hook segment provider returned invalid output");
+    throw new GeminiJsonError();
   }
   const segment = { start: parsed.data.start, end: parsed.data.end };
   if (!isHookSegment(segment, input.clipStart, input.clipEnd)) {
-    throw new Error("Gemini hook segment provider returned out-of-range output");
+    throw new GeminiJsonError();
   }
   return segment;
 }
@@ -86,7 +86,7 @@ export async function suggestHookSegmentWithGemini(
   fetcher: typeof fetch = fetch,
   signal?: AbortSignal,
 ): Promise<HookSegment> {
-  throwIfAborted(signal);
+  throwIfAborted(signal); return withGeminiJsonRetry(async () => {
   const body = buildGeminiHookSegmentBody(input);
   const response = await fetcher(
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_HOOK_SEGMENT_MODEL}:generateContent`,
@@ -103,15 +103,15 @@ export async function suggestHookSegmentWithGemini(
   const payload = (await response.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
   };
-  const text =
+  assertGeminiNotBlocked(payload); const text =
     payload.candidates?.[0]?.content?.parts
       ?.map((part) => (typeof part.text === "string" ? part.text : ""))
       .join("") ?? "";
   let parsedJson: unknown;
   try {
-    parsedJson = JSON.parse(text) as unknown;
+    parsedJson = parseGeminiJson(text);
   } catch {
-    throw new Error("Gemini hook segment provider returned invalid output");
+    throw new GeminiJsonError();
   }
-  return parseHookSegment(parsedJson, input);
+  return parseHookSegment(parsedJson, input); });
 }
