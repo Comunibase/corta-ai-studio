@@ -1,5 +1,5 @@
 // Passo 25: módulo neutro (servidor e navegador com a chave do usuário).
-import { z } from "zod";
+import { z } from "zod";import {  assertGeminiNotBlocked,  GeminiJsonError,  parseGeminiJson,  withGeminiJsonRetry,} from "./gemini-json";
 
 import {
   buildFindClipsInstructions,
@@ -10,7 +10,7 @@ import {
 } from "./find-clips-shared";
 
 export const GEMINI_CLIP_SELECTION_MODEL = "gemini-3.5-flash-lite";
-export const GEMINI_CLIP_SELECTION_MAX_OUTPUT_TOKENS = 6_500;
+export const GEMINI_CLIP_SELECTION_MAX_OUTPUT_TOKENS = 12_000;
 export const GEMINI_CLIP_SELECTION_MAX_INLINE_BYTES = 6 * 1024 * 1024;
 
 export type GeminiClipSelectionConsent = {
@@ -78,7 +78,7 @@ Use timestamps absolutos da fonte. Cada cropKeyframe deve corresponder a um quad
   return {
     contents: [{ role: "user", parts }],
     generationConfig: {
-      responseMimeType: "application/json",
+      responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { clips: { type: "ARRAY", items: { type: "OBJECT", properties: { title: { type: "STRING" }, hook: { type: "STRING" }, start: { type: "NUMBER" }, end: { type: "NUMBER" }, score: { type: "NUMBER" }, reason: { type: "STRING" }, hashtags: { type: "ARRAY", items: { type: "STRING" } }, cropKeyframes: { type: "ARRAY", items: { type: "OBJECT", properties: { at: { type: "NUMBER" }, x: { type: "NUMBER" }, easing: { type: "STRING" } } } } }, required: ["title", "start", "end"] } } }, required: ["clips"] },
       maxOutputTokens: GEMINI_CLIP_SELECTION_MAX_OUTPUT_TOKENS,
     },
   };
@@ -93,7 +93,7 @@ export async function selectClipsWithGemini(
 ) {
   if (!apiKey.trim()) throw new Error("Chave do Gemini não configurada.");
   throwIfAborted(signal);
-  const body = buildGeminiClipSelectionBody(input, consent);
+  const body = buildGeminiClipSelectionBody(input, consent); return withGeminiJsonRetry(async () => {
   const response = await fetcher(
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CLIP_SELECTION_MODEL}:generateContent`,
     {
@@ -108,7 +108,7 @@ export async function selectClipsWithGemini(
   const payload = (await response.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
-  const text = payload.candidates?.[0]?.content?.parts
+  assertGeminiNotBlocked(payload); const text = payload.candidates?.[0]?.content?.parts
     ?.map((part) => part.text ?? "")
     .join("")
     .trim();
@@ -118,7 +118,7 @@ export async function selectClipsWithGemini(
   try {
     output = JSON.parse(text);
   } catch {
-    throw new Error("Gemini retornou JSON inválido.");
+    throw new GeminiJsonError();
   }
   return findClipsOutputSchema.parse(output);
 }
