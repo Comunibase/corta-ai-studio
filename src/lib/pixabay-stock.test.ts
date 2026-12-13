@@ -211,7 +211,7 @@ describe("downloadStockMedia (Passo 44)", () => {
     expect(stockFileName(item)).toBe("pixabay-photo-101.jpg");
     const fetchImpl = vi.fn(
       async () =>
-        new Response(new Blob(["imagem"], { type: "image/jpeg" }), {
+        new Response(new Blob(["imagem"]), { headers: { "Content-Type": "image/jpeg" },
           status: 200,
         }),
     ) as unknown as typeof fetch;
