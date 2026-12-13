@@ -45,10 +45,10 @@ function scanJson(text: string, start: number): ScanResult {
   let inString = false;
   let quote = '"';
   for (let i = start; i < text.length; i++) {
-    const char = text[i];
+    const char = text[i] ?? "";
     if (inString) {
       if (quote === '"' && char === "\\") i++;
-      else if (char === CLOSING_QUOTE[quote]) inString = false;
+      else if (char === (CLOSING_QUOTE[quote] ?? '"')) inString = false;
       continue;
     }
     if (OPENING_QUOTES.has(char)) {
@@ -77,11 +77,11 @@ function removeTrailingCommas(text: string): string {
   let inString = false;
   let quote = '"';
   for (let i = 0; i < text.length; i++) {
-    const char = text[i];
+    const char = text[i] ?? "";
     if (inString) {
       out += char;
       if (quote === '"' && char === "\\" && i + 1 < text.length) out += text[++i];
-      else if (char === CLOSING_QUOTE[quote]) inString = false;
+      else if (char === (CLOSING_QUOTE[quote] ?? '"')) inString = false;
       continue;
     }
     if (OPENING_QUOTES.has(char)) {
@@ -92,7 +92,7 @@ function removeTrailingCommas(text: string): string {
     }
     if (char === ",") {
       let next = i + 1;
-      while (next < text.length && /\s/.test(text[next])) next++;
+      while (next < text.length && /\s/.test(text[next] ?? "")) next++;
       if (text[next] === "}" || text[next] === "]") continue;
     }
     out += char;
@@ -116,7 +116,7 @@ function closeTruncated(text: string): string | null {
   let result = text;
   if (scan.inString) {
     if (result.endsWith("\\")) result = result.slice(0, -1);
-    result += CLOSING_QUOTE[scan.quote];
+    result += CLOSING_QUOTE[scan.quote] ?? '"';
   } else {
     result = result.trimEnd();
     if (result.endsWith(",")) result = result.slice(0, -1);
