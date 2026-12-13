@@ -267,16 +267,16 @@ export function parseBrollSuggestionsResponse(text: string): RawSuggestion[] {
   const from = cleaned.search(/[{[]/);
   const to = cleaned.length;
   if (from < 0 || to <= from) {
-    throw new GeminiJsonError();
+    throw new GeminiJsonError("A IA devolveu as sugestões em um formato inválido. Tente rodar de novo; se continuar, tente com um vídeo menor.");
   }
   let parsed: unknown;
   try {
     parsed = parseGeminiJson(cleaned.slice(from, to));
   } catch {
-    throw new GeminiJsonError();
+    throw new GeminiJsonError("A IA devolveu as sugestões em um formato inválido. Tente rodar de novo; se continuar, tente com um vídeo menor.");
   }
   if (!Array.isArray(parsed)) {
-    throw new GeminiJsonError();
+    throw new GeminiJsonError("A IA devolveu as sugestões em um formato inválido. Tente rodar de novo; se continuar, tente com um vídeo menor.");
   }
   return parsed as RawSuggestion[];
 }
@@ -295,7 +295,7 @@ export interface BrollSuggestionResult {
   notice?: string;
 }
 
-async function callGeminiText(apiKey: string, prompt: string): Promise<string> { const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", responseSchema: { type: "ARRAY", items: { type: "OBJECT", properties: { start: { type: "NUMBER" }, duration: { type: "NUMBER" }, quote: { type: "STRING" }, termPt: { type: "STRING" }, termEn: { type: "STRING" } }, required: ["start", "quote", "termPt", "termEn"] } }, maxOutputTokens: 2048 } }) }); if (!response.ok) throw new Error(describeUserGeminiError(response.status)); const payload = (await response.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }; assertGeminiNotBlocked(payload); const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? ""; if (!text) throw new GeminiJsonError(); return text; } export async function suggestBrollFromSpeech(
+async function callGeminiText(apiKey: string, prompt: string): Promise<string> { const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", responseSchema: { type: "ARRAY", items: { type: "OBJECT", properties: { start: { type: "NUMBER" }, duration: { type: "NUMBER" }, quote: { type: "STRING" }, termPt: { type: "STRING" }, termEn: { type: "STRING" } }, required: ["start", "quote", "termPt", "termEn"] } }, maxOutputTokens: 2048 } }) }); if (!response.ok) throw new Error(describeUserGeminiError(response.status)); const payload = (await response.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }; assertGeminiNotBlocked(payload); const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? ""; if (!text) throw new GeminiJsonError("A IA devolveu as sugestões em um formato inválido. Tente rodar de novo; se continuar, tente com um vídeo menor."); return text; } export async function suggestBrollFromSpeech(
   words: TimedWord[],
   options: BrollSuggestionOptions,
   deps: BrollSuggestionDeps = {},
