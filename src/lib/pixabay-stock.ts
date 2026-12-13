@@ -266,7 +266,7 @@ function extensionFromUrl(url: string, fallback: string): string {
   try {
     const pathname = new URL(url).pathname;
     const match = pathname.match(/\.([a-z0-9]{2,5})$/i);
-    return match ? match[1].toLowerCase() : fallback;
+    const extension = match?.[1]; return extension ? extension.toLowerCase() : fallback;
   } catch {
     return fallback;
   }
