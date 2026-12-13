@@ -4,10 +4,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { readApiKey } from "@/lib/api-keys";
-import { downloadStockMedia, searchPexelsStock, type StockMediaItem } from "@/lib/pexels-stock";
+import { downloadStockMedia, searchPixabayStock, type StockMediaItem } from "@/lib/pixabay-stock";
 
 /**
- * Busca no banco de imagem e vídeo (Pexels) da aba B-roll, com a chave do
+ * Busca no banco de imagem e vídeo (Pixabay) da aba B-roll, com a chave do
  * usuário guardada neste navegador. Ao escolher um item, o arquivo é
  * baixado para Blob e entra pelo mesmo caminho de um arquivo local
  * (`onAdd`), com os mesmos limites e o mesmo modelo de inserção.
@@ -21,7 +21,7 @@ export function StockBrollSearch({
   disabled?: boolean;
   onOpenSettings?: (() => void) | undefined;
 }) {
-  const [hasKey, setHasKey] = useState(() => Boolean(readApiKey("pexels")));
+  const [hasKey, setHasKey] = useState(() => Boolean(readApiKey("pixabay")));
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<StockMediaItem[]>([]);
   const [searchedQuery, setSearchedQuery] = useState("");
@@ -31,7 +31,7 @@ export function StockBrollSearch({
 
   // Voltar das Configurações com a chave cadastrada libera a busca na hora.
   useEffect(() => {
-    const refresh = () => setHasKey(Boolean(readApiKey("pexels")));
+    const refresh = () => setHasKey(Boolean(readApiKey("pixabay")));
     refresh();
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
@@ -41,7 +41,7 @@ export function StockBrollSearch({
     event.preventDefault();
     const term = query.trim();
     if (!term || searching) return;
-    const apiKey = readApiKey("pexels");
+    const apiKey = readApiKey("pixabay");
     if (!apiKey) {
       setHasKey(false);
       return;
@@ -49,7 +49,7 @@ export function StockBrollSearch({
     setSearching(true);
     setError(null);
     try {
-      setItems(await searchPexelsStock(term, apiKey));
+      setItems(await searchPixabayStock({ apiKey, query: term }));
       setSearchedQuery(term);
     } catch (caught) {
       setItems([]);
@@ -57,7 +57,7 @@ export function StockBrollSearch({
       setError(
         caught instanceof Error
           ? caught.message
-          : "A busca na Pexels falhou. Tente de novo.",
+          : "A busca na Pixabay falhou. Tente de novo.",
       );
     } finally {
       setSearching(false);
@@ -74,7 +74,7 @@ export function StockBrollSearch({
       toast.error(
         caught instanceof Error
           ? caught.message
-          : "Não foi possível baixar o arquivo da Pexels. Tente outro item.",
+          : "Não foi possível baixar o arquivo da Pixabay. Tente outro item.",
       );
     } finally {
       setAddingId(null);
@@ -85,10 +85,10 @@ export function StockBrollSearch({
     return (
       <div className="rounded-xl border border-dashed p-4">
         <p className="flex items-center gap-2 text-sm font-medium">
-          <KeyRound className="h-4 w-4" /> Banco de imagem e vídeo (Pexels)
+          <KeyRound className="h-4 w-4" /> Banco de imagem e vídeo (Pixabay)
         </p>
         <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-          Cadastre sua chave gratuita da Pexels nas Configurações para buscar fotos e vídeos de
+          Cadastre sua chave gratuita da Pixabay nas Configurações para buscar fotos e vídeos de
           B-roll aqui no editor. A chave fica só neste navegador. O envio de arquivo local
           continua funcionando normalmente.
         </p>
@@ -99,7 +99,7 @@ export function StockBrollSearch({
             </Button>
           )}
           <Button type="button" size="sm" variant="outline" asChild>
-            <a href="https://www.pexels.com/api/" target="_blank" rel="noreferrer">
+            <a href="https://pixabay.com/api/docs/" target="_blank" rel="noreferrer">
               Pegar chave gratuita
             </a>
           </Button>
@@ -110,13 +110,13 @@ export function StockBrollSearch({
 
   return (
     <div className="rounded-xl border p-4">
-      <p className="text-sm font-medium">Banco de imagem e vídeo (Pexels)</p>
+      <p className="text-sm font-medium">Banco de imagem e vídeo (Pixabay)</p>
       <form className="mt-3 flex gap-2" onSubmit={handleSearch}>
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder='Buscar no banco: "praia", "escritório"…'
-          aria-label="Buscar fotos e vídeos no banco da Pexels"
+          aria-label="Buscar fotos e vídeos no banco da Pixabay"
         />
         <Button type="submit" disabled={searching || !query.trim()}>
           {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
@@ -135,7 +135,7 @@ export function StockBrollSearch({
       )}
       {!error && searchedQuery && items.length === 0 && !searching && (
         <p className="mt-3 text-xs leading-5 text-muted-foreground">
-          Nenhum resultado para “{searchedQuery}”. Tente outro termo.
+          Nenhum resultado na Pixabay para “{searchedQuery}”. Tente outro termo.
         </p>
       )}
       {items.length > 0 && (
@@ -148,11 +148,11 @@ export function StockBrollSearch({
               onClick={() => void handleChoose(item)}
               className="group overflow-hidden rounded-lg border text-left disabled:cursor-not-allowed disabled:opacity-60"
               aria-label={`Adicionar ${item.kind === "video" ? "vídeo" : "foto"} de ${item.author} como B-roll`}
-              title={`${item.title} — ${item.author}`}
+              title={`${item.title} — ${item.author} · Pixabay`}
             >
               <span className="relative block aspect-video overflow-hidden bg-muted">
                 <img
-                  src={item.thumbnailUrl}
+                  src={item.thumbUrl}
                   alt={item.title}
                   loading="lazy"
                   className="h-full w-full object-cover"
@@ -180,8 +180,7 @@ export function StockBrollSearch({
                 )}
               </span>
               <span className="block truncate px-2 py-1.5 text-[11px] text-muted-foreground">
-                {item.author}
-              </span>
+                {item.author} · Pixabay</span>
             </button>
           ))}
         </div>
@@ -189,12 +188,12 @@ export function StockBrollSearch({
       <p className="mt-3 text-[11px] leading-4 text-muted-foreground">
         Fotos e vídeos fornecidos pela{" "}
         <a
-          href="https://www.pexels.com"
+          href="https://pixabay.com/"
           target="_blank"
           rel="noreferrer"
           className="font-medium underline underline-offset-2"
         >
-          Pexels
+          Pixabay
         </a>
         . Ao escolher, o arquivo é baixado para este aparelho e entra como B-roll do corte.
       </p>
