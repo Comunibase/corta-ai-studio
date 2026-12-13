@@ -1363,24 +1363,24 @@ function Index() {
 
               {invalidSavedJobCount > 0 && <div role="status" className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-relaxed text-muted-foreground">{invalidSavedJobCount} ponto(s) de retomada contêm dados inconsistentes e não foram oferecidos para reabertura. Eles continuam preservados neste navegador; nenhum dado foi apagado automaticamente.</div>}
               {savedJobs.length > 0 && (
-                <section className="mt-8">
+                <section className="mt-8 min-w-0 max-w-full">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Retomar trabalho</p>
                     <h2 className="mt-1 text-2xl font-extrabold">Análises interrompidas</h2>
                     <p className="mt-1 text-sm text-muted-foreground">Os arquivos e pontos de retomada ficam somente neste navegador. Se a transcrição já terminou, ela é reaproveitada; caso contrário, a análise recomeça pela etapa de áudio.</p>
                   </div>
-                  <div className="mt-4 grid gap-3 md:grid-cols-2">
+                  <div className="mt-4 grid min-w-0 max-w-full grid-cols-1 gap-3 md:grid-cols-2">
                     {savedJobs.map((job) => (
-                      <div key={job.id} className="studio-panel flex items-center gap-3 rounded-xl p-4">
+                      <div key={job.id} className="studio-panel flex w-full max-w-full min-w-0 flex-wrap items-center gap-3 overflow-hidden rounded-xl p-4">
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Film className="size-5" /></div>
-                        <div className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{job.fileName}</span>
+                        <div className="min-w-0 flex-1 basis-40">
+                          <span className="block max-w-full break-all text-sm font-semibold">{job.fileName}</span>
                           <span className="mt-1 block text-xs text-muted-foreground">{job.status === "ready" ? "Resultados prontos para salvar" : job.status === "failed" ? "Falha na análise" : "Análise não concluída"} · {job.stage === "reviewing" ? "revisão dos cortes" : job.stage === "finding" ? "seleção de cortes" : "transcrição/áudio"}</span>
                           {job.completedChunks?.length ? <span className="mt-1 block text-[11px] text-muted-foreground">{job.completedChunks.length} bloco(s) de áudio já processado(s)</span> : null}
-                          {job.error && <span className="mt-1 block truncate text-xs text-destructive">{job.error}</span>}
+                          {job.error && <span className="mt-1 block max-w-full break-words text-xs text-destructive [overflow-wrap:anywhere]">{job.error}</span>}
                         </div>
-                        <Button size="sm" className="rounded-lg" disabled={!canResumeLocalJob(job.id, currentJobId.current, phaseIsProcessing)} onClick={() => void handleResumeJob(job)}>{job.id === currentJobId.current && phaseIsProcessing ? "Em andamento" : job.status === "ready" ? "Abrir resultados" : "Retomar"}</Button>
-                        <button aria-label={`Excluir análise de ${job.fileName}`} title={currentJobId.current === job.id && phaseIsProcessing ? "A análise está em andamento" : "Excluir ponto de retomada"} disabled={!canDeleteLocalJob(job.id, currentJobId.current, phaseIsProcessing)} className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40" onClick={() => void handleDeleteJob(job.id)}><Trash2 className="size-4" /></button>
+                        <Button size="sm" className="min-h-11 shrink-0 rounded-lg px-3" disabled={!canResumeLocalJob(job.id, currentJobId.current, phaseIsProcessing)} onClick={() => void handleResumeJob(job)}>{job.id === currentJobId.current && phaseIsProcessing ? "Em andamento" : job.status === "ready" ? "Abrir resultados" : "Retomar"}</Button>
+                        <button aria-label={`Excluir análise de ${job.fileName}`} title={currentJobId.current === job.id && phaseIsProcessing ? "A análise está em andamento" : "Excluir ponto de retomada"} disabled={!canDeleteLocalJob(job.id, currentJobId.current, phaseIsProcessing)} className="flex size-11 shrink-0 items-center justify-center rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-40" onClick={() => void handleDeleteJob(job.id)}><Trash2 className="size-4" /></button>
                       </div>
                     ))}
                   </div>
