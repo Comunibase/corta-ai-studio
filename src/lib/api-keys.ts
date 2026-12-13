@@ -9,16 +9,16 @@
  * para a API da Pixabay.
  */
 
-export type ApiKeyProvider = "gemini" | "groq" | "pexels" | "pixabay";
+export type ApiKeyProvider = "gemini" | "groq" | "pixabay";
 
 export type ApiKeyStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-export const API_KEY_PROVIDERS: readonly ApiKeyProvider[] = ["gemini", "groq", "pexels", "pixabay"];
+export const API_KEY_PROVIDERS: readonly ApiKeyProvider[] = ["gemini", "groq", "pixabay"];
 
 export const API_KEY_STORAGE_KEYS: Record<ApiKeyProvider, string> = {
   gemini: "corta-api-key-gemini",
   groq: "corta-api-key-groq",
-  pexels: "corta-api-key-pexels", pixabay: "corta-api-key-pixabay",
+  pixabay: "corta-api-key-pixabay",
 };
 
 export type ApiKeyValidation = { ok: true; value: string } | { ok: false; message: string };
@@ -88,7 +88,7 @@ export function readApiKeys(
   return {
     gemini: readApiKey("gemini", storage),
     groq: readApiKey("groq", storage),
-    pexels: readApiKey("pexels", storage), pixabay: readApiKey("pixabay", storage),
+    pixabay: readApiKey("pixabay", storage),
   };
 }
 
@@ -125,13 +125,13 @@ export function removeApiKey(
 
 // Passo 25: uso das chaves do usuário direto do navegador (opt-in por
 // interruptor nas Configurações; ligado por padrão quando há chave salva).
-// Desligar volta ao caminho do servidor sem apagar a chave. A Pexels não
+// Desligar volta ao caminho do servidor sem apagar a chave. A Pixabay não
 // tem caminho pelo servidor: sem chave salva, a busca mostra o convite
 // para cadastrar, então o cartão dela não exibe interruptor.
 export const API_KEY_USE_STORAGE_KEYS: Record<ApiKeyProvider, string> = {
   gemini: "corta-api-key-use-gemini",
   groq: "corta-api-key-use-groq",
-  pexels: "corta-api-key-use-pexels", pixabay: "corta-api-key-use-pixabay",
+  pixabay: "corta-api-key-use-pixabay",
 };
 
 export const GROQ_TRANSCRIPTION_NOTICE_STORAGE_KEY = "corta-groq-transcription-notice-acknowledged";
