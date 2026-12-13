@@ -1,0 +1,241 @@
+// Parser tolerante para respostas JSON do Gemini.
+//
+// Mesmo pedindo responseMimeType "application/json", o modelo às vezes
+// devolve o JSON cercado por markdown (```json), com prosa antes/depois,
+// vírgulas finais, aspas tipográficas ou truncado por limite de tokens
+// (finishReason MAX_TOKENS). Um JSON.parse direto nesses casos virava o
+// erro "Gemini retornou JSON inválido." para o usuário. Este módulo
+// extrai o primeiro objeto/array balanceado, tenta reparos seguros e só
+// então falha — com uma mensagem em português simples, sem diagnóstico cru.
+
+export const GEMINI_JSON_USER_MESSAGE =
+  "A IA respondeu num formato inesperado. Tente rodar de novo; se continuar, tente com um vídeo menor.";
+
+export const GEMINI_BLOCKED_USER_MESSAGE =
+  "A IA não conseguiu responder a este conteúdo. Tente rodar de novo ou usar outro trecho do vídeo.";
+
+/** Erro de parse/formato da resposta do Gemini: vale tentar a chamada 1 vez mais. */
+export class GeminiJsonError extends Error {
+  constructor(message: string = GEMINI_JSON_USER_MESSAGE) {
+    super(message);
+    this.name = "GeminiJsonError";
+  }
+}
+
+const OPENING_QUOTES = new Set(['"', "\u201c", "\u2018"]);
+const CLOSING_QUOTE: Record<string, string> = {
+  '"': '"',
+  "\u201c": "\u201d",
+  "\u2018": "\u2019",
+};
+
+type ScanResult = {
+  stack: string[];
+  inString: boolean;
+  quote: string;
+  /** Índice do fechamento que balanceia a abertura, ou null se truncado. */
+  endIndex: number | null;
+  mismatched: boolean;
+  commaIndexes: number[];
+};
+
+function scanJson(text: string, start: number): ScanResult {
+  const stack: string[] = [];
+  const commaIndexes: number[] = [];
+  let inString = false;
+  let quote = '"';
+  for (let i = start; i < text.length; i++) {
+    const char = text[i];
+    if (inString) {
+      if (quote === '"' && char === "\\") i++;
+      else if (char === CLOSING_QUOTE[quote]) inString = false;
+      continue;
+    }
+    if (OPENING_QUOTES.has(char)) {
+      inString = true;
+      quote = char;
+    } else if (char === "{" || char === "[") {
+      stack.push(char);
+    } else if (char === "}" || char === "]") {
+      const open = stack.pop();
+      if ((char === "}" && open !== "{") || (char === "]" && open !== "[")) {
+        return { stack, inString, quote, endIndex: null, mismatched: true, commaIndexes };
+      }
+      if (stack.length === 0) {
+        return { stack, inString, quote, endIndex: i, mismatched: false, commaIndexes };
+      }
+    } else if (char === ",") {
+      commaIndexes.push(i);
+    }
+  }
+  return { stack, inString, quote, endIndex: null, mismatched: false, commaIndexes };
+}
+
+/** Remove vírgulas finais (antes de } ou ]) fora de strings. */
+function removeTrailingCommas(text: string): string {
+  let out = "";
+  let inString = false;
+  let quote = '"';
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (inString) {
+      out += char;
+      if (quote === '"' && char === "\\" && i + 1 < text.length) out += text[++i];
+      else if (char === CLOSING_QUOTE[quote]) inString = false;
+      continue;
+    }
+    if (OPENING_QUOTES.has(char)) {
+      inString = true;
+      quote = char;
+      out += char;
+      continue;
+    }
+    if (char === ",") {
+      let next = i + 1;
+      while (next < text.length && /\s/.test(text[next])) next++;
+      if (text[next] === "}" || text[next] === "]") continue;
+    }
+    out += char;
+  }
+  return out;
+}
+
+/** Troca aspas tipográficas por aspas retas (só como tentativa de reparo). */
+function normalizeTypographicQuotes(text: string): string {
+  return text.replace(/[\u201c\u201d\u2018\u2019\u00ab\u00bb]/g, '"');
+}
+
+/**
+ * Fecha estruturas abertas de um JSON truncado: encerra a string em curso,
+ * descarta vírgula pendente e fecha objetos/arrays na ordem inversa.
+ * Retorna null quando o texto está desbalanceado de forma irreparável.
+ */
+function closeTruncated(text: string): string | null {
+  const scan = scanJson(text, 0);
+  if (scan.mismatched) return null;
+  let result = text;
+  if (scan.inString) {
+    if (result.endsWith("\\")) result = result.slice(0, -1);
+    result += CLOSING_QUOTE[scan.quote];
+  } else {
+    result = result.trimEnd();
+    if (result.endsWith(",")) result = result.slice(0, -1);
+    else if (result.endsWith(":")) result += "null";
+  }
+  for (let i = scan.stack.length - 1; i >= 0; i--) {
+    result += scan.stack[i] === "{" ? "}" : "]";
+  }
+  return result;
+}
+
+function repairVariants(candidate: string): string[] {
+  const variants: string[] = [];
+  const add = (value: string | null) => {
+    if (value && !variants.includes(value)) variants.push(value);
+  };
+  add(candidate);
+  add(removeTrailingCommas(candidate));
+  add(normalizeTypographicQuotes(removeTrailingCommas(candidate)));
+  const closed = closeTruncated(candidate);
+  add(closed);
+  if (closed) {
+    add(removeTrailingCommas(closed));
+    add(normalizeTypographicQuotes(removeTrailingCommas(closed)));
+  }
+  // Truncado no meio de um elemento (ex.: chave sem valor): descarta o
+  // elemento incompleto cortando na última vírgula fora de string e fecha
+  // o restante. Repete algumas vezes para salvar o prefixo completo.
+  let rest = candidate;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const scan = scanJson(rest, 0);
+    const lastComma = scan.commaIndexes[scan.commaIndexes.length - 1];
+    if (lastComma === undefined) break;
+    rest = rest.slice(0, lastComma);
+    const closedRest = closeTruncated(rest);
+    add(closedRest);
+    if (closedRest) add(normalizeTypographicQuotes(removeTrailingCommas(closedRest)));
+  }
+  return variants;
+}
+
+/**
+ * Faz parse da resposta do Gemini tolerando cercas markdown, prosa ao
+ * redor, vírgulas finais, aspas tipográficas e truncamento. Lança
+ * GeminiJsonError (mensagem amigável) para resposta vazia ou irreparável.
+ */
+export function parseGeminiJson<T = unknown>(text: unknown): T {
+  if (typeof text !== "string" || !text.trim()) throw new GeminiJsonError();
+  const clean = text.replace(/^\uFEFF/, "");
+  const start = clean.search(/[{[]/);
+  if (start < 0) throw new GeminiJsonError();
+  const scan = scanJson(clean, start);
+  const candidate =
+    scan.endIndex !== null
+      ? clean.slice(start, scan.endIndex + 1)
+      : clean.slice(start).replace(/```\s*$/, "");
+  for (const variant of repairVariants(candidate)) {
+    try {
+      return JSON.parse(variant) as T;
+    } catch {
+      // tenta o próximo reparo
+    }
+  }
+  throw new GeminiJsonError();
+}
+
+/** Versão que devolve null em vez de lançar, para fallbacks locais. */
+export function tryParseGeminiJson<T = unknown>(text: unknown): T | null {
+  try {
+    return parseGeminiJson<T>(text);
+  } catch {
+    return null;
+  }
+}
+
+const BLOCKED_FINISH_REASONS = new Set([
+  "SAFETY",
+  "RECITATION",
+  "BLOCKLIST",
+  "PROHIBITED_CONTENT",
+  "SPII",
+  "IMAGE_SAFETY",
+  "IMAGE_PROHIBITED_CONTENT",
+]);
+
+/**
+ * Lança GeminiJsonError quando o Gemini bloqueou a resposta
+ * (promptFeedback.blockReason ou finishReason de segurança). MAX_TOKENS
+ * não lança aqui de propósito: o parser tenta reparar o JSON truncado e,
+ * se não conseguir, o erro de parse dispara a nova tentativa.
+ */
+export function assertGeminiNotBlocked(payload: unknown): void {
+  if (!payload || typeof payload !== "object") return;
+  const data = payload as {
+    promptFeedback?: { blockReason?: unknown };
+    candidates?: Array<{ finishReason?: unknown }>;
+  };
+  const blockReason = data.promptFeedback?.blockReason;
+  if (typeof blockReason === "string" && blockReason && blockReason !== "BLOCK_REASON_UNSPECIFIED") {
+    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE);
+  }
+  const finishReason = data.candidates?.[0]?.finishReason;
+  if (typeof finishReason === "string" && BLOCKED_FINISH_REASONS.has(finishReason)) {
+    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE);
+  }
+}
+
+/**
+ * Executa a chamada ao Gemini e, se a resposta vier em formato inválido
+ * (GeminiJsonError), tenta automaticamente mais 1 vez antes de desistir.
+ * Outros erros (rede, chave, HTTP) não são repetidos aqui.
+ */
+export async function withGeminiJsonRetry<T>(
+  attempt: (attemptIndex: number) => Promise<T>,
+): Promise<T> {
+  try {
+    return await attempt(0);
+  } catch (error) {
+    if (!(error instanceof GeminiJsonError)) throw error;
+    return attempt(1);
+  }
+}
