@@ -69,7 +69,7 @@ describe("mapPixabayPhotoHit (Passo 44)", () => {
 
   it("sem largeImageURL baixa a webformat; sem nenhuma URL descarta", () => {
     expect(
-      mapPixabayPhotoHit({ ...photoHit, largeImageURL: undefined })
+      mapPixabayPhotoHit({ ...photoHit, largeImageURL: "" })
         ?.downloadUrl,
     ).toBe("https://cdn.pixabay.com/photo/webformat.jpg");
     expect(
@@ -95,7 +95,7 @@ describe("vídeo Pixabay (Passo 44)", () => {
             width: 1920,
             height: 1080,
           },
-          medium: videoHit.videos?.medium,
+          medium: { url: "https://cdn.pixabay.com/video/medium.mp4", width: 1920, height: 1080 },
         },
       })?.url,
     ).toBe("https://cdn.pixabay.com/video/large.mp4");
