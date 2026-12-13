@@ -1,8 +1,8 @@
 // Passo 25: módulo neutro (servidor e navegador com a chave do usuário).
-import { z } from "zod";
+import { z } from "zod"; import { assertGeminiNotBlocked, GeminiJsonError, parseGeminiJson, withGeminiJsonRetry } from "./gemini-json";
 
 export const GEMINI_HOOK_PHRASE_MODEL = "gemini-3.5-flash-lite";
-export const GEMINI_HOOK_PHRASE_MAX_OUTPUT_TOKENS = 64;
+export const GEMINI_HOOK_PHRASE_MAX_OUTPUT_TOKENS = 256;
 
 export class GeminiHookPhraseProviderError extends Error {
   constructor(readonly status: number) {
@@ -43,7 +43,7 @@ export function buildGeminiHookPhraseBody(input: HookPhraseInput) {
   return {
     contents: [{ role: "user", parts: [{ text: lines.join("\n") }] }],
     generationConfig: {
-      responseMimeType: "application/json",
+      responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { hookPhrase: { type: "STRING" } }, required: ["hookPhrase"] },
       maxOutputTokens: GEMINI_HOOK_PHRASE_MAX_OUTPUT_TOKENS,
     },
   };
@@ -66,7 +66,7 @@ export async function suggestHookPhraseWithGemini(
   signal?: AbortSignal,
 ): Promise<{ hookPhrase: string }> {
   if (!apiKey.trim()) throw new Error("Chave do Gemini não configurada.");
-  throwIfAborted(signal);
+  throwIfAborted(signal); return withGeminiJsonRetry(async () => {
   const response = await fetcher(
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_HOOK_PHRASE_MODEL}:generateContent`,
     {
@@ -80,20 +80,20 @@ export async function suggestHookPhraseWithGemini(
   const payload = (await response.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
-  const text =
+  assertGeminiNotBlocked(payload); const text =
     payload.candidates?.[0]?.content?.parts
       ?.map((part) => part.text ?? "")
       .join("")
       .trim() ?? "";
-  if (!text) throw new Error("Gemini não retornou conteúdo analisável.");
+  if (!text) throw new GeminiJsonError();
   let output: unknown;
   try {
-    output = JSON.parse(text);
+    output = parseGeminiJson(text);
   } catch {
-    throw new Error("Gemini retornou um formato inválido.");
+    throw new GeminiJsonError();
   }
-  const parsed = hookPhraseOutputSchema.parse(output);
+  let parsed: ReturnType<typeof hookPhraseOutputSchema.parse>; try { parsed = hookPhraseOutputSchema.parse(output); } catch { throw new GeminiJsonError(); }
   const hookPhrase = cleanHookPhrase(parsed.hookPhrase);
-  if (!hookPhrase) throw new Error("Gemini retornou uma frase de gancho inválida.");
-  return { hookPhrase };
+  if (!hookPhrase) throw new GeminiJsonError();
+  return { hookPhrase }; });
 }
