@@ -8,7 +8,7 @@
 // do gancho e das hashtags do corte, sem fingir que foi IA. Nada aqui
 // inventa fato que não esteja no corte: o pacote local só reaproveita os
 // textos do corte e o prompt manda a IA fazer o mesmo.
-import { z } from "zod";
+import { z } from "zod"; import { assertGeminiNotBlocked, GeminiJsonError, parseGeminiJson, withGeminiJsonRetry } from "./gemini-json";
 
 export type PostingPlatform = "tiktok" | "reels" | "shorts";
 
@@ -275,12 +275,12 @@ const postingPackageSchema = z.object({
 
 /** Parsing/validação da resposta da IA. Devolve null se não for utilizável. */
 export function parsePostingPackageResponse(text: string): PostingPackage | null {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
+  const start = text.search(/[{[]/);
+  const end = text.length;
   if (start < 0 || end <= start) return null;
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text.slice(start, end + 1));
+    parsed = parseGeminiJson(text.slice(start, end));
   } catch {
     return null;
   }
@@ -312,7 +312,7 @@ export async function callGeminiPostingPackage(options: {
   source: PostingPackageSource;
   fetcher?: typeof fetch | undefined;
 }): Promise<PostingPackage> {
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? fetch; return withGeminiJsonRetry(async () => {
   let response: Response;
   try {
     response = await fetcher(
@@ -325,7 +325,7 @@ export async function callGeminiPostingPackage(options: {
         },
         body: JSON.stringify({
           contents: [{ parts: [{ text: buildPostingPackagePrompt(options.source) }] }],
-          generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
+          generationConfig: { temperature: 0.4, responseMimeType: "application/json", maxOutputTokens: 4096, responseSchema: { type: "OBJECT", properties: { tiktok: { type: "OBJECT", properties: { title: { type: "STRING" }, description: { type: "STRING" }, hashtags: { type: "ARRAY", items: { type: "STRING" } }, pinnedComment: { type: "STRING" } }, required: ["title", "description", "hashtags", "pinnedComment"] }, reels: { type: "OBJECT", properties: { title: { type: "STRING" }, description: { type: "STRING" }, hashtags: { type: "ARRAY", items: { type: "STRING" } }, pinnedComment: { type: "STRING" } }, required: ["title", "description", "hashtags", "pinnedComment"] }, shorts: { type: "OBJECT", properties: { title: { type: "STRING" }, description: { type: "STRING" }, hashtags: { type: "ARRAY", items: { type: "STRING" } }, pinnedComment: { type: "STRING" } }, required: ["title", "description", "hashtags", "pinnedComment"] } }, required: ["tiktok", "reels", "shorts"] } },
         }),
       },
     );
@@ -339,9 +339,8 @@ export async function callGeminiPostingPackage(options: {
   } catch {
     throw new PostingPackageProviderError(null);
   }
-  const pkg = parsePostingPackageResponse(extractGeminiText(payload));
-  if (!pkg) throw new PostingPackageProviderError(null);
-  return pkg;
+  assertGeminiNotBlocked(payload); const pkg = parsePostingPackageResponse(extractGeminiText(payload));
+  if (!pkg) throw new GeminiJsonError(); return pkg; });
 }
 
 /**
