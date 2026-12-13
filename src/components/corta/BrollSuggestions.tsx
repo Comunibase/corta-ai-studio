@@ -9,16 +9,16 @@ import {
   type BrollTimeRange,
 } from "@/lib/broll-suggestions";
 import type { TimedWord } from "@/lib/clips";
-import { downloadStockMedia, searchPexelsStock, type StockMediaItem } from "@/lib/pexels-stock";
+import { downloadStockMedia, searchPixabayStock, type StockMediaItem } from "@/lib/pixabay-stock";
 
 /**
  * Passo 30 — B-roll automático pela fala (Premium, sem bloquear uso).
  *
  * O botão analisa a transcrição do corte (chave Gemini do usuário quando
  * houver; senão, análise local por palavras-chave) e mostra cartões com o
- * trecho da fala, o tempo sugerido e miniaturas do banco Pexels (Passo 26).
+ * trecho da fala, o tempo sugerido e miniaturas do banco Pixabay (Passo 44).
  * Aceitar baixa o item escolhido e entrega pelo mesmo caminho de arquivo
- * local (`onAccept`), já no tempo sugerido. Sem chave Pexels, a sugestão
+ * local (`onAccept`), já no tempo sugerido. Sem chave Pixabay, a sugestão
  * aparece com convite para cadastrar a chave — sem miniatura fingida.
  */
 
@@ -58,11 +58,11 @@ export function BrollSuggestions({
   const [notice, setNotice] = useState<string | null>(null);
   const [cards, setCards] = useState<SuggestionCard[]>([]);
   const [addingId, setAddingId] = useState<string | null>(null);
-  const [hasPexelsKey, setHasPexelsKey] = useState(() => Boolean(readApiKey("pexels")));
+  const [hasPixabayKey, setHasPixabayKey] = useState(() => Boolean(readApiKey("pixabay")));
 
   // Voltar das Configurações com a chave cadastrada libera as miniaturas.
   useEffect(() => {
-    const refresh = () => setHasPexelsKey(Boolean(readApiKey("pexels")));
+    const refresh = () => setHasPixabayKey(Boolean(readApiKey("pixabay")));
     refresh();
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
@@ -87,17 +87,17 @@ export function BrollSuggestions({
         return;
       }
       setNotice(result.notice ?? null);
-      const pexelsKey = readApiKey("pexels");
-      setHasPexelsKey(Boolean(pexelsKey));
+      const pixabayKey = readApiKey("pixabay");
+      setHasPixabayKey(Boolean(pixabayKey));
       const nextCards = await Promise.all(
         result.suggestions.map(async (suggestion): Promise<SuggestionCard> => {
-          if (!pexelsKey) {
+          if (!pixabayKey) {
             return { suggestion, items: [], selectedId: null, stockError: null };
           }
           try {
-            let items = await searchPexelsStock(suggestion.termEn, pexelsKey);
+            let items = await searchPixabayStock({ apiKey: pixabayKey, query: suggestion.termEn });
             if (items.length === 0 && suggestion.termPt !== suggestion.termEn) {
-              items = await searchPexelsStock(suggestion.termPt, pexelsKey);
+              items = await searchPixabayStock({ apiKey: pixabayKey, query: suggestion.termPt });
             }
             const trimmed = items.slice(0, 6);
             return {
@@ -218,15 +218,15 @@ export function BrollSuggestions({
                 Este tempo cruza um B-roll que já existe no corte. Aceitar vai sobrepor os dois.
               </p>
             ) : null}
-            {!hasPexelsKey ? (
+            {!hasPixabayKey ? (
               <div className="space-y-2 rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
                 <p>
-                  Cadastre sua chave Pexels para ver miniaturas do banco e aceitar esta sugestão.
+                  Cadastre sua chave Pixabay para ver miniaturas do banco e aceitar esta sugestão.
                 </p>
                 {onOpenSettings ? (
                   <Button type="button" onClick={onOpenSettings}>
                     <KeyRound className="h-4 w-4" />
-                    Cadastrar chave Pexels
+                    Cadastrar chave Pixabay
                   </Button>
                 ) : null}
               </div>
@@ -238,7 +238,7 @@ export function BrollSuggestions({
                   <button
                     key={item.id}
                     type="button"
-                    title={`${item.title} — ${item.author} (Pexels). Clique para trocar a imagem.`}
+                    title={`${item.title} — ${item.author} (Pixabay). Clique para trocar a imagem.`}
                     aria-pressed={card.selectedId === item.id}
                     className={`overflow-hidden rounded-md border-2 ${
                       card.selectedId === item.id
@@ -254,7 +254,7 @@ export function BrollSuggestions({
                     }
                   >
                     <img
-                      src={item.thumbnailUrl}
+                      src={item.thumbUrl}
                       alt={item.title || suggestion.termPt}
                       loading="lazy"
                       className="aspect-video w-full object-cover"
