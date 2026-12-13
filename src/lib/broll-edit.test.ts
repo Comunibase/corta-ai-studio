@@ -58,7 +58,7 @@ describe("B-roll source duration", () => {
 });
 
 describe("B-roll de foto (banco de imagem)", () => {
-  const photo = { id: "photo", name: "pexels-foto-101.jpg", file: new Blob(["jpg"], { type: "image/jpeg" }), start: 10, end: 15, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 0, transitionOut: 0 };
+  const photo = { id: "photo", name: "pixabay-photo-101.jpg", file: new Blob(["jpg"], { type: "image/jpeg" }), start: 10, end: 15, sourceOffset: 0, layout: "pip" as const, scale: 35, transitionIn: 0, transitionOut: 0 };
 
   it("accepts image types in the same overlay model", () => {
     expect(() => validateBrollOverlays([photo], 0, 30)).not.toThrow();
