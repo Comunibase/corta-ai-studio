@@ -40,12 +40,12 @@ const PROVIDERS: ProviderInfo[] = [
     useToggleLabel: "Usar minha chave Groq na transcrição",
   },
   {
-    provider: "pexels",
-    title: "Pexels (banco de imagem e vídeo)",
+    provider: "pixabay",
+    title: "Pixabay (banco de imagem e vídeo)",
     description:
-      "Banco gratuito de fotos e vídeos para usar como B-roll no editor. A busca usa a sua chave direto do seu aparelho para a Pexels.",
-    getKeyUrl: "https://www.pexels.com/api/",
-    placeholder: "Cole sua chave da Pexels",
+      "Banco gratuito de fotos e vídeos para usar como B-roll no editor. A busca usa a sua chave direto do seu aparelho para a Pixabay. A chave gratuita aparece na página da API depois de entrar na sua conta Pixabay.",
+    getKeyUrl: "https://pixabay.com/api/docs/",
+    placeholder: "Cole sua chave da Pixabay",
   },
 ];
 
