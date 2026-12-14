@@ -44,12 +44,108 @@ def subir_servidor() -> ThreadingHTTPServer:
 def texto_estado() -> str:
     ffmpeg = "ok" if motor.ffmpeg_ok() else "NÃO encontrado"
     whisper = motor.whisper_disponivel() or "não instalado (use a Groq no site)"
+    erro_whisper = motor.whisper_erro()
+    if erro_whisper:
+        whisper = f"{whisper} — erro: {erro_whisper}"
     return (f"Motor ligado em http://{motor.HOST}:{PORTA}  •  "
             f"versão {motor.VERSAO}\nFFmpeg: {ffmpeg}  •  "
             f"Transcrição local: {whisper}")
 
 
+def _selftest_log(mensagem: str) -> None:
+    """Print seguro + arquivo opcional (no CI o exe não tem console)."""
+    try:
+        print(mensagem, flush=True)
+    except Exception:
+        pass
+    caminho = os.environ.get("CORTA_MOTOR_SELFTEST_LOG")
+    if caminho:
+        try:
+            with open(caminho, "a", encoding="utf-8") as arquivo:
+                arquivo.write(mensagem + chr(10))
+        except OSError:
+            pass
+
+
+def _audio_sintetico(destino: Path) -> None:
+    """WAV de 2 s com tom de 440 Hz, gerado no próprio teste."""
+    import math
+    import struct
+    import wave
+
+    taxa = 16000
+    with wave.open(str(destino), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(taxa)
+        quadros = b"".join(
+            struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / taxa)))
+            for i in range(taxa * 2)
+        )
+        wav.writeframes(quadros)
+
+
 def selftest() -> int:
+    """Passo 53: falha sem FFmpeg, Whisper, modelo base ou transcrição.
+
+    Antes só testava /saude e passava mesmo com a transcrição
+    indisponível no executável instalado.
+    """
+    falhas: list[str] = []
+
+    def conferir(nome: str, ok: bool, detalhe: str = "") -> None:
+        _selftest_log(
+            f"{nome}: {'OK' if ok else 'FALHOU'}"
+            + (f" ({detalhe})" if detalhe else "")
+        )
+        if not ok:
+            falhas.append(nome)
+
+    conferir("FFmpeg", motor.ffmpeg_ok())
+    backend = motor.whisper_disponivel()
+    conferir(
+        "Whisper",
+        backend is not None,
+        backend or motor.whisper_erro() or "sem detalhe",
+    )
+    pasta_modelo = motor.modelo_base_dir()
+    conferir(
+        "Modelo base",
+        pasta_modelo is not None,
+        str(pasta_modelo)
+        if pasta_modelo
+        else "arquivos essenciais ausentes em modelos/faster-whisper-base",
+    )
+    if backend is not None and pasta_modelo is not None:
+        try:
+            import tempfile
+
+            with tempfile.TemporaryDirectory() as pasta_tmp:
+                audio = Path(pasta_tmp) / "sintetico.wav"
+                _audio_sintetico(audio)
+                resultado = motor.transcrever(
+                    {"arquivo": str(audio), "modelo": "base", "idioma": "pt"}
+                )
+            segmentos = (
+                resultado.get("segmentos") if isinstance(resultado, dict) else None
+            )
+            conferir(
+                "Transcrição sintética",
+                isinstance(segmentos, list),
+                f"{len(segmentos)} segmento(s)"
+                if isinstance(segmentos, list)
+                else "resposta sem segmentos",
+            )
+        except Exception as exc:
+            conferir(
+                "Transcrição sintética", False, f"{type(exc).__name__}: {exc}"
+            )
+    else:
+        conferir(
+            "Transcrição sintética",
+            False,
+            "não executada: Whisper/modelo indisponível",
+        )
     servidor = subir_servidor()
     try:
         pedido = urllib.request.Request(
@@ -58,10 +154,18 @@ def selftest() -> int:
         )
         with urllib.request.urlopen(pedido, timeout=5) as resposta:
             dados = json.loads(resposta.read().decode("utf-8"))
-        print("SELFTEST", json.dumps(dados, ensure_ascii=False))
-        return 0 if dados.get("ok") else 1
+        conferir(
+            "Saúde", bool(dados.get("ok")), json.dumps(dados, ensure_ascii=False)
+        )
+    except Exception as exc:
+        conferir("Saúde", False, f"{type(exc).__name__}: {exc}")
     finally:
         servidor.shutdown()
+    if falhas:
+        _selftest_log("SELFTEST FALHOU: " + ", ".join(falhas))
+        return 1
+    _selftest_log("SELFTEST OK")
+    return 0
 
 
 def rodar_console() -> int:
