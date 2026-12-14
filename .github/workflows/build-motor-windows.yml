@@ -1,0 +1,86 @@
+# Compila o Motor Corta AI Studio para Windows e gera o instalador
+# como ARTEFATO do workflow (não publica release).
+#
+# Onde este arquivo mora: na raiz do repositório que contém a pasta
+# corta-motor/ — ou seja, .github/workflows/build-motor-windows.yml
+# com o repositório tendo corta-motor/ dentro. Se corta-motor virar
+# um repositório próprio, apague o prefixo "corta-motor/" dos caminhos.
+name: Build Motor Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "corta-motor/**"
+      - ".github/workflows/build-motor-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: corta-motor
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: corta-motor/instalador/requirements-build.txt
+
+      - name: Instalar dependências de build
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r instalador/requirements-build.txt
+
+      - name: Baixar FFmpeg Windows (LGPL, com hash registrado)
+        shell: pwsh
+        run: ./instalador/baixar-ffmpeg.ps1
+        # Antes de vender: fixe FFMPEG_URL numa versão datada e
+        # FFMPEG_SHA256 no hash dela (o script falha se não conferir).
+
+      - name: Baixar modelo base do Whisper (embutido, sem rede no cliente)
+        shell: pwsh
+        run: |
+          $destino = "modelos/faster-whisper-base"
+          New-Item -ItemType Directory -Force $destino | Out-Null
+          foreach ($f in @("config.json","tokenizer.json","vocabulary.txt","model.bin")) {
+            Invoke-WebRequest "https://huggingface.co/Systran/faster-whisper-base/resolve/main/$f" -OutFile "$destino/$f"
+          }
+          Get-ChildItem $destino | Format-Table Name, Length
+
+      - name: Compilar com PyInstaller (one-folder)
+        run: pyinstaller instalador/corta-motor.spec --noconfirm --distpath dist --workpath build
+
+      - name: Testar o executável gerado
+        shell: pwsh
+        run: |
+          $p = Start-Process "dist/CortaMotor/CortaMotor.exe" -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "Selftest do motor falhou: $($p.ExitCode)" }
+
+      - name: Instalar Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Montar instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc instalador/instalador.iss
+          Get-ChildItem dist-instalador | Format-Table Name, Length
+
+      - name: Pacote portátil (zip da pasta)
+        shell: pwsh
+        run: Compress-Archive dist/CortaMotor dist-instalador/CortaMotor-Portatil.zip
+
+      - name: Publicar artefatos (sem release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: corta-motor-windows
+          path: |
+            corta-motor/dist-instalador/CortaMotor-Instalador-*.exe
+            corta-motor/dist-instalador/CortaMotor-Portatil.zip
+          if-no-files-found: error
