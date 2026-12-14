@@ -343,11 +343,11 @@ function parseClipsFromText(text: string, maxClips: number): Clip[] | null {
 
 function extractCandidateText(payload: unknown): { text: string; finishReason?: string | undefined } {
   const data = asRecord(payload);
-  const candidates = Array.isArray(data?.["candidates"]) ? data.candidates : [];
+  const candidates = Array.isArray(data?.["candidates"]) ? data["candidates"] : [];
   const candidate = asRecord(candidates[0]);
-  const finishReason = typeof candidate?.["finishReason"] === "string" ? candidate.finishReason : undefined;
+  const finishReason = typeof candidate?.["finishReason"] === "string" ? candidate["finishReason"] : undefined;
   const content = asRecord(candidate?.["content"]);
-  const parts = Array.isArray(content?.["parts"]) ? content.parts : [];
+  const parts = Array.isArray(content?.["parts"]) ? content["parts"] : [];
   const texts: string[] = [];
   for (const part of parts) {
     const record = asRecord(part);
