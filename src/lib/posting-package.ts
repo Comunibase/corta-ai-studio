@@ -312,13 +312,13 @@ export async function callGeminiPostingPackage(options: {
   source: PostingPackageSource;
   fetcher?: typeof fetch | undefined;
 }): Promise<PostingPackage> {
-  const fetcher = options.fetcher ?? fetch; return withGeminiJsonRetry(async () => {
+  const fetcher = options.fetcher ?? fetch; return withGeminiJsonRetry(async (_attemptIndex, signal) => {
   let response: Response;
   try {
     response = await fetcher(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
-        method: "POST",
+        method: "POST", signal,
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": options.apiKey,
@@ -340,7 +340,7 @@ export async function callGeminiPostingPackage(options: {
     throw new PostingPackageProviderError(null);
   }
   assertGeminiNotBlocked(payload); const pkg = parsePostingPackageResponse(extractGeminiText(payload));
-  if (!pkg) throw new GeminiJsonError(); return pkg; });
+  if (!pkg) throw new GeminiJsonError(); return pkg; }, { timeoutMs: 75_000, label: "o pacote de postagem" });
 }
 
 /**
