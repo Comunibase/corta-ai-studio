@@ -15,7 +15,7 @@ import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, 
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { CAPTION_PRESET_IDS, captionCssForPreset, captionPresetStyle } from "@/lib/caption-presets";
-import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay, videoModeFromLegacy, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, videoAdjustTransform, type VideoAdjust, applyVideoMode, type VideoMode } from "@/lib/clips";
+import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay, videoModeFromLegacy, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, videoAdjustTransform, type VideoAdjust, applyVideoMode, type VideoMode } from "@/lib/clips";
 import { cancelClipRenderJob, completeClipRenderJob, createClipRenderJob, failClipRenderJob, startClipRenderJob, updateClipRenderProgress, type ClipRenderJob } from "@/lib/clip-render-jobs";
 import { loadFaceDetector, disposeFaceDetector } from "@/lib/face-detection";
 import { trackFacesInClip, estimateFaceTrackingSamples, type FaceTrackingProgress } from "@/lib/face-tracking-run";
@@ -25,7 +25,7 @@ function maxCameraTransitionDuration(switches: NonNullable<Clip["cameraSwitches"
   return Math.max(0, Math.min(2, Math.floor(((next?.at ?? clipEnd) - at) * 10 + 1e-8) / 10));
 }
 
-export function ClipStudio({
+function TrimEdgeControl({ label, value, min, max, onValue }: { label: string; value: number; min: number; max: number; onValue: (next: number) => void }) { const [draft, setDraft] = useState(value.toFixed(2)); const focusedRef = useRef(false); useEffect(() => { if (!focusedRef.current) setDraft(value.toFixed(2)); }, [value]); const commitDraft = (text: string) => { setDraft(text); const parsed = Number(text.replace(",", ".")); if (Number.isFinite(parsed)) onValue(parsed); }; return (<div className="space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{label}</span><span className="flex items-center gap-1 text-xs text-muted-foreground"><Input aria-label={`${label} em segundos`} type="number" inputMode="decimal" step="0.01" min={min} max={max} value={draft} onFocus={() => { focusedRef.current = true; }} onBlur={() => { focusedRef.current = false; setDraft(value.toFixed(2)); }} onChange={(event) => commitDraft(event.target.value)} className="h-8 w-24 text-right" />s</span></div><input aria-label={label} type="range" min={min} max={max} step="0.1" value={value} onChange={(event) => onValue(Number(event.target.value))} className="w-full accent-violet-500" /><div className="flex flex-wrap gap-1">{[-1, -0.1, 0.1, 1].map((step) => (<Button key={step} type="button" variant="outline" size="sm" className="h-8 flex-1 px-2 text-xs" aria-label={`${label}: ${step > 0 ? "+" : ""}${step.toLocaleString("pt-BR")}s`} onClick={() => onValue(value + step)}>{step > 0 ? "+" : ""}{step.toLocaleString("pt-BR", { minimumFractionDigits: step % 1 === 0 ? 0 : 1 })}s</Button>))}</div><div className="flex justify-between font-mono text-[11px] text-muted-foreground"><span>{formatTime(min)}</span><span>{formatTime(value)}</span><span>{formatTime(max)}</span></div></div>); } export function ClipStudio({
   src,
   sourceFile,
   clip,
@@ -96,7 +96,7 @@ export function ClipStudio({
   const [cameraSwitchAngleId, setCameraSwitchAngleId] = useState("");
   const [cameraTransitionDuration, setCameraTransitionDuration] = useState(0.5);
   const cameraInput = useRef<HTMLInputElement>(null);
-  const [playing, setPlaying] = useState(false); const [previewPinned, setPreviewPinned] = useState(false); const [previewPlaceholderHeight, setPreviewPlaceholderHeight] = useState(0); const previewSentinelRef = useRef<HTMLDivElement>(null); const previewBarRef = useRef<HTMLDivElement>(null); useEffect(() => { const sentinel = previewSentinelRef.current; if (!sentinel || typeof IntersectionObserver === "undefined") return; const observer = new IntersectionObserver(([entry]) => { if (!entry) return; const shouldPin = !entry.isIntersecting && entry.boundingClientRect.top < 56; if (shouldPin) setPreviewPlaceholderHeight(previewBarRef.current?.offsetHeight ?? 0); setPreviewPinned(shouldPin); }, { rootMargin: "-56px 0px 0px 0px" }); observer.observe(sentinel); return () => observer.disconnect(); }, []);
+  const [playing, setPlaying] = useState(false); const [trimAnchor, setTrimAnchor] = useState(() => ({ clipId: clip.id, start: clip.start, end: clip.end })); if (trimAnchor.clipId !== clip.id) setTrimAnchor({ clipId: clip.id, start: clip.start, end: clip.end }); const trimWindow = clipTrimWindow(trimAnchor, clip, duration); const [previewPinned, setPreviewPinned] = useState(false); const [previewPlaceholderHeight, setPreviewPlaceholderHeight] = useState(0); const previewSentinelRef = useRef<HTMLDivElement>(null); const previewBarRef = useRef<HTMLDivElement>(null); useEffect(() => { const sentinel = previewSentinelRef.current; if (!sentinel || typeof IntersectionObserver === "undefined") return; const observer = new IntersectionObserver(([entry]) => { if (!entry) return; const shouldPin = !entry.isIntersecting && entry.boundingClientRect.top < 56; if (shouldPin) setPreviewPlaceholderHeight(previewBarRef.current?.offsetHeight ?? 0); setPreviewPinned(shouldPin); }, { rootMargin: "-56px 0px 0px 0px" }); observer.observe(sentinel); return () => observer.disconnect(); }, []);
   const [time, setTime] = useState(clip.start);
   // Mesmo caminho para arquivo local e item baixado do banco: mesmos limites e modelo.
   const addBrollFiles = (files: File[], placement?: { start: number; duration: number }): boolean => {
@@ -426,7 +426,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
     }
   };
 
-  const handlePreviewClick = () => { if (suppressPreviewClickRef.current) { suppressPreviewClickRef.current = false; return; } void toggle(); }; const handlePreviewPause = () => { setPlaying(false); musicPreview.current?.pause(); syncBlurredBackground(); narrationPreview.current?.pause(); cameraAngleRefs.current.forEach((angle) => angle.pause()); brollRefs.current.forEach((element) => { if (element instanceof HTMLVideoElement) element.pause(); }); }; const nudge = (edge: "start" | "end", delta: number) => {
+  const handlePreviewClick = () => { if (suppressPreviewClickRef.current) { suppressPreviewClickRef.current = false; return; } void toggle(); }; const handlePreviewPause = () => { setPlaying(false); musicPreview.current?.pause(); syncBlurredBackground(); narrationPreview.current?.pause(); cameraAngleRefs.current.forEach((angle) => angle.pause()); brollRefs.current.forEach((element) => { if (element instanceof HTMLVideoElement) element.pause(); }); }; const applyTrimEdge = (edge: "start" | "end", nextValue: number) => { const next = adjustClipEdge(clip, edge, nextValue - clip[edge], duration); if (next === clip) return; onChange(next); seekWithinClip(edge === "start" ? next.start : Math.max(next.start, next.end - 0.1)); }; const nudge = (edge: "start" | "end", delta: number) => {
     const next = adjustClipEdge(clip, edge, delta, duration);
     if (next === clip) {
       toast.error("O aparo não pode atravessar uma dissolução, um fade de B-roll ou uma curva ease-in-out em andamento.");
@@ -848,24 +848,10 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
         ) : null}
         <div className="pointer-events-auto mt-3 space-y-3 rounded-xl border border-border bg-surface p-3">
           <div className="flex items-center justify-between text-xs font-semibold"><span>Ajuste rápido do corte</span><span className="font-mono text-muted-foreground">{formatTime(clip.start)} – {formatTime(clip.end)}</span></div>
-          <label className="block text-xs text-muted-foreground">Início · {formatTime(clip.start)}<input aria-label="Ajustar início do corte na prévia" type="range" min={0} max={duration} step="0.1" value={clip.start} onChange={(event) => { const next = adjustClipEdge(clip, "start", Number(event.target.value) - clip.start, duration); onChange(next); seekWithinClip(next.start); }} className="mt-2 w-full accent-violet-400" /></label>
-          <label className="block text-xs text-muted-foreground">Fim · {formatTime(clip.end)}<input aria-label="Ajustar fim do corte na prévia" type="range" min={0} max={duration} step="0.1" value={clip.end} onChange={(event) => onChange(adjustClipEdge(clip, "end", Number(event.target.value) - clip.end, duration))} className="mt-2 w-full accent-violet-400" /></label>
+          <TrimEdgeControl label="Início" value={clip.start} min={trimWindow.min} max={trimWindow.max} onValue={(next) => applyTrimEdge("start", next)} />
+          <TrimEdgeControl label="Fim" value={clip.end} min={trimWindow.min} max={trimWindow.max} onValue={(next) => applyTrimEdge("end", next)} />
         </div>
-        <div className="pointer-events-auto mt-2 px-1">
-          <p className="mb-1 text-[11px] font-semibold text-muted-foreground">Navegar pela prévia</p>
-          <Slider
-            value={[absoluteToCleanTime(time, previewRanges)]}
-            min={0}
-            max={keepRangesDuration(previewRanges)}
-            step={0.1}
-            onValueChange={([value]) => seekWithinClip(cleanToAbsoluteTime(value ?? 0, previewRanges))}
-            aria-label="Navegar pela prévia do corte" className="[&>span:last-child]:border-2 [&>span:last-child]:border-violet-500 [&>span:last-child]:bg-white"
-          />
-          <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
-            <span>{formatTime(0)}</span>
-            <span>{formatTime(keepRangesDuration(previewRanges))}</span>
-          </div>
-        </div>
+        
       </div>
 
       <div className="flex min-w-0 flex-col lg:max-h-[calc(100vh-96px)]"><div className="min-w-0 space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
