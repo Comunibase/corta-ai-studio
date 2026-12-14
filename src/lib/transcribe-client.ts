@@ -4,7 +4,7 @@ import { encodeWav } from "./audio";
 import { decodeToMonoChunks } from "./audio-stream";
 import type { Segment, TranscribedChunk } from "./clips";
 import { GroqTranscriptionError, transcribeBlobWithGroq } from "./groq-transcription";
-import { getRetryDelayMs, MAX_TRANSIENT_RETRIES } from "./retry";
+import { getRetryDelayMs, MAX_TRANSIENT_RETRIES } from "./retry"; import { detectarMotorLocal, lerTokenMotorLocal, transcreverPeloMotor } from "./motor-local"; import { toast } from "sonner";
 
 export class TranscribeError extends Error {
   constructor(
@@ -156,7 +156,7 @@ export type TranscribeVideoOptions = {
 };
 
 /** Seek past a contiguous saved prefix on the streaming path and reuse all timestamp-matched chunks. */
-export async function transcribeVideo(
+async function tentarTranscricaoPeloMotor(file: File, onProgress: (progress: TranscribeProgress) => void, signal: AbortSignal): Promise<Segment[] | null> { if (!lerTokenMotorLocal()) return null; const estado = await detectarMotorLocal(); if (estado.status !== "conectado" || !estado.whisper.disponivel) return null; onProgress({ phase: "transcribing", done: 0, total: 1 }); try { const resultado = await transcreverPeloMotor({ arquivo: file, nomeArquivo: file.name, signal }); onProgress({ phase: "transcribing", done: 1, total: 1 }); toast.success("Transcrição feita no seu computador pelo motor local."); return resultado.segments; } catch (erro) { if (signal.aborted) throw erro; toast.warning("O motor local não conseguiu transcrever. Vou continuar pelo fluxo normal."); return null; } } export async function transcribeVideo(
   file: File,
   onProgress: (p: TranscribeProgress) => void,
   signal: AbortSignal,
