@@ -15,7 +15,7 @@ export const GEMINI_BLOCKED_USER_MESSAGE =
   "A IA não conseguiu responder a este conteúdo. Tente rodar de novo ou usar outro trecho do vídeo.";
 
 /** Erro de parse/formato da resposta do Gemini: vale tentar a chamada 1 vez mais. */
-export class GeminiJsonError extends Error { readonly details?: GeminiErrorDetails;
+export class GeminiJsonError extends Error { readonly details?: GeminiErrorDetails | undefined;
   constructor(message: string = GEMINI_JSON_USER_MESSAGE, details?: GeminiErrorDetails) {
     super(message); this.details = details;
     this.name = "GeminiJsonError";
@@ -243,11 +243,11 @@ export async function withGeminiJsonRetry<T>(
 /** Diagnóstico copiável do erro da IA: sem chave e sem a transcrição inteira. */
 export type GeminiErrorDetails = {
   stage: string;
-  finishReason?: string;
-  responseLength?: number;
-  responsePreview?: string;
-  detail?: string;
-  attempts?: string[];
+  finishReason?: string | undefined;
+  responseLength?: number | undefined;
+  responsePreview?: string | undefined;
+  detail?: string | undefined;
+  attempts?: string[] | undefined;
 };
 
 export function geminiDetailsFromText(
