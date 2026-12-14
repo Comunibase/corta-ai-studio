@@ -136,7 +136,7 @@ function parseModelJson(text: string): unknown {
   }
 
   const start = unfenced.indexOf("{");
-  if (start < 0) throw new GeminiJsonError();
+  if (start < 0) throw new GeminiJsonError("Gemini não retornou um objeto JSON. Tente rodar de novo; se continuar, tente com um vídeo menor.");
 
   let depth = 0;
   let inString = false;
@@ -162,7 +162,7 @@ function parseModelJson(text: string): unknown {
       }
     }
   }
-  throw new GeminiJsonError();
+  throw new GeminiJsonError("Gemini não retornou um objeto JSON. Tente rodar de novo; se continuar, tente com um vídeo menor.");
 }
 
 export class GeminiProviderError extends Error {
@@ -218,19 +218,19 @@ export async function analyzeYouTubeWithGeminiPilot(
   }
 
   if (!response?.ok) throw new Error("Gemini não respondeu após as tentativas permitidas.");
-  const payload: unknown = await response.json();
+  const payload: unknown = await response.json().catch(() => { throw new GeminiJsonError("Gemini não retornou um objeto JSON. Tente rodar de novo; se continuar, tente com um vídeo menor."); });
   if (!payload || typeof payload !== "object" ||
       (payload as { status?: unknown }).status !== "completed") {
-    throw new Error("Gemini não concluiu a análise do vídeo.");
+    throw new GeminiJsonError("Gemini não concluiu a análise do vídeo. Tente rodar de novo; se continuar, tente com um vídeo menor.");
   }
   const text = extractOutputText(payload);
-  if (!text) throw new Error("Gemini não retornou conteúdo analisável.");
+  if (!text) throw new GeminiJsonError();
   const parsed = parseModelJson(text);
-  if (!parsed || typeof parsed !== "object") throw new Error("Gemini retornou uma estrutura inválida.");
+  if (!parsed || typeof parsed !== "object") throw new GeminiJsonError();
   const sourceDuration = (parsed as { sourceDuration?: unknown }).sourceDuration;
   if (typeof sourceDuration !== "number" || !Number.isFinite(sourceDuration) ||
       sourceDuration < 10 || sourceDuration > 30 * 60) {
-    throw new Error("Gemini não informou uma duração válida para o vídeo.");
+    throw new GeminiJsonError();
   }
   if (request.duration !== undefined && Math.abs(sourceDuration - request.duration) > 2) {
     throw new Error("A duração informada não corresponde à duração identificada no YouTube.");
