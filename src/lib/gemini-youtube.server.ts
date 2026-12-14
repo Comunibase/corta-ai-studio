@@ -136,7 +136,7 @@ function parseModelJson(text: string): unknown {
   }
 
   const start = unfenced.indexOf("{");
-  if (start < 0) throw new Error("Gemini não retornou um objeto JSON.");
+  if (start < 0) throw new GeminiJsonError();
 
   let depth = 0;
   let inString = false;
@@ -155,14 +155,14 @@ function parseModelJson(text: string): unknown {
       depth -= 1;
       if (depth === 0) {
         try {
-          return JSON.parse(unfenced.slice(start, index + 1));
+          return parseGeminiJson(unfenced.slice(start, index + 1));
         } catch {
           throw new GeminiJsonError("Gemini retornou JSON inválido ou incompleto. Tente rodar de novo; se continuar, tente com um vídeo menor.");
         }
       }
     }
   }
-  throw new Error("Gemini retornou JSON incompleto; a resposta foi interrompida.");
+  throw new GeminiJsonError();
 }
 
 export class GeminiProviderError extends Error {
@@ -238,5 +238,5 @@ export async function analyzeYouTubeWithGeminiPilot(
   const result = createMultimodalResultSchema(sourceDuration, { minClipSeconds: request.minClipSeconds ?? 10, maxClipSeconds: request.maxClipSeconds ?? 90, maxClips: request.maxClips ?? 24 }).parse({
     clips: (parsed as { clips?: unknown }).clips,
   });
-  return { duration: sourceDuration, ...result };
+  return { duration: sourceDuration, ...result }; });
 }
