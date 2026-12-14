@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
 import { BROLL_FILE_TYPES, BROLL_MAX_FILE_BYTES, BROLL_MAX_OVERLAYS, BROLL_MAX_TOTAL_BYTES, getActiveBrollOverlayIds, getBrollOpacity, isBrollImageFile } from "@/lib/broll-edit";
-import { StockBrollSearch } from "./StockBrollSearch";import { BrollSuggestions } from "./BrollSuggestions";import { PostingPackage } from "./PostingPackage";import { HookTest } from "./HookTest";import { hookVersionFileName, type HookVariant } from "@/lib/hook-test";import { ProfanityCensor } from "./ProfanityCensor";import { activeProfanityHits, maskCaptionCues, maskTimedWords } from "@/lib/profanity";import { ClipCover } from "./ClipCover";import { NicheTemplates } from "./NicheTemplates";import type { NicheTemplate } from "@/lib/niche-templates";
+import { StockBrollSearch } from "./StockBrollSearch"; import { MotorExportButton } from "./MotorExportButton";import { BrollSuggestions } from "./BrollSuggestions";import { PostingPackage } from "./PostingPackage";import { HookTest } from "./HookTest";import { hookVersionFileName, type HookVariant } from "@/lib/hook-test";import { ProfanityCensor } from "./ProfanityCensor";import { activeProfanityHits, maskCaptionCues, maskTimedWords } from "@/lib/profanity";import { ClipCover } from "./ClipCover";import { NicheTemplates } from "./NicheTemplates";import type { NicheTemplate } from "@/lib/niche-templates";
 import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, activeCleanupRanges, cleanToAbsoluteTime, cleanupRemovedSeconds, detectKeepRanges, keepRangesDuration, remapCaptionCues, snapToKeepRanges } from "@/lib/cleanup";
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
@@ -1472,7 +1472,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
               <Loader2 className="animate-spin" /> Exportando {Math.round(exporting * 100)}% · cancelar
             </Button>
           )}
-          <Button variant="pill" size="xl" onClick={downloadSrt} disabled={!captionCues.length}>
+          <MotorExportButton sourceFile={sourceFile ?? null} nomeArquivo={`${clip.title.replace(/[^a-z0-9-_]/gi, "-").replace(/-+/g, "-").slice(0, 80) || "corte"}.mp4`} inicio={clip.start} fim={clip.end} formato={orientation === "vertical" ? "9:16" : "16:9"} fundoDesfocado={blurredBackgroundActive} cues={captions ? captionCues.filter((cue) => cue.end > clip.start && cue.start < clip.end).map((cue) => ({ inicio: Math.max(0, cue.start - clip.start), fim: Math.min(clip.end, cue.end) - clip.start, texto: cue.text })) : []} disabled={exporting !== null} onExportarPeloNavegador={() => void runExport()} /> <Button variant="pill" size="xl" onClick={downloadSrt} disabled={!captionCues.length}>
             <Download /> Baixar .SRT
           </Button>
           <Button variant="pill" size="xl" onClick={copyCaption}>
