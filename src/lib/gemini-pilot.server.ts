@@ -205,17 +205,17 @@ export async function analyzeWithGeminiPilot(
     throw new Error(`Gemini retornou HTTP ${response.status}.`);
   }
 
-  const payload = await response.clone().json().catch(() => { throw new GeminiJsonError(); }) as {
+  const payload = await response.clone().json().catch(() => { throw new GeminiJsonError("Gemini retornou JSON inválido. Tente rodar de novo; se continuar, tente com um vídeo menor."); }) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
   assertGeminiNotBlocked(payload); const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
-  if (!text) throw new GeminiJsonError();
+  if (!text) throw new GeminiJsonError("Gemini retornou JSON inválido. Tente rodar de novo; se continuar, tente com um vídeo menor.");
 
   let parsed: unknown;
   try {
     parsed = parseGeminiJson(text);
   } catch {
-    throw new GeminiJsonError();
+    throw new GeminiJsonError("Gemini retornou JSON inválido. Tente rodar de novo; se continuar, tente com um vídeo menor.");
   }
-  try { return createMultimodalResultSchema(request.input.duration).parse(parsed); } catch { throw new GeminiJsonError(); } });
+  try { return createMultimodalResultSchema(request.input.duration).parse(parsed); } catch { throw new GeminiJsonError("Gemini retornou JSON inválido. Tente rodar de novo; se continuar, tente com um vídeo menor."); } });
 }
