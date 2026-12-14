@@ -306,11 +306,10 @@ export async function generateSecondHook(
   try {
     data = await response.clone().json().catch(() => { throw new GeminiJsonError("A resposta da IA veio ilegível. Tente gerar de novo."); });
   } catch {
-    throw new Error("A resposta do Gemini veio ilegível. Tente de novo ou escreva o Gancho B manualmente.");
+    throw new GeminiJsonError("A resposta do Gemini veio ilegível. Tente de novo ou escreva o Gancho B manualmente.");
   }
   return {
     phrase: (() => { assertGeminiNotBlocked(data); try { return parseSecondHookPhrase(extractGeminiText(data), input.currentHook); } catch (error) { throw new GeminiJsonError(error instanceof Error ? error.message : undefined); } })(),
     source: "ai",
-    notice: "Gancho B sugerido com IA usando a sua chave Gemini. Edite à vontade antes de exportar.",
-  };
+    notice: "Gancho B sugerido com IA usando a sua chave Gemini. Edite à vontade antes de exportar.", }; });
 }
