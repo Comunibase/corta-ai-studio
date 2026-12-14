@@ -15,15 +15,15 @@ import {
   type GeminiClipSelectionConsent,
 } from "./gemini-clip-selection";
 import { suggestHookPhraseWithGemini, type HookPhraseInput } from "./gemini-hook-phrase";
-import { suggestHookSegmentWithGemini, type HookSegmentInput } from "./gemini-hook-segment";
+import { suggestHookSegmentWithGemini, type HookSegmentInput } from "./gemini-hook-segment"; import { getGeminiErrorDetails, type GeminiErrorDetails } from "./gemini-json";
 
-export class UserGeminiError extends Error {
+export class UserGeminiError extends Error { readonly details?: GeminiErrorDetails | undefined;
   constructor(
     message: string,
-    readonly status: number | null,
+    readonly status: number | null, details?: GeminiErrorDetails,
   ) {
     super(message);
-    this.name = "UserGeminiError";
+    this.name = "UserGeminiError"; this.details = details;
   }
 }
 
@@ -41,13 +41,13 @@ export function describeUserGeminiError(status: number | null): string {
 
 function toUserGeminiError(error: unknown): unknown {
   if (error instanceof GeminiClipSelectionProviderError) {
-    return new UserGeminiError(describeUserGeminiError(error.status), error.status);
+    return new UserGeminiError(describeUserGeminiError(error.status), error.status, error.details);
   }
   if (error instanceof Error) {
     const match = /HTTP (\d{3})/.exec(error.message);
     if (match) {
       const status = Number(match[1]);
-      return new UserGeminiError(describeUserGeminiError(status), status);
+      return new UserGeminiError(describeUserGeminiError(status), status, getGeminiErrorDetails(error) ?? undefined);
     }
     if (error.name === "AbortError") return error;
     if (error instanceof TypeError) {
