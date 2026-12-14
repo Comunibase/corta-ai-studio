@@ -229,7 +229,7 @@ export function assertGeminiNotBlocked(payload: unknown): void {
  * (GeminiJsonError), tenta automaticamente mais 1 vez antes de desistir.
  * Outros erros (rede, chave, HTTP) não são repetidos aqui.
  */
-export interface GeminiJsonRetryOptions { timeoutMs?: number; label?: string; signal?: AbortSignal; } export const GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS = 60_000; export async function withGeminiJsonRetry<T>(
+export interface GeminiJsonRetryOptions { timeoutMs?: number; label?: string; signal?: AbortSignal | undefined; } export const GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS = 60_000; export async function withGeminiJsonRetry<T>(
   attempt: (attemptIndex: number, signal: AbortSignal) => Promise<T>, options: GeminiJsonRetryOptions = {},
 ): Promise<T> {
   try {
