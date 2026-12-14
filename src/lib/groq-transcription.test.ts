@@ -5,7 +5,7 @@ import {
   GROQ_TRANSCRIPTION_URL,
   GroqTranscriptionError,
   buildGroqTranscriptionForm,
-  describeGroqTranscriptionError,
+  describeGroqTranscriptionError, extractGroqProviderMessage, formatGroqErrorDetails, sanitizeGroqProviderMessage,
   parseGroqTranscriptionResponse,
   transcribeBlobWithGroq,
 } from "./groq-transcription";
@@ -121,5 +121,33 @@ describe("describeGroqTranscriptionError", () => {
     expect(describeGroqTranscriptionError(403)).toMatch(/chave/);
     expect(describeGroqTranscriptionError(429)).toMatch(/limite/);
     expect(describeGroqTranscriptionError(null)).toMatch(/rede/);
+  });
+});
+
+
+describe("detalhes do erro Groq", () => {
+  it("extrai a mensagem do provedor dos formatos conhecidos", () => {
+    expect(extractGroqProviderMessage({ error: { message: "rate limit" } })).toBe("rate limit");
+    expect(extractGroqProviderMessage({ message: "bad request" })).toBe("bad request");
+    expect(extractGroqProviderMessage("texto puro")).toBe("texto puro");
+    expect(extractGroqProviderMessage({})).toBeNull();
+  });
+
+  it("sanitiza chave e Bearer da mensagem do provedor", () => {
+    const sanitized = sanitizeGroqProviderMessage("falhou com gsk-segredo e Bearer abc123", "gsk-segredo");
+    expect(sanitized).not.toContain("gsk-segredo");
+    expect(sanitized).not.toContain("abc123");
+    expect(sanitized).toContain("[chave removida]");
+  });
+
+  it("formata detalhes copiáveis com etapa, status e provedor, sem chave", async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ error: { message: "quota gsk-segredo" } }), { status: 429 }));
+    const error = await transcribeBlobWithGroq({ blob: new Blob(["a"]), name: "c.wav", apiKey: "gsk-segredo", chunkStart: 30, chunkEnd: 60, fetcher: fetcher as typeof fetch }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(GroqTranscriptionError);
+    const details = formatGroqErrorDetails(error as GroqTranscriptionError);
+    expect(details).toContain("Etapa: transcrição Groq (trecho 30–60s)");
+    expect(details).toContain("Status HTTP: 429");
+    expect(details).toContain("Mensagem do provedor: quota [chave removida]");
+    expect(details).not.toContain("gsk-segredo");
   });
 });
