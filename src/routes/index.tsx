@@ -28,7 +28,7 @@ import { exportLocalProjectBackup, importLocalProjectBackup } from "@/lib/projec
 import { detectSceneChanges, type SceneChange } from "@/lib/scene-detection";
 import { readGroqTranscriptionNoticeAcknowledged, resolveUserApiKey, saveGroqTranscriptionNoticeAcknowledged } from "@/lib/api-keys";
 import { GroqTranscriptionError } from "@/lib/groq-transcription";
-import { UserGeminiError, findClipsWithUserGeminiKey } from "@/lib/user-gemini-client";
+import { UserGeminiError, findClipsWithUserGeminiKey } from "@/lib/user-gemini-client"; import { formatGeminiErrorDetails, getGeminiErrorDetails, type GeminiErrorDetails } from "@/lib/gemini-json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -104,7 +104,7 @@ function getDuration(src: string): Promise<number> {
 
 function Index() {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
-  const phaseIsProcessing = phase.kind === "processing";
+  const [aiErrorDetails, setAiErrorDetails] = useState<GeminiErrorDetails | null>(null); const phaseIsProcessing = phase.kind === "processing";
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [goal, setGoal] = useState("");
@@ -876,7 +876,7 @@ function Index() {
       toast.error(`O arquivo passa de ${MAX_FILE_MB} MB.`);
       return;
     }
-    const attempt = ++uploadAttempt.current;
+    const attempt = ++uploadAttempt.current; setAiErrorDetails(null);
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
     audioCaptureAbort.current?.abort();
@@ -1128,7 +1128,7 @@ function Index() {
         }
       }
       if ((e as Error).name === "AbortError" || controller.signal.aborted) return;
-      const errorMessage = (e as Error).message || "Algo deu errado.";
+      const errorMessage = (e as Error).message || "Algo deu errado."; setAiErrorDetails(getGeminiErrorDetails(e));
       if (errorMessage.toLowerCase().includes("entre na sua conta") || errorMessage.toLowerCase().includes("autenticação")) {
         toast.warning("A transcrição por IA ainda exige uma sessão de servidor. O modo de testes sem conta está em preparação; os recursos locais continuam disponíveis.");
       } else {
@@ -1254,7 +1254,7 @@ function Index() {
         </header>
 
         <main className="mx-auto w-full min-w-0 max-w-[1440px] overflow-x-clip px-4 pb-24 pt-8 sm:px-8 sm:pt-10 lg:pb-16">{view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
-          {(phase.kind === "idle" || view === "projetos") && (
+          {aiErrorDetails && (<div role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm"><p className="min-w-0 flex-1">A IA respondeu num formato inesperado. Se continuar acontecendo, copie os detalhes do erro e envie para diagnóstico (sem a sua chave e sem a transcrição inteira).</p><Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={async () => { try { await navigator.clipboard.writeText(formatGeminiErrorDetails(aiErrorDetails)); toast.success("Detalhes do erro copiados. É só colar e enviar."); } catch { toast.error("Não foi possível copiar automaticamente neste navegador."); } }}><Copy className="mr-2 size-4" /> Copiar detalhes do erro</Button></div>)} {(phase.kind === "idle" || view === "projetos") && (
             <>
               <section data-editor-dark="true" className="dark studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
                 {homeHeroThumbnail ? (
