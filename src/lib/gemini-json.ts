@@ -307,7 +307,7 @@ export function salvageCompleteJsonObjects(text: string): unknown[] {
     const scan = scanJson(text, i);
     if (scan.endIndex === null) continue;
     try {
-      salvaged.push(JSON.parse(normalizeQuotes(text.slice(i, scan.endIndex + 1))));
+      salvaged.push(JSON.parse(normalizeTypographicQuotes(text.slice(i, scan.endIndex + 1))));
       i = scan.endIndex;
     } catch {
       // objeto balanceado mas inválido: segue procurando os próximos
