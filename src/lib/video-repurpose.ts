@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod"; import { assertGeminiNotBlocked, GeminiJsonError, parseGeminiJson, withGeminiJsonRetry } from "./gemini-json";
 import { COVER_ACCENTS, wrapCoverText } from "./clip-cover";
 
 /**
@@ -233,16 +233,16 @@ export function parseGeminiRepurpose(
   input: RepurposeInput,
   now = new Date(),
 ): VideoRepurpose {
-  const start = raw.indexOf("{");
-  const end = raw.lastIndexOf("}");
+  const start = raw.search(/[{[]/);
+  const end = raw.length;
   if (start < 0 || end <= start) {
-    throw new Error("A IA respondeu em um formato inesperado. Tente gerar de novo.");
+    throw new GeminiJsonError("A IA respondeu em um formato inesperado. Tente gerar de novo; se continuar, tente com um vídeo menor.");
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw.slice(start, end + 1));
+    parsed = parseGeminiJson(raw.slice(start, end));
   } catch {
-    throw new Error("A IA respondeu em um formato inesperado. Tente gerar de novo.");
+    throw new GeminiJsonError("A IA respondeu em um formato inesperado. Tente gerar de novo; se continuar, tente com um vídeo menor.");
   }
   const result = geminiSchema.safeParse(parsed);
   if (!result.success) {
@@ -320,7 +320,7 @@ export async function generateVideoRepurpose(
         "Adicione sua chave Gemini nas configurações para uma versão mais completa.",
     };
   }
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? fetch; return withGeminiJsonRetry(async () => {
   let response: Response;
   try {
     response = await fetchImpl(
@@ -346,13 +346,12 @@ export async function generateVideoRepurpose(
   }
   const payload = (await response.json().catch(() => null)) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
-  } | null;
+  } | null; assertGeminiNotBlocked(payload);
   const text =
     payload?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
   return {
     repurpose: parseGeminiRepurpose(text, input),
-    notice: "Gerado com a sua chave Gemini, direto do seu navegador.",
-  };
+    notice: "Gerado com a sua chave Gemini, direto do seu navegador.", }; });
 }
 
 // --- Persistência junto do projeto local (mesmo navegador, sem rede) ---
