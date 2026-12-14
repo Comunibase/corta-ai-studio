@@ -2,7 +2,7 @@
 // O motor é opcional: sem ele, o app continua funcionando só no navegador.
 // Nenhuma função daqui pode travar a tela — erros viram mensagens simples.
 
-export const MOTOR_LOCAL_URL = "http://127.0.0.1:5189";
+import type { Segment, TimedWord } from "./clips"; export const MOTOR_LOCAL_URL = "http://127.0.0.1:5189";
 export const MOTOR_LOCAL_TOKEN_KEY = "corta-motor-local-token";
 const TIMEOUT_PADRAO_MS = 1500;
 
@@ -228,4 +228,125 @@ export async function mensagemDeErroMotor(resp: Response): Promise<string> {
     // Resposta sem JSON: usa a mensagem genérica abaixo.
   }
   return "O motor não conseguiu concluir. Tente de novo ou use o fluxo do navegador.";
+}
+
+export type MotorLocalTranscricao = {
+  segments: Segment[];
+  words: TimedWord[];
+  language: string | null;
+};
+
+export type TranscreverPeloMotorOpcoes = {
+  arquivo: Blob;
+  nomeArquivo?: string;
+  token?: string;
+  fetchFn?: typeof fetch;
+  signal?: AbortSignal;
+};
+
+function numero(valor: unknown): number | null {
+  return typeof valor === "number" && Number.isFinite(valor) ? valor : null;
+}
+
+function textoDe(registro: Record<string, unknown>, chaves: string[]): string {
+  for (const chave of chaves) {
+    const valor = registro[chave];
+    if (typeof valor === "string" && valor.trim()) return valor.trim();
+  }
+  return "";
+}
+
+function palavraDoMotor(valor: unknown): TimedWord | null {
+  if (!valor || typeof valor !== "object") return null;
+  const registro = valor as Record<string, unknown>;
+  const word = textoDe(registro, ["palavra", "word", "texto", "text"]);
+  const start = numero(registro.inicio ?? registro.start);
+  const end = numero(registro.fim ?? registro.end);
+  if (!word || start === null || end === null) return null;
+  return { word, start, end: Math.max(end, start) };
+}
+
+/**
+ * Converte a resposta do POST /transcrever (segmentos e palavras com
+ * inicio/fim) para o mesmo formato usado pelo restante do app.
+ */
+export function converterTranscricaoMotor(dados: unknown): MotorLocalTranscricao {
+  const raiz =
+    dados && typeof dados === "object"
+      ? (dados as Record<string, unknown>)
+      : {};
+  const segmentosBrutos = Array.isArray(raiz.segmentos)
+    ? raiz.segmentos
+    : Array.isArray(raiz.segments)
+      ? raiz.segments
+      : [];
+  const segments: Segment[] = [];
+  const words: TimedWord[] = [];
+  for (const bruto of segmentosBrutos) {
+    if (!bruto || typeof bruto !== "object") continue;
+    const registro = bruto as Record<string, unknown>;
+    const start = numero(registro.inicio ?? registro.start);
+    const end = numero(registro.fim ?? registro.end);
+    const text = textoDe(registro, ["texto", "text"]);
+    if (start === null || end === null || !text) continue;
+    segments.push({ start, end: Math.max(end, start), text });
+    const palavras = Array.isArray(registro.palavras)
+      ? registro.palavras
+      : Array.isArray(registro.words)
+        ? registro.words
+        : [];
+    for (const palavra of palavras) {
+      const convertida = palavraDoMotor(palavra);
+      if (convertida) words.push(convertida);
+    }
+  }
+  const palavrasRaiz = Array.isArray(raiz.palavras)
+    ? raiz.palavras
+    : Array.isArray(raiz.words)
+      ? raiz.words
+      : [];
+  if (words.length === 0) {
+    for (const palavra of palavrasRaiz) {
+      const convertida = palavraDoMotor(palavra);
+      if (convertida) words.push(convertida);
+    }
+  }
+  const language = textoDe(raiz, ["idioma", "language", "lingua"]);
+  return { segments, words, language: language || null };
+}
+
+/**
+ * Transcreve no motor local (POST /transcrever). Lança Error com mensagem
+ * simples em português em caso de falha, para cair no fluxo atual.
+ */
+export async function transcreverPeloMotor(
+  opcoes: TranscreverPeloMotorOpcoes,
+): Promise<MotorLocalTranscricao> {
+  const token = (opcoes.token ?? lerTokenMotorLocal()).trim();
+  const fetchFn = opcoes.fetchFn ?? fetch;
+  const corpo = new FormData();
+  corpo.append("arquivo", opcoes.arquivo, opcoes.nomeArquivo ?? "video.mp4");
+  corpo.append("idioma", "pt");
+  corpo.append("language", "pt");
+  let resp: Response;
+  try {
+    resp = await fetchFn(`${MOTOR_LOCAL_URL}/transcrever`, {
+      method: "POST",
+      headers: cabecalhosMotorLocal(token),
+      body: corpo,
+      signal: opcoes.signal ?? null,
+    });
+  } catch (erro) {
+    if (erro instanceof DOMException && erro.name === "AbortError") throw erro;
+    throw new Error(
+      "Não consegui falar com o motor neste computador. Confira se ele está aberto e tente de novo.",
+    );
+  }
+  if (!resp.ok) throw new Error(await mensagemDeErroMotor(resp));
+  const dados: unknown = await resp.json().catch(() => null);
+  const transcricao = converterTranscricaoMotor(dados);
+  if (transcricao.segments.length === 0) {
+    throw new Error("O motor não devolveu uma transcrição válida.");
+  }
+  return transcricao;
 }
