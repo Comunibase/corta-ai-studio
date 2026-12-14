@@ -304,7 +304,7 @@ export async function generateSecondHook(
   }
   let data: unknown;
   try {
-    data = await response.json();
+    data = await response.clone().json().catch(() => { throw new GeminiJsonError("A resposta da IA veio ilegível. Tente gerar de novo."); });
   } catch {
     throw new Error("A resposta do Gemini veio ilegível. Tente de novo ou escreva o Gancho B manualmente.");
   }
