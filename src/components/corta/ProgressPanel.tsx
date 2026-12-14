@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Check, Clock3, Film, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Clock3, Film, Loader2, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -17,25 +17,50 @@ function formatClock(totalSeconds: number) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function ProgressPanel({ stage, done, total }: { stage: Stage; done: number; total: number }) {
+// Passo 48: progresso honesto. Sem estimativa de tempo restante inventada
+// (a antiga recuava proporcionalmente ao decorrido e escondia um
+// travamento): mostramos a etapa real, o tempo decorrido total e o tempo
+// nesta etapa. A barra só avança com etapas concluídas e com a fração
+// real de blocos transcritos.
+export function ProgressPanel({
+  stage,
+  done,
+  total,
+  detail,
+  onCancel,
+}: {
+  stage: Stage;
+  done: number;
+  total: number;
+  detail?: string | undefined;
+  onCancel?: (() => void) | undefined;
+}) {
   const current = STEPS.findIndex((s) => s.key === stage);
   const pct = stage === "transcribing" && total ? Math.round((done / total) * 100) : null;
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [stageSeconds, setStageSeconds] = useState(0);
+  const stageStartedAtRef = useRef(Date.now());
+
+  useEffect(() => {
+    stageStartedAtRef.current = Date.now();
+    setStageSeconds(0);
+  }, [stage]);
 
   useEffect(() => {
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
       setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+      setStageSeconds(Math.floor((Date.now() - stageStartedAtRef.current) / 1000));
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const overallProgress = Math.min(1, (current + (pct ?? 50) / 100) / STEPS.length);
-  const estimatedRemainingSeconds =
-    overallProgress > 0.05 && elapsedSeconds > 0
-      ? Math.max(0, Math.round((elapsedSeconds / overallProgress) * (1 - overallProgress)))
-      : null;
+  const completedFraction = current < 0 ? 0 : current / STEPS.length;
+  const transcriptionFraction =
+    stage === "transcribing" && total ? Math.min(1, done / total) / STEPS.length : 0;
+  const barWidth = Math.min(100, (completedFraction + transcriptionFraction) * 100);
   const currentStep = STEPS[current];
+  const slowFinding = stage === "finding" && stageSeconds >= 90;
 
   return (
     <div className="rounded-3xl border border-border bg-surface p-6 shadow-card sm:p-8">
@@ -44,23 +69,34 @@ export function ProgressPanel({ stage, done, total }: { stage: Stage; done: numb
           <Film className="size-7 text-white/85" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">{currentStep ? currentStep.label : "Processando vídeo"}</p>
+          <p className="text-sm font-semibold">
+            {currentStep ? currentStep.label : "Processando vídeo"}
+          </p>
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-xs text-muted-foreground">
             <Clock3 className="size-3.5" />
+            <span>
+              Etapa {Math.max(1, current + 1)} de {STEPS.length}
+            </span>
+            <span aria-hidden>·</span>
             <span>Decorrido {formatClock(elapsedSeconds)}</span>
             <span aria-hidden>·</span>
-            <span>
-              {estimatedRemainingSeconds === null
-                ? "estimando tempo restante"
-                : `restante ~${formatClock(estimatedRemainingSeconds)}`}
-            </span>
+            <span>nesta etapa {formatClock(stageSeconds)}</span>
           </p>
+          {detail ? <p className="mt-2 text-xs text-muted-foreground">{detail}</p> : null}
+          {slowFinding && !detail ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              a IA está demorando mais que o normal, tentando outro caminho...
+            </p>
+          ) : null}
         </div>
       </div>
       <div className="relative mt-6 h-1.5 overflow-hidden rounded-full bg-muted">
         <div
-          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#C026D3] transition-all duration-500"
-          style={{ width: `${((current + (pct ?? 50) / 100) / STEPS.length) * 100}%` }}
+          className={cn(
+            "absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#C026D3] transition-all duration-500",
+            stage === "finding" && "animate-pulse",
+          )}
+          style={{ width: `${Math.max(barWidth, 4)}%` }}
         />
       </div>
       <ol className="mt-6 space-y-4">
@@ -84,7 +120,9 @@ export function ProgressPanel({ stage, done, total }: { stage: Stage; done: numb
                   <span className="font-mono text-xs">{i + 1}</span>
                 )}
               </span>
-              <span className={cn("font-medium", state === "todo" && "text-muted-foreground")}>{s.label}</span>
+              <span className={cn("font-medium", state === "todo" && "text-muted-foreground")}>
+                {s.label}
+              </span>
               {state === "active" && pct !== null && (
                 <span className="ml-auto font-mono text-xs text-primary">
                   {done}/{total}
@@ -94,7 +132,24 @@ export function ProgressPanel({ stage, done, total }: { stage: Stage; done: numb
           );
         })}
       </ol>
-      <p className="mt-6 text-xs text-muted-foreground">Mantenha esta aba aberta. Vídeos longos levam alguns minutos.</p>
+      <p className="mt-6 text-xs text-muted-foreground">
+        Mantenha esta aba aberta. Vídeos longos levam alguns minutos.
+      </p>
+      {onCancel ? (
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted"
+          >
+            <X className="size-4" />
+            Cancelar análise
+          </button>
+          <span className="text-xs text-muted-foreground">
+            Seu progresso fica salvo para retomar depois.
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }
