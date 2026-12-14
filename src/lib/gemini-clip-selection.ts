@@ -324,7 +324,7 @@ function coerceClips(raw: unknown, maxClips: number): Clip[] | null {
 /** Parse tolerante + sanitização + salvamento parcial de cortes completos. */
 function parseClipsFromText(text: string, maxClips: number): Clip[] | null {
   const parsed = tryParseGeminiJson(text);
-  const direct = parsed === null ? null : coerceClips(parsed, maxClips);
+  const rawClips = asRecord(parsed)?.["clips"]; if (Array.isArray(rawClips) && rawClips.length === 0) return []; const direct = parsed === null ? null : coerceClips(parsed, maxClips);
   if (direct) return direct;
   const salvaged: Clip[] = [];
   const seen = new Set<string>();
@@ -391,7 +391,7 @@ export async function selectClipsWithGemini(
       assertGeminiNotBlocked(payload);
       const { text, finishReason } = extractCandidateText(payload);
       const clips = text.trim() ? parseClipsFromText(text, parsed.maxClips) : null;
-      if (clips?.length) return { clips };
+      if (clips) return { clips };
       throw new GeminiJsonError(
         GEMINI_JSON_USER_MESSAGE,
         geminiDetailsFromText(
