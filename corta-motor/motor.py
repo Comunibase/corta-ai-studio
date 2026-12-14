@@ -1,0 +1,651 @@
+#!/usr/bin/env python3
+"""Motor local do Corta AI Studio (protótipo v1).
+
+Servidor HTTP só em 127.0.0.1, só biblioteca padrão do Python.
+O site detecta o motor, pareia com um token e delega o trabalho pesado:
+transcrição local (Whisper, se instalado) e exportação via FFmpeg.
+
+Segurança:
+- Escuta apenas em 127.0.0.1.
+- Toda rota exige o token de pareamento (cabeçalho X-Corta-Token),
+  exceto GET /saude sem detalhes sensíveis? Não: /saude também exige
+  token, para nenhum site qualquer sondar o motor. A detecção pelo site
+  usa o token que o usuário cola uma vez (pareamento).
+- CORS restrito às origens conhecidas do Corta (preview e localhost).
+- Caminhos validados (absolutos, sem "..", extensão permitida).
+- FFmpeg chamado com lista de argumentos (sem shell, sem injeção).
+"""
+from __future__ import annotations
+
+import json
+import os
+import platform
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+VERSAO = "0.1.0"
+PORTA_PADRAO = 5189
+HOST = "127.0.0.1"
+
+ORIGENS_PERMITIDAS = {
+    "https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+}
+# Preview/publicação do Lovable e desenvolvimento local (qualquer porta).
+PADRAO_ORIGEM_PERMITIDA = re.compile(
+    r"^(https://[a-z0-9-]+\.lovable\.app|http://(localhost|127\.0\.0\.1)(:\d+)?)$"
+)
+# O site aceita vídeos de até 600 MB; margem para os demais campos.
+LIMITE_UPLOAD = int(os.environ.get("CORTA_MOTOR_MAX_UPLOAD_MB", "650")) * 1024 * 1024
+LIMITE_CAMPO = 2 * 1024 * 1024
+
+EXTENSOES_VIDEO = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+EXTENSOES_AUDIO = {".mp3", ".wav", ".m4a", ".ogg", ".flac", ".aac"}
+FORMATOS = {
+    "9:16": (1080, 1920),
+    "16:9": (1920, 1080),
+    "1:1": (1080, 1080),
+}
+
+BASE = Path(__file__).resolve().parent
+# Congelado (PyInstaller one-folder): recursos ficam em _internal/
+# (sys._MEIPASS) e dados graváveis NÃO podem ficar na pasta do programa
+# (Program Files é somente leitura) — vão para %LOCALAPPDATA%\CortaMotor.
+CONGELADO = bool(getattr(sys, "frozen", False))
+RECURSOS = Path(getattr(sys, "_MEIPASS", BASE))
+if CONGELADO:
+    _local_appdata = os.environ.get("LOCALAPPDATA")
+    PASTA_DADOS = (Path(_local_appdata) / "CortaMotor" if _local_appdata
+                   else Path.home() / ".corta-motor")
+else:
+    PASTA_DADOS = BASE
+PASTA_SAIDA = PASTA_DADOS / "saida"
+# Modelo embutido: ao lado do código (dev) ou dentro do pacote (congelado).
+PASTA_MODELOS = (BASE / "modelos" if (BASE / "modelos").is_dir()
+                 else RECURSOS / "modelos")
+ARQUIVO_TOKEN = PASTA_DADOS / ".token"
+_MODELO_CACHE: dict = {}
+
+
+def obter_token() -> str:
+    """Token de pareamento: variável de ambiente ou arquivo local (0600)."""
+    token_env = os.environ.get("CORTA_MOTOR_TOKEN", "").strip()
+    if token_env:
+        return token_env
+    if ARQUIVO_TOKEN.exists():
+        return ARQUIVO_TOKEN.read_text(encoding="utf-8").strip()
+    token = secrets.token_urlsafe(24)
+    PASTA_DADOS.mkdir(parents=True, exist_ok=True)
+    ARQUIVO_TOKEN.write_text(token, encoding="utf-8")
+    try:
+        os.chmod(ARQUIVO_TOKEN, 0o600)
+    except OSError:
+        pass
+    return token
+
+
+TOKEN = obter_token()
+INICIO = time.time()
+
+
+def caminho_binario(nome: str) -> str | None:
+    """FFmpeg embutido (pasta bin/ do pacote) tem prioridade sobre o PATH."""
+    exe = nome + (".exe" if os.name == "nt" else "")
+    for pasta in (RECURSOS / "bin", BASE / "bin",
+                  Path(sys.executable).resolve().parent / "bin" if CONGELADO else BASE / "bin"):
+        candidato = pasta / exe
+        if candidato.is_file():
+            return str(candidato)
+    return shutil.which(nome)
+
+
+def ffmpeg_ok() -> bool:
+    return caminho_binario("ffmpeg") is not None and caminho_binario("ffprobe") is not None
+
+
+def whisper_disponivel() -> str | None:
+    """Retorna o nome do backend Whisper disponível, ou None."""
+    try:
+        import faster_whisper  # noqa: F401
+
+        return "faster-whisper"
+    except Exception:
+        pass
+    try:
+        import whisper  # noqa: F401
+
+        return "openai-whisper"
+    except Exception:
+        return None
+
+
+def validar_caminho_entrada(caminho: str, extensoes: set[str]) -> Path:
+    if not caminho or not isinstance(caminho, str):
+        raise ValueError("Informe o caminho do arquivo.")
+    p = Path(caminho)
+    if not p.is_absolute():
+        raise ValueError("O caminho precisa ser absoluto.")
+    if ".." in p.parts:
+        raise ValueError("Caminho inválido.")
+    if p.suffix.lower() not in extensoes:
+        raise ValueError(f"Extensão não permitida: {p.suffix or '(nenhuma)'}")
+    if not p.is_file():
+        raise ValueError("Arquivo não encontrado neste computador.")
+    return p
+
+
+def validar_nome_saida(nome: str) -> Path:
+    if not nome or not isinstance(nome, str):
+        raise ValueError("Informe o nome do arquivo de saída.")
+    p = Path(nome)
+    if p.name != nome or ".." in p.parts:
+        raise ValueError("Nome de saída inválido (sem pastas).")
+    if p.suffix.lower() != ".mp4":
+        raise ValueError("A saída precisa terminar em .mp4")
+    PASTA_SAIDA.mkdir(parents=True, exist_ok=True)
+    return PASTA_SAIDA / p.name
+
+
+def para_bool(valor, padrao=True) -> bool:
+    if valor is None or valor == "":
+        return padrao
+    if isinstance(valor, bool):
+        return valor
+    if isinstance(valor, (int, float)):
+        return bool(valor)
+    return str(valor).strip().lower() in {"1", "true", "sim", "yes", "on"}
+
+
+def normalizar_cues(bruto) -> list[dict]:
+    """Aceita legendas/cues como lista ou JSON, chaves pt ou en."""
+    if bruto is None or bruto == "":
+        return []
+    if isinstance(bruto, str):
+        bruto = json.loads(bruto)
+    if not isinstance(bruto, list):
+        raise ValueError("legendas/cues precisa ser uma lista JSON.")
+    cues = []
+    for item in bruto:
+        if not isinstance(item, dict):
+            continue
+        inicio = item.get("inicio", item.get("start", item.get("inicioSegundos")))
+        fim = item.get("fim", item.get("end", item.get("fimSegundos")))
+        texto = item.get("texto", item.get("text", ""))
+        if inicio is None or fim is None or not str(texto).strip():
+            continue
+        cues.append({"inicio": float(inicio), "fim": float(fim),
+                     "texto": str(texto).strip()})
+    return cues
+
+
+def normalizar_payload(payload: dict) -> dict:
+    """Aliases do contrato do site (Passo 50) -> nomes internos."""
+    p = dict(payload)
+    if "fundoDesfocado" not in p and "fundo_desfocado" in p:
+        p["fundoDesfocado"] = p["fundo_desfocado"]
+    if "fundoDesfocado" in p:
+        p["fundoDesfocado"] = para_bool(p["fundoDesfocado"], True)
+    bruto_cues = p.get("legendas", p.get("cues"))
+    if bruto_cues is not None:
+        p["legendas"] = normalizar_cues(bruto_cues)
+    if not para_bool(p.get("legenda_queimada", p.get("legendaQueimada", True)), True):
+        p["legendas"] = []
+    if not p.get("idioma") and p.get("language"):
+        p["idioma"] = p["language"]
+    return p
+
+
+def rodar(comando: list[str], timeout: int = 3600) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        comando, capture_output=True, text=True, timeout=timeout, check=False
+    )
+
+
+def srt_de_cues(cues: list[dict]) -> str:
+    def fmt(seg: float) -> str:
+        ms = int(round(max(0.0, seg) * 1000))
+        h, ms = divmod(ms, 3_600_000)
+        m, ms = divmod(ms, 60_000)
+        s, ms = divmod(ms, 1000)
+        return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+    blocos = []
+    for i, cue in enumerate(cues, 1):
+        texto = str(cue.get("texto", "")).strip()
+        if not texto:
+            continue
+        blocos.append(
+            f"{i}\n{fmt(float(cue['inicio']))} --> {fmt(float(cue['fim']))}\n{texto}\n"
+        )
+    return "\n".join(blocos)
+
+
+def exportar(payload: dict, entrada_override: Path | None = None,
+             saida_override: Path | None = None) -> dict:
+    payload = normalizar_payload(payload)
+    entrada = entrada_override or validar_caminho_entrada(
+        payload.get("arquivo", ""), EXTENSOES_VIDEO)
+    saida = saida_override or validar_nome_saida(payload.get("saida", "corte.mp4"))
+    inicio = float(payload.get("inicio", 0))
+    fim = float(payload.get("fim", 0))
+    if inicio < 0 or fim <= inicio:
+        raise ValueError("Informe início e fim válidos (fim maior que início).")
+    formato = payload.get("formato", "9:16")
+    if formato not in FORMATOS:
+        raise ValueError("Formato inválido. Use 9:16, 16:9 ou 1:1.")
+    largura, altura = FORMATOS[formato]
+    fundo_desfocado = bool(payload.get("fundoDesfocado", True))
+    cues = payload.get("legendas") or []
+
+    if fundo_desfocado:
+        filtro = (
+            f"[0:v]split=2[bg][fg];"
+            f"[bg]scale={largura}:{altura}:force_original_aspect_ratio=increase,"
+            f"crop={largura}:{altura},boxblur=40:2,eq=brightness=-0.08[bgb];"
+            f"[fg]scale={largura}:{altura}:force_original_aspect_ratio=decrease[fgs];"
+            f"[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1[v]"
+        )
+    else:
+        filtro = (
+            f"[0:v]scale={largura}:{altura}:force_original_aspect_ratio=decrease,"
+            f"pad={largura}:{altura}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[v]"
+        )
+
+    arquivo_srt = None
+    rotulo_video = "[v]"
+    if cues:
+        fd, arquivo_srt = tempfile.mkstemp(suffix=".srt", prefix="corta-")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(srt_de_cues(cues))
+        # Caminho temporário gerado por nós; escapar para o filtro.
+        caminho_filtro = arquivo_srt.replace("\\", "/").replace(":", "\\:")
+        filtro += (
+            f";[v]subtitles='{caminho_filtro}':force_style="
+            f"'FontName=Arial,FontSize=18,Bold=1,PrimaryColour=&HFFFFFF,"
+            f"OutlineColour=&H000000,BorderStyle=1,Outline=2,Alignment=2,"
+            f"MarginV=60'[vout]"
+        )
+        rotulo_video = "[vout]"
+
+    comando = [
+        caminho_binario("ffmpeg") or "ffmpeg", "-y",
+        "-ss", f"{inicio:.3f}",
+        "-i", str(entrada),
+        "-t", f"{fim - inicio:.3f}",
+        "-filter_complex", filtro,
+        "-map", rotulo_video,
+        "-map", "0:a?",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+        "-c:a", "aac", "-b:a", "160k",
+        "-movflags", "+faststart",
+        str(saida),
+    ]
+    try:
+        resultado = rodar(comando)
+    finally:
+        if arquivo_srt:
+            try:
+                os.unlink(arquivo_srt)
+            except OSError:
+                pass
+    if resultado.returncode != 0:
+        trecho = (resultado.stderr or "")[-800:]
+        raise RuntimeError(f"O FFmpeg falhou ao exportar. Detalhe: {trecho}")
+    return {"ok": True, "saida": str(saida), "formato": formato,
+            "largura": largura, "altura": altura, "duracao": fim - inicio}
+
+
+def transcrever(payload: dict, entrada_override: Path | None = None) -> dict:
+    payload = normalizar_payload(payload)
+    backend = whisper_disponivel()
+    if backend is None:
+        raise RuntimeError(
+            "Transcrição local indisponível neste motor: o Whisper não está "
+            "instalado. Instale com 'pip install faster-whisper' no ambiente "
+            "do motor, ou use a chave Groq nas Configurações do Corta. "
+            "A exportação continua funcionando normalmente."
+        )
+    entrada = entrada_override or validar_caminho_entrada(
+        payload.get("arquivo", ""), EXTENSOES_VIDEO | EXTENSOES_AUDIO
+    )
+    modelo_nome = str(payload.get("modelo", "small"))
+    if modelo_nome not in {"tiny", "base", "small", "medium", "large-v3"}:
+        raise ValueError("Modelo inválido. Use tiny, base, small, medium ou large-v3.")
+    idioma = payload.get("idioma") or "pt"
+
+    if backend == "faster-whisper":
+        # O download automático do Hugging Face pode travar no protocolo
+        # Xet em algumas redes; HTTPS direto é o caminho confiável.
+        os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+        from faster_whisper import WhisperModel
+
+        # Modelo local empacotado (instalador) tem prioridade: sem rede,
+        # sem download na primeira utilização.
+        pasta_local = PASTA_MODELOS / f"faster-whisper-{modelo_nome}"
+        if not (pasta_local / "model.bin").is_file():
+            # Instalador embute o base; se pedirem outro modelo sem ele
+            # estar no disco, usa o base embutido em vez de baixar na
+            # primeira utilização (sem rede, sem espera surpresa).
+            base_local = PASTA_MODELOS / "faster-whisper-base"
+            if (base_local / "model.bin").is_file():
+                pasta_local = base_local
+                modelo_nome = "base"
+        origem = str(pasta_local) if (pasta_local / "model.bin").is_file() else modelo_nome
+        if origem not in _MODELO_CACHE:
+            _MODELO_CACHE.clear()  # um modelo por vez: protege PC fraco
+            _MODELO_CACHE[origem] = WhisperModel(
+                origem, device="cpu", compute_type="int8"
+            )
+        modelo = _MODELO_CACHE[origem]
+        inicio_t = time.time()
+        prompt = str(payload.get("prompt") or
+                     "Transcrição em português brasileiro do Corta AI Studio.")
+        segmentos_iter, info = modelo.transcribe(
+            str(entrada), language=idioma, word_timestamps=True,
+            initial_prompt=prompt,
+        )
+        segmentos = []
+        for seg in segmentos_iter:
+            palavras = [
+                {"inicio": round(float(w.start), 3), "fim": round(float(w.end), 3),
+                 "texto": w.word.strip()}
+                for w in (seg.words or [])
+            ]
+            segmentos.append(
+                {"inicio": round(float(seg.start), 3), "fim": round(float(seg.end), 3),
+                 "texto": seg.text.strip(), "palavras": palavras}
+            )
+        return {"ok": True, "backend": backend, "modelo": modelo_nome,
+                "idioma": info.language,
+                "duracaoAudio": round(float(info.duration), 3),
+                "tempoTranscricao": round(time.time() - inicio_t, 3),
+                "segmentos": segmentos}
+
+    import whisper  # openai-whisper
+
+    modelo = whisper.load_model(modelo_nome)
+    resultado = modelo.transcribe(str(entrada), language=idioma, word_timestamps=True)
+    segmentos = []
+    for seg in resultado.get("segments", []):
+        palavras = [
+            {"inicio": w["start"], "fim": w["end"], "texto": w["word"].strip()}
+            for w in seg.get("words", [])
+        ]
+        segmentos.append(
+            {"inicio": seg["start"], "fim": seg["end"],
+             "texto": seg["text"].strip(), "palavras": palavras}
+        )
+    return {"ok": True, "backend": backend,
+            "idioma": resultado.get("language", idioma), "segmentos": segmentos}
+
+
+def diagnostico() -> dict:
+    linhas = [
+        "Diagnóstico do Motor Corta AI Studio",
+        f"Versão do motor: {VERSAO}",
+        f"Python: {platform.python_version()}",
+        f"Sistema: {platform.system()} {platform.release()} ({platform.machine()})",
+        f"FFmpeg disponível: {'sim' if ffmpeg_ok() else 'NÃO'}",
+        f"Whisper local: {whisper_disponivel() or 'não instalado'}",
+        f"Tempo ligado: {int(time.time() - INICIO)}s",
+        f"Pasta de saída: {PASTA_SAIDA}",
+        "Nenhuma chave ou segredo neste relatório.",
+    ]
+    return {"ok": True, "relatorio": "\n".join(linhas)}
+
+
+class LeitorMultipart:
+    """Parser multipart/form-data em streaming (só biblioteca padrão).
+
+    O arquivo vai direto para o disco em pedaços; nunca fica inteiro
+    na memória — vídeo de 600 MB em PC fraco agradece.
+    """
+
+    def __init__(self, fluxo, restante: int, boundary: bytes):
+        self.fluxo = fluxo
+        self.restante = restante
+        self.boundary = boundary
+        self.buffer = bytearray()
+
+    def _encher(self, minimo: int = 1) -> bool:
+        while len(self.buffer) < minimo and self.restante > 0:
+            pedaco = self.fluxo.read(min(65536, self.restante))
+            if not pedaco:
+                self.restante = 0
+                break
+            self.restante -= len(pedaco)
+            self.buffer += pedaco
+        return len(self.buffer) >= minimo
+
+    def _consumir_ate(self, marcador: bytes, destino) -> bool:
+        """Escreve em destino até o marcador (sem incluí-lo)."""
+        while True:
+            pos = self.buffer.find(marcador)
+            if pos >= 0:
+                if destino is not None and pos:
+                    destino.write(bytes(self.buffer[:pos]))
+                del self.buffer[:pos + len(marcador)]
+                return True
+            # Mantém uma cauda para marcador partido entre pedaços.
+            seguro = len(self.buffer) - (len(marcador) - 1)
+            if seguro > 0:
+                if destino is not None:
+                    destino.write(bytes(self.buffer[:seguro]))
+                del self.buffer[:seguro]
+            if not self._encher(len(self.buffer) + 1):
+                return False
+
+    def partes(self):
+        """Gera (nome, nome_arquivo|None, destino) — destino é chamado
+        com um objeto de escrita e deve consumir o corpo da parte."""
+        inicial = b"--" + self.boundary
+        if not self._consumir_ate(inicial, None):
+            raise ValueError("Corpo multipart inválido (boundary não encontrado).")
+        while True:
+            if not self._encher(2):
+                return
+            if self.buffer[:2] == b"--":  # fim
+                del self.buffer[:2]
+                return
+            if self.buffer[:2] == b"\r\n":
+                del self.buffer[:2]
+            cabecalho = _Coletor()
+            if not self._consumir_ate(b"\r\n\r\n", cabecalho):
+                raise ValueError("Corpo multipart inválido (cabeçalho da parte).")
+            texto = bytes(cabecalho.dados).decode("utf-8", "replace")
+            nome = _extrair_param(texto, "name")
+            arquivo = _extrair_param(texto, "filename")
+            yield nome, arquivo
+
+
+class _Coletor:
+    def __init__(self):
+        self.dados = bytearray()
+
+    def write(self, pedaco: bytes):
+        self.dados += pedaco
+        if len(self.dados) > LIMITE_CAMPO:
+            raise ValueError("Campo do formulário grande demais.")
+
+
+def _extrair_param(cabecalho: str, param: str) -> str | None:
+    m = re.search(param + r'="([^"]*)"', cabecalho)
+    return m.group(1) if m else None
+
+
+def ler_multipart(fluxo, tamanho: int, content_type: str, pasta_tmp: Path):
+    """Retorna (campos: dict, arquivo: Path|None). Upload em pasta_tmp."""
+    m = re.search(r"boundary=([^;]+)", content_type)
+    if not m:
+        raise ValueError("multipart/form-data sem boundary.")
+    boundary = m.group(1).strip().strip('"').encode()
+    leitor = LeitorMultipart(fluxo, tamanho, boundary)
+    campos: dict = {}
+    arquivo_salvo: Path | None = None
+    delimitador = b"\r\n--" + boundary
+    for nome, nome_arquivo in leitor.partes():
+        if nome is None:
+            leitor._consumir_ate(delimitador, None)
+            continue
+        if nome_arquivo:  # parte de arquivo
+            extensao = Path(nome_arquivo).suffix.lower()
+            if extensao not in EXTENSOES_VIDEO | EXTENSOES_AUDIO:
+                leitor._consumir_ate(delimitador, None)
+                raise ValueError(f"Extensão não permitida: {extensao or '(nenhuma)'}")
+            if arquivo_salvo is not None:  # só o primeiro arquivo vale
+                leitor._consumir_ate(delimitador, None)
+                continue
+            destino = pasta_tmp / f"upload{extensao}"
+            with open(destino, "wb") as f:
+                if not leitor._consumir_ate(delimitador, f):
+                    raise ValueError("Upload interrompido.")
+            arquivo_salvo = destino
+        else:
+            coletor = _Coletor()
+            if not leitor._consumir_ate(delimitador, coletor):
+                raise ValueError("Corpo multipart interrompido.")
+            campos[nome] = bytes(coletor.dados).decode("utf-8", "replace")
+    return campos, arquivo_salvo
+
+
+class Manipulador(BaseHTTPRequestHandler):
+    server_version = f"CortaMotor/{VERSAO}"
+
+    def log_message(self, formato, *args):  # silêncio no terminal
+        pass
+
+    def _cors(self):
+        origem = self.headers.get("Origin", "")
+        if origem in ORIGENS_PERMITIDAS or PADRAO_ORIGEM_PERMITIDA.match(origem):
+            self.send_header("Access-Control-Allow-Origin", origem)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Headers",
+                             "Content-Type, X-Corta-Token")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            # Site HTTPS chamando http://127.0.0.1 (Private Network Access).
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.send_header("Access-Control-Expose-Headers", "Content-Disposition")
+            self.send_header("Access-Control-Max-Age", "86400")
+
+    def _responder(self, codigo: int, corpo: dict):
+        dados = json.dumps(corpo, ensure_ascii=False).encode("utf-8")
+        self.send_response(codigo)
+        self._cors()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(dados)))
+        self.end_headers()
+        self.wfile.write(dados)
+
+    def _responder_mp4(self, caminho: Path, nome_download: str):
+        tamanho = caminho.stat().st_size
+        self.send_response(200)
+        self._cors()
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Content-Disposition",
+                         f'attachment; filename="{nome_download}"')
+        self.send_header("Content-Length", str(tamanho))
+        self.end_headers()
+        with open(caminho, "rb") as f:
+            shutil.copyfileobj(f, self.wfile, length=262144)
+
+    def _autorizado(self) -> bool:
+        recebido = self.headers.get("X-Corta-Token", "")
+        return secrets.compare_digest(recebido, TOKEN)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._cors()
+        self.end_headers()
+
+    def do_GET(self):
+        rota = urlparse(self.path).path
+        if not self._autorizado():
+            return self._responder(401, {"ok": False, "erro":
+                "Token de pareamento ausente ou inválido."})
+        if rota == "/saude":
+            return self._responder(200, {
+                "ok": True, "versao": VERSAO,
+                "ffmpeg": ffmpeg_ok(),
+                "whisper": whisper_disponivel(),
+            })
+        if rota == "/diagnostico":
+            return self._responder(200, diagnostico())
+        return self._responder(404, {"ok": False, "erro": "Rota não encontrada."})
+
+    def do_POST(self):
+        rota = urlparse(self.path).path
+        if not self._autorizado():
+            return self._responder(401, {"ok": False, "erro":
+                "Token de pareamento ausente ou inválido."})
+        if rota not in {"/exportar", "/transcrever"}:
+            return self._responder(404, {"ok": False, "erro": "Rota não encontrada."})
+        pasta_tmp = Path(tempfile.mkdtemp(prefix="corta-motor-"))
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            tipo = self.headers.get("Content-Type", "")
+            if tamanho <= 0:
+                raise ValueError("Corpo da requisição inválido.")
+            if "multipart/form-data" in tipo:
+                if tamanho > LIMITE_UPLOAD:
+                    raise ValueError(
+                        f"Arquivo grande demais para o motor "
+                        f"(limite {LIMITE_UPLOAD // (1024 * 1024)} MB).")
+                payload, arquivo = ler_multipart(
+                    self.rfile, tamanho, tipo, pasta_tmp)
+            else:  # JSON com caminho local: uso/teste local, compatível
+                if tamanho > 5_000_000:
+                    raise ValueError("Corpo da requisição inválido.")
+                payload = json.loads(self.rfile.read(tamanho).decode("utf-8"))
+                arquivo = None
+            if rota == "/transcrever":
+                return self._responder(200, transcrever(payload, arquivo))
+            # /exportar: com upload, devolve o MP4 binário (contrato do
+            # site); com JSON/caminho local, devolve o JSON com o caminho.
+            if arquivo is not None:
+                nome = Path(str(payload.get("saida") or "corte.mp4")).name
+                if not nome.lower().endswith(".mp4"):
+                    nome += ".mp4"
+                saida_tmp = pasta_tmp / "saida.mp4"
+                exportar(payload, arquivo, saida_tmp)
+                return self._responder_mp4(saida_tmp, nome)
+            return self._responder(200, exportar(payload))
+        except ValueError as e:
+            return self._responder(400, {"ok": False, "erro": str(e)})
+        except RuntimeError as e:
+            return self._responder(503, {"ok": False, "erro": str(e)})
+        except Exception as e:  # erro inesperado, sem vazar pilha
+            return self._responder(500, {"ok": False, "erro":
+                f"Erro inesperado no motor: {type(e).__name__}"})
+        finally:
+            shutil.rmtree(pasta_tmp, ignore_errors=True)
+
+
+def main() -> int:
+    porta = int(os.environ.get("CORTA_MOTOR_PORTA", PORTA_PADRAO))
+    servidor = ThreadingHTTPServer((HOST, porta), Manipulador)
+    print(f"Motor Corta AI Studio v{VERSAO} em http://{HOST}:{porta}")
+    print(f"FFmpeg: {'ok' if ffmpeg_ok() else 'NÃO ENCONTRADO'} | "
+          f"Whisper: {whisper_disponivel() or 'não instalado'}")
+    print("Token de pareamento (cole no site uma vez):")
+    print(TOKEN)
+    print("Ctrl+C para parar.")
+    try:
+        servidor.serve_forever()
+    except KeyboardInterrupt:
+        print("\nMotor parado.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
