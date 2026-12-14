@@ -176,7 +176,7 @@ export function buildGeminiClipSelectionBody(
   // No último degrau os quadros saem: payload bem menor e só texto.
   if (rung < 2) {
     let totalBytes = 0;
-    for (const frame of parsed.visualEvidence) {
+    for (const frame of parsed.visualEvidence ?? []) {
       const decoded = decodeJpegDataUrl(frame.imageData);
       totalBytes += decoded.byteLength;
       if (totalBytes > GEMINI_CLIP_SELECTION_MAX_INLINE_BYTES) {
@@ -186,7 +186,7 @@ export function buildGeminiClipSelectionBody(
       parts.push({ inlineData: { mimeType: "image/jpeg", data: decoded.data } });
     }
   }
-  const generationConfig: Record<string, unknown> = {
+  const generationConfig: { temperature: number; maxOutputTokens: number; thinkingConfig: { thinkingLevel: string }; responseMimeType?: string; responseFormat?: unknown } = {
     temperature: rung === 2 ? 0.2 : 0.35,
     maxOutputTokens: GEMINI_CLIP_SELECTION_MAX_OUTPUT_TOKENS,
     thinkingConfig: { thinkingLevel: "minimal" },
@@ -279,21 +279,21 @@ function sanitizeClip(value: unknown): Clip | null {
     if (!hashtags.includes(fallback)) hashtags.push(fallback);
   }
   const clip: Clip = { title, hook, start, end, score, reason, hashtags };
-  const rawKeyframes = record.cropKeyframes;
+  const rawKeyframes = record["cropKeyframes"];
   if (Array.isArray(rawKeyframes)) {
     const keyframes: NonNullable<Clip["cropKeyframes"]> = [];
     for (const item of rawKeyframes) {
       const frame = asRecord(item);
       if (!frame) continue;
-      const at = coerceNumber(frame.at);
-      const x = coerceNumber(frame.x);
+      const at = coerceNumber(frame["at"]);
+      const x = coerceNumber(frame["x"]);
       if (at === null || x === null || at < start || at > end) continue;
       const keyframe: NonNullable<Clip["cropKeyframes"]>[number] = {
         at,
         x: Math.min(100, Math.max(0, x)),
       };
-      if (typeof frame.easing === "string" && VALID_EASINGS.has(frame.easing)) {
-        keyframe.easing = frame.easing as NonNullable<typeof keyframe.easing>;
+      if (typeof frame["easing"] === "string" && VALID_EASINGS.has(frame["easing"])) {
+        keyframe.easing = frame["easing"] as NonNullable<typeof keyframe.easing>;
       }
       keyframes.push(keyframe);
       if (keyframes.length >= 12) break;
@@ -307,8 +307,8 @@ function coerceClips(raw: unknown, maxClips: number): Clip[] | null {
   const record = asRecord(raw);
   const list = Array.isArray(raw)
     ? raw
-    : Array.isArray(record?.clips)
-      ? record.clips
+    : Array.isArray(record?.["clips"])
+      ? record["clips"]
       : record
         ? [record]
         : [];
@@ -341,20 +341,20 @@ function parseClipsFromText(text: string, maxClips: number): Clip[] | null {
   return salvaged.length ? salvaged : null;
 }
 
-function extractCandidateText(payload: unknown): { text: string; finishReason?: string } {
+function extractCandidateText(payload: unknown): { text: string; finishReason?: string | undefined } {
   const data = asRecord(payload);
-  const candidates = Array.isArray(data?.candidates) ? data.candidates : [];
+  const candidates = Array.isArray(data?.["candidates"]) ? data.candidates : [];
   const candidate = asRecord(candidates[0]);
-  const finishReason = typeof candidate?.finishReason === "string" ? candidate.finishReason : undefined;
-  const content = asRecord(candidate?.content);
-  const parts = Array.isArray(content?.parts) ? content.parts : [];
+  const finishReason = typeof candidate?.["finishReason"] === "string" ? candidate.finishReason : undefined;
+  const content = asRecord(candidate?.["content"]);
+  const parts = Array.isArray(content?.["parts"]) ? content.parts : [];
   const texts: string[] = [];
   for (const part of parts) {
     const record = asRecord(part);
     // Parts de pensamento (thought) não são a resposta: juntá-las ao JSON
     // era uma causa provável de parse falhando com a resposta presente.
-    if (!record || record.thought === true) continue;
-    if (typeof record.text === "string") texts.push(record.text);
+    if (!record || record["thought"] === true) continue;
+    if (typeof record["text"] === "string") texts.push(record["text"]);
   }
   return { text: texts.join(""), finishReason };
 }
