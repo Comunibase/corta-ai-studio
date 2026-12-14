@@ -210,7 +210,7 @@ describe("Passo 47: escada de recuperação da seleção de cortes", () => {
 
   it("falha final carrega diagnóstico copiável sem a chave", async () => {
     const prose = `Não vou responder em JSON. ${"x".repeat(400)}`;
-    const fetcher = vi.fn().mockResolvedValue(textResponse(prose));
+    const fetcher = vi.fn().mockImplementation(async () => textResponse(prose));
     const error = await selectClipsWithGemini(input, consent, "test-key", fetcher).catch(
       (caught: unknown) => caught,
     );
