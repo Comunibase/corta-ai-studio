@@ -267,7 +267,7 @@ export function geminiDetailsFromText(
 }
 
 export function getGeminiErrorDetails(error: unknown): GeminiErrorDetails | null {
-  if (error instanceof GeminiJsonError) return error.details ?? null;
+  if (error instanceof GeminiJsonError) return error.details ?? null; if (error instanceof Error && error.name === "GeminiTimeoutError") return { stage: "seleção de cortes", detail: (error as { details?: string }).details };
   if (error && typeof error === "object" && "details" in error) {
     const details = (error as { details?: unknown }).details;
     if (details && typeof details === "object" && "stage" in details) {
