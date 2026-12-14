@@ -1,6 +1,6 @@
 import { createMultimodalResultSchema, type MultimodalResult } from "./multimodal-contract";
 import type { GeminiPilotConsent } from "./gemini-pilot.server";
-import { parseYouTubeUrl } from "./youtube";
+import { parseYouTubeUrl } from "./youtube"; import { GeminiJsonError, parseGeminiJson, withGeminiJsonRetry } from "./gemini-json";
 
 export const GEMINI_YOUTUBE_MODEL = "gemini-3.5-flash-lite";
 export const MAX_YOUTUBE_ANALYSIS_OUTPUT_TOKENS = 7_000;
@@ -130,7 +130,7 @@ function parseModelJson(text: string): unknown {
     .trim();
 
   try {
-    return JSON.parse(unfenced);
+    return parseGeminiJson(unfenced);
   } catch {
     // Continue only to locate a complete JSON object inside surrounding prose.
   }
@@ -157,7 +157,7 @@ function parseModelJson(text: string): unknown {
         try {
           return JSON.parse(unfenced.slice(start, index + 1));
         } catch {
-          throw new Error("Gemini retornou JSON inválido ou incompleto.");
+          throw new GeminiJsonError("Gemini retornou JSON inválido ou incompleto. Tente rodar de novo; se continuar, tente com um vídeo menor.");
         }
       }
     }
@@ -194,7 +194,7 @@ export async function analyzeYouTubeWithGeminiPilot(
   retryOptions: GeminiRetryOptions = {},
 ): Promise<{ duration: number; clips: MultimodalResult["clips"] }> {
   if (!apiKey.trim()) throw new Error("GEMINI_API_KEY não configurada.");
-  const body = buildGeminiYouTubeInteractionBody(request);
+  const body = buildGeminiYouTubeInteractionBody(request); return withGeminiJsonRetry(async () => {
   const retry = { ...DEFAULT_RETRY_OPTIONS, ...retryOptions };
   const maxAttempts = Math.max(1, Math.min(3, Math.floor(retry.maxAttempts)));
   let response: Response | undefined;
