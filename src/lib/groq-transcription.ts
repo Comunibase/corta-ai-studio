@@ -69,7 +69,7 @@ export function parseGroqTranscriptionResponse(
   chunkEnd: number,
 ): Segment | null {
   if (!payload || typeof payload !== "object") {
-    throw new GroqTranscriptionError(describeGroqTranscriptionError(502), 502);
+    throw new GroqTranscriptionError(describeGroqTranscriptionError(502), 502, { stage: "leitura da resposta da transcrição Groq", providerMessage: extractGroqProviderMessage(payload) });
   }
   const words = validWords(payload)
     .map((w) => ({
@@ -112,11 +112,44 @@ export async function transcribeBlobWithGroq(args: {
     });
   } catch (error) {
     if (args.signal?.aborted || (error as Error)?.name === "AbortError") throw error;
-    throw new GroqTranscriptionError(describeGroqTranscriptionError(null), null);
+    throw new GroqTranscriptionError(describeGroqTranscriptionError(null), null, { stage: `transcrição Groq (trecho ${args.chunkStart}–${args.chunkEnd}s)`, providerMessage: sanitizeGroqProviderMessage((error as Error)?.message ?? "", args.apiKey) || null });
   }
-  if (!res.ok) {
-    throw new GroqTranscriptionError(describeGroqTranscriptionError(res.status), res.status);
-  }
+  if (!res.ok) { const body = await res.text().catch(() => ""); let payload: unknown = body; try { payload = JSON.parse(body); } catch { /* corpo em texto puro: usa como mensagem do provedor */ } const providerMessage = extractGroqProviderMessage(payload); throw new GroqTranscriptionError(describeGroqTranscriptionError(res.status), res.status, { stage: `transcrição Groq (trecho ${args.chunkStart}–${args.chunkEnd}s)`, providerMessage: providerMessage ? sanitizeGroqProviderMessage(providerMessage, args.apiKey) : null }); }
   const payload: unknown = await res.json().catch(() => null);
   return parseGroqTranscriptionResponse(payload, args.chunkStart, args.chunkEnd);
+}
+
+
+export function sanitizeGroqProviderMessage(message: string, apiKey?: string): string {
+  let sanitized = message;
+  if (apiKey) sanitized = sanitized.split(apiKey).join("[chave removida]");
+  sanitized = sanitized
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [chave removida]")
+    .replace(/\bgsk_[A-Za-z0-9_-]+\b/g, "[chave removida]")
+    .replace(/\s+/g, " ")
+    .trim();
+  return sanitized.length > 500 ? `${sanitized.slice(0, 500)}…` : sanitized;
+}
+
+export function extractGroqProviderMessage(payload: unknown): string | null {
+  if (typeof payload === "string") return payload.trim() ? payload : null;
+  if (!payload || typeof payload !== "object") return null;
+  const record = payload as { error?: unknown; message?: unknown };
+  if (typeof record.message === "string" && record.message.trim()) return record.message;
+  if (typeof record.error === "string" && record.error.trim()) return record.error;
+  if (record.error && typeof record.error === "object") {
+    const nested = (record.error as { message?: unknown }).message;
+    if (typeof nested === "string" && nested.trim()) return nested;
+  }
+  return null;
+}
+
+export function formatGroqErrorDetails(error: GroqTranscriptionError): string {
+  return [
+    "Erro na transcrição com a chave Groq",
+    `Etapa: ${error.stage}`,
+    `Status HTTP: ${error.status ?? "sem resposta (rede)"}`,
+    `Mensagem: ${error.message}`,
+    `Mensagem do provedor: ${error.providerMessage ?? "não informada"}`,
+  ].join(String.fromCharCode(10));
 }
