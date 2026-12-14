@@ -278,7 +278,7 @@ export async function generateSecondHook(
         "Sem chave Gemini cadastrada, gerei uma variação local simples a partir do título/gancho atual. Você também pode escrever o Gancho B manualmente.",
     };
   }
-  const fetchImpl = options.fetchImpl ?? fetch; return withGeminiJsonRetry(async () => {
+  const fetchImpl = options.fetchImpl ?? fetch; return withGeminiJsonRetry(async (_attemptIndex, signal) => {
   let response: Response;
   try {
     response = await fetchImpl(
@@ -287,10 +287,10 @@ export async function generateSecondHook(
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify(buildSecondHookPromptBody(input)),
-        signal: options.signal ?? null,
+        signal,
       },
     );
-  } catch {
+  } catch (error) { if (error instanceof Error && (error.name === "AbortError" || error.name === "GeminiTimeoutError")) throw error;
     throw new Error(
       "Não consegui falar com o Gemini agora. Confira sua conexão ou escreva o Gancho B manualmente.",
     );
@@ -311,5 +311,5 @@ export async function generateSecondHook(
   return {
     phrase: (() => { assertGeminiNotBlocked(data); try { return parseSecondHookPhrase(extractGeminiText(data), input.currentHook); } catch (error) { throw new GeminiJsonError(error instanceof Error ? error.message : undefined); } })(),
     source: "ai",
-    notice: "Gancho B sugerido com IA usando a sua chave Gemini. Edite à vontade antes de exportar.", }; });
+    notice: "Gancho B sugerido com IA usando a sua chave Gemini. Edite à vontade antes de exportar.", }; }, { timeoutMs: 45_000, label: "o gancho", signal: options.signal });
 }
