@@ -3,7 +3,7 @@ import {
   GEMINI_HOOK_PHRASE_MAX_OUTPUT_TOKENS,
   GEMINI_HOOK_PHRASE_MODEL,
 
-} from "./gemini-hook-phrase";
+} from "./gemini-hook-phrase"; import { assertGeminiNotBlocked, GeminiJsonError, parseGeminiJson, withGeminiJsonRetry } from "./gemini-json";
 
 // Passo 36 — testar dois ganchos (Premium, sem bloquear o uso).
 // O Gancho B fica guardado à parte, por corte, e só vira o gancho oficial
@@ -101,7 +101,7 @@ export function parseSecondHookPhrase(raw: unknown, currentHook: string): string
   let text = "";
   if (typeof raw === "string") {
     const fenced = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
-    if (fenced.startsWith("{")) {
+    if (/[{[]/.test(fenced)) {
       try {
         return parseSecondHookPhrase(JSON.parse(fenced) as unknown, currentHook);
       } catch (error) {
@@ -250,7 +250,7 @@ export function buildSecondHookPromptBody(input: SecondHookInput) {
     generationConfig: {
       temperature: 0.8,
       maxOutputTokens: GEMINI_HOOK_PHRASE_MAX_OUTPUT_TOKENS,
-      responseMimeType: "application/json",
+      responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { hookPhrase: { type: "STRING" } }, required: ["hookPhrase"] },
     },
   };
 }
@@ -278,7 +278,7 @@ export async function generateSecondHook(
         "Sem chave Gemini cadastrada, gerei uma variação local simples a partir do título/gancho atual. Você também pode escrever o Gancho B manualmente.",
     };
   }
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? fetch; return withGeminiJsonRetry(async () => {
   let response: Response;
   try {
     response = await fetchImpl(
