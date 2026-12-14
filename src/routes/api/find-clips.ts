@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { isSameOriginBrowserRequest } from "@/lib/request-origin.server";
 import { readLimitedBody } from "@/lib/limited-body.server";
 import { finalizeSelectedClips, findClipsInputSchema } from "@/lib/find-clips-shared";
-import { selectClipsWithGemini, GeminiClipSelectionProviderError } from "@/lib/gemini-clip-selection.server";
+import { selectClipsWithGemini, GeminiClipSelectionProviderError } from "@/lib/gemini-clip-selection.server"; import { isGeminiTimeoutError } from "@/lib/gemini-timeout";
 
 const MAX_REQUEST_BYTES = 6 * 1024 * 1024;
 
@@ -71,7 +71,7 @@ export const Route = createFileRoute("/api/find-clips")({
 
           stage = "calling-gemini";
           try {
-            const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)]);
+            const signal = AbortSignal.any([request.signal, AbortSignal.timeout(255_000)]);
             const output = await selectClipsWithGemini(
               parsed.data,
               { acceptedFreeTierDataUse: true, videoVisibility: "test" },
@@ -85,7 +85,7 @@ export const Route = createFileRoute("/api/find-clips")({
             }
             return jsonResponse({ ok: true, clips: distributedClips }, 200);
           } catch (error) {
-            if (request.signal.aborted || (error as Error)?.name === "AbortError") {
+            if (isGeminiTimeoutError(error)) { return jsonResponse({ ok: false, message: error.message, diagnostic: { stage, errorType: "GeminiTimeoutError", details: error.details } }, 504); } if (request.signal.aborted || (error as Error)?.name === "AbortError") {
               return new Response(null, { status: 499 });
             }
             const upstreamStatus = error instanceof GeminiClipSelectionProviderError ? error.status : 502;
