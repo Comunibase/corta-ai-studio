@@ -285,7 +285,7 @@ export interface BrollSuggestionDeps {
   /** Chave Gemini do usuário; só vai para o Google, nunca para o nosso servidor. */
   geminiApiKey?: string | null;
   /** Provedor de texto injetável para testes (mock). */
-  callText?: (prompt: string) => Promise<string>;
+  callText?: (prompt: string, signal?: AbortSignal) => Promise<string>;
 }
 
 export interface BrollSuggestionResult {
@@ -295,7 +295,7 @@ export interface BrollSuggestionResult {
   notice?: string;
 }
 
-async function callGeminiText(apiKey: string, prompt: string): Promise<string> { const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", responseSchema: { type: "ARRAY", items: { type: "OBJECT", properties: { start: { type: "NUMBER" }, duration: { type: "NUMBER" }, quote: { type: "STRING" }, termPt: { type: "STRING" }, termEn: { type: "STRING" } }, required: ["start", "quote", "termPt", "termEn"] } }, maxOutputTokens: 2048 } }) }); if (!response.ok) throw new Error(describeUserGeminiError(response.status)); const payload = (await response.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }; assertGeminiNotBlocked(payload); const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? ""; if (!text) throw new GeminiJsonError("A IA devolveu as sugestões em um formato inválido. Tente rodar de novo; se continuar, tente com um vídeo menor."); return text; } export async function suggestBrollFromSpeech(
+async function callGeminiText(apiKey: string, prompt: string, signal?: AbortSignal): Promise<string> { const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", responseSchema: { type: "ARRAY", items: { type: "OBJECT", properties: { start: { type: "NUMBER" }, duration: { type: "NUMBER" }, quote: { type: "STRING" }, termPt: { type: "STRING" }, termEn: { type: "STRING" } }, required: ["start", "quote", "termPt", "termEn"] } }, maxOutputTokens: 2048 } }), signal }); if (!response.ok) throw new Error(describeUserGeminiError(response.status)); const payload = (await response.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }; assertGeminiNotBlocked(payload); const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? ""; if (!text) throw new GeminiJsonError("A IA devolveu as sugestões em um formato inválido. Tente rodar de novo; se continuar, tente com um vídeo menor."); return text; } export async function suggestBrollFromSpeech(
   words: TimedWord[],
   options: BrollSuggestionOptions,
   deps: BrollSuggestionDeps = {},
@@ -309,8 +309,8 @@ async function callGeminiText(apiKey: string, prompt: string): Promise<string> {
   if (apiKey || deps.callText) {
     try {
       const callText =
-        deps.callText ?? ((prompt: string) => callGeminiText(apiKey as string, prompt));
-      const text = await withGeminiJsonRetry(async () => { const rawText = await callText(buildBrollSuggestionPrompt(words, options)); parseBrollSuggestionsResponse(rawText); return rawText; });
+        deps.callText ?? ((prompt: string, signal?: AbortSignal) => callGeminiText(apiKey as string, prompt, signal));
+      const text = await withGeminiJsonRetry(async (_attemptIndex, signal) => { const rawText = await callText(buildBrollSuggestionPrompt(words, options), signal); parseBrollSuggestionsResponse(rawText); return rawText; }, { timeoutMs: 60_000, label: "o B-roll" });
       const suggestions = finalizeBrollSuggestions(
         parseBrollSuggestionsResponse(text),
         words,
