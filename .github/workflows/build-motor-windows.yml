@@ -84,6 +84,10 @@ jobs:
           $p = Start-Process "dist/CortaMotor/CortaMotor.exe" -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow
           if (Test-Path $env:CORTA_MOTOR_SELFTEST_LOG) { Get-Content $env:CORTA_MOTOR_SELFTEST_LOG } else { throw "Selftest não gerou log" }
           if ($p.ExitCode -ne 0) { throw "Selftest do motor falhou: $($p.ExitCode)" }
+          $log = Get-Content $env:CORTA_MOTOR_SELFTEST_LOG -Raw
+          foreach ($marcador in @("FFmpeg: OK", "Whisper: OK", "Modelo base: OK", "Transcrição sintética: OK", "SELFTEST OK")) {
+            if ($log -notmatch [regex]::Escape($marcador)) { throw "Selftest sem marcador obrigatório: $marcador" }
+          }
 
       - name: Instalar Inno Setup
         run: choco install innosetup -y --no-progress
