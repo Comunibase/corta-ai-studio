@@ -10,6 +10,7 @@ import { generateVideoIdeas, type VideoIdea } from "@/lib/ideas";
 import { YouTubeIdeaSearch } from "./YouTubeIdeaSearch";
 import type { ResolvedTheme, ThemePreference } from "@/lib/theme";
 import { ApiKeysSettings } from "./ApiKeysSettings";
+import { MotorLocalSettings } from "./MotorLocalSettings";
 
 export function IdeasScreen({ onUseIdea }: { onUseIdea: () => void }) {
   const [topic, setTopic] = useState("");
@@ -207,7 +208,9 @@ export function SettingsScreen({
         </p>
       </div>
 
-            <ApiKeysSettings />
+            <ApiKeysSettings />     
+            <MotorLocalSettings />
     </section>
   );
 }
+
