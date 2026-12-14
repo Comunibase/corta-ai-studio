@@ -15,9 +15,9 @@ export const GEMINI_BLOCKED_USER_MESSAGE =
   "A IA não conseguiu responder a este conteúdo. Tente rodar de novo ou usar outro trecho do vídeo.";
 
 /** Erro de parse/formato da resposta do Gemini: vale tentar a chamada 1 vez mais. */
-export class GeminiJsonError extends Error {
-  constructor(message: string = GEMINI_JSON_USER_MESSAGE) {
-    super(message);
+export class GeminiJsonError extends Error { readonly details?: GeminiErrorDetails;
+  constructor(message: string = GEMINI_JSON_USER_MESSAGE, details?: GeminiErrorDetails) {
+    super(message); this.details = details;
     this.name = "GeminiJsonError";
   }
 }
@@ -164,10 +164,10 @@ function repairVariants(candidate: string): string[] {
  * GeminiJsonError (mensagem amigável) para resposta vazia ou irreparável.
  */
 export function parseGeminiJson<T = unknown>(text: unknown): T {
-  if (typeof text !== "string" || !text.trim()) throw new GeminiJsonError();
+  if (typeof text !== "string" || !text.trim()) throw new GeminiJsonError(GEMINI_JSON_USER_MESSAGE, geminiDetailsFromText("parse do JSON da IA", text));
   const clean = text.replace(/^\uFEFF/, "");
   const start = clean.search(/[{[]/);
-  if (start < 0) throw new GeminiJsonError();
+  if (start < 0) throw new GeminiJsonError(GEMINI_JSON_USER_MESSAGE, geminiDetailsFromText("parse do JSON da IA", text));
   const scan = scanJson(clean, start);
   const candidate =
     scan.endIndex !== null
@@ -180,7 +180,7 @@ export function parseGeminiJson<T = unknown>(text: unknown): T {
       // tenta o próximo reparo
     }
   }
-  throw new GeminiJsonError();
+  throw new GeminiJsonError(GEMINI_JSON_USER_MESSAGE, geminiDetailsFromText("parse do JSON da IA", text));
 }
 
 /** Versão que devolve null em vez de lançar, para fallbacks locais. */
@@ -216,11 +216,11 @@ export function assertGeminiNotBlocked(payload: unknown): void {
   };
   const blockReason = data.promptFeedback?.blockReason;
   if (typeof blockReason === "string" && blockReason && blockReason !== "BLOCK_REASON_UNSPECIFIED") {
-    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE);
+    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE, { stage: "resposta bloqueada pela IA", finishReason: blockReason, responseLength: 0, responsePreview: "" });
   }
   const finishReason = data.candidates?.[0]?.finishReason;
   if (typeof finishReason === "string" && BLOCKED_FINISH_REASONS.has(finishReason)) {
-    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE);
+    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE, { stage: "resposta bloqueada pela IA", finishReason, responseLength: 0, responsePreview: "" });
   }
 }
 
@@ -238,4 +238,80 @@ export async function withGeminiJsonRetry<T>(
     if (!(error instanceof GeminiJsonError)) throw error;
     return attempt(1);
   }
+}
+
+/** Diagnóstico copiável do erro da IA: sem chave e sem a transcrição inteira. */
+export type GeminiErrorDetails = {
+  stage: string;
+  finishReason?: string;
+  responseLength?: number;
+  responsePreview?: string;
+  detail?: string;
+  attempts?: string[];
+};
+
+export function geminiDetailsFromText(
+  stage: string,
+  text: unknown,
+  finishReason?: string,
+  detail?: string,
+): GeminiErrorDetails {
+  const raw = typeof text === "string" ? text : "";
+  return {
+    stage,
+    finishReason,
+    responseLength: raw.length,
+    responsePreview: raw.slice(0, 300),
+    detail,
+  };
+}
+
+export function getGeminiErrorDetails(error: unknown): GeminiErrorDetails | null {
+  if (error instanceof GeminiJsonError) return error.details ?? null;
+  if (error && typeof error === "object" && "details" in error) {
+    const details = (error as { details?: unknown }).details;
+    if (details && typeof details === "object" && "stage" in details) {
+      return details as GeminiErrorDetails;
+    }
+  }
+  return null;
+}
+
+export function formatGeminiErrorDetails(details: GeminiErrorDetails): string {
+  const preview = (details.responsePreview ?? "")
+    .slice(0, 300)
+    .replace(/AIza[0-9A-Za-z_-]+/g, "[chave removida]");
+  const lines = [
+    "Detalhes do erro da IA (CortaAI Studio)",
+    `Etapa: ${details.stage}`,
+    `finishReason: ${details.finishReason ?? "não informado"}`,
+    `Tamanho da resposta: ${details.responseLength ?? preview.length} caracteres`,
+  ];
+  if (details.attempts?.length) {
+    lines.push("Tentativas:", ...details.attempts.map((attempt) => `- ${attempt}`));
+  }
+  if (details.detail) lines.push(`Detalhe: ${details.detail}`);
+  lines.push("Primeiros 300 caracteres da resposta da IA:", preview || "(resposta vazia)");
+  return lines.join("\n");
+}
+
+/**
+ * Salvamento parcial: extrai todos os objetos JSON completos e balanceados
+ * do texto, mesmo quando o objeto/array externo veio truncado (MAX_TOKENS).
+ * Objetos internos também podem aparecer; quem chama filtra os válidos.
+ */
+export function salvageCompleteJsonObjects(text: string): unknown[] {
+  const salvaged: unknown[] = [];
+  for (let i = 0; i < text.length && salvaged.length < 50; i++) {
+    if (text[i] !== "{") continue;
+    const scan = scanJson(text, i);
+    if (scan.endIndex === null) continue;
+    try {
+      salvaged.push(JSON.parse(normalizeQuotes(text.slice(i, scan.endIndex + 1))));
+      i = scan.endIndex;
+    } catch {
+      // objeto balanceado mas inválido: segue procurando os próximos
+    }
+  }
+  return salvaged;
 }
