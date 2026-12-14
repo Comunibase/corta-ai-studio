@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   detectarMotorLocal,
+    exportarPeloMotor,
   lerTokenMotorLocal,
   salvarTokenMotorLocal,
 } from "./motor-local";
@@ -84,5 +85,55 @@ describe("detectarMotorLocal", () => {
         headers: { "X-Corta-Token": "salvo-123" },
       }),
     );
+  });
+});
+
+describe("exportarPeloMotor", () => {
+  it("envia arquivo, trecho, formato, fundo e cues e devolve o MP4", async () => {
+    const fetchFn = vi.fn(async () =>
+      new Response(new Blob(["mp4"], { type: "video/mp4" }), { status: 200 }),
+    );
+    const video = await exportarPeloMotor({
+      arquivo: new Blob(["origem"], { type: "video/mp4" }),
+      nomeArquivo: "origem.mp4",
+      inicio: 10,
+      fim: 25.5,
+      formato: "9:16",
+      fundoDesfocado: true,
+      cues: [{ inicio: 0, fim: 2, texto: "Olá" }],
+      token: "abc",
+      fetchFn,
+    });
+    expect(video.size).toBeGreaterThan(0);
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:5189/exportar");
+    expect(init.method).toBe("POST");
+    expect(init.headers).toEqual({ "X-Corta-Token": "abc" });
+    const corpo = init.body as FormData;
+    expect(corpo.get("inicio")).toBe("10");
+    expect(corpo.get("fim")).toBe("25.5");
+    expect(corpo.get("formato")).toBe("9:16");
+    expect(corpo.get("fundo_desfocado")).toBe("true");
+    expect(JSON.parse(String(corpo.get("cues")))).toEqual([
+      { inicio: 0, fim: 2, texto: "Olá" },
+    ]);
+    expect(corpo.get("arquivo")).toBeInstanceOf(Blob);
+  });
+
+  it("transforma falha do motor em mensagem simples", async () => {
+    const fetchFn = vi.fn(async () =>
+      respostaJson({ erro: "FFmpeg não encontrado no motor." }, 500),
+    );
+    await expect(
+      exportarPeloMotor({
+        arquivo: new Blob(["x"]),
+        inicio: 0,
+        fim: 5,
+        formato: "16:9",
+        fundoDesfocado: false,
+        token: "abc",
+        fetchFn,
+      }),
+    ).rejects.toThrow("FFmpeg não encontrado no motor.");
   });
 });
