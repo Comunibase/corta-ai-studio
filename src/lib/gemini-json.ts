@@ -1,4 +1,4 @@
-// Parser tolerante para respostas JSON do Gemini.
+import { withGeminiTimeout } from "./gemini-timeout"; // Parser tolerante para respostas JSON do Gemini.
 //
 // Mesmo pedindo responseMimeType "application/json", o modelo às vezes
 // devolve o JSON cercado por markdown (```json), com prosa antes/depois,
@@ -229,14 +229,14 @@ export function assertGeminiNotBlocked(payload: unknown): void {
  * (GeminiJsonError), tenta automaticamente mais 1 vez antes de desistir.
  * Outros erros (rede, chave, HTTP) não são repetidos aqui.
  */
-export async function withGeminiJsonRetry<T>(
-  attempt: (attemptIndex: number) => Promise<T>,
+export interface GeminiJsonRetryOptions { timeoutMs?: number; label?: string; signal?: AbortSignal; } export const GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS = 60_000; export async function withGeminiJsonRetry<T>(
+  attempt: (attemptIndex: number, signal: AbortSignal) => Promise<T>, options: GeminiJsonRetryOptions = {},
 ): Promise<T> {
   try {
-    return await attempt(0);
+    return await withGeminiTimeout(options.label ?? "a geração com IA", options.timeoutMs ?? GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS, (signal) => attempt(0, signal), options.signal);
   } catch (error) {
     if (!(error instanceof GeminiJsonError)) throw error;
-    return attempt(1);
+    return withGeminiTimeout(options.label ?? "a geração com IA", options.timeoutMs ?? GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS, (signal) => attempt(1, signal), options.signal);
   }
 }
 
