@@ -1,21 +1,13 @@
 // Passo 25: transcrição direta do navegador para a Groq com a chave do
 // próprio usuário (Whisper, timestamps por palavra). A chave vai só no
 // cabeçalho Authorization para a Groq: nunca para o nosso servidor, nunca
-// em URL, log ou mensagem de erro (o corpo do erro do provedor é descartado).
+// em URL, log ou mensagem de erro (do corpo do erro só se extrai a mensagem do provedor, sanitizada, sem a chave).
 import type { Segment } from "./clips";
 
 export const GROQ_TRANSCRIPTION_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 export const GROQ_TRANSCRIPTION_MODEL = "whisper-large-v3-turbo";
 
-export class GroqTranscriptionError extends Error {
-  constructor(
-    message: string,
-    readonly status: number | null,
-  ) {
-    super(message);
-    this.name = "GroqTranscriptionError";
-  }
-}
+export class GroqTranscriptionError extends Error { readonly stage: string; readonly providerMessage: string | null; constructor(message: string, readonly status: number | null, details: { stage?: string; providerMessage?: string | null } = {}) { super(message); this.name = "GroqTranscriptionError"; this.stage = details.stage ?? "transcrição Groq"; this.providerMessage = details.providerMessage ? sanitizeGroqProviderMessage(details.providerMessage) : null; } }
 
 export function describeGroqTranscriptionError(status: number | null): string {
   if (status === 401 || status === 403)
