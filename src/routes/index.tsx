@@ -28,7 +28,7 @@ import { exportLocalProjectBackup, importLocalProjectBackup } from "@/lib/projec
 import { detectSceneChanges, type SceneChange } from "@/lib/scene-detection";
 import { readGroqTranscriptionNoticeAcknowledged, resolveUserApiKey, saveGroqTranscriptionNoticeAcknowledged } from "@/lib/api-keys";
 import { GroqTranscriptionError } from "@/lib/groq-transcription";
-import { UserGeminiError, findClipsWithUserGeminiKey } from "@/lib/user-gemini-client"; import { formatGeminiErrorDetails, getGeminiErrorDetails, type GeminiErrorDetails } from "@/lib/gemini-json";
+import { UserGeminiError, findClipsWithUserGeminiKey } from "@/lib/user-gemini-client"; import { withGeminiTimeout } from "@/lib/gemini-timeout"; import { formatGeminiErrorDetails, getGeminiErrorDetails, type GeminiErrorDetails } from "@/lib/gemini-json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -844,7 +844,7 @@ function Index() {
   const [view, setView] = useState<AppSection>("inicio"); const { preference: themePreference, resolvedTheme, setPreference: setThemePreference } = useTheme(); const navigateTo = (section: AppSection) => { setView(section); if (section === "projetos") { setTimeout(() => { document.getElementById("project-library")?.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); } else { requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" })); } }; const scrollToProjects = () => { navigateTo("projetos");
   };
 
-  const reset = () => { setView("inicio");
+  const [analysisDetail, setAnalysisDetail] = useState<string | undefined>(undefined); const cancelAnalysis = () => { abort.current?.abort(); visualCaptureAbort.current?.abort(); audioCaptureAbort.current?.abort(); setAnalysisDetail(undefined); setPhase({ kind: "idle" }); setView("inicio"); toast.info("Análise cancelada. Seu progresso foi salvo para retomar depois."); void refreshSavedJobs(); }; const reset = () => { setView("inicio");
     uploadAttempt.current += 1;
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
@@ -876,7 +876,7 @@ function Index() {
       toast.error(`O arquivo passa de ${MAX_FILE_MB} MB.`);
       return;
     }
-    const attempt = ++uploadAttempt.current; setAiErrorDetails(null);
+    const attempt = ++uploadAttempt.current; setAiErrorDetails(null); setAnalysisDetail(undefined);
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
     audioCaptureAbort.current?.abort();
@@ -1035,7 +1035,7 @@ function Index() {
         "A seleção inteligente enviará a transcrição e até 24 quadros JPEG selecionados deste vídeo ao Google Gemini. Você confirma o uso do nível gratuito? O Google informa que dados enviados nesse nível podem ser usados para melhorar seus produtos. Use somente vídeos próprios, públicos ou de teste, sem conteúdo privado ou sensível."
       );
       if (!consented) {
-        toast.info("Seleção cancelada. Nenhum dado foi enviado ao Gemini.");
+        toast.info("Seleção cancelada. Nenhum dado foi enviado ao Gemini."); setAnalysisDetail(undefined); setPhase({ kind: "idle" }); setView("inicio"); void refreshSavedJobs();
         return;
       }
         const findClipsInput = {
@@ -1052,34 +1052,33 @@ function Index() {
           acceptedFreeTierDataUse: true,
           videoVisibility: "test",
         } as const;
-        const findClipsOnServer = async (): Promise<Awaited<ReturnType<typeof findClipsWithUserGeminiKey>>> => {
+        const findClipsOnServer = async (): Promise<Awaited<ReturnType<typeof findClipsWithUserGeminiKey>>> => withGeminiTimeout("a seleção de cortes no servidor", 270_000, async (signal) => {
           const response = await fetch("/api/find-clips", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ ...findClipsInput, consent }),
-            signal: controller.signal,
+            body: JSON.stringify({ ...findClipsInput, consent }), signal,
+          
           });
           const res = (await response.json().catch(() => null)) as {
             ok?: boolean; message?: string; clips?: Awaited<ReturnType<typeof findClipsWithUserGeminiKey>>;
-            diagnostic?: { stage?: string; errorType?: string; status?: number; detail?: string };
+            diagnostic?: { stage?: string; errorType?: string; status?: number; detail?: string; details?: string };
           } | null;
           if (controller.signal.aborted) return [];
           if (!response.ok || !res?.ok || !Array.isArray(res.clips)) {
             const diagnostic = res?.diagnostic?.stage
-              ? ` [etapa: ${res.diagnostic.stage}; HTTP: ${res.diagnostic.status ?? "n/d"}; tipo: ${res.diagnostic.errorType ?? "unknown"}; detalhe: ${res.diagnostic.detail ?? "sem detalhe"}]`
+              ? ` [etapa: ${res.diagnostic.stage}; HTTP: ${res.diagnostic.status ?? "n/d"}; tipo: ${res.diagnostic.errorType ?? "unknown"}; detalhe: ${res.diagnostic.detail ?? res.diagnostic.details ?? "sem detalhe"}]`
               : "";
             throw new Error(
               `${res?.message || `Falha na seleção de cortes (HTTP ${response.status}).`}${diagnostic}`,
             );
           }
-          return res.clips;
-        };
+          return res.clips;        }, controller.signal);
         const geminiApiKey = resolveUserApiKey("gemini");
         let foundClips: Awaited<ReturnType<typeof findClipsWithUserGeminiKey>>;
         if (geminiApiKey) {
           try {
             foundClips = await findClipsWithUserGeminiKey(
-              findClipsInput, consent, geminiApiKey, fetch, controller.signal,
+              findClipsInput, consent, geminiApiKey, fetch, controller.signal, { onAttempt: ({ attempt, totalAttempts }) => setAnalysisDetail(attempt > 1 ? undefined : `Tentativa ${attempt} de ${totalAttempts} para encontrar os cortes...`), onFallback: ({ reason }) => setAnalysisDetail(reason === "timeout" ? "a IA está demorando mais que o normal, tentando outro caminho..." : "Tentando outro caminho para encontrar os cortes...") },
              );
           } catch (error) {
             if (!(error instanceof UserGeminiError)) throw error;
@@ -1500,7 +1499,7 @@ function Index() {
                 <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{fileName}</p>
                 <h1 className="mt-2 text-4xl font-extrabold">Analisando seu vídeo…</h1>
                 <p className="mt-2 text-sm text-muted-foreground">Estamos trabalhando para encontrar os momentos que merecem destaque.</p>
-                <div className="mt-6"><ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} /></div>
+                <div className="mt-6"><ProgressPanel stage={phase.stage} done={phase.done} total={phase.total} detail={analysisDetail} onCancel={cancelAnalysis} /></div>
               </div>
               <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-hidden="true">
                 {Array.from({ length: 5 }).map((_, index) => (
