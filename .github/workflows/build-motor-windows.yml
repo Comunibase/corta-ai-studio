@@ -52,14 +52,37 @@ jobs:
             Invoke-WebRequest "https://huggingface.co/Systran/faster-whisper-base/resolve/main/$f" -OutFile "$destino/$f"
           }
           Get-ChildItem $destino | Format-Table Name, Length
+          foreach ($f in @("config.json","tokenizer.json","vocabulary.txt","model.bin")) {
+            if ((Get-Item "$destino/$f").Length -eq 0) { throw "Modelo base vazio: $f" }
+          }
+          if ((Get-Item "$destino/model.bin").Length -lt 50MB) {
+            throw "model.bin menor que 50MB: download do modelo incompleto"
+          }
 
       - name: Compilar com PyInstaller (one-folder)
         run: pyinstaller instalador/corta-motor.spec --noconfirm --distpath dist --workpath build
 
-      - name: Testar o executável gerado
+      - name: Conferir conteúdo do pacote (transcrição)
         shell: pwsh
         run: |
+          # Passo 53: DLLs/dados nativos e modelo precisam estar no dist,
+          # senão o instalador sai sem transcrição (como aconteceu).
+          foreach ($rel in @("_internal/modelos/faster-whisper-base/model.bin", "_internal/modelos/faster-whisper-base/tokenizer.json", "_internal/bin/ffmpeg.exe")) {
+            if (-not (Test-Path "dist/CortaMotor/$rel")) { throw "Faltando no pacote: $rel" }
+          }
+          foreach ($padrao in @("ctranslate2*.dll", "avcodec*.dll", "onnxruntime*.dll", "tokenizers*.pyd", "silero*.onnx")) {
+            $achado = Get-ChildItem "dist/CortaMotor" -Recurse -Filter $padrao -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $achado) { throw "Binário/dado nativo faltando no pacote: $padrao" }
+            Write-Host "OK $padrao -> $($achado.FullName)"
+          }
+
+      - name: Testar o executável gerado (selftest com transcrição)
+        shell: pwsh
+        run: |
+          $env:CORTA_MOTOR_SELFTEST_LOG = Join-Path $PWD "selftest.log"
+          Remove-Item $env:CORTA_MOTOR_SELFTEST_LOG -ErrorAction SilentlyContinue
           $p = Start-Process "dist/CortaMotor/CortaMotor.exe" -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow
+          if (Test-Path $env:CORTA_MOTOR_SELFTEST_LOG) { Get-Content $env:CORTA_MOTOR_SELFTEST_LOG } else { throw "Selftest não gerou log" }
           if ($p.ExitCode -ne 0) { throw "Selftest do motor falhou: $($p.ExitCode)" }
 
       - name: Instalar Inno Setup
