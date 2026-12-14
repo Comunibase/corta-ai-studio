@@ -260,8 +260,8 @@ function palavraDoMotor(valor: unknown): TimedWord | null {
   if (!valor || typeof valor !== "object") return null;
   const registro = valor as Record<string, unknown>;
   const word = textoDe(registro, ["palavra", "word", "texto", "text"]);
-  const start = numero(registro.inicio ?? registro.start);
-  const end = numero(registro.fim ?? registro.end);
+  const start = numero(registro["inicio"] ?? registro["start"]);
+  const end = numero(registro["fim"] ?? registro["end"]);
   if (!word || start === null || end === null) return null;
   return { word, start, end: Math.max(end, start) };
 }
@@ -275,35 +275,35 @@ export function converterTranscricaoMotor(dados: unknown): MotorLocalTranscricao
     dados && typeof dados === "object"
       ? (dados as Record<string, unknown>)
       : {};
-  const segmentosBrutos = Array.isArray(raiz.segmentos)
-    ? raiz.segmentos
-    : Array.isArray(raiz.segments)
-      ? raiz.segments
+  const segmentosBrutos = Array.isArray(raiz["segmentos"])
+    ? raiz["segmentos"]
+    : Array.isArray(raiz["segments"])
+      ? raiz["segments"]
       : [];
   const segments: Segment[] = [];
   const words: TimedWord[] = [];
   for (const bruto of segmentosBrutos) {
     if (!bruto || typeof bruto !== "object") continue;
     const registro = bruto as Record<string, unknown>;
-    const start = numero(registro.inicio ?? registro.start);
-    const end = numero(registro.fim ?? registro.end);
+    const start = numero(registro["inicio"] ?? registro["start"]);
+    const end = numero(registro["fim"] ?? registro["end"]);
     const text = textoDe(registro, ["texto", "text"]);
     if (start === null || end === null || !text) continue;
     segments.push({ start, end: Math.max(end, start), text });
-    const palavras = Array.isArray(registro.palavras)
-      ? registro.palavras
-      : Array.isArray(registro.words)
-        ? registro.words
+    const palavras = Array.isArray(registro["palavras"])
+      ? registro["palavras"]
+      : Array.isArray(registro["words"])
+        ? registro["words"]
         : [];
     for (const palavra of palavras) {
       const convertida = palavraDoMotor(palavra);
       if (convertida) words.push(convertida);
     }
   }
-  const palavrasRaiz = Array.isArray(raiz.palavras)
-    ? raiz.palavras
-    : Array.isArray(raiz.words)
-      ? raiz.words
+  const palavrasRaiz = Array.isArray(raiz["palavras"])
+    ? raiz["palavras"]
+    : Array.isArray(raiz["words"])
+      ? raiz["words"]
       : [];
   if (words.length === 0) {
     for (const palavra of palavrasRaiz) {
