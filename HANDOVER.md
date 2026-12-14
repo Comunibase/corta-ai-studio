@@ -228,3 +228,82 @@ Preview: https://id-preview--bc476874-6ce5-4433-8dd7-e050cd3561a5.lovable.app
 9. **Seguir rosto (YuNet local, 10/12/2026).** O modelo YuNet `face_detection_yunet_2026may.onnx` (229.738 bytes, SHA-256 `ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0`, licença MIT, Copyright 2020 Shiqi Yu) fica em `public/models/` com `LICENSE-yunet.txt`; o runtime é ONNX Runtime Web 1.31.1 só WASM (lazy, `wasmPaths` `/ort/`, binários `ort-wasm-simd-threaded.mjs` + `.wasm` em `public/ort/`); a decodificação YuNet é própria, com score = `sqrt(cls × obj)` (não `cls × obj`), validada no spike contra o `rosto.py` do FlipCut (mesma contagem de rostos, IoU 0,85–0,88, centro-x a no máximo 0,36 pp); gera `cropKeyframes` em um clique (amostragem 0,5 s, 320 px; modo leve 1 s / 256 px quando `hardwareConcurrency <= 4`), desligado por padrão, nunca apaga keyframes manuais sem confirmação; só em modo focus + vertical 9:16 + arquivo local; prévia e exportação MP4 usam o mesmo `getCropXAtTime`, então a paridade é por construção; sem API paga, sem chave nova, sem upload de vídeo; sem download de YouTube (regra mantida); multi-IA/fallback continua bloqueado pela decisão P0-1. Limites: homologação manual (Passo 7) ainda pendente — não testado com vídeo real do usuário, tempo por quadro não medido em PC/celular real, e não verificado se o preview Lovable serve `public/ort/*.wasm` e `public/models/*.onnx`; nenhum item da Etapa 11 é aprovado por este registro.
 
 10. **Redesign profissional (11/12/2026).** Logo real do usuário (PNGs recortados da arte dele em `public/logo-full.png`, `logo-mark.png`, `logo-watermark.png`, `favicon.png`; fidelidade pedida por ele, sem redesenho), paleta violeta→ciano (#7C3AED → #22D3EE) sobre fundo escuro, tema escuro no app inteiro, herói com quadro real do projeto mais recente, editor com prévia fixa (desktop 2 colunas, mobile fixa no topo) e amostra de legenda na prévia pausada, legendas estilo FlipCut/CapCut (10 presets + Fina legada, fontes Google, karaokê, MAIÚSCULAS, palavras por bloco 2–5, galeria na aba Legendas, "Voltar ao texto falado", desenho no canvas com paridade prévia/export), modos de vídeo (Fundo desfocado / Recortado / Original, `clip.videoMode`, cartões na aba Vídeo, fundo desfocado na prévia e no export com fallback sem blur), gancho no topo nos primeiros 3s (prévia e export, liga/desliga `hookEnabled`, texto editável), "Seguir rosto" só no modo Recortado. Limites honestos: nada disso foi homologado com vídeo real ainda (Passo 16 / Etapa 11 pendente), nenhum item da Etapa 11 aprovado pelo código, publicação (Etapa 12) continua 0/7 aguardando autorização explícita, `main` intocada e PR #1 em rascunho sem merge.
+
+## 10. Passo 51 — Instalável no celular (PWA) (14/12/2026)
+
+Aprovado pelo Jefferson ("Faz o instalável do celular agora"). O site agora
+instala na tela inicial do Android como app — ícone com a logo, nome
+**Corta AI Studio**, tela cheia, sem loja.
+
+**O que entrou:**
+
+- `public/manifest.webmanifest`: nome "Corta AI Studio", `short_name`
+  "Corta AI", `display: standalone`, orientação portrait, tema/fundo
+  `#141033`, `start_url: "/"` e ícones 192/512 (`any` + `maskable`) em
+  `public/icons/`, gerados da logo existente `public/logo-mark.png`
+  (o "C" violeta→ciano; não há `logo-icon.png` no repo) sobre o fundo da
+  marca, com respiro (logo a ~80% no `any`, ~64% no `maskable`) para a
+  máscara circular/quadrada do Android não cortar a logo. Também há
+  `apple-touch-icon.png` (180×180). Limite honesto: a logo-fonte tem só
+  241×235 px, então o ícone 512 é uma ampliação suave — se um dia houver a
+  logo em alta resolução, regenerar os ícones melhora a nitidez.
+- Documento raiz (`src/routes/__root.tsx`): link do manifest,
+  `theme-color`, `mobile-web-app-capable`, metas Apple e registro do
+  service worker **só em build de produção/preview HTTPS** (ou localhost);
+  em dev ele fica desligado para não quebrar o hot-reload.
+- `public/sw.js` (mínimo e seguro): cache **só do casco estático**
+  (offline/manifest/ícones pré-cacheados + assets estáticos same-origin
+  com hash). **Nunca** cacheia API, rotas de servidor, chaves, vídeos,
+  requisições não-GET, cross-origin ou com `Authorization`. Navegação é
+  network-first (publicação nova aparece na hora; HTML do app não fica em
+  cache) com fallback offline simples em português (`public/offline.html`).
+  Cache versionado (`corta-ai-shell-v1`): ao subir a versão, a ativação
+  apaga os caches antigos, então service worker velho não trava atualização.
+- Convite dentro do app (`InstallAppCard`): botão **"Instalar no celular"**
+  no topo da tela inicial e em **Configurações**. Captura o
+  `beforeinstallprompt` e dispara a instalação nativa no clique; sem
+  prompt do navegador, mostra a instrução manual em português. Não aparece
+  se já estiver instalado (`display-mode: standalone`).
+- Lógica pura testada em `src/lib/pwa.ts` + `src/lib/pwa.test.ts`
+  (detecção de instalado, decisão do convite, quando registrar o SW).
+
+**Como o Jefferson instala no celular (a partir do preview):**
+
+1. Abrir o endereço do preview no **Chrome do Android** (precisa ser o
+   endereço HTTPS que serve esta branch, não um link dentro de outro app).
+2. Tocar em **"Instalar no celular"** no topo da tela inicial (ou em
+   Configurações) e confirmar em **"Instalar"**.
+3. Se o botão só mostrar as instruções: menu **⋮** do Chrome →
+   **"Instalar app"** (ou **"Adicionar à tela inicial"**) → **"Instalar"**.
+4. O ícone **Corta AI** aparece na tela inicial; abrir por ele entra em
+   tela cheia, sem barra do navegador. Para testar o offline: abrir o app
+   instalado uma vez com internet, ligar o modo avião e reabrir — deve
+   aparecer a página "Você está sem conexão" em português.
+
+**Limites honestos (preview Lovable × domínio próprio):**
+
+- PWA exige HTTPS e que `manifest.webmanifest`, `sw.js`, `offline.html` e
+  `icons/` sejam servidos **na raiz do mesmo domínio** do site, sem
+  redirecionamento para outro domínio. Se o preview do Lovable servir o
+  site dentro de um iframe, em subcaminho ou com cabeçalhos que bloqueiem
+  service worker, o Chrome pode não oferecer a instalação nativa a partir
+  dele — nesse caso o caminho manual (⋮ → Adicionar à tela inicial) cria
+  só um atalho, possivelmente sem tela cheia/ícone do manifest.
+- O que só fica garantido no **domínio próprio** (publicação real):
+  instalação nativa com o ícone/nome do manifest, tela cheia standalone,
+  service worker com fallback offline e atualização limpa do casco.
+  No preview, tratar a instalação como teste: se o prompt não aparecer,
+  não é bug do código necessariamente — conferir primeiro se o endereço
+  aberto é mesmo o preview HTTPS desta branch e se `/manifest.webmanifest`
+  e `/sw.js` abrem nesse mesmo domínio.
+- iPhone/Safari: sem prompt nativo; o caminho é Compartilhar →
+  "Adicionar à Tela de Início" (o `apple-touch-icon` já está ligado).
+
+**O que falta para APK fora da loja (decisão separada, não feita aqui):**
+
+- Empacotar o PWA como APK/AAB assinado (ex.: TWA via Bubblewrap/PWABuilder)
+  exige domínio próprio publicado com HTTPS, `assetlinks.json` no domínio
+  para verificar a posse, chave de assinatura guardada com segurança e
+  decisão sobre distribuição/atualização fora da Play Store. Nada disso
+  foi criado neste passo; o PWA instalável é o pré-requisito e já entrega
+  o uso no celular sem loja.

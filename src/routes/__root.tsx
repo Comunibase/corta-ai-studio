@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { shouldRegisterServiceWorker } from "@/lib/pwa";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -85,6 +86,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Cortes virais de vídeos longos com IA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      // Passo 51 — instalável no celular (PWA): nome/cor na tela inicial.
+      { name: "theme-color", content: "#141033" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Corta AI" },
+      {
+        name: "apple-mobile-web-app-status-bar-style",
+        content: "black-translucent",
+      },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -99,6 +109,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -122,6 +134,30 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  // Passo 51: registra o service worker do PWA apenas em build de
+  // produção/preview servido por HTTPS (ou localhost). Em dev ele fica
+  // desligado para não servir código velho nem quebrar o hot-reload.
+  useEffect(() => {
+    if (
+      !shouldRegisterServiceWorker({
+        isProductionBuild: import.meta.env.PROD,
+        protocol: window.location.protocol,
+        hostname: window.location.hostname,
+        hasServiceWorkerSupport: "serviceWorker" in navigator,
+      })
+    ) {
+      return;
+    }
+    const register = () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Sem service worker o site continua funcionando normalmente;
+        // só perde o fallback offline. Nunca quebrar a abertura por isso.
+      });
+    };
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register, { once: true });
+  }, []);
+
   const { queryClient } = Route.useRouteContext();
 
   return (

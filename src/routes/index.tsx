@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { ClipCard } from "@/components/corta/ClipCard";
 import { ClipStudio } from "@/components/corta/ClipStudio";
 import { Logo } from "@/components/corta/Logo"; import { AppSidebar, type AppSection } from "@/components/corta/AppSidebar"; import { IdeasScreen, SettingsScreen } from "@/components/corta/AppScreens";
+import { InstallAppCard } from "@/components/corta/InstallAppCard";
 import { CompilationStudio } from "@/components/corta/CompilationStudio"; import { useTheme } from "@/hooks/useTheme";
 import { ProjectBatchExport } from "@/components/corta/ProjectBatchExport"; import { VideoRepurpose } from "@/components/corta/VideoRepurpose";
 import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
@@ -1255,7 +1256,9 @@ function Index() {
         <main className="mx-auto w-full min-w-0 max-w-[1440px] overflow-x-clip px-4 pb-24 pt-8 sm:px-8 sm:pt-10 lg:pb-16">{view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
           {groqError && (<div role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm"><div className="min-w-0 flex-1"><p className="font-semibold">A transcrição com a chave Groq falhou.</p><p className="mt-1 text-muted-foreground">{groqError.message} O vídeo e os blocos já transcritos ficam salvos neste aparelho (checkpoint).</p><pre className="mt-2 whitespace-pre-wrap break-words text-xs text-muted-foreground">{groqError.details}</pre></div><Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => void copyGroqErrorDetails()}><Copy className="mr-2 size-4" />Copiar detalhes do erro</Button>{groqError.pending && (<><Button type="button" size="sm" className="rounded-xl" onClick={() => resolveGroqFallback(true)}>Tentar pelo servidor</Button><Button type="button" variant="ghost" size="sm" className="rounded-xl" onClick={() => resolveGroqFallback(false)}>Não tentar agora</Button></>)}</div>)} {aiErrorDetails && (<div role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm"><p className="min-w-0 flex-1">A IA respondeu num formato inesperado. Se continuar acontecendo, copie os detalhes do erro e envie para diagnóstico (sem a sua chave e sem a transcrição inteira).</p><Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={async () => { try { await navigator.clipboard.writeText(formatGeminiErrorDetails(aiErrorDetails)); toast.success("Detalhes do erro copiados. É só colar e enviar."); } catch { toast.error("Não foi possível copiar automaticamente neste navegador."); } }}><Copy className="mr-2 size-4" /> Copiar detalhes do erro</Button></div>)} {(phase.kind === "idle" || view === "projetos") && (
             <>
-              <section data-editor-dark="true" className="dark studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
+              {/* Passo 51: convite para instalar no celular (some se ja instalado) */}
+            <InstallAppCard className="mb-4" />
+            <section data-editor-dark="true" className="dark studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
                 {homeHeroThumbnail ? (
           <>
             <img

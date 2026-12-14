@@ -11,6 +11,7 @@ import { YouTubeIdeaSearch } from "./YouTubeIdeaSearch";
 import type { ResolvedTheme, ThemePreference } from "@/lib/theme";
 import { ApiKeysSettings } from "./ApiKeysSettings";
 import { MotorLocalSettings } from "./MotorLocalSettings";
+import { InstallAppCard } from "./InstallAppCard";
 
 export function IdeasScreen({ onUseIdea }: { onUseIdea: () => void }) {
   const [topic, setTopic] = useState("");
@@ -208,7 +209,9 @@ export function SettingsScreen({
         </p>
       </div>
 
-            <ApiKeysSettings />     
+            {/* Passo 51: instalar no celular (PWA) */}
+      <InstallAppCard />
+      <ApiKeysSettings />
             <MotorLocalSettings />
     </section>
   );
