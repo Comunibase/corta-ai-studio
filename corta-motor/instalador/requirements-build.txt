@@ -1,0 +1,6 @@
+# Dependências de build do instalador Windows (não vão no pacote final
+# além do que o PyInstaller embute). Versões fixadas para build repetível.
+pyinstaller==6.11.1
+# Transcrição local (mesmas versões provadas; av<14 é obrigatório):
+faster-whisper==1.2.1
+av==13.1.0
