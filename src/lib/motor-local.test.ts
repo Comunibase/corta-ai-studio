@@ -4,6 +4,7 @@ import {
     exportarPeloMotor,
   lerTokenMotorLocal,
   salvarTokenMotorLocal,
+  transcreverPeloMotor,
 } from "./motor-local";
 
 function respostaJson(corpo: unknown, status = 200): Response {
@@ -135,5 +136,55 @@ describe("exportarPeloMotor", () => {
         fetchFn,
       }),
     ).rejects.toThrow("FFmpeg não encontrado no motor.");
+  });
+});
+
+describe("transcreverPeloMotor", () => {
+  it("converte segmentos e palavras com inicio/fim para o formato do app", async () => {
+    const fetchFn = vi.fn(async () =>
+      respostaJson({
+        idioma: "pt",
+        segmentos: [
+          {
+            inicio: 0,
+            fim: 2.5,
+            texto: "Olá mundo",
+            palavras: [
+              { palavra: "Olá", inicio: 0, fim: 1 },
+              { palavra: "mundo", inicio: 1.2, fim: 2.5 },
+            ],
+          },
+        ],
+      }),
+    );
+    const resultado = await transcreverPeloMotor({
+      arquivo: new Blob(["video"], { type: "video/mp4" }),
+      nomeArquivo: "video.mp4",
+      token: "abc",
+      fetchFn,
+    });
+    expect(resultado.language).toBe("pt");
+    expect(resultado.segments).toEqual([
+      { start: 0, end: 2.5, text: "Olá mundo" },
+    ]);
+    expect(resultado.words).toEqual([
+      { word: "Olá", start: 0, end: 1 },
+      { word: "mundo", start: 1.2, end: 2.5 },
+    ]);
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://127.0.0.1:5189/transcrever");
+    expect(init.headers).toEqual({ "X-Corta-Token": "abc" });
+    expect((init.body as FormData).get("arquivo")).toBeInstanceOf(Blob);
+  });
+
+  it("falha com mensagem simples quando o motor nao devolve segmentos", async () => {
+    const fetchFn = vi.fn(async () => respostaJson({ segmentos: [] }));
+    await expect(
+      transcreverPeloMotor({
+        arquivo: new Blob(["x"]),
+        token: "abc",
+        fetchFn,
+      }),
+    ).rejects.toThrow("não devolveu uma transcrição válida");
   });
 });
