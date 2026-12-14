@@ -12,7 +12,7 @@ import type { Clip } from "./clips";
 import {
   GeminiClipSelectionProviderError,
   selectClipsWithGemini,
-  type GeminiClipSelectionConsent,
+  type GeminiClipSelectionConsent, type GeminiClipSelectionOptions,
 } from "./gemini-clip-selection";
 import { suggestHookPhraseWithGemini, type HookPhraseInput } from "./gemini-hook-phrase";
 import { suggestHookSegmentWithGemini, type HookSegmentInput } from "./gemini-hook-segment"; import { getGeminiErrorDetails, type GeminiErrorDetails } from "./gemini-json";
@@ -49,7 +49,7 @@ function toUserGeminiError(error: unknown): unknown {
       const status = Number(match[1]);
       return new UserGeminiError(describeUserGeminiError(status), status, getGeminiErrorDetails(error) ?? undefined);
     }
-    if (error.name === "AbortError") return error;
+    if (error.name === "AbortError" || error.name === "GeminiTimeoutError") return error;
     if (error instanceof TypeError) {
       return new UserGeminiError(describeUserGeminiError(null), null);
     }
@@ -70,11 +70,11 @@ export function findClipsWithUserGeminiKey(
   consent: GeminiClipSelectionConsent,
   apiKey: string,
   fetcher: typeof fetch = fetch,
-  signal?: AbortSignal,
+  signal?: AbortSignal, options: GeminiClipSelectionOptions = {},
 ) {
   return withUserGeminiError(async (): Promise<Clip[]> => {
     const parsed = findClipsInputSchema.parse(input);
-    const output = await selectClipsWithGemini(parsed, consent, apiKey, fetcher, signal);
+    const output = await selectClipsWithGemini(parsed, consent, apiKey, fetcher, signal, options);
     const clips = finalizeSelectedClips(output.clips, parsed);
     if (!clips.length) throw new UserGeminiError("Não encontrei bons trechos neste vídeo.", 422);
     return clips;
