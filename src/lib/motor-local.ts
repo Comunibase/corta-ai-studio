@@ -61,6 +61,74 @@ export function cabecalhosMotorLocal(token: string): Record<string, string> {
   return token.trim() ? { "X-Corta-Token": token.trim() } : {};
 }
 
+export type MotorLocalFormato = "9:16" | "16:9" | "1:1";
+
+/** Cue de legenda com tempos relativos ao início do corte (0 = início). */
+export type MotorLocalCue = {
+  inicio: number;
+  fim: number;
+  texto: string;
+};
+
+export type ExportarPeloMotorOpcoes = {
+  arquivo: Blob;
+  nomeArquivo?: string;
+  /** Tempos absolutos no vídeo original, em segundos. */
+  inicio: number;
+  fim: number;
+  formato: MotorLocalFormato;
+  fundoDesfocado: boolean;
+  cues?: MotorLocalCue[];
+  token?: string;
+  fetchFn?: typeof fetch;
+  signal?: AbortSignal;
+};
+
+/**
+ * Envia o arquivo e os parâmetros ao POST /exportar do motor e devolve o
+ * MP4 gerado. Lança Error com mensagem simples em português em caso de falha,
+ * para a tela oferecer a exportação pelo navegador.
+ */
+export async function exportarPeloMotor(
+  opcoes: ExportarPeloMotorOpcoes,
+): Promise<Blob> {
+  if (!(opcoes.fim > opcoes.inicio)) {
+    throw new Error("O trecho do corte está vazio. Ajuste o início e o fim.");
+  }
+  const token = (opcoes.token ?? lerTokenMotorLocal()).trim();
+  const fetchFn = opcoes.fetchFn ?? fetch;
+  const cues = opcoes.cues ?? [];
+  const corpo = new FormData();
+  corpo.append("arquivo", opcoes.arquivo, opcoes.nomeArquivo ?? "video.mp4");
+  corpo.append("inicio", String(opcoes.inicio));
+  corpo.append("fim", String(opcoes.fim));
+  corpo.append("formato", opcoes.formato);
+  corpo.append("fundo_desfocado", String(opcoes.fundoDesfocado));
+  corpo.append("legenda_queimada", String(cues.length > 0));
+  corpo.append("legendas", JSON.stringify(cues));
+  corpo.append("cues", JSON.stringify(cues));
+  let resp: Response;
+  try {
+    resp = await fetchFn(`${MOTOR_LOCAL_URL}/exportar`, {
+      method: "POST",
+      headers: cabecalhosMotorLocal(token),
+      body: corpo,
+      signal: opcoes.signal,
+    });
+  } catch (erro) {
+    if (erro instanceof DOMException && erro.name === "AbortError") throw erro;
+    throw new Error(
+      "Não consegui falar com o motor neste computador. Confira se ele está aberto e tente de novo.",
+    );
+  }
+  if (!resp.ok) throw new Error(await mensagemDeErroMotor(resp));
+  const video = await resp.blob();
+  if (video.size === 0) {
+    throw new Error("O motor devolveu um arquivo vazio. Tente exportar pelo navegador.");
+  }
+  return video;
+}
+
 function capacidade(valor: unknown): MotorLocalCapacidade {
   if (typeof valor === "string" && valor.trim()) {
     return { disponivel: true, detalhe: valor.trim() };
