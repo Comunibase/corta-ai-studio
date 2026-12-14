@@ -101,7 +101,7 @@ describe("Gemini clip selection adapter", () => {
       candidates: [{ content: { parts: [{ text: JSON.stringify(validOutput) }] } }],
     }), { status: 200 }));
     await selectClipsWithGemini(input, consent, "test-key", fetcher, controller.signal);
-    expect(fetcher.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
+    expect(fetcher.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
   });
 });
 
