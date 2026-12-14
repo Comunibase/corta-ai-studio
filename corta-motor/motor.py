@@ -76,6 +76,10 @@ PASTA_MODELOS = (BASE / "modelos" if (BASE / "modelos").is_dir()
                  else RECURSOS / "modelos")
 ARQUIVO_TOKEN = PASTA_DADOS / ".token"
 _MODELO_CACHE: dict = {}
+# Erro real do import do faster-whisper (Passo 53): sem isto o diagnóstico
+# só dizia "não instalado" e escondia a causa (ex.: DLL nativa faltando no
+# executável congelado). Tipo+mensagem, truncado e sem segredos.
+_WHISPER_ERRO: str | None = None
 
 
 def obter_token() -> str:
@@ -114,14 +118,41 @@ def ffmpeg_ok() -> bool:
     return caminho_binario("ffmpeg") is not None and caminho_binario("ffprobe") is not None
 
 
+def _resumo_erro_import(exc: Exception) -> str:
+    texto = " ".join(str(exc).split())
+    resumo = f"{type(exc).__name__}: {texto}" if texto else type(exc).__name__
+    return resumo[:500]
+
+
+def whisper_erro() -> str | None:
+    """Erro real do import da transcrição, ou None se ela estiver ok."""
+    if whisper_disponivel() is not None:
+        return None
+    return _WHISPER_ERRO
+
+
+def modelo_base_dir() -> Path | None:
+    """Pasta do modelo base embutido, se os arquivos essenciais existirem."""
+    pasta = PASTA_MODELOS / "faster-whisper-base"
+    essenciais = ("config.json", "tokenizer.json", "vocabulary.txt", "model.bin")
+    if all(
+        (pasta / nome).is_file() and (pasta / nome).stat().st_size > 0
+        for nome in essenciais
+    ):
+        return pasta
+    return None
+
+
 def whisper_disponivel() -> str | None:
     """Retorna o nome do backend Whisper disponível, ou None."""
+    global _WHISPER_ERRO
     try:
         import faster_whisper  # noqa: F401
 
+        _WHISPER_ERRO = None
         return "faster-whisper"
-    except Exception:
-        pass
+    except Exception as exc:  # DLL/dado nativo faltando cai aqui
+        _WHISPER_ERRO = _resumo_erro_import(exc)
     try:
         import whisper  # noqa: F401
 
@@ -319,7 +350,8 @@ def transcrever(payload: dict, entrada_override: Path | None = None) -> dict:
             "Transcrição local indisponível neste motor: o Whisper não está "
             "instalado. Instale com 'pip install faster-whisper' no ambiente "
             "do motor, ou use a chave Groq nas Configurações do Corta. "
-            "A exportação continua funcionando normalmente."
+            "A exportação continua funcionando normalmente. "
+            f"Erro do import: {whisper_erro() or 'desconhecido'}."
         )
     entrada = entrada_override or validar_caminho_entrada(
         payload.get("arquivo", ""), EXTENSOES_VIDEO | EXTENSOES_AUDIO
@@ -403,6 +435,8 @@ def diagnostico() -> dict:
         f"Sistema: {platform.system()} {platform.release()} ({platform.machine()})",
         f"FFmpeg disponível: {'sim' if ffmpeg_ok() else 'NÃO'}",
         f"Whisper local: {whisper_disponivel() or 'não instalado'}",
+        f"Erro da transcrição: {whisper_erro() or 'nenhum'}",
+        f"Modelo base embutido: {'sim' if modelo_base_dir() else 'NÃO'}",
         f"Tempo ligado: {int(time.time() - INICIO)}s",
         f"Pasta de saída: {PASTA_SAIDA}",
         "Nenhuma chave ou segredo neste relatório.",
@@ -654,3 +688,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
