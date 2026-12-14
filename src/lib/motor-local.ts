@@ -113,7 +113,7 @@ export async function exportarPeloMotor(
       method: "POST",
       headers: cabecalhosMotorLocal(token),
       body: corpo,
-      signal: opcoes.signal,
+      signal: opcoes.signal ?? null,
     });
   } catch (erro) {
     if (erro instanceof DOMException && erro.name === "AbortError") throw erro;
