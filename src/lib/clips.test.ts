@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, framedVideoRect, videoAdjustTransform, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, framedVideoRect, videoAdjustTransform, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -760,5 +760,25 @@ describe("apply clip settings to all", () => {
     expect(result.framingMode).toBe("focus");
     expect(result.orientation).toBe("vertical");
     expect(result.id).toBe("alvo");
+  });
+});
+
+
+describe("clipTrimWindow", () => {
+  it("limita os sliders a uma janela ao redor do corte, não ao vídeo inteiro", () => {
+    expect(clipTrimWindow({ start: 600, end: 615 }, { start: 600, end: 615 }, 3600)).toEqual({ min: 585, max: 630 });
+  });
+
+  it("não desloca a janela enquanto o corte é ajustado dentro dela", () => {
+    expect(clipTrimWindow({ start: 600, end: 615 }, { start: 595, end: 620 }, 3600)).toEqual({ min: 585, max: 630 });
+  });
+
+  it("expande só o necessário quando passos finos saem da janela", () => {
+    expect(clipTrimWindow({ start: 600, end: 615 }, { start: 580, end: 640 }, 3600)).toEqual({ min: 565, max: 655 });
+  });
+
+  it("respeita o começo e o fim do vídeo", () => {
+    expect(clipTrimWindow({ start: 5, end: 20 }, { start: 5, end: 20 }, 3600)).toEqual({ min: 0, max: 35 });
+    expect(clipTrimWindow({ start: 3580, end: 3595 }, { start: 3580, end: 3595 }, 3600)).toEqual({ min: 3565, max: 3600 });
   });
 });
