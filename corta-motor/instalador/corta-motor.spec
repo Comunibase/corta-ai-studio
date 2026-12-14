@@ -14,7 +14,7 @@ dados nativos de faster-whisper/ctranslate2/av/tokenizers/
 huggingface_hub/onnxruntime (foi assim que o executável instalado ficou
 com "Transcrição (Whisper): Indisponível" mesmo com o modelo embutido).
 Por isso cada pacote entra com collect_all (submódulos + datas +
-binários), collect_dynamic_libs e também a pasta irmã "<pacote>.libs" que
+binários) e também a pasta irmã "<pacote>.libs" que
 os wheels modernos (ex.: av.libs, com as DLLs do FFmpeg do PyAV) colocam
 ao lado do pacote em site-packages — sem ela o import de
 av/faster_whisper quebra no executável congelado.
@@ -24,7 +24,7 @@ from pathlib import Path
 
 from PyInstaller.utils.hooks import (
     collect_all,
-    collect_dynamic_libs,
+
     collect_submodules,
 )
 
@@ -95,7 +95,9 @@ for _pacote in (
     _datas, _binarios, _hidden = collect_all(_pacote)
     datas += _datas
     binarios += _binarios
-    binarios += collect_dynamic_libs(_pacote)
+    # Sem collect_dynamic_libs: ele duplicava as extensões (.pyd) fora
+    # do pacote e o import quebrava com "cannot load module more than
+    # once per process" (provado no selftest da execução #8).
     hiddenimports += _hidden
     hiddenimports += collect_submodules(_pacote)
     _incluir_libs_irmas(_pacote)
@@ -107,6 +109,23 @@ _incluir_libs_irmas("numpy")
 
 # Sem duplicatas, mantendo a ordem.
 hiddenimports = list(dict.fromkeys(hiddenimports))
+
+
+def _sem_duplicatas(itens):
+    """Remove (destino, arquivo) repetidos, mantendo a primeira cópia."""
+    vistos = set()
+    unicos = []
+    for origem, destino in itens:
+        chave = (destino.replace(chr(92), "/").lower(), Path(origem).name.lower())
+        if chave in vistos:
+            continue
+        vistos.add(chave)
+        unicos.append((origem, destino))
+    return unicos
+
+
+binarios = _sem_duplicatas(binarios)
+datas = _sem_duplicatas(datas)
 
 a = Analysis(
     [str(RAIZ / "instalador" / "app_motor.py")],
