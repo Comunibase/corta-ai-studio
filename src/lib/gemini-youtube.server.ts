@@ -229,8 +229,7 @@ export async function analyzeYouTubeWithGeminiPilot(
   if (!parsed || typeof parsed !== "object") throw new GeminiJsonError();
   const sourceDuration = (parsed as { sourceDuration?: unknown }).sourceDuration;
   if (typeof sourceDuration !== "number" || !Number.isFinite(sourceDuration) ||
-      sourceDuration < 10 || sourceDuration > 30 * 60) {
-    throw new GeminiJsonError();
+      sourceDuration < 10 || sourceDuration > 30 * 60) { throw new GeminiJsonError("Gemini não informou uma duração válida para o vídeo. Tente rodar de novo; se continuar, tente com um vídeo menor.");
   }
   if (request.duration !== undefined && Math.abs(sourceDuration - request.duration) > 2) {
     throw new Error("A duração informada não corresponde à duração identificada no YouTube.");
