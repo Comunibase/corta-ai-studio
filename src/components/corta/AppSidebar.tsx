@@ -109,7 +109,7 @@ export function AppSidebar({
                 }`}
                 aria-hidden="true"
               />
-              <Icon className="h-6 w-6" aria-hidden="true" />
+              <Icon className="h-5 w-5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
               <span className="max-w-full break-words text-center leading-tight">{item.label}</span>
               {item.premium && (
                 <span className="rounded-full bg-gradient-to-r from-amber-400 to-violet-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">

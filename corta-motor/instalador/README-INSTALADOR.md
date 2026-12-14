@@ -41,7 +41,7 @@ workflow**. O instalador sai como artefato para baixar.
 | **Pasta instalada (one-folder)** | **~550–750 MB** |
 | **Instalador comprimido (LZMA2)** | **~350–550 MB** |
 
-É grande porque carrega IA e FFmpeg juntos — o FlipCut e afins
+É grande porque carrega IA e FFmpeg juntos — o app de referência e afins
 têm o mesmo peso. Reduções futuras se precisar: modelo `tiny`
 (~75 MB) como padrão de PC fraco com `base`/`small` baixáveis
 dentro do motor, e FFmpeg enxuto compilado só com os codecs usados.

@@ -5,13 +5,13 @@
 // A detecção em si (ORT Web) vive em `face-detection.ts` (Passo 3) e a
 // amostragem do vídeo em `face-tracking-run.ts` (Passo 4).
 // Decodificação validada no spike (Passo 0) contra o `rosto.py` do
-// FlipCut no mesmo quadro: mesma contagem de rostos, IoU 0,85–0,88 e
+// app de referência no mesmo quadro: mesma contagem de rostos, IoU 0,85–0,88 e
 // centro-x a no máximo 0,36 ponto percentual de diferença.
 // Modelo: `public/models/face_detection_yunet_2026may.onnx` (MIT).
 
 import type { CropKeyframe } from "./clips";
 
-// Limites do YuNet — os mesmos do `rosto.py` do FlipCut.
+// Limites do YuNet — os mesmos do `rosto.py` do app de referência.
 export const YUNET_STRIDES = [8, 16, 32] as const;
 export const YUNET_SCORE_THRESHOLD = 0.7;
 export const YUNET_NMS_IOU_THRESHOLD = 0.3;
@@ -162,7 +162,7 @@ export function decodeYuNetOutputs(
 
 // Supressão de não-máximos: ordena por score (maior primeiro) e descarta
 // toda caixa com IoU acima do limiar em relação a uma caixa já mantida.
-// `topK` limita quantas caixas sobrevivem (padrão 5000, como no FlipCut).
+// `topK` limita quantas caixas sobrevivem (padrão 5000).
 export function nonMaxSuppression(
   detections: FaceDetection[],
   iouThreshold: number = YUNET_NMS_IOU_THRESHOLD,

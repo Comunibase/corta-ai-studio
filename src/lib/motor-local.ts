@@ -77,7 +77,7 @@ export type ExportarPeloMotorOpcoes = {
   inicio: number;
   fim: number;
   formato: MotorLocalFormato;
-  fundoDesfocado: boolean;
+  fundoDesfocado: boolean; brilho?: number | undefined; contraste?: number | undefined; saturacao?: number | undefined; velocidade?: number | undefined; cenas?: string | undefined;
   cues?: MotorLocalCue[];
   token?: string;
   fetchFn?: typeof fetch;
@@ -104,7 +104,7 @@ export async function exportarPeloMotor(
   corpo.append("fim", String(opcoes.fim));
   corpo.append("formato", opcoes.formato);
   corpo.append("fundo_desfocado", String(opcoes.fundoDesfocado));
-  corpo.append("legenda_queimada", String(cues.length > 0));
+  corpo.append("legenda_queimada", String(cues.length > 0)); corpo.append("brilho", String(opcoes.brilho ?? 100)); corpo.append("contraste", String(opcoes.contraste ?? 100)); corpo.append("saturacao", String(opcoes.saturacao ?? 100)); corpo.append("velocidade", String(opcoes.velocidade ?? 1)); if (opcoes.cenas) corpo.append("cenas", opcoes.cenas);
   corpo.append("legendas", JSON.stringify(cues));
   corpo.append("cues", JSON.stringify(cues));
   let resp: Response;

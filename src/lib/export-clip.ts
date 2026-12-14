@@ -1,3 +1,4 @@
+import { clampSpeed, effectiveVideoAdjust, imageFilterCss, sceneAtTime, type SceneSegment } from "./scene-adjust";
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
 import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, framedVideoRect, normalizeVideoAdjust, type VideoAdjust, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
@@ -42,7 +43,7 @@ export type ExportOptions = {
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
   videoMode?: VideoMode | undefined;
-  videoAdjust?: VideoAdjust | undefined;
+  videoAdjust?: VideoAdjust | undefined; scenes?: SceneSegment[];
   captionStyle: CaptionStyle;
   /** Texto do gancho do clipe (regra "topo com gancho"). */
   hook?: string | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined; cleanup?: ClipCleanup | null | undefined;
@@ -374,7 +375,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
   const blurredBackground =
     orientation === "vertical" &&
     videoModeFromLegacy({ videoMode: opts.videoMode, orientation, framingMode }) === "blurred";
-  const videoAdjust = normalizeVideoAdjust(opts.videoAdjust);
+  const baseVideoAdjust = normalizeVideoAdjust(opts.videoAdjust); const speed = clampSpeed(baseVideoAdjust.speed);
   validateExportResolution(opts.resolution);
   if (!validateCaptionCues(opts.captionCues, opts.start, opts.end)) throw new Error("As legendas deste corte contêm dados inválidos.");
   if (!validateCaptionStyle(opts.captionStyle ?? DEFAULT_CAPTION_STYLE)) throw new Error("O estilo das legendas é inválido.");
@@ -503,7 +504,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       throw new Error("O vídeo não possui duração ou dimensões válidas para este corte.");
     }
 
-    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const segments = buildPlaybackSegments({ start: opts.start, end: opts.end, hookSegment: hookSegment ?? undefined, cleanup: opts.cleanup ?? undefined }); const totalDuration = playbackDuration(segments); const censorHits = opts.censorProfanity ? activeProfanityHits(opts.timedWords ?? [], opts.censorExcluded) : []; const censorIntervals = censorIntervalsForSegments(censorHits, segments); const exportCaptionCues = opts.censorProfanity ? maskCaptionCues(opts.captionCues, censorHits) : opts.captionCues; const exportTimedWords = opts.censorProfanity && opts.timedWords ? maskTimedWords(opts.timedWords, opts.censorExcluded) : opts.timedWords; let segmentIndex = 0; let transitioning = false; if (Math.abs(video.currentTime - (segments[0]?.start ?? opts.start)) > 0.01) {
+    const hookSegment = opts.hookSegment && isHookSegment(opts.hookSegment, opts.start, opts.end) ? opts.hookSegment : null; const hookDuration = hookSegment ? hookSegment.end - hookSegment.start : 0; const segments = buildPlaybackSegments({ start: opts.start, end: opts.end, hookSegment: hookSegment ?? undefined, cleanup: opts.cleanup ?? undefined }); const totalDuration = playbackDuration(segments) / speed; const censorHits = opts.censorProfanity ? activeProfanityHits(opts.timedWords ?? [], opts.censorExcluded) : []; const censorIntervals = censorIntervalsForSegments(censorHits, segments); const exportCaptionCues = opts.censorProfanity ? maskCaptionCues(opts.captionCues, censorHits) : opts.captionCues; const exportTimedWords = opts.censorProfanity && opts.timedWords ? maskTimedWords(opts.timedWords, opts.censorExcluded) : opts.timedWords; let segmentIndex = 0; let transitioning = false; if (Math.abs(video.currentTime - (segments[0]?.start ?? opts.start)) > 0.01) {
       const seeked = waitForMediaEvent(video, "seeked", opts.signal);
       video.currentTime = (segments[0]?.start ?? opts.start);
       await seeked;
@@ -575,7 +576,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
 
     const canvas = document.createElement("canvas");
     const W = opts.resolution;
-    const H = Math.round(W * (orientation === "vertical" ? 16 / 9 : 9 / 16));
+    const H = Math.round(W * (orientation === "vertical" ? 16 / 9 : orientation === "square" ? 1 : 9 / 16));
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext("2d");
@@ -679,7 +680,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
       }
     }
 
-    const draw = () => {
+    const draw = () => { const videoAdjust = effectiveVideoAdjust(baseVideoAdjust, opts.scenes ? sceneAtTime(opts.scenes, video.currentTime) : undefined);
       const cropX = getCropXAtTime(cropKeyframes, video.currentTime, opts.cropX ?? 50, opts.start);
       const activeId = getActiveCameraAngleId(cameraSwitches, video.currentTime);
       const transition = getCameraTransitionState(cameraSwitches, video.currentTime);
@@ -718,7 +719,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         const blurPx = Math.round(videoAdjust.blurStrength * (W / 1080));
         let blurredDrawn = false;
         try {
-          ctx.filter = "blur(" + blurPx + "px) brightness(" + (1 - videoAdjust.backgroundDarken / 100) + ")";
+          ctx.filter = "blur(" + videoAdjust.blurStrength + "px) brightness(" + ((100 - videoAdjust.backgroundDarken) * videoAdjust.brightness) / 100 + "%) contrast(" + videoAdjust.contrast + "%) saturate(" + videoAdjust.saturation + "%)";
           if (typeof ctx.filter === "string" && ctx.filter.includes("blur")) {
             ctx.drawImage(video, bx, by, bw, bh);
             blurredDrawn = true;
@@ -727,7 +728,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
           blurredDrawn = false;
         }
         try {
-          ctx.filter = "none";
+          ctx.filter = imageFilterCss(videoAdjust);
         } catch {
           // ctx.filter sem suporte: nada a resetar
         }
@@ -914,7 +915,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
               void narration.play().catch(() => finish(new Error("Não foi possível iniciar a narração.")));
             }
             opts.onProgress?.(Math.min(1, Math.max(0, playbackElapsed(segments, segmentIndex, current) / totalDuration)));
-            const segment = segments[segmentIndex]; if (!transitioning && segment && (current >= segment.end || video.ended)) { if (segmentIndex >= segments.length - 1) { finish(); return; } transitioning = true; video.pause(); const nextSegment = segments[segmentIndex + 1]; const onSeeked = () => { video.removeEventListener("seeked", onSeeked); segmentIndex += 1; transitioning = false; draw(); void video.play().catch(() => finish(new Error("Não foi possível retomar o corte após a emenda."))); }; video.addEventListener("seeked", onSeeked); video.currentTime = (nextSegment?.start ?? opts.end); } else if (segmentIndex >= segments.length) {
+            const segment = segments[segmentIndex]; if (!transitioning && segment && (current >= segment.end || video.ended)) { if (segmentIndex >= segments.length - 1) { finish(); return; } transitioning = true; video.pause(); const nextSegment = segments[segmentIndex + 1]; const onSeeked = () => { video.removeEventListener("seeked", onSeeked); segmentIndex += 1; transitioning = false; draw(); video.playbackRate = speed; void video.play().catch(() => finish(new Error("Não foi possível retomar o corte após a emenda."))); }; video.addEventListener("seeked", onSeeked); video.currentTime = (nextSegment?.start ?? opts.end); video.playbackRate = speed; } else if (segmentIndex >= segments.length) {
               finish();
               return;
             }

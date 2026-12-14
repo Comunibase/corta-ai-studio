@@ -29,10 +29,10 @@ describe("video adjust", () => {
   it("uses current behavior as defaults for old projects", () => {
     expect(normalizeVideoAdjust(undefined)).toEqual(DEFAULT_VIDEO_ADJUST);
     expect(normalizeVideoAdjust(null)).toEqual(DEFAULT_VIDEO_ADJUST);
-    expect(DEFAULT_VIDEO_ADJUST).toEqual({ zoom: 1, offsetX: 0, offsetY: 0, foregroundScale: 100, blurStrength: 32, backgroundDarken: 35 });
+    expect(DEFAULT_VIDEO_ADJUST).toEqual({ zoom: 1, offsetX: 0, offsetY: 0, foregroundScale: 100, blurStrength: 32, backgroundDarken: 35, brightness: 100, contrast: 100, saturation: 100, speed: 1 });
   });
   it("clamps ranges and validates background color", () => {
-    expect(normalizeVideoAdjust({ zoom: 9, offsetX: -99, offsetY: 99, foregroundScale: 10, blurStrength: 99, backgroundDarken: -5, backgroundColor: "red" })).toEqual({ zoom: 2.5, offsetX: -50, offsetY: 50, foregroundScale: 50, blurStrength: 60, backgroundDarken: 0 });
+    expect(normalizeVideoAdjust({ zoom: 9, offsetX: -99, offsetY: 99, foregroundScale: 10, blurStrength: 99, backgroundDarken: -5, backgroundColor: "red" })).toEqual({ zoom: 2.5, offsetX: -50, offsetY: 50, foregroundScale: 50, blurStrength: 60, backgroundDarken: 0, brightness: 100, contrast: 100, saturation: 100, speed: 1 });
     expect(normalizeVideoAdjust({ backgroundColor: " #1a1246 " }).backgroundColor).toBe("#1a1246");
     expect(normalizeVideoAdjust({ zoom: Number.NaN }).zoom).toBe(1);
   });

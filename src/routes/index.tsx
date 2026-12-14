@@ -1394,7 +1394,7 @@ function Index() {
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Biblioteca</p><h2 className="mt-1 text-2xl font-extrabold">Meus projetos</h2><p className="mt-1 text-sm text-muted-foreground">{savedProjects.length} projeto(s) salvo(s) neste navegador.</p></div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button size="sm" variant="outline" className="rounded-lg" onClick={() => projectBackupInput.current?.click()} disabled={importingBackup}>{importingBackup ? "Importando…" : "Importar backup"}</Button>
+                    <Button size="sm" variant="outline" className="rounded-lg" onClick={() => projectBackupInput.current?.click()} disabled={importingBackup}>{importingBackup ? "Importando…" : "Importar backup"}</Button>{savedProjects.length === 0 ? <Button type="button" size="sm" variant="outline" className="rounded-lg" disabled title="Crie um projeto para poder baixar o backup">Baixar backup</Button> : null}
                     <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground"><HardDrive className="mr-1 inline size-3" /> Armazenamento local</span>
                   </div>
                 </div>
@@ -1424,7 +1424,7 @@ function Index() {
                         <div className="mt-3 flex items-center gap-1 border-t border-border pt-3">
                           <Button size="sm" className="rounded-lg" onClick={() => void handleOpenProject(project)}>Abrir</Button>
                           <div className="ml-auto flex items-center gap-1">
-                            <button aria-label={`Baixar backup de ${project.name}`} title="Baixar backup" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => handleExportProjectBackup(project)}><Download className="size-4" /></button>
+                            <button aria-label={`Baixar backup de ${project.name}`} title="Baixar backup" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => handleExportProjectBackup(project)}><Download className="size-4 shrink-0" strokeWidth={1.8} /></button>
                             <button aria-label={`Renomear ${project.name}`} title="Renomear" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleRenameProject(project)}><Pencil className="size-4" /></button>
                             <button aria-label={`Duplicar ${project.name}`} title="Duplicar" className="rounded-lg p-2 text-muted-foreground hover:bg-secondary" onClick={() => void handleDuplicateProject(project)}><Copy className="size-4" /></button>
                             <button aria-label={`Excluir ${project.name}`} title="Excluir" className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void handleDeleteProject(project.id)}><Trash2 className="size-4" /></button>
@@ -1434,7 +1434,7 @@ function Index() {
                     </article>
                   );
                 })}</div>}
-                <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">A biblioteca guarda arquivos e metadados somente neste navegador. Use Baixar backup para guardar uma cópia portátil (.corta) e Importar backup para restaurá-la neste ou em outro dispositivo. A sincronização em nuvem ainda não está disponível.</p>
+                <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">A biblioteca guarda arquivos e metadados somente neste navegador. {savedProjects.length === 0 ? "Quando houver projetos, Baixar backup guarda uma cópia portátil (.corta) de cada um; Importar backup restaura neste ou em outro dispositivo." : "Use Baixar backup em cada projeto para guardar uma cópia portátil (.corta) e Importar backup para restaurá-la neste ou em outro dispositivo."} A sincronização em nuvem ainda não está disponível.</p>
               </section>
             </>
           )}

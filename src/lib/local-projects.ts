@@ -112,7 +112,7 @@ export function validateLocalProject(value: unknown): void {
         throw new TypeError("Ajuste de vídeo inválido.");
       }
     } if (clip.hookEnabled !== undefined && typeof clip.hookEnabled !== "boolean") throw new TypeError("Gancho inválido.");
-    if (clip.cropKeyframes !== undefined) {
+    if (clip.scenes !== undefined) { if (!Array.isArray(clip.scenes) || clip.scenes.length > 200) throw new RangeError("O projeto excede o limite de cenas por corte."); for (const scene of clip.scenes) { if (!scene || typeof scene.id !== "string" || !scene.id || scene.id.length > 80 || !Number.isFinite(scene.start) || !Number.isFinite(scene.end) || scene.start < clip.start - 0.01 || scene.end > clip.end + 0.01 || scene.end <= scene.start || !Number.isFinite(scene.zoom) || scene.zoom < 1 || scene.zoom > 2.5 || !Number.isFinite(scene.offsetX) || Math.abs(scene.offsetX) > 50 || !Number.isFinite(scene.offsetY) || Math.abs(scene.offsetY) > 50) throw new TypeError("Cena do corte inválida."); } } if (clip.cropKeyframes !== undefined) {
       if (!Array.isArray(clip.cropKeyframes) || clip.cropKeyframes.length > 20) throw new RangeError("Cada corte pode ter até 20 keyframes de enquadramento.");
       const frameTimes = new Set<number>();
       for (const frame of clip.cropKeyframes) {

@@ -1,4 +1,4 @@
-import type { Clip, TimedWord } from "./clips";
+import type { Clip, ClipOrientation, TimedWord } from "./clips";
 import { buildCaptionCues, DEFAULT_CAPTION_STYLE, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_ORIENTATION } from "./clips";
 import { exportClip, createExportFileName } from "./export-clip";
 import { ensureMp4Export } from "./ensure-mp4-export";
@@ -14,7 +14,7 @@ export type ProjectBatchExportOptions = {
   clips: Clip[];
   words: TimedWord[];
   resolution: 720 | 1080;
-  orientation?: "vertical" | "horizontal";
+  orientation?: ClipOrientation;
   signal?: AbortSignal;
   onProgress?: (progress: BatchRenderProgress) => void;
   onItemResult?: (result: BatchRenderItemResult<ProjectBatchExportOutput>) => void;

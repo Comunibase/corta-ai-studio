@@ -245,7 +245,12 @@ def exportar(payload: dict, entrada_override: Path | None = None,
     if formato not in FORMATOS:
         raise ValueError("Formato inválido. Use 9:16, 16:9 ou 1:1.")
     largura, altura = FORMATOS[formato]
+    eq = f"eq=brightness={(brilho-100)/200:.3f}:contrast={contraste/100:.3f}:saturation={saturacao/100:.3f},setpts=PTS/{velocidade:.3f}"
     fundo_desfocado = bool(payload.get("fundoDesfocado", True))
+    def _num(nome, padrao, minimo, maximo):
+        try: return min(maximo, max(minimo, float(payload.get(nome, padrao))))
+        except (TypeError, ValueError): return padrao
+    brilho = _num("brilho", 100, 50, 150); contraste = _num("contraste", 100, 50, 150); saturacao = _num("saturacao", 100, 0, 200); velocidade = _num("velocidade", 1, 0.5, 2)
     cues = payload.get("legendas") or []
 
     if fundo_desfocado:
@@ -254,12 +259,12 @@ def exportar(payload: dict, entrada_override: Path | None = None,
             f"[bg]scale={largura}:{altura}:force_original_aspect_ratio=increase,"
             f"crop={largura}:{altura},boxblur=40:2,eq=brightness=-0.08[bgb];"
             f"[fg]scale={largura}:{altura}:force_original_aspect_ratio=decrease[fgs];"
-            f"[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1[v]"
+            f"[bgb][fgs]overlay=(W-w)/2:(H-h)/2,{eq},setsar=1[v]"
         )
     else:
         filtro = (
             f"[0:v]scale={largura}:{altura}:force_original_aspect_ratio=decrease,"
-            f"pad={largura}:{altura}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[v]"
+            f"pad={largura}:{altura}:(ow-iw)/2:(oh-ih)/2:black,{eq},setsar=1[v]"
         )
 
     arquivo_srt = None
@@ -285,7 +290,7 @@ def exportar(payload: dict, entrada_override: Path | None = None,
         "-t", f"{fim - inicio:.3f}",
         "-filter_complex", filtro,
         "-map", rotulo_video,
-        "-map", "0:a?",
+        "-map", "0:a?", "-filter:a", f"atempo={velocidade:.3f}",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
         "-c:a", "aac", "-b:a", "160k",
         "-movflags", "+faststart",

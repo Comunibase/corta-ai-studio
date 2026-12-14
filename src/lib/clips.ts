@@ -1,3 +1,4 @@
+import type { SceneSegment } from "./scene-adjust";
 import { getCropXAtTime } from "./crop-edit";import type { ClipCleanup } from "./cleanup";export type { ClipCleanup, KeepRange } from "./cleanup";
 import { isCaptionPresetId, isLegacyCaptionPresetId, type CaptionPresetId } from "./caption-presets";
 
@@ -52,14 +53,14 @@ export type VideoMode = "blurred" | "cropped" | "original";
 
 export const DEFAULT_VIDEO_MODE: VideoMode = "blurred";
 
-// Ajuste fino estilo FlipCut: campos opcionais no Clip, padrões = comportamento atual.
+// Ajuste fino estilo próprio: campos opcionais no Clip, padrões = comportamento atual.
 export type VideoAdjust = {
   zoom: number;
   offsetX: number;
   offsetY: number;
   foregroundScale: number;
   blurStrength: number;
-  backgroundDarken: number;
+  backgroundDarken: number; brightness: number; contrast: number; saturation: number; speed: number;
   backgroundColor?: string | undefined;
 };
 export const DEFAULT_VIDEO_ADJUST: VideoAdjust = {
@@ -68,7 +69,7 @@ export const DEFAULT_VIDEO_ADJUST: VideoAdjust = {
   offsetY: 0,
   foregroundScale: 100,
   blurStrength: 32,
-  backgroundDarken: 35,
+  backgroundDarken: 35, brightness: 100, contrast: 100, saturation: 100, speed: 1,
 };
 function clampVideoAdjustNumber(value: unknown, min: number, max: number, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value)
@@ -89,7 +90,7 @@ export function normalizeVideoAdjust(value: unknown): VideoAdjust {
     foregroundScale: clampVideoAdjustNumber(raw["foregroundScale"], 50, 100, DEFAULT_VIDEO_ADJUST.foregroundScale),
     blurStrength: clampVideoAdjustNumber(raw["blurStrength"], 0, 60, DEFAULT_VIDEO_ADJUST.blurStrength),
     backgroundDarken: clampVideoAdjustNumber(raw["backgroundDarken"], 0, 80, DEFAULT_VIDEO_ADJUST.backgroundDarken),
-    ...(color ? { backgroundColor: color } : {}),
+    brightness: clampVideoAdjustNumber(raw["brightness"], 50, 150, DEFAULT_VIDEO_ADJUST.brightness), contrast: clampVideoAdjustNumber(raw["contrast"], 50, 150, DEFAULT_VIDEO_ADJUST.contrast), saturation: clampVideoAdjustNumber(raw["saturation"], 0, 200, DEFAULT_VIDEO_ADJUST.saturation), speed: clampVideoAdjustNumber(raw["speed"], 0.5, 2, DEFAULT_VIDEO_ADJUST.speed), ...(color ? { backgroundColor: color } : {}),
   };
 }
 export function videoAdjustScale(adjust: VideoAdjust, mode: VideoMode): number {
@@ -135,7 +136,7 @@ export function isVideoMode(value: unknown): value is VideoMode {
   return value === "blurred" || value === "cropped" || value === "original";
 }
 
-export type ClipOrientation = "vertical" | "horizontal";
+export type ClipOrientation = "vertical" | "horizontal" | "square";
 export const DEFAULT_CLIP_ORIENTATION: ClipOrientation = "vertical";
 
 export function isClipFramingMode(value: unknown): value is ClipFramingMode {
@@ -143,7 +144,7 @@ export function isClipFramingMode(value: unknown): value is ClipFramingMode {
 }
 
 export function isClipOrientation(value: unknown): value is ClipOrientation {
-  return value === "vertical" || value === "horizontal";
+  return value === "vertical" || value === "horizontal" || value === "square";
 }
 
 export function videoModeFromLegacy(clip: Pick<Clip, "videoMode" | "orientation" | "framingMode">): VideoMode {
@@ -170,7 +171,7 @@ export type Clip = {
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
   videoMode?: VideoMode | undefined;
-  videoAdjust?: VideoAdjust | undefined;
+  videoAdjust?: VideoAdjust | undefined; scenes?: SceneSegment[] | undefined;
   wordTimings?: TimedWord[] | undefined;
   audioSettings?: ClipAudioSettings | undefined;
   id: string;
