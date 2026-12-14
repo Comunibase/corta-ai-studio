@@ -27,7 +27,7 @@ import { canDeleteLocalJob, canResumeLocalJob, deleteLocalJob, listLocalJobsWith
 import { exportLocalProjectBackup, importLocalProjectBackup } from "@/lib/project-backup";
 import { detectSceneChanges, type SceneChange } from "@/lib/scene-detection";
 import { readGroqTranscriptionNoticeAcknowledged, resolveUserApiKey, saveGroqTranscriptionNoticeAcknowledged } from "@/lib/api-keys";
-import { GroqTranscriptionError } from "@/lib/groq-transcription";
+import { formatGroqErrorDetails, GroqTranscriptionError } from "@/lib/groq-transcription";
 import { UserGeminiError, findClipsWithUserGeminiKey } from "@/lib/user-gemini-client"; import { withGeminiTimeout } from "@/lib/gemini-timeout"; import { formatGeminiErrorDetails, getGeminiErrorDetails, type GeminiErrorDetails } from "@/lib/gemini-json";
 
 export const Route = createFileRoute("/")({
@@ -104,7 +104,7 @@ function getDuration(src: string): Promise<number> {
 
 function Index() {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
-  const [aiErrorDetails, setAiErrorDetails] = useState<GeminiErrorDetails | null>(null); const phaseIsProcessing = phase.kind === "processing";
+  const [aiErrorDetails, setAiErrorDetails] = useState<GeminiErrorDetails | null>(null); const [groqError, setGroqError] = useState<{ message: string; details: string; pending: boolean } | null>(null); const groqFallbackResolverRef = useRef<((retry: boolean) => void) | null>(null); const resolveGroqFallback = (retry: boolean) => { groqFallbackResolverRef.current?.(retry); groqFallbackResolverRef.current = null; }; const copyGroqErrorDetails = async () => { if (!groqError) return; try { await navigator.clipboard.writeText(groqError.details); toast.success("Detalhes do erro copiados."); } catch { toast.error("Não foi possível copiar automaticamente neste navegador."); } }; const phaseIsProcessing = phase.kind === "processing";
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [goal, setGoal] = useState("");
@@ -876,7 +876,7 @@ function Index() {
       toast.error(`O arquivo passa de ${MAX_FILE_MB} MB.`);
       return;
     }
-    const attempt = ++uploadAttempt.current; setAiErrorDetails(null); setAnalysisDetail(undefined);
+    const attempt = ++uploadAttempt.current; setAiErrorDetails(null); setGroqError(null); setAnalysisDetail(undefined);
     abort.current?.abort();
     visualCaptureAbort.current?.abort();
     audioCaptureAbort.current?.abort();
@@ -1001,7 +1001,7 @@ function Index() {
           segs = await runTranscribe(groqApiKey);
         } catch (error) {
           if (!(error instanceof GroqTranscriptionError)) throw error;
-          if (!window.confirm(`${error.message}\n\nTentar transcrever pelo servidor? O vídeo e os blocos já transcritos são mantidos.`)) throw error;
+          setGroqError({ message: error.message, details: formatGroqErrorDetails(error), pending: true }); const retryServer = await new Promise<boolean>((resolve) => { groqFallbackResolverRef.current = resolve; }); setGroqError((current) => current ? { ...current, pending: false } : current); if (!retryServer) throw error;
           segs = await runTranscribe(null);
         }
       }
@@ -1253,7 +1253,7 @@ function Index() {
         </header>
 
         <main className="mx-auto w-full min-w-0 max-w-[1440px] overflow-x-clip px-4 pb-24 pt-8 sm:px-8 sm:pt-10 lg:pb-16">{view === "compilado" ? (<CompilationStudio isDark={resolvedTheme === "dark"} savedProjects={savedProjects} currentFile={currentFile} currentClips={clips} currentName={fileName} />) : view === "ideias" ? (<IdeasScreen onUseIdea={() => navigateTo("inicio")} />) : view === "configuracoes" ? (<SettingsScreen themePreference={themePreference} resolvedTheme={resolvedTheme} onThemeChange={setThemePreference} />) : (<>
-          {aiErrorDetails && (<div role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm"><p className="min-w-0 flex-1">A IA respondeu num formato inesperado. Se continuar acontecendo, copie os detalhes do erro e envie para diagnóstico (sem a sua chave e sem a transcrição inteira).</p><Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={async () => { try { await navigator.clipboard.writeText(formatGeminiErrorDetails(aiErrorDetails)); toast.success("Detalhes do erro copiados. É só colar e enviar."); } catch { toast.error("Não foi possível copiar automaticamente neste navegador."); } }}><Copy className="mr-2 size-4" /> Copiar detalhes do erro</Button></div>)} {(phase.kind === "idle" || view === "projetos") && (
+          {groqError && (<div role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm"><div className="min-w-0 flex-1"><p className="font-semibold">A transcrição com a chave Groq falhou.</p><p className="mt-1 text-muted-foreground">{groqError.message} O vídeo e os blocos já transcritos ficam salvos neste aparelho (checkpoint).</p><pre className="mt-2 whitespace-pre-wrap break-words text-xs text-muted-foreground">{groqError.details}</pre></div><Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={() => void copyGroqErrorDetails()}><Copy className="mr-2 size-4" />Copiar detalhes do erro</Button>{groqError.pending && (<><Button type="button" size="sm" className="rounded-xl" onClick={() => resolveGroqFallback(true)}>Tentar pelo servidor</Button><Button type="button" variant="ghost" size="sm" className="rounded-xl" onClick={() => resolveGroqFallback(false)}>Não tentar agora</Button></>)}</div>)} {aiErrorDetails && (<div role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm"><p className="min-w-0 flex-1">A IA respondeu num formato inesperado. Se continuar acontecendo, copie os detalhes do erro e envie para diagnóstico (sem a sua chave e sem a transcrição inteira).</p><Button type="button" variant="outline" size="sm" className="rounded-xl" onClick={async () => { try { await navigator.clipboard.writeText(formatGeminiErrorDetails(aiErrorDetails)); toast.success("Detalhes do erro copiados. É só colar e enviar."); } catch { toast.error("Não foi possível copiar automaticamente neste navegador."); } }}><Copy className="mr-2 size-4" /> Copiar detalhes do erro</Button></div>)} {(phase.kind === "idle" || view === "projetos") && (
             <>
               <section data-editor-dark="true" className="dark studio-hero relative overflow-hidden rounded-[28px] p-6 sm:p-9 lg:p-11">
                 {homeHeroThumbnail ? (
