@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod"; import { assertGeminiNotBlocked, GeminiJsonError, parseGeminiJson, withGeminiJsonRetry } from "./gemini-json";
 
 import { createMultimodalResultSchema, type MultimodalResult } from "./multimodal-contract";
 import type { MultimodalAnalysisInput } from "./multimodal-input";
@@ -177,7 +177,7 @@ QUADROS VISUAIS: ${selectedFrames.length}. Cada imagem é precedida por seu time
 
   return {
     contents: [{ role: "user", parts }],
-    generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+    generationConfig: { responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { clips: { type: "ARRAY", items: { type: "OBJECT", properties: { start: { type: "NUMBER" }, end: { type: "NUMBER" }, title: { type: "STRING" }, reason: { type: "STRING" }, score: { type: "NUMBER" }, hook: { type: "STRING" }, hashtags: { type: "ARRAY", items: { type: "STRING" } }, cropKeyframes: { type: "ARRAY", items: { type: "OBJECT", properties: { at: { type: "NUMBER" }, x: { type: "NUMBER" }, easing: { type: "STRING" } } } } }, required: ["start", "end", "title"] } } }, required: ["clips"] }, temperature: 0.2 },
   };
 }
 
@@ -190,7 +190,7 @@ export async function analyzeWithGeminiPilot(
 ): Promise<MultimodalResult> {
   if (!apiKey.trim()) throw new Error("GEMINI_API_KEY não configurada.");
   throwIfAborted(signal);
-  const body = await buildGeminiPilotBody(request, signal);
+  const body = await buildGeminiPilotBody(request, signal); return withGeminiJsonRetry(async () => {
   const url = new URL(
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_PILOT_MODEL}:generateContent`,
   );
@@ -205,17 +205,17 @@ export async function analyzeWithGeminiPilot(
     throw new Error(`Gemini retornou HTTP ${response.status}.`);
   }
 
-  const payload = await response.json() as {
+  const payload = await response.clone().json().catch(() => { throw new GeminiJsonError(); }) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
-  const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
-  if (!text) throw new Error("Gemini não retornou conteúdo analisável.");
+  assertGeminiNotBlocked(payload); const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim();
+  if (!text) throw new GeminiJsonError();
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = parseGeminiJson(text);
   } catch {
-    throw new Error("Gemini retornou JSON inválido.");
+    throw new GeminiJsonError();
   }
-  return createMultimodalResultSchema(request.input.duration).parse(parsed);
+  try { return createMultimodalResultSchema(request.input.duration).parse(parsed); } catch { throw new GeminiJsonError(); } });
 }
