@@ -218,13 +218,13 @@ export async function analyzeYouTubeWithGeminiPilot(
   }
 
   if (!response?.ok) throw new Error("Gemini não respondeu após as tentativas permitidas.");
-  const payload: unknown = await response.json().catch(() => { throw new GeminiJsonError("Gemini não retornou um objeto JSON. Tente rodar de novo; se continuar, tente com um vídeo menor."); });
+  const payload: unknown = await response.clone().json().catch(() => { throw new GeminiJsonError("Gemini não retornou um objeto JSON. Tente rodar de novo; se continuar, tente com um vídeo menor."); });
   if (!payload || typeof payload !== "object" ||
       (payload as { status?: unknown }).status !== "completed") {
     throw new GeminiJsonError("Gemini não concluiu a análise do vídeo. Tente rodar de novo; se continuar, tente com um vídeo menor.");
   }
   const text = extractOutputText(payload);
-  if (!text) throw new GeminiJsonError();
+  if (!text) throw new GeminiJsonError("Gemini não retornou conteúdo analisável. Tente rodar de novo; se continuar, tente com um vídeo menor.");
   const parsed = parseModelJson(text);
   if (!parsed || typeof parsed !== "object") throw new GeminiJsonError();
   const sourceDuration = (parsed as { sourceDuration?: unknown }).sourceDuration;
