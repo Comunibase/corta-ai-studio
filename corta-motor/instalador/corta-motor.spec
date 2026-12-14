@@ -8,10 +8,48 @@ Pré-requisitos na pasta antes do build (o workflow baixa):
     bin/ffmpeg.exe, bin/ffprobe.exe, bin/LICENSE.txt  (baixar-ffmpeg.ps1)
     modelos/faster-whisper-base/{config.json,tokenizer.json,
                                  vocabulary.txt,model.bin}
+
+Passo 53 — transcrição local: hiddenimports sozinho NÃO traz as DLLs e os
+dados nativos de faster-whisper/ctranslate2/av/tokenizers/
+huggingface_hub/onnxruntime (foi assim que o executável instalado ficou
+com "Transcrição (Whisper): Indisponível" mesmo com o modelo embutido).
+Por isso cada pacote entra com collect_all (submódulos + datas +
+binários), collect_dynamic_libs e também a pasta irmã "<pacote>.libs" que
+os wheels modernos (ex.: av.libs, com as DLLs do FFmpeg do PyAV) colocam
+ao lado do pacote em site-packages — sem ela o import de
+av/faster_whisper quebra no executável congelado.
 """
+import importlib.util
 from pathlib import Path
 
+from PyInstaller.utils.hooks import (
+    collect_all,
+    collect_dynamic_libs,
+    collect_submodules,
+)
+
 RAIZ = Path(SPECPATH).parent
+
+# Falhar cedo e com mensagem clara se o workflow não baixou os
+# pré-requisitos (antes, um modelo/ffmpeg ausente só aparecia no PC do
+# usuário, como "Indisponível").
+_obrigatorios = [
+    RAIZ / "bin" / "ffmpeg.exe",
+    RAIZ / "bin" / "ffprobe.exe",
+    RAIZ / "modelos" / "faster-whisper-base" / "config.json",
+    RAIZ / "modelos" / "faster-whisper-base" / "tokenizer.json",
+    RAIZ / "modelos" / "faster-whisper-base" / "vocabulary.txt",
+    RAIZ / "modelos" / "faster-whisper-base" / "model.bin",
+]
+_faltando = [
+    str(p) for p in _obrigatorios
+    if not p.is_file() or p.stat().st_size == 0
+]
+if _faltando:
+    raise SystemExit(
+        "corta-motor.spec: pré-requisitos ausentes/vazios antes do build: "
+        + ", ".join(_faltando)
+    )
 
 datas = [
     (str(RAIZ / "modelos" / "faster-whisper-base"),
@@ -26,21 +64,58 @@ licenca_ffmpeg = RAIZ / "bin" / "LICENSE.txt"
 if licenca_ffmpeg.is_file():
     datas.append((str(licenca_ffmpeg), "bin"))
 
+hiddenimports = ["motor"]
+
+
+def _incluir_libs_irmas(pacote):
+    """Inclui a pasta "<pacote>.libs" (DLLs do wheel) ao lado do pacote."""
+    spec = importlib.util.find_spec(pacote)
+    if spec is None or not spec.submodule_search_locations:
+        return
+    pasta_pacote = Path(list(spec.submodule_search_locations)[0])
+    pasta_libs = pasta_pacote.parent / (pacote + ".libs")
+    if pasta_libs.is_dir():
+        for arquivo in sorted(pasta_libs.iterdir()):
+            if arquivo.is_file():
+                binarios.append((str(arquivo), pacote + ".libs"))
+
+
+# Pacotes da transcrição local: submódulos, dados (ex.: o
+# silero_vad.onnx do faster_whisper) e binários nativos
+# (ctranslate2.dll, onnxruntime.dll, tokenizers*.pyd, extensões do
+# av...) precisam ir inteiros no pacote.
+for _pacote in (
+    "faster_whisper",
+    "ctranslate2",
+    "av",
+    "tokenizers",
+    "huggingface_hub",
+    "onnxruntime",
+):
+    _datas, _binarios, _hidden = collect_all(_pacote)
+    datas += _datas
+    binarios += _binarios
+    binarios += collect_dynamic_libs(_pacote)
+    hiddenimports += _hidden
+    hiddenimports += collect_submodules(_pacote)
+    _incluir_libs_irmas(_pacote)
+
+# O faster_whisper usa numpy na decodificação de áudio; o hook do numpy
+# já coleta o pacote, mas garantimos a pasta de DLLs irmã quando existe.
+hiddenimports.append("numpy")
+_incluir_libs_irmas("numpy")
+
+# Sem duplicatas, mantendo a ordem.
+hiddenimports = list(dict.fromkeys(hiddenimports))
+
 a = Analysis(
     [str(RAIZ / "instalador" / "app_motor.py")],
     pathex=[str(RAIZ)],
     binaries=binarios,
     datas=datas,
-    hiddenimports=[
-        "motor",
-        "faster_whisper",
-        "ctranslate2",
-        "av",
-        "tokenizers",
-        "huggingface_hub",
-        "onnxruntime",
-    ],
+    hiddenimports=hiddenimports,
     hookspath=[],
+    hooksconfig={},
     runtime_hooks=[],
     excludes=["torch", "whisper", "matplotlib", "tkinter.test"],
     noarchive=False,
@@ -58,6 +133,11 @@ exe = EXE(
     strip=False,
     upx=False,  # UPX aumenta falso positivo de antivírus; não usar
     console=False,  # janela; --console continua disponível
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
     icon=str(RAIZ / "instalador" / "corta-motor.ico"),
     version=str(RAIZ / "instalador" / "versao.txt"),
 )
@@ -67,5 +147,6 @@ coll = COLLECT(
     a.datas,
     strip=False,
     upx=False,
+    upx_exclude=[],
     name="CortaMotor",
 )
