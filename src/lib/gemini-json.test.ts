@@ -107,8 +107,8 @@ describe("withGeminiJsonRetry", () => {
       .mockResolvedValueOnce("ok");
     await expect(withGeminiJsonRetry(attempt)).resolves.toBe("ok");
     expect(attempt).toHaveBeenCalledTimes(2);
-    expect(attempt).toHaveBeenNthCalledWith(1, 0);
-    expect(attempt).toHaveBeenNthCalledWith(2, 1);
+    expect(attempt).toHaveBeenNthCalledWith(1, 0, expect.any(AbortSignal));
+    expect(attempt).toHaveBeenNthCalledWith(2, 1, expect.any(AbortSignal)); }); it("Passo 48: timeout não trava nem repete a tentativa", async () => { const attempt = vi.fn(() => new Promise<string>(() => {})); await expect(withGeminiJsonRetry(attempt, { timeoutMs: 10, label: "o gancho" })).rejects.toMatchObject({ name: "GeminiTimeoutError" }); expect(attempt).toHaveBeenCalledTimes(1);
   });
 
   it("não repete erros que não são de formato", async () => {
