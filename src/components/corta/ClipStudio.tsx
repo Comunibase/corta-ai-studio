@@ -96,7 +96,7 @@ export function ClipStudio({
   const [cameraSwitchAngleId, setCameraSwitchAngleId] = useState("");
   const [cameraTransitionDuration, setCameraTransitionDuration] = useState(0.5);
   const cameraInput = useRef<HTMLInputElement>(null);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(false); const [previewPinned, setPreviewPinned] = useState(false); const [previewPlaceholderHeight, setPreviewPlaceholderHeight] = useState(0); const previewSentinelRef = useRef<HTMLDivElement>(null); const previewBarRef = useRef<HTMLDivElement>(null); useEffect(() => { const sentinel = previewSentinelRef.current; if (!sentinel || typeof IntersectionObserver === "undefined") return; const observer = new IntersectionObserver(([entry]) => { const shouldPin = !entry.isIntersecting && entry.boundingClientRect.top < 56; if (shouldPin) setPreviewPlaceholderHeight(previewBarRef.current?.offsetHeight ?? 0); setPreviewPinned(shouldPin); }, { rootMargin: "-56px 0px 0px 0px" }); observer.observe(sentinel); return () => observer.disconnect(); }, []);
   const [time, setTime] = useState(clip.start);
   // Mesmo caminho para arquivo local e item baixado do banco: mesmos limites e modelo.
   const addBrollFiles = (files: File[], placement?: { start: number; duration: number }): boolean => {
@@ -401,7 +401,7 @@ export function ClipStudio({
   };
 
   const toggle = async () => {
-    if (suppressPreviewClickRef.current) { suppressPreviewClickRef.current = false; return; }
+    // Assistir/Pausar nunca é suprimido; só o clique na prévia após arrastar é (handlePreviewClick).
     const v = video.current;
     if (!v) return;
     if (v.paused) {
@@ -426,7 +426,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
     }
   };
 
-  const nudge = (edge: "start" | "end", delta: number) => {
+  const handlePreviewClick = () => { if (suppressPreviewClickRef.current) { suppressPreviewClickRef.current = false; return; } void toggle(); }; const handlePreviewPause = () => { setPlaying(false); musicPreview.current?.pause(); syncBlurredBackground(); narrationPreview.current?.pause(); cameraAngleRefs.current.forEach((angle) => angle.pause()); brollRefs.current.forEach((element) => { if (element instanceof HTMLVideoElement) element.pause(); }); }; const nudge = (edge: "start" | "end", delta: number) => {
     const next = adjustClipEdge(clip, edge, delta, duration);
     if (next === clip) {
       toast.error("O aparo não pode atravessar uma dissolução, um fade de B-roll ou uma curva ease-in-out em andamento.");
@@ -759,8 +759,8 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
   return (
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-6">
             <div className="min-w-0 self-start lg:sticky lg:top-[88px] lg:z-20 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
-        <div className="mx-auto w-full max-w-[340px] bg-[#0A0822] pb-2 lg:sticky lg:top-0 lg:z-20 lg:mx-0 lg:max-w-[440px]">
-          <div ref={previewContainer} onPointerDown={beginPreviewDrag} onPointerMove={updatePreviewDrag} onPointerUp={endPreviewDrag} onPointerCancel={endPreviewDrag} style={{ touchAction: "none", cursor: "grab", backgroundColor: blurredBackgroundActive ? videoAdjust.backgroundColor : undefined }} title="Arraste para posicionar o vídeo; clique curto reproduz ou pausa" className={`relative ${orientation === "vertical" ? "aspect-[9/16]" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black isolate`}>
+        <div ref={previewSentinelRef} aria-hidden="true" className="h-px" /><div ref={previewBarRef} className={`pointer-events-auto bg-[#0A0822] pb-2 max-lg:top-14 max-lg:z-40 ${previewPinned ? "max-lg:fixed max-lg:inset-x-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[400px]" : "max-lg:sticky"}`}>{/* Prévia + Assistir/Pausar fixos ao rolar no celular; no desktop o layout é o atual. */}<div className="mx-auto w-full max-w-[340px] pb-2 lg:sticky lg:top-0 lg:z-20 lg:mx-0 lg:max-w-[440px] lg:bg-[#0A0822]">
+          <div ref={previewContainer} onPointerDown={beginPreviewDrag} onPointerMove={updatePreviewDrag} onPointerUp={endPreviewDrag} onPointerCancel={endPreviewDrag} style={{ touchAction: "none", cursor: "grab", backgroundColor: blurredBackgroundActive ? videoAdjust.backgroundColor : undefined }} title="Arraste para posicionar o vídeo; clique curto reproduz ou pausa" className={`relative ${orientation === "vertical" ? "aspect-[9/16] max-lg:mx-auto max-lg:h-[48dvh] max-lg:w-[calc(48dvh*9/16)] max-lg:max-w-full" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black isolate`}>
             {blurredBackgroundActive ? (<video ref={blurredBackgroundVideo} src={src} muted playsInline preload="metadata" onLoadedMetadata={() => { const master = video.current; const background = blurredBackgroundVideo.current; if (!master || !background) return; background.currentTime = master.currentTime; if (master.paused) background.pause(); else void background.play().catch(() => undefined); }} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ objectFit: "cover", transform: "scale(1.18)", filter: "blur(" + videoAdjust.blurStrength + "px) brightness(" + (1 - videoAdjust.backgroundDarken / 100) + ")", opacity: videoAdjust.backgroundColor ? 0 : 1, zIndex: -1 }} />) : null}
 <Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
@@ -788,8 +788,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
             src={src}
             playsInline
             preload="auto"
-            onTimeUpdate={onTime}
-            onClick={toggle}
+            onTimeUpdate={onTime} onPlay={() => setPlaying(true)} onPause={handlePreviewPause} onEnded={handlePreviewPause} onClick={handlePreviewClick}
             className={`h-full w-full ${blurredBackgroundActive ? "object-contain" : isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
             style={{ transform: videoAdjustTransform(videoAdjust, videoMode), transformOrigin: "center", objectPosition: cropX + "% 50%", objectFit: blurredBackgroundActive || isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
@@ -824,14 +823,14 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
             {formatTime(previewElapsed)} / {formatTime(previewDuration)}
           </span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
+        </div>{previewPinned ? <div aria-hidden="true" className="lg:hidden" style={{ height: previewPlaceholderHeight }} /> : null}<div className="pointer-events-auto mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
           <span className="text-[11px] text-muted-foreground">Posicione o cursor para dividir o corte</span>
           <Button type="button" size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => onSplit(time)} disabled={time - clip.start < 10 || clip.end - time < 10}>
             <Scissors className="mr-1.5 size-3.5" /> Dividir neste ponto
           </Button>
         </div>
         {onApplySettingsToAll && (clipCount ?? 0) > 1 ? (
-          <div className="mt-2 px-1">
+          <div className="pointer-events-auto mt-2 px-1">
             <Button type="button" size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => setConfirmApplySettings((value) => !value)}>
               <Copy className="mr-1.5 size-3.5" /> Aplicar a todos os cortes
             </Button>
@@ -847,12 +846,12 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
             ) : null}
           </div>
         ) : null}
-        <div className="mt-3 space-y-3 rounded-xl border border-border bg-surface p-3">
+        <div className="pointer-events-auto mt-3 space-y-3 rounded-xl border border-border bg-surface p-3">
           <div className="flex items-center justify-between text-xs font-semibold"><span>Ajuste rápido do corte</span><span className="font-mono text-muted-foreground">{formatTime(clip.start)} – {formatTime(clip.end)}</span></div>
           <label className="block text-xs text-muted-foreground">Início · {formatTime(clip.start)}<input aria-label="Ajustar início do corte na prévia" type="range" min={0} max={duration} step="0.1" value={clip.start} onChange={(event) => { const next = adjustClipEdge(clip, "start", Number(event.target.value) - clip.start, duration); onChange(next); seekWithinClip(next.start); }} className="mt-2 w-full accent-violet-400" /></label>
           <label className="block text-xs text-muted-foreground">Fim · {formatTime(clip.end)}<input aria-label="Ajustar fim do corte na prévia" type="range" min={0} max={duration} step="0.1" value={clip.end} onChange={(event) => onChange(adjustClipEdge(clip, "end", Number(event.target.value) - clip.end, duration))} className="mt-2 w-full accent-violet-400" /></label>
         </div>
-        <div className="mt-2 px-1">
+        <div className="pointer-events-auto mt-2 px-1">
           <p className="mb-1 text-[11px] font-semibold text-muted-foreground">Navegar pela prévia</p>
           <Slider
             value={[absoluteToCleanTime(time, previewRanges)]}
@@ -889,7 +888,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
         </div>
 
         {/* Ajustes básicos primeiro: as abas normais vêm antes das Ferramentas Premium, em seção separada depois das abas. */}<section aria-label="Modo de vídeo" className="space-y-2 rounded-2xl border border-border bg-surface p-4"><span className="block text-xs font-semibold text-muted-foreground">Modo de vídeo</span><div className="grid grid-cols-3 gap-2">{([{ mode: "blurred", name: "Fundo desfocado", description: "Vídeo inteiro com fundo borrado." }, { mode: "cropped", name: "Recortado", description: "Preenche a tela, segue o rosto." }, { mode: "original", name: "Original", description: "Horizontal, como foi gravado." }] as const).map((option) => { const selected = videoMode === option.mode; return (<button key={option.mode} type="button" aria-pressed={selected} onClick={() => { onChange(applyVideoMode(clip, option.mode)); setOrientation(option.mode === "original" ? "horizontal" : "vertical"); }} className={selected ? "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl border-2 border-violet-500 bg-background p-3 text-center ring-2 ring-cyan-400" : "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl border border-border bg-background p-3 text-center"}><span aria-hidden="true" className="relative block h-16 w-9 overflow-hidden rounded-md border border-border bg-muted">{option.mode === "blurred" && (<><span className="absolute inset-0 bg-cyan-400/40 blur-[2px]" /><span className="absolute inset-x-1.5 top-2 bottom-2 rounded-[2px] bg-violet-500/70" /></>)}{option.mode === "cropped" && <span className="absolute inset-0 bg-gradient-to-br from-violet-500/80 to-cyan-400/80" />}{option.mode === "original" && <span className="absolute inset-x-0 top-1/2 h-5 -translate-y-1/2 bg-violet-500/70" />}</span><span className="text-sm font-semibold text-foreground">{option.name}</span><span className="text-xs text-muted-foreground">{option.description}</span></button>); })}</div></section><Tabs defaultValue="video" className="w-full max-w-full min-w-0 space-y-3">
-                  <TabsList className="sticky top-14 z-30 grid h-auto w-full max-w-full grid-cols-3 gap-1 bg-[#1A1246] p-1 lg:top-0 lg:grid-cols-5 [&>*]:min-h-[44px] [&>*]:min-w-0 [&>*]:whitespace-normal [&>*]:px-2 [&>*]:text-center [&>*]:text-xs [&>*]:leading-tight [&>*]:text-[#EDE9FF] [&>*[data-state=active]]:bg-[#3B1470] [&>*[data-state=active]]:text-white sm:[&>*]:text-sm lg:[&>*]:min-h-0 lg:[&>*]:px-2">
+                  <TabsList className="sticky top-[calc(48dvh+124px)] z-30 grid h-auto w-full max-w-full grid-cols-3 gap-1 bg-[#1A1246] p-1 lg:top-0 lg:grid-cols-5 [&>*]:min-h-[44px] [&>*]:min-w-0 [&>*]:whitespace-normal [&>*]:px-2 [&>*]:text-center [&>*]:text-xs [&>*]:leading-tight [&>*]:text-[#EDE9FF] [&>*[data-state=active]]:bg-[#3B1470] [&>*[data-state=active]]:text-white sm:[&>*]:text-sm lg:[&>*]:min-h-0 lg:[&>*]:px-2">
             <TabsTrigger value="video">Vídeo</TabsTrigger>
             <TabsTrigger value="legendas">Legendas</TabsTrigger>
             <TabsTrigger value="audio">Áudio</TabsTrigger>
