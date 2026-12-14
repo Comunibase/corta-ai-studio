@@ -163,7 +163,7 @@ async function tentarTranscricaoPeloMotor(file: File, onProgress: (progress: Tra
   options: TranscribeVideoOptions = {},
 ): Promise<Segment[]> {
   throwIfAborted(signal);
-  onProgress({ phase: "decoding", done: 0, total: 1 });
+  const peloMotor = await tentarTranscricaoPeloMotor(file, onProgress, signal); if (peloMotor) return peloMotor; onProgress({ phase: "decoding", done: 0, total: 1 });
 
   const decodeAbort = new AbortController();
   const requestAbort = new AbortController();
