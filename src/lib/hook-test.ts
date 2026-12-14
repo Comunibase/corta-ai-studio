@@ -103,7 +103,7 @@ export function parseSecondHookPhrase(raw: unknown, currentHook: string): string
     const fenced = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();
     if (/[{[]/.test(fenced)) {
       try {
-        return parseSecondHookPhrase(JSON.parse(fenced) as unknown, currentHook);
+        return parseSecondHookPhrase(parseGeminiJson(fenced), currentHook);
       } catch (error) {
         if (error instanceof Error && /Gancho B|igual ao gancho/.test(error.message)) throw error;
         text = fenced;
@@ -309,7 +309,7 @@ export async function generateSecondHook(
     throw new Error("A resposta do Gemini veio ilegível. Tente de novo ou escreva o Gancho B manualmente.");
   }
   return {
-    phrase: parseSecondHookPhrase(extractGeminiText(data), input.currentHook),
+    phrase: (() => { assertGeminiNotBlocked(data); try { return parseSecondHookPhrase(extractGeminiText(data), input.currentHook); } catch (error) { throw new GeminiJsonError(error instanceof Error ? error.message : undefined); } })(),
     source: "ai",
     notice: "Gancho B sugerido com IA usando a sua chave Gemini. Edite à vontade antes de exportar.",
   };
