@@ -320,13 +320,13 @@ export async function generateVideoRepurpose(
         "Adicione sua chave Gemini nas configurações para uma versão mais completa.",
     };
   }
-  const fetchImpl = options.fetchImpl ?? fetch; return withGeminiJsonRetry(async () => {
+  const fetchImpl = options.fetchImpl ?? fetch; return withGeminiJsonRetry(async (_attemptIndex, signal) => {
   let response: Response;
   try {
     response = await fetchImpl(
       `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
-        method: "POST",
+        method: "POST", signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: buildRepurposePrompt(input) }] }],
@@ -351,7 +351,7 @@ export async function generateVideoRepurpose(
     payload?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
   return {
     repurpose: parseGeminiRepurpose(text, input),
-    notice: "Gerado com a sua chave Gemini, direto do seu navegador.", }; });
+    notice: "Gerado com a sua chave Gemini, direto do seu navegador.", }; }, { timeoutMs: 90_000, label: "o reaproveitamento" });
 }
 
 // --- Persistência junto do projeto local (mesmo navegador, sem rede) ---
