@@ -80,6 +80,11 @@ _MODELO_CACHE: dict = {}
 # só dizia "não instalado" e escondia a causa (ex.: DLL nativa faltando no
 # executável congelado). Tipo+mensagem, truncado e sem segredos.
 _WHISPER_ERRO: str | None = None
+# A tentativa de import é única por processo: repetir o import de uma
+# extensão que falhou no meio mascara o erro real com "cannot load module
+# more than once per process" (foi o que o selftest mostrou).
+_WHISPER_BACKEND: str | None = None
+_WHISPER_TENTOU = False
 
 
 def obter_token() -> str:
@@ -121,12 +126,19 @@ def ffmpeg_ok() -> bool:
 def _resumo_erro_import(exc: Exception) -> str:
     texto = " ".join(str(exc).split())
     resumo = f"{type(exc).__name__}: {texto}" if texto else type(exc).__name__
+    causa = exc.__cause__ or exc.__context__
+    if causa is not None and causa is not exc:
+        texto_causa = " ".join(str(causa).split())
+        if texto_causa and texto_causa not in resumo:
+            resumo += f" (causa: {type(causa).__name__}: {texto_causa})"
     return resumo[:500]
 
 
 def whisper_erro() -> str | None:
     """Erro real do import da transcrição, ou None se ela estiver ok."""
-    if whisper_disponivel() is not None:
+    if not _WHISPER_TENTOU:
+        whisper_disponivel()
+    if _WHISPER_BACKEND is not None:
         return None
     return _WHISPER_ERRO
 
@@ -145,18 +157,23 @@ def modelo_base_dir() -> Path | None:
 
 def whisper_disponivel() -> str | None:
     """Retorna o nome do backend Whisper disponível, ou None."""
-    global _WHISPER_ERRO
+    global _WHISPER_ERRO, _WHISPER_BACKEND, _WHISPER_TENTOU
+    if _WHISPER_TENTOU:
+        return _WHISPER_BACKEND
+    _WHISPER_TENTOU = True
     try:
         import faster_whisper  # noqa: F401
 
         _WHISPER_ERRO = None
-        return "faster-whisper"
+        _WHISPER_BACKEND = "faster-whisper"
+        return _WHISPER_BACKEND
     except Exception as exc:  # DLL/dado nativo faltando cai aqui
         _WHISPER_ERRO = _resumo_erro_import(exc)
     try:
         import whisper  # noqa: F401
 
-        return "openai-whisper"
+        _WHISPER_BACKEND = "openai-whisper"
+        return _WHISPER_BACKEND
     except Exception:
         return None
 
