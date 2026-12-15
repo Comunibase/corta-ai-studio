@@ -60,7 +60,7 @@ export function ClipCard({
         onClick={onSelect}
         aria-label={`Selecionar corte ${index + 1}: ${clip.title}`}
         aria-pressed={isSelected}
-        className="block w-full cursor-pointer text-left focus-visible:outline-none"
+        className="block w-full touch-manipulation cursor-pointer text-left focus-visible:outline-none"
       >
         <div
           className={cn(
@@ -73,7 +73,7 @@ export function ClipCard({
               src={thumbnailUrl}
               alt={thumbnailAlt}
               loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 lg:group-hover:scale-105"
             />
           ) : (
             <div className="gradient-highlight absolute inset-0 flex flex-col items-center justify-center gap-2 text-white">
@@ -126,7 +126,7 @@ export function ClipCard({
       </button>
       <div
         className={cn(
-          "pointer-events-none invisible absolute inset-x-0 top-0 z-10 flex flex-col items-center justify-center gap-3 opacity-0 transition-opacity duration-200 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 motion-reduce:transition-none",
+          "pointer-events-none visible absolute inset-x-0 top-0 z-10 flex flex-col items-center justify-center gap-3 opacity-100 transition-opacity duration-200 lg:invisible lg:opacity-0 lg:group-hover:visible lg:group-hover:opacity-100 lg:group-focus-within:visible lg:group-focus-within:opacity-100 motion-reduce:transition-none",
           orientation === "horizontal" ? "aspect-video" : "aspect-[9/16]",
         )}
       >
