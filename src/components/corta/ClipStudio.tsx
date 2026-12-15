@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview";
+import { getAudioTrackGain, getAudioTrackPosition, getDuckedMusicVolume } from "@/lib/audio-preview"; import { playErrorMessage, previewSeekTarget, shouldRetryPlay, shouldTogglePreviewOnClick } from "@/lib/preview-playback";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraSwitches } from "@/lib/camera-edit";
 import { BROLL_FILE_TYPES, BROLL_MAX_FILE_BYTES, BROLL_MAX_OVERLAYS, BROLL_MAX_TOTAL_BYTES, getActiveBrollOverlayIds, getBrollOpacity, isBrollImageFile } from "@/lib/broll-edit";
 import { StockBrollSearch } from "./StockBrollSearch"; import { MotorExportButton } from "./MotorExportButton";import { BrollSuggestions } from "./BrollSuggestions";import { PostingPackage } from "./PostingPackage";import { HookTest } from "./HookTest";import { hookVersionFileName, type HookVariant } from "@/lib/hook-test";import { ProfanityCensor } from "./ProfanityCensor";import { activeProfanityHits, maskCaptionCues, maskTimedWords } from "@/lib/profanity";import { ClipCover } from "./ClipCover";import { NicheTemplates } from "./NicheTemplates";import type { NicheTemplate } from "@/lib/niche-templates";
@@ -97,7 +97,7 @@ function TrimEdgeControl({ label, value, min, max, onValue }: { label: string; v
   const [cameraSwitchAngleId, setCameraSwitchAngleId] = useState("");
   const [cameraTransitionDuration, setCameraTransitionDuration] = useState(0.5);
   const cameraInput = useRef<HTMLInputElement>(null);
-  const [playing, setPlaying] = useState(false); const [trimAnchor, setTrimAnchor] = useState(() => ({ clipId: clip.id, start: clip.start, end: clip.end })); if (trimAnchor.clipId !== clip.id) setTrimAnchor({ clipId: clip.id, start: clip.start, end: clip.end }); const trimWindow = clipTrimWindow(trimAnchor, clip, duration); const [previewPinned, setPreviewPinned] = useState(false); const [previewPlaceholderHeight, setPreviewPlaceholderHeight] = useState(0); const previewSentinelRef = useRef<HTMLDivElement>(null); const previewBarRef = useRef<HTMLDivElement>(null); useEffect(() => { const sentinel = previewSentinelRef.current; if (!sentinel || typeof IntersectionObserver === "undefined") return; const observer = new IntersectionObserver(([entry]) => { if (!entry) return; const shouldPin = !entry.isIntersecting && entry.boundingClientRect.top < 56; if (shouldPin) setPreviewPlaceholderHeight(previewBarRef.current?.offsetHeight ?? 0); setPreviewPinned(shouldPin); }, { rootMargin: "-56px 0px 0px 0px" }); observer.observe(sentinel); return () => observer.disconnect(); }, []);
+  const [playing, setPlaying] = useState(false); const [playError, setPlayError] = useState<string | null>(null); const [trimAnchor, setTrimAnchor] = useState(() => ({ clipId: clip.id, start: clip.start, end: clip.end })); if (trimAnchor.clipId !== clip.id) setTrimAnchor({ clipId: clip.id, start: clip.start, end: clip.end }); const trimWindow = clipTrimWindow(trimAnchor, clip, duration); const [previewPinned, setPreviewPinned] = useState(false); const [previewPlaceholderHeight, setPreviewPlaceholderHeight] = useState(0); const previewSentinelRef = useRef<HTMLDivElement>(null); const previewBarRef = useRef<HTMLDivElement>(null); useEffect(() => { const sentinel = previewSentinelRef.current; if (!sentinel || typeof IntersectionObserver === "undefined") return; const observer = new IntersectionObserver(([entry]) => { if (!entry) return; const shouldPin = !entry.isIntersecting && entry.boundingClientRect.top < 56; if (shouldPin) setPreviewPlaceholderHeight(previewBarRef.current?.offsetHeight ?? 0); setPreviewPinned(shouldPin); }, { rootMargin: "-56px 0px 0px 0px" }); observer.observe(sentinel); return () => observer.disconnect(); }, []);
   const [time, setTime] = useState(clip.start);
   // Mesmo caminho para arquivo local e item baixado do banco: mesmos limites e modelo.
   const addBrollFiles = (files: File[], placement?: { start: number; duration: number }): boolean => {
@@ -406,16 +406,16 @@ function TrimEdgeControl({ label, value, min, max, onValue }: { label: string; v
     const v = video.current;
     if (!v) return;
     if (v.paused) {
-const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentTime >= (previewRanges.at(-1)?.end ?? clip.end) || (activeHookSegment && !hookIntroRef.current && v.currentTime <= (previewRanges[0]?.start ?? clip.start) + 0.05)) { if (activeHookSegment && !hookIntroRef.current) { v.currentTime = activeHookSegment.start; hookIntroRef.current = true; } else { previewRangeIndexRef.current = 0; v.currentTime = (previewRanges[0]?.start ?? clip.start); } } else if (cleanupRanges) { const snapped = snapToKeepRanges(v.currentTime, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; if (snapped.time > v.currentTime) v.currentTime = snapped.time; } } }; const seekOnPlaying = () => { applySeekBeforePlay(); syncBlurredBackground(); }; if (v.readyState >= 2) seekOnPlaying(); else v.addEventListener("playing", seekOnPlaying, { once: true });
+const applySeekBeforePlay = () => { if (previewSeekTarget(v.currentTime, clip.start, previewRanges.at(-1)?.end ?? clip.end) !== null || (activeHookSegment && !hookIntroRef.current && v.currentTime <= (previewRanges[0]?.start ?? clip.start) + 0.05)) { if (activeHookSegment && !hookIntroRef.current) { v.currentTime = activeHookSegment.start; hookIntroRef.current = true; } else { previewRangeIndexRef.current = 0; v.currentTime = (previewRanges[0]?.start ?? clip.start); } } else if (cleanupRanges) { const snapped = snapToKeepRanges(v.currentTime, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; if (snapped.time > v.currentTime) v.currentTime = snapped.time; } } }; const seekOnPlaying = () => { applySeekBeforePlay(); syncBlurredBackground(); }; if (v.readyState >= 2) seekOnPlaying(); else v.addEventListener("playing", seekOnPlaying, { once: true });
       try {
-        await v.play();
-        setPlaying(true);
+        await v.play().catch(async (error) => { if (!shouldRetryPlay((error as { name?: string })?.name, false)) throw error; await v.play(); }); setPlayError(null);
+        // playing vem dos eventos onPlay/onPause/onEnded do vídeo.
         syncPreviewAudio(v.currentTime);
         syncPreviewCameras(v.currentTime);
         syncPreviewBroll(v.currentTime); syncBlurredBackground();
       } catch {
         setPlaying(false);
-        v.removeEventListener("playing", seekOnPlaying); toast.error(v.error ? "Não foi possível dar play: o vídeo ainda não carregou neste celular. Toque no botão de play novamente." : "Não foi possível dar play: o navegador bloqueou a reprodução. Toque no botão de play novamente.");
+        v.removeEventListener("playing", seekOnPlaying); setPlayError(playErrorMessage(v.error ? "NotSupportedError" : "NotAllowedError")); toast.error(v.error ? "Não foi possível dar play: o vídeo ainda não carregou neste celular. Toque no botão de play novamente." : "Não foi possível dar play: o navegador bloqueou a reprodução. Toque no botão de play novamente.");
       }
     } else {
       v.pause();
@@ -427,7 +427,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
     }
   };
 
-  const handlePreviewClick = () => { if (suppressPreviewClickRef.current) { suppressPreviewClickRef.current = false; return; } void toggle(); }; const handlePreviewPause = () => { setPlaying(false); musicPreview.current?.pause(); syncBlurredBackground(); narrationPreview.current?.pause(); cameraAngleRefs.current.forEach((angle) => angle.pause()); brollRefs.current.forEach((element) => { if (element instanceof HTMLVideoElement) element.pause(); }); }; const applyTrimEdge = (edge: "start" | "end", nextValue: number) => { const next = adjustClipEdge(clip, edge, nextValue - clip[edge], duration); if (next === clip) return; onChange(next); seekWithinClip(edge === "start" ? next.start : Math.max(next.start, next.end - 0.1)); }; const nudge = (edge: "start" | "end", delta: number) => {
+  const handlePreviewClick = (event: { target: EventTarget | null }) => { const target = event.target instanceof Element ? event.target : null; const shouldToggle = shouldTogglePreviewOnClick({ suppressClick: suppressPreviewClickRef.current, targetButtonLabel: target?.closest("button")?.getAttribute("aria-label") ?? null, targetIsFormControl: Boolean(target?.closest("input, select, textarea")) }); suppressPreviewClickRef.current = false; if (shouldToggle) void toggle(); }; const handlePreviewPause = () => { setPlaying(false); musicPreview.current?.pause(); syncBlurredBackground(); narrationPreview.current?.pause(); cameraAngleRefs.current.forEach((angle) => angle.pause()); brollRefs.current.forEach((element) => { if (element instanceof HTMLVideoElement) element.pause(); }); }; const applyTrimEdge = (edge: "start" | "end", nextValue: number) => { const next = adjustClipEdge(clip, edge, nextValue - clip[edge], duration); if (next === clip) return; onChange(next); seekWithinClip(edge === "start" ? next.start : Math.max(next.start, next.end - 0.1)); }; const nudge = (edge: "start" | "end", delta: number) => {
     const next = adjustClipEdge(clip, edge, delta, duration);
     if (next === clip) {
       toast.error("O aparo não pode atravessar uma dissolução, um fade de B-roll ou uma curva ease-in-out em andamento.");
@@ -761,7 +761,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-6">
             <div className="min-w-0 self-start lg:sticky lg:top-[88px] lg:z-20 lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
         <div ref={previewSentinelRef} aria-hidden="true" className="h-px" /><div ref={previewBarRef} className={`pointer-events-auto bg-[#0A0822] pb-2 max-lg:top-14 max-lg:z-40 ${previewPinned ? "max-lg:fixed max-lg:inset-x-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[400px]" : "max-lg:sticky"}`}>{/* Prévia + Assistir/Pausar fixos ao rolar no celular; no desktop o layout é o atual. */}<div className="mx-auto w-full max-w-[340px] pb-2 lg:sticky lg:top-0 lg:z-20 lg:mx-0 lg:max-w-[440px] lg:bg-[#0A0822]">
-          <div ref={previewContainer} onPointerDown={beginPreviewDrag} onPointerMove={updatePreviewDrag} onPointerUp={endPreviewDrag} onPointerCancel={endPreviewDrag} style={{ touchAction: "none", cursor: "grab", backgroundColor: blurredBackgroundActive ? videoAdjust.backgroundColor : undefined }} title="Arraste para posicionar o vídeo; clique curto reproduz ou pausa" className={`relative ${previewCollapsed ? "max-lg:hidden" : ""} ${orientation === "vertical" ? "aspect-[9/16] max-lg:mx-auto max-lg:h-[40dvh] max-lg:w-[calc(40dvh*9/16)] max-lg:max-w-full" : orientation === "square" ? "aspect-square max-lg:mx-auto max-lg:h-[40dvh] max-lg:w-[40dvh] max-lg:max-w-full" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black isolate`}>
+          <div ref={previewContainer} onClick={handlePreviewClick} onPointerDown={beginPreviewDrag} onPointerMove={updatePreviewDrag} onPointerUp={endPreviewDrag} onPointerCancel={endPreviewDrag} style={{ touchAction: "none", cursor: "grab", backgroundColor: blurredBackgroundActive ? videoAdjust.backgroundColor : undefined }} title="Arraste para posicionar o vídeo; clique curto reproduz ou pausa" className={`relative ${previewCollapsed ? "max-lg:hidden" : ""} ${orientation === "vertical" ? "aspect-[9/16] max-lg:mx-auto max-lg:h-[40dvh] max-lg:w-[calc(40dvh*9/16)] max-lg:max-w-full" : orientation === "square" ? "aspect-square max-lg:mx-auto max-lg:h-[40dvh] max-lg:w-[40dvh] max-lg:max-w-full" : "aspect-video"} overflow-hidden rounded-[1.75rem] border border-border bg-muted shadow-card [&:fullscreen]:!h-screen [&:fullscreen]:!w-screen [&:fullscreen]:!max-w-none [&:fullscreen]:!aspect-auto [&:fullscreen]:!rounded-none [&:fullscreen]:!border-0 [&:fullscreen]:!bg-black isolate`}>
             {blurredBackgroundActive ? (<video ref={blurredBackgroundVideo} src={src} muted playsInline preload="metadata" onLoadedMetadata={() => { const master = video.current; const background = blurredBackgroundVideo.current; if (!master || !background) return; background.currentTime = master.currentTime; if (master.paused) background.pause(); else void background.play().catch(() => undefined); }} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ objectFit: "cover", transform: "scale(1.18)", filter: "blur(" + videoAdjust.blurStrength + "px) brightness(" + (1 - videoAdjust.backgroundDarken / 100) + ")", opacity: videoAdjust.backgroundColor ? 0 : 1, zIndex: -1 }} />) : null}
 <Button type="button" size="icon" variant="pill" aria-label="Abrir prévia em tela cheia" className="absolute right-3 top-3 z-50 bg-black/65 text-white hover:bg-black/80" onClick={() => { const target = previewContainer.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null; if (target?.requestFullscreen) void target.requestFullscreen(); else target?.webkitRequestFullscreen?.(); }}><Expand className="size-4" /></Button>
           <audio ref={musicPreview} loop preload="auto" className="hidden" aria-hidden="true" />
@@ -789,7 +789,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
             src={src}
             playsInline
             preload="auto"
-            onTimeUpdate={onTime} onPlay={() => setPlaying(true)} onPause={handlePreviewPause} onEnded={handlePreviewPause} onClick={handlePreviewClick}
+            onTimeUpdate={onTime} onPlay={() => { setPlaying(true); setPlayError(null); }} onPause={handlePreviewPause} onEnded={handlePreviewPause} onError={() => { setPlaying(false); setPlayError(playErrorMessage("NotSupportedError")); }}
             className={`h-full w-full ${blurredBackgroundActive ? "object-contain" : isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
             style={{ transform: videoAdjustTransform(effectiveAdjust, videoMode), transformOrigin: "center", objectPosition: cropX + "% 50%", objectFit: blurredBackgroundActive || isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
@@ -801,8 +801,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
           {!playing && (
             <button
               type="button"
-              onClick={toggle}
-              aria-label="Reproduzir"
+                        aria-label="Reproduzir"
               className="absolute inset-0 z-50 flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center"
             >
               <span className="flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-glow">
@@ -821,7 +820,7 @@ const applySeekBeforePlay = () => { if (v.currentTime < clip.start || v.currentT
             {playing ? "Pausar" : "Assistir"}
           </button><Button type="button" variant="pill" size="sm" className="shrink-0 lg:hidden" aria-expanded={!previewCollapsed} onClick={() => setPreviewCollapsed((value) => !value)}>{previewCollapsed ? "Mostrar prévia" : "Recolher"}</Button><span className="shrink-0 whitespace-nowrap">{formatTime(previewElapsed)} / {formatTime(previewDuration)}</span>
         </div>
-        </div>{previewPinned ? <div aria-hidden="true" className="lg:hidden" style={{ height: previewPlaceholderHeight }} /> : null}<div className="pointer-events-auto mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
+        </div>{playError ? <p role="alert" className="mt-2 text-sm font-medium text-destructive">{playError}</p> : null}{previewPinned ? <div aria-hidden="true" className="lg:hidden" style={{ height: previewPlaceholderHeight }} /> : null}<div className="pointer-events-auto mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
           <span className="text-[11px] text-muted-foreground">Posicione o cursor para dividir o corte</span>
           <Button type="button" size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => onSplit(time)} disabled={time - clip.start < 10 || clip.end - time < 10}>
             <Scissors className="mr-1.5 size-3.5" /> Dividir neste ponto
