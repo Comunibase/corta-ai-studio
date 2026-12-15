@@ -89,7 +89,7 @@ describe("Passo 59: limite Groq e fallback servidor", () => {
           if (progress.message) messages.push(progress.message);
         },
         new AbortController().signal,
-        { groqApiKey: "gsk_teste", onChunkComplete: (chunk) => completed.push(chunk.index) },
+        { groqApiKey: "gsk_teste", onChunkComplete: (chunk) => { completed.push(chunk.index); } },
       );
       await vi.advanceTimersByTimeAsync(120_000);
       const segments = await promise;
