@@ -63,7 +63,7 @@ describe("Passo 59: limite Groq e fallback servidor", () => {
     await expect(
       transcribeVideo(new File(["video"], "video.mp4"), () => undefined, new AbortController().signal, {}),
     ).rejects.toThrow("servidor sem chave");
-    // 3 trechos em paralelo, cada um sem repetir o 503 não configurado.    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("Groq 429 espera, avisa no progresso e continua sem perder trechos", async () => {
@@ -196,7 +196,7 @@ describe("transcribeVideo chunk resume", () => {
       { startIndex: 2, startTimestamp: 30 },
     );
 
-    // 3 trechos em paralelo, cada um sem repetir o 503 não configurado.    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledTimes(1);
     expect(segments).toEqual([
       { start: 0, end: 15, text: "bloco zero salvo" },
@@ -291,7 +291,7 @@ describe("transcribeVideo chunk resume", () => {
     // OfflineAudioContext fallback decodes from time zero; only matching,
     // timestamp-aligned windows are reused and the unfinished tail is sent.
     expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), undefined);
-    // 3 trechos em paralelo, cada um sem repetir o 503 não configurado.    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledWith({
       index: 3,
@@ -362,7 +362,7 @@ describe("transcribeVideo chunk resume", () => {
       expect.any(AbortSignal),
       { startIndex: 1, startTimestamp: 15 },
     );
-    // 3 trechos em paralelo, cada um sem repetir o 503 não configurado.    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledTimes(2);
     expect(onChunkComplete).toHaveBeenCalledWith({
       index: 2,
