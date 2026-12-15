@@ -131,7 +131,8 @@ def _resumo_erro_import(exc: Exception) -> str:
         texto_causa = " ".join(str(causa).split())
         if texto_causa and texto_causa not in resumo:
             resumo += f" (causa: {type(causa).__name__}: {texto_causa})"
-    return resumo[:500]
+    # 2000: mensagens como a do numpy trazem a causa original no fim.
+    return resumo[:2000]
 
 
 def whisper_erro() -> str | None:
