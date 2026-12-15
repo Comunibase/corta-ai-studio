@@ -1,0 +1,159 @@
+name: Passo 62 patch temporario
+on:
+  push:
+    branches: [preview/novo-visual-roxo]
+    paths: ['.github/workflows/passo62-patch.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/novo-visual-roxo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Aplicar modo celular simples da aba Video
+        run: |
+          python3 - <<'PYEOF'
+          import re, pathlib, sys
+          p = pathlib.Path('src/components/corta/ClipStudio.tsx')
+          s = p.read_text()
+          orig = s
+          def rep(old, new, n=1):
+              global s
+              c = s.count(old)
+              print('anchor', c, old[:90])
+              assert c >= n, 'ancora nao encontrada: ' + old[:120]
+              s = s.replace(old, new, n)
+          # 1) Aba Enquadramento duplica zoom/posicao da aba Video: some no celular, fica no desktop
+          rep('<TabsTrigger value="framing">', '<TabsTrigger value="framing" className="max-md:hidden" data-mobile-hide="enquadramento-duplicado">')
+          rep('<TabsList className="grid w-full grid-cols-5', '<TabsList data-mobile-tabs="editor" className="grid w-full grid-cols-5')
+          # 2) Marca o conteudo da aba Video e insere Formato (celular) como primeiro controle
+          m = re.search(r'<TabsContent value="video"[^>]*>', s)
+          assert m, 'TabsContent video nao encontrado'
+          print('video tag:', m.group(0))
+          formato = '''
+            <section aria-label="Formato do video" data-mobile-section="formato" className="space-y-2 rounded-xl border border-border/60 bg-card/40 p-3 md:hidden">
+              <p className="text-sm font-medium">Formato</p>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Formato do video no celular">
+                {([["vertical", "9:16"], ["square", "1:1"], ["horizontal", "16:9"]] as const).map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={orientation === value} onClick={() => setOrientation(value)} className={orientation === value ? "min-h-12 rounded-lg bg-primary px-3 text-base font-semibold text-primary-foreground" : "min-h-12 rounded-lg border border-border bg-card px-3 text-base font-semibold"}>{label}</button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">Vale para a previa e para o video exportado.</p>
+            </section>'''
+          tag = m.group(0).replace('value="video"', 'value="video" data-mobile-video="simples"', 1)
+          s = s[:m.start()] + tag + formato + s[m.end():]
+          # 3) Marca secoes na ordem do celular: modo, cena, enquadrar, ajustes (gancho e o padrao 6, mais opcoes 7)
+          rep('<section aria-label="Modo de vídeo"', '<section aria-label="Modo de vídeo" data-mobile-section="modo"')
+          rep('<section aria-label="Cena e enquadramento"', '<section aria-label="Cena e enquadramento" data-mobile-section="cena"')
+          rep('<section aria-label="Cenas e ajustes"', '<section aria-label="Cenas e ajustes" data-mobile-section="enquadrar"')
+          rep('<section aria-label="Ajuste de vídeo"', '<section aria-label="Ajuste de vídeo" data-mobile-section="ajustes"')
+          # 4) Dica de arrastar na previa, so no celular, no topo de Enquadrar e cenas
+          m2 = re.search(r'<section aria-label="Cenas e ajustes"[^>]*>', s)
+          assert m2
+          dica = '<p className="text-sm text-muted-foreground md:hidden">Arraste na previa para enquadrar. Zoom e posicao tem numero; Centrar volta ao meio. Na tela dividida, ajuste cima e baixo separadamente.</p>'
+          s = s[:m2.end()] + dica + s[m2.end():]
+          # 5) Remover silencios (avancado) atras de Mais opcoes recolhido no celular; desktop sempre visivel via CSS
+          print('idx gancho', s.find('Fundo do gancho'), 'idx silencios', s.find('Remover silêncios'))
+          assert 0 < s.find('Fundo do gancho') < s.find('Remover silêncios'), 'ordem gancho/silencios inesperada'
+          m3 = re.search(r'<div className="space-y-3 rounded-xl border border-border/60 bg-card/40 p-3">\s*<div className="flex items-center justify-between gap-2">\s*<p className="text-sm font-medium">Remover silêncios</p>', s)
+          assert m3, 'bloco remover silencios nao encontrado'
+          abre = '<details data-mobile-section="mais-opcoes" className="mobile-more-options"><summary className="flex min-h-11 cursor-pointer items-center rounded-xl border border-border/60 bg-card/40 px-3 text-sm font-semibold md:hidden">Mais opções</summary>'
+          s = s[:m3.start()] + abre + s[m3.start():]
+          fim = s.find('</TabsContent>', m3.start())
+          assert fim > 0
+          s = s[:fim] + '</details>' + s[fim:]
+          # 6) Previa maior no celular/tablet (32dvh -> 40dvh)
+          rep('max-lg:h-[32dvh] max-lg:w-[calc(32dvh*9/16)]', 'max-lg:h-[40dvh] max-lg:w-[calc(40dvh*9/16)]')
+          if 'max-lg:h-[32dvh] max-lg:w-[32dvh]' in s:
+              s = s.replace('max-lg:h-[32dvh] max-lg:w-[32dvh]', 'max-lg:h-[40dvh] max-lg:w-[40dvh]', 1)
+          assert s != orig
+          p.write_text(s)
+          # CSS do modo celular simples
+          cssp = pathlib.Path('src/styles.css')
+          css = cssp.read_text()
+          bloco = '''
+          /* Passo 62: modo celular simples da aba Video (desktop mantem tudo) */
+          @media (max-width: 767px) {
+            [data-mobile-tabs="editor"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+            [data-mobile-video="simples"][data-state="active"] { display: flex; flex-direction: column; gap: 0.75rem; }
+            [data-mobile-video="simples"] > * { order: 6; min-width: 0; }
+            [data-mobile-video="simples"] > [data-mobile-section="formato"] { order: 1; }
+            [data-mobile-video="simples"] > [data-mobile-section="modo"] { order: 2; }
+            [data-mobile-video="simples"] > [data-mobile-section="cena"] { order: 3; }
+            [data-mobile-video="simples"] > [data-mobile-section="enquadrar"] { order: 4; }
+            [data-mobile-video="simples"] > [data-mobile-section="ajustes"] { order: 5; }
+            [data-mobile-video="simples"] > [data-mobile-section="mais-opcoes"] { order: 7; }
+            [data-mobile-video="simples"] button { min-height: 2.75rem; }
+            [data-mobile-video="simples"] input[type="range"] { min-height: 2.75rem; width: 100%; }
+            [data-mobile-video="simples"] input[type="number"] { min-height: 2.75rem; font-size: 1rem; }
+            [data-mobile-video="simples"] button[aria-label="Dividir cena aqui"],
+            [data-mobile-video="simples"] button[aria-label="Copiar ajuste da cena"],
+            [data-mobile-video="simples"] button[aria-label="Aplicar ajuste a todas as cenas"] { display: none; }
+          }
+          @media (min-width: 768px) {
+            .mobile-more-options > summary { display: none; }
+            .mobile-more-options:not([open]) > *:not(summary) { display: block; }
+          }
+          '''
+          if 'Passo 62: modo celular simples' not in css:
+              cssp.write_text(css.rstrip() + '\n' + bloco)
+          # Teste de regressao do layout mobile
+          teste = '''import { readFileSync } from "node:fs";
+          import { describe, expect, it } from "vitest";
+          const studio = readFileSync(new URL("../components/corta/ClipStudio.tsx", import.meta.url), "utf8");
+          const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+          describe("modo celular simples da aba Video (Passo 62)", () => {
+            it("ordena formato, modo, cena, enquadrar, ajustes e mais opcoes", () => {
+              const ordem = ["formato", "modo", "cena", "enquadrar", "ajustes", "mais-opcoes"].map((n) => studio.indexOf('data-mobile-section="' + n + '"'));
+              expect(ordem.every((i) => i >= 0)).toBe(true);
+              expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
+            });
+            it("formato do celular muda o mesmo estado da previa e do export", () => {
+              expect(studio).toContain('aria-label="Formato do video no celular"');
+              expect(studio).toContain("onClick={() => setOrientation(value)}");
+              expect(studio).toContain('"9:16"');
+              expect(studio).toContain('"16:9"');
+            });
+            it("esconde no celular a aba Enquadramento duplicada e botoes avancados de cena", () => {
+              expect(studio).toContain('data-mobile-hide="enquadramento-duplicado"');
+              expect(css).toContain('button[aria-label="Dividir cena aqui"]');
+              expect(css).toContain('button[aria-label="Aplicar ajuste a todas as cenas"]');
+            });
+            it("avancado fica atras de Mais opcoes recolhido e desktop mantem tudo", () => {
+              expect(studio).toContain(">Mais opções</summary>");
+              expect(css).toContain("@media (max-width: 767px)");
+              expect(css).toContain(".mobile-more-options:not([open]) > *:not(summary) { display: block; }");
+            });
+            it("controles grandes no celular", () => {
+              expect(css).toContain('[data-mobile-video="simples"] button { min-height: 2.75rem; }');
+              expect(css).toContain('[data-mobile-video="simples"] > [data-mobile-section="formato"] { order: 1; }');
+            });
+          });
+          '''
+          pathlib.Path('src/lib/mobile-video-layout.test.ts').write_text(teste)
+          # Registro no AGENTS.md
+          ag = pathlib.Path('AGENTS.md')
+          if ag.exists():
+              t = ag.read_text()
+              if 'Passo 62' not in t:
+                  ag.write_text(t.rstrip() + '\n\n## Passo 62 - modo celular simples da aba Video\n\n- Celular (<768px): aba Video em uma coluna na ordem formato (9:16/1:1/16:9, mesmo estado do export), modo de video, cena, enquadrar e cenas (arrastar na previa, zoom/posicao com numero, centrar, tela dividida cima/baixo quando ativa), brilho/contraste/saturacao/velocidade, gancho e fundo, e Mais opcoes recolhido com remover silencios. Previa maior (40dvh). Botoes e sliders com alvo minimo de 44px.\n- Saiu do celular (segue no desktop): aba Enquadramento (duplicava zoom/posicao/tamanho da aba Video) e os botoes avancados Dividir cena aqui, Copiar ajuste da cena e Aplicar ajuste a todas as cenas.\n- Desktop mantem todas as abas e secoes visiveis, inclusive o conteudo de Mais opcoes.\n- Limite: sem deteccao de cenas, enquadrar usa o ajuste geral; tela dividida so aparece com layout dividido ativo, como antes.\n')
+          print('patch passo62 ok')
+          PYEOF
+      - run: npm test
+      - run: npm run build
+      - name: Commit na branch preview e remover workflow temporario
+        run: |
+          rm .github/workflows/passo62-patch.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Passo 62: modo celular simples da aba Video (formato, modo, enquadrar, ajustes, gancho, mais opcoes)"
+          git push origin HEAD:preview/novo-visual-roxo
