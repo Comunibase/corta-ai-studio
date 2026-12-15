@@ -8,7 +8,7 @@ describe("cenas do corte", () => {
     expect(scenes.map((s) => [s.start, s.end])).toEqual([[10, 15], [15, 25], [25, 30]]);
     expect(scenes[0]!.zoom).toBe(1.2);
   });
-  it("projeto antigo sem cenas abre com uma cena do corte inteiro", () => {
+  it("nunca gera cena com duração zero ou menor que 1s (passo 58)", () => { const scenes = buildScenes(0, 12, [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 11.5], base); expect(scenes.every((s) => s.end - s.start >= 1)).toBe(true); expect(sceneAtTime(scenes, 2.2)?.start).toBeLessThanOrEqual(2.2); }); it("projeto antigo sem cenas abre com uma cena do corte inteiro", () => {
     expect(normalizeScenes(undefined, 5, 20, base)).toHaveLength(1);
     expect(normalizeScenes("lixo", 5, 20, base)[0]!).toMatchObject({ start: 5, end: 20 });
   });
