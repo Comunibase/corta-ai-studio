@@ -10,7 +10,7 @@ export type SceneSegment = {
 };
 
 export type SceneAdjust = Pick<SceneSegment, "zoom" | "offsetX" | "offsetY">;
-export const MIN_SCENE_SECONDS = 0.4;
+export const MIN_SCENE_SECONDS = 1;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const finite = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
@@ -26,8 +26,8 @@ export const sceneId = (start: number) => `cena-${Math.round(start * 1000)}`;
 
 export function buildScenes(start: number, end: number, boundaries: number[], base: SceneAdjust, existing: SceneSegment[] = []): SceneSegment[] {
   const points = [start, ...boundaries.filter((b) => b > start + MIN_SCENE_SECONDS && b < end - MIN_SCENE_SECONDS).sort((a, b) => a - b), end];
-  const unique = points.filter((p, i) => i === 0 || p - (points[i - 1] ?? p) >= MIN_SCENE_SECONDS);
-  if (unique[unique.length - 1] !== end) unique.push(end);
+  const unique: number[] = []; for (const p of points) { if (!unique.length || p - (unique[unique.length - 1] ?? p) >= MIN_SCENE_SECONDS) unique.push(p); }
+  if (unique[unique.length - 1] !== end) { if (unique.length > 1 && end - (unique[unique.length - 1] ?? start) < MIN_SCENE_SECONDS) unique[unique.length - 1] = end; else unique.push(end); }
   return unique.slice(0, -1).map((sceneStart, i) => {
     const sceneEnd = unique[i + 1] ?? end;
     const previous = existing.find((s) => Math.abs(s.start - sceneStart) < 0.05);
@@ -40,13 +40,13 @@ export function normalizeScenes(value: unknown, start: number, end: number, base
   const scenes = value
     .filter((s): s is Partial<SceneSegment> => !!s && typeof s === "object")
     .map((s) => ({ id: typeof s.id === "string" && s.id ? s.id : sceneId(finite(s.start, start)), start: clamp(finite(s.start, start), start, end), end: clamp(finite(s.end, end), start, end), ...normalizeSceneAdjust(s) }))
-    .filter((s) => s.end - s.start >= MIN_SCENE_SECONDS / 2)
+    .filter((s) => s.end - s.start >= Math.min(MIN_SCENE_SECONDS, Math.max(0, end - start)))
     .sort((a, b) => a.start - b.start);
   if (scenes.length === 0) return buildScenes(start, end, [], base);
   const first = scenes[0]; if (first) first.start = start;
   const last = scenes[scenes.length - 1]; if (last) last.end = end;
   for (let i = 0; i < scenes.length - 1; i++) { const current = scenes[i]; const next = scenes[i + 1]; if (current && next) current.end = next.start; }
-  return scenes.filter((s) => s.end > s.start);
+  const merged = scenes.filter((s, i) => i === scenes.length - 1 || (scenes[i + 1]?.start ?? end) - s.start >= Math.min(MIN_SCENE_SECONDS, Math.max(0, end - start))); for (let i = 0; i < merged.length - 1; i++) { const current = merged[i]; const next = merged[i + 1]; if (current && next) current.end = next.start; } const mergedLast = merged[merged.length - 1]; if (mergedLast) mergedLast.end = end; return merged.filter((s) => s.end > s.start);
 }
 export function splitScene(scenes: SceneSegment[], id: string, at: number): SceneSegment[] {
   return scenes.flatMap((s) => s.id !== id || at <= s.start + MIN_SCENE_SECONDS || at >= s.end - MIN_SCENE_SECONDS ? [s] : [{ ...s, end: at }, { ...s, id: sceneId(at), start: at }]);
