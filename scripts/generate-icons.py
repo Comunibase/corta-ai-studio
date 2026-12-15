@@ -23,7 +23,7 @@ BG_BOTTOM = (58, 24, 110)
 def extract_mark() -> Image.Image:
     logo = Image.open(PUBLIC / "logo-full.png").convert("RGBA")
     width, height = logo.size
-    left = logo.crop((0, 0, int(width * 0.36), height))
+    left = logo.crop((0, 0, int(width * 0.315), height))
     bbox = left.getchannel("A").getbbox()
     if bbox is None:
         raise SystemExit("logo-full.png sem conteúdo no recorte do C")
