@@ -268,6 +268,7 @@ export function sanitizeGroqProviderMessage(message: string, apiKey?: string): s
   sanitized = sanitized
     .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [chave removida]")
     .replace(/\bgsk_[A-Za-z0-9_-]+\b/g, "[chave removida]")
+    .replace(/\borg_[A-Za-z0-9_-]+\b/g, "[organização removida]")
     .replace(/\s+/g, " ")
     .trim();
   return sanitized.length > 500 ? `${sanitized.slice(0, 500)}…` : sanitized;
