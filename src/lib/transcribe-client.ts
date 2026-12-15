@@ -34,6 +34,15 @@ export class TranscribeError extends Error {
  * { error: "texto", code: "..." }; texto cru de provedor nunca vai à tela.
  * Sem código conhecido, a mensagem é montada pelo status.
  */
+function throwIfAborted(signal: AbortSignal) {
+  if (signal.aborted) throw new DOMException("Cancelado", "AbortError");
+}
+
+function isRetryableGroqError(error: unknown): boolean {
+  const status = error instanceof GroqTranscriptionError ? error.status : undefined;
+  return status === null || (status !== undefined && RETRYABLE_STATUSES.has(status));
+}
+
 export function describeServerTranscribeError(
   status: number,
   code: string | null,
@@ -295,6 +304,35 @@ async function transcribeChunkWithGroq(
       await waitForRetry(getRetryDelayMs(attempt, null), signal);
       attempt++;
     }
+  }
+}
+
+export type TranscribeVideoOptions = {
+  completedChunks?: TranscribedChunk[];
+  /** Passo 25: chave Groq do usuário; sem ela, transcreve pelo servidor. */
+  groqApiKey?: string | null;
+  onChunkComplete?: (chunk: TranscribedChunk) => Promise<void> | void;
+};
+
+/** Com motor conectado, a transcrição local roda primeiro. */
+async function tentarTranscricaoPeloMotor(
+  file: File,
+  onProgress: (progress: TranscribeProgress) => void,
+  signal: AbortSignal,
+): Promise<Segment[] | null> {
+  if (!lerTokenMotorLocal()) return null;
+  const estado = await detectarMotorLocal();
+  if (estado.status !== "conectado" || !estado.whisper.disponivel) return null;
+  onProgress({ phase: "transcribing", done: 0, total: 1 });
+  try {
+    const resultado = await transcreverPeloMotor({ arquivo: file, nomeArquivo: file.name, signal });
+    onProgress({ phase: "transcribing", done: 1, total: 1 });
+    toast.success("Transcrição feita no seu computador pelo motor local.");
+    return resultado.segments;
+  } catch (erro) {
+    if (signal.aborted) throw erro;
+    toast.warning("O motor local não conseguiu transcrever. Vou continuar pelo fluxo normal.");
+    return null;
   }
 }
 
