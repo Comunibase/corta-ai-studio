@@ -708,7 +708,7 @@ function Index() {
 
   const selectClipAndEdit = (id: string) => {
     setActiveId(id);
-    editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    requestAnimationFrame(() => editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); window.setTimeout(() => editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); window.setTimeout(() => editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 450);
   };
 
   useEffect(() => {
@@ -1630,7 +1630,7 @@ function Index() {
               )}
               {visualFrames.length > 0 && (
                 <div className="mt-4">
-                  <p className="mb-2 text-xs text-muted-foreground">{visualFrames.length} quadros capturados localmente · prévia das imagens:</p>
+                  <p className="mb-2 text-xs text-muted-foreground">{`${visualFrames.length} quadros capturados localmente`} · prévia das imagens:</p>
                   <div className="flex gap-2 overflow-x-auto pb-2">
                     {visualFramePreviews.filter((_, index) => index % Math.max(1, Math.ceil(visualFramePreviews.length / 12)) === 0).map((frame) => (
                       <figure key={frame.index} className="w-24 shrink-0">
@@ -1643,7 +1643,7 @@ function Index() {
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div>{currentFile && currentProjectId.current && <ProjectBatchExport projectId={currentProjectId.current} src={src} sourceFile={currentFile} clips={clips} words={words} />} 
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{`${clips.length} cortes encontrados`}</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div>{currentFile && currentProjectId.current && <ProjectBatchExport projectId={currentProjectId.current} src={src} sourceFile={currentFile} clips={clips} words={words} />} 
             <div className="mt-6">{resultsHero}</div>
             {resultsToolbar}
             {resultsGrid}
