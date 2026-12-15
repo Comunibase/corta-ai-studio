@@ -258,7 +258,7 @@ async function transcribeChunkWithGroq(
       }
       return await transcribeBlobWithGroq({
         blob,
-        fileName: name,
+        name,
         apiKey,
         chunkStart: chunk.start,
         chunkEnd: chunk.end,
