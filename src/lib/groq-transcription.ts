@@ -77,7 +77,7 @@ export function parseGroqRetryAfterMs(input: {
   }
   const match = /try again in ([0-9hms. ]+)/i.exec(input.providerMessage ?? "");
   if (match) {
-    const parsed = parseDurationMs(match[1]);
+    const parsed = parseDurationMs(match[1] ?? "");
     if (parsed !== null) return parsed;
   }
   return null;
