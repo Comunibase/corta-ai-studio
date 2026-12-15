@@ -61,7 +61,7 @@ describe("Passo 59: limite Groq e fallback servidor", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     await expect(
-      transcribeVideo(new File(["video"], "video.mp4"), () => undefined, {}),
+      transcribeVideo(new File(["video"], "video.mp4"), () => undefined, new AbortController().signal, {}),
     ).rejects.toThrow("servidor sem chave");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -88,6 +88,7 @@ describe("Passo 59: limite Groq e fallback servidor", () => {
         (progress) => {
           if (progress.message) messages.push(progress.message);
         },
+        new AbortController().signal,
         { groqApiKey: "gsk_teste", onChunkComplete: (chunk) => completed.push(chunk.index) },
       );
       await vi.advanceTimersByTimeAsync(120_000);
