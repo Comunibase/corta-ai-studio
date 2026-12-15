@@ -71,7 +71,7 @@ def main() -> None:
         print(f"{name}: {size}x{size} logo {round(fraction * 100)}%")
     mark_out = mark.copy()
     mark_out.thumbnail((512, 512), Image.LANCZOS)
-    mark_out.save(PUBLIC / "logo-mark.png", optimize=True)
+    mark_out.save(PUBLIC / "logo-mark.png", optimize=True); compose(mark, 192, 0.72).convert("RGB").save(PUBLIC / "favicon.png", optimize=True); compose(mark, 64, 0.82).save(PUBLIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)]); [(ICONS / n).unlink(missing_ok=True) for n in ("maskable-192.png", "maskable-512.png")]
     print(f"logo-mark.png: {mark_out.width}x{mark_out.height}")
 
 
