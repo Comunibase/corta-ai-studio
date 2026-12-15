@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, framedVideoRect, videoAdjustTransform, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, normalizeSceneLayout, SCENE_LAYOUT_OPTIONS, normalizeHookBackground, HOOK_BACKGROUND_OPTIONS, hookBackgroundOption, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, framedVideoRect, videoAdjustTransform, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, normalizeSceneLayout, SCENE_LAYOUT_OPTIONS, buildCaptionCues, dedupeTimedWords, normalizeCaptionText, splitHalfAdjust, normalizeHookBackground, HOOK_BACKGROUND_OPTIONS, hookBackgroundOption, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -65,29 +65,29 @@ describe("video modes", () => {
     expect(videoModeFromLegacy(clip({ videoMode: "cropped", orientation: "horizontal" }))).toBe("cropped");
     expect(videoModeFromLegacy(clip({ videoMode: "cinema" as never, framingMode: "focus" }))).toBe("cropped");
   });
-  it("applies blurred coherently without mutating the original", () => {
+  it("applies blurred preserving orientation without mutating the original", () => {
     const original = fullClip({ framingMode: "focus", orientation: "horizontal", cropX: 30 });
     const result = applyVideoMode(original, "blurred");
     expect(result).not.toBe(original);
-    expect(result.videoMode).toBe("blurred");
-    expect(result.orientation).toBe("vertical");
+    expect(result.videoMode).toBe("blurred"); expect(result.orientation).toBe("horizontal");
+    expect(result.orientation).toBe("horizontal");
     expect(result.framingMode).toBe("full");
     expect(original.videoMode).toBeUndefined();
     expect(result.cropX).toBe(30);
   });
   it("applies cropped as vertical focus", () => {
-    const result = applyVideoMode(fullClip(), "cropped");
+    const result = applyVideoMode(fullClip({ orientation: "horizontal" }), "cropped");
     expect(result.videoMode).toBe("cropped");
     expect(result.framingMode).toBe("focus");
-    expect(result.orientation).toBe("vertical");
+    expect(result.orientation).toBe("horizontal");
   });
   it("applies original as horizontal keeping framingMode", () => {
-    const result = applyVideoMode(fullClip({ framingMode: "focus" }), "original");
+    const result = applyVideoMode(fullClip({ framingMode: "focus", orientation: "horizontal" }), "original");
     expect(result.videoMode).toBe("original");
     expect(result.framingMode).toBe("focus");
     expect(result.orientation).toBe("horizontal");
   });
-  it("guards video mode values", () => {
+  it("legenda sem duplicar e com espaços (passo 58)", () => { expect(normalizeCaptionText("HEIN!HEIN! ARODA")).toBe("HEIN! HEIN! ARODA"); const words = [{ word: "HEIN!", start: 1, end: 1.2 }, { word: "HEIN!", start: 1.02, end: 1.22 }, { word: "a", start: 1.3, end: 1.4 }, { word: "roda", start: 1.45, end: 1.7 }]; expect(dedupeTimedWords(words)).toHaveLength(3); expect(buildCaptionCues(words, 3)[0]?.text).toBe("HEIN! a roda"); }); it("metades da dividida ajustáveis separadamente (passo 58)", () => { const clipDividida = { splitTopOffsetX: -20, splitTopOffsetY: 10, splitTopZoom: 1.5, splitBottomOffsetX: 30, splitBottomOffsetY: -5, splitBottomZoom: 9 }; expect(splitHalfAdjust(clipDividida, "top")).toEqual({ offsetX: -20, offsetY: 10, zoom: 1.5 }); expect(splitHalfAdjust(clipDividida, "bottom")).toEqual({ offsetX: 30, offsetY: -5, zoom: 2 }); expect(splitHalfAdjust({}, "top")).toEqual({ offsetX: 0, offsetY: 0, zoom: 1 }); }); it("guards video mode values", () => {
     expect(isVideoMode("blurred")).toBe(true);
     expect(isVideoMode("cropped")).toBe(true);
     expect(isVideoMode("original")).toBe(true);
@@ -758,7 +758,7 @@ describe("apply clip settings to all", () => {
     const result = applyClipSettingsToClip(source, target);
     expect(result.videoMode).toBe("cropped");
     expect(result.framingMode).toBe("focus");
-    expect(result.orientation).toBe("vertical");
+    expect(result.orientation).toBe("horizontal");
     expect(result.id).toBe("alvo");
   });
 });
