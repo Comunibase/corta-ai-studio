@@ -34,11 +34,72 @@ vi.mock("./audio-stream", () => ({
 }));
 
 import { decodeToMonoChunks } from "./audio-stream";
-import { transcribeVideo } from "./transcribe-client";
+import { describeServerTranscribeError, transcribeVideo } from "./transcribe-client";
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe("Passo 59: limite Groq e fallback servidor", () => {
+  it("erro do servidor sem código vira pt-BR acionável, sem texto cru", () => {
+    expect(describeServerTranscribeError(503, null, "IA não configurada.")).toContain(
+      "não está configurado neste ambiente",
+    );
+    expect(describeServerTranscribeError(500, null, "upstream exploded org_x")).not.toContain(
+      "org_x",
+    );
+    expect(describeServerTranscribeError(429, null, null)).toContain("continue de onde parou");
+  });
+
+  it("servidor não configurado (503) falha claro, sem repetir", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json(
+        { error: { message: "servidor sem chave" }, code: "server_not_configured" },
+        { status: 503 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      transcribeVideo(new File(["video"], "video.mp4"), () => undefined, {}),
+    ).rejects.toThrow("servidor sem chave");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("Groq 429 espera, avisa no progresso e continua sem perder trechos", async () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      const fetchMock = vi.fn(async () => {
+        calls++;
+        if (calls === 1) {
+          return Response.json(
+            { error: { message: "Rate limit reached. Please try again in 2s." } },
+            { status: 429, headers: { "retry-after": "2" } },
+          );
+        }
+        return Response.json({ text: "trecho ok", segments: [] });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      const messages: string[] = [];
+      const completed: number[] = [];
+      const promise = transcribeVideo(
+        new File(["video"], "video.mp4"),
+        (progress) => {
+          if (progress.message) messages.push(progress.message);
+        },
+        { groqApiKey: "gsk_teste", onChunkComplete: (chunk) => completed.push(chunk.index) },
+      );
+      await vi.advanceTimersByTimeAsync(120_000);
+      const segments = await promise;
+      expect(calls).toBe(5);
+      expect(completed).toEqual([0, 1, 2, 3]);
+      expect(segments.length).toBeGreaterThan(0);
+      expect(messages.some((message) => message.includes("Aguardando o limite da Groq"))).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("transcribeVideo cancellation", () => {
