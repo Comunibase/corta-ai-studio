@@ -113,8 +113,8 @@ function waitForRetry(delayMs: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-// 503 é servidor não configurado neste ambiente: repetir não resolve.
-const RETRYABLE_STATUSES = new Set([429, 500, 502, 504]);
+// 503 transitório repete; 503 server_not_configured não (ver abaixo).
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
 async function transcribeBlob(
   blob: Blob,
@@ -136,6 +136,10 @@ async function transcribeBlob(
       await waitForRetry(getRetryDelayMs(attempt, null), signal);
       attempt++;
       continue;
+    }
+    if (res.status === 503) {
+      const peek = await res.clone().json().catch(() => null);
+      if (peek?.code === "server_not_configured") break;
     }
     const rateLimited = res.status === 429;
     const retryAfterMs = rateLimited
