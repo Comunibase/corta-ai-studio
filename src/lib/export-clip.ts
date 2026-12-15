@@ -389,8 +389,8 @@ function drawSceneLayout(
     ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
   };
   if (layout === "dividida") {
-    cover(0, 0, width, height / 2, 0.25);
-    cover(0, height / 2, width, height / 2, 0.75);
+    const metadeCima = splitHalfAdjust(opts, "top"); cover(0, 0, width, height / 2, 0.25 + metadeCima.offsetX / 100, 0.5 + metadeCima.offsetY / 100, metadeCima.zoom);
+    const metadeBaixo = splitHalfAdjust(opts, "bottom"); cover(0, height / 2, width, height / 2, 0.75 + metadeBaixo.offsetX / 100, 0.5 + metadeBaixo.offsetY / 100, metadeBaixo.zoom);
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, height / 2 - 3, width, 6);
     return;
