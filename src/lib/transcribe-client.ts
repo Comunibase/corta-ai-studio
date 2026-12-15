@@ -3,29 +3,94 @@ import { createParser } from "eventsource-parser";
 import { encodeWav } from "./audio";
 import { decodeToMonoChunks } from "./audio-stream";
 import type { Segment, TranscribedChunk } from "./clips";
-import { GroqTranscriptionError, transcribeBlobWithGroq } from "./groq-transcription";
+import {
+  createRequestPacer,
+  GROQ_MAX_RATE_LIMIT_RETRIES,
+  GROQ_MAX_RATE_LIMIT_WAIT_MS,
+  GROQ_MIN_REQUEST_INTERVAL_MS,
+  GroqTranscriptionError,
+  groqRateLimitDelayMs,
+  isGroqRateLimitError,
+  parseGroqRetryAfterMs,
+  transcribeBlobWithGroq,
+  type RequestPacer,
+} from "./groq-transcription";
 import { getRetryDelayMs, MAX_TRANSIENT_RETRIES } from "./retry"; import { detectarMotorLocal, lerTokenMotorLocal, transcreverPeloMotor } from "./motor-local"; import { toast } from "sonner";
 
 export class TranscribeError extends Error {
   constructor(
     message: string,
     public status: number,
+    public code: string | null = null,
+    public retryAfterMs: number | null = null,
   ) {
     super(message);
+    this.name = "TranscribeError";
   }
 }
 
-function throwIfAborted(signal: AbortSignal): void {
-  if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+/**
+ * Erro do servidor em pt-BR simples e acionável. A rota devolve
+ * { error: "texto", code: "..." }; texto cru de provedor nunca vai à tela.
+ * Sem código conhecido, a mensagem é montada pelo status.
+ */
+export function describeServerTranscribeError(
+  status: number,
+  code: string | null,
+  serverMessage: string | null,
+): string {
+  if (code && serverMessage) return serverMessage;
+  if (code === "server_not_configured" || status === 503) {
+    return "O servidor de transcrição não está configurado neste ambiente. Use a sua chave Groq ou conecte o motor local; os trechos já transcritos estão salvos e dá para continuar depois.";
+  }
+  if (status === 429) {
+    return "O servidor de transcrição atingiu o limite de pedidos. Aguarde um pouco e continue de onde parou; os trechos já transcritos estão salvos.";
+  }
+  if (status === 402) {
+    return "Os créditos do servidor de transcrição acabaram. Use a sua chave Groq ou conecte o motor local; os trechos já transcritos estão salvos.";
+  }
+  if (status === 401 || status === 403) {
+    return "O servidor recusou o pedido de transcrição (origem ou chave do servidor). Tente pela sua chave Groq ou pelo motor local; os trechos já transcritos estão salvos.";
+  }
+  if (status === 413) {
+    return "O trecho de áudio ficou grande demais para o servidor. Tente pela sua chave Groq ou pelo motor local.";
+  }
+  if (status >= 500) {
+    return "O servidor de transcrição falhou neste ambiente. Tente pela sua chave Groq ou pelo motor local; os trechos já transcritos estão salvos e dá para continuar depois.";
+  }
+  return "O servidor de transcrição não conseguiu transcrever este trecho. Tente de novo, pela sua chave Groq ou pelo motor local; os trechos já transcritos estão salvos.";
 }
 
-async function readError(res: Response) {
+async function readError(res: Response): Promise<TranscribeError> {
+  let code: string | null = null;
+  let serverMessage: string | null = null;
   try {
     const body = await res.json();
-    return body?.error?.message ?? body?.message ?? `Erro ${res.status}`;
+    if (body && typeof body === "object") {
+      code = typeof body.code === "string" ? body.code : null;
+      serverMessage =
+        typeof body.error === "string"
+          ? body.error
+          : typeof body.error?.message === "string"
+            ? body.error.message
+            : typeof body.message === "string"
+              ? body.message
+              : null;
+    }
   } catch {
-    return `Erro ${res.status}`;
+    /* sem corpo JSON: a mensagem vem do status */
   }
+  const retryAfterMs = parseGroqRetryAfterMs({
+    retryAfter: res.headers.get("retry-after"),
+    resetRequests: res.headers.get("x-ratelimit-reset-requests"),
+    providerMessage: serverMessage,
+  });
+  return new TranscribeError(
+    describeServerTranscribeError(res.status, code, serverMessage),
+    res.status,
+    code,
+    retryAfterMs,
+  );
 }
 
 function waitForRetry(delayMs: number, signal: AbortSignal): Promise<void> {
@@ -48,12 +113,19 @@ function waitForRetry(delayMs: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+// 503 é servidor não configurado neste ambiente: repetir não resolve.
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 504]);
 
-async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Promise<string> {
+async function transcribeBlob(
+  blob: Blob,
+  name: string,
+  signal: AbortSignal,
+  onWait?: (waitMs: number, message: string) => void,
+): Promise<string> {
   throwIfAborted(signal);
   let res: Response;
   let attempt = 0;
+  let rateLimitAttempt = 0;
   while (true) {
     const form = new FormData();
     form.append("file", blob, name);
@@ -65,18 +137,48 @@ async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Pr
       attempt++;
       continue;
     }
-    if (!RETRYABLE_STATUSES.has(res.status) || attempt >= MAX_TRANSIENT_RETRIES) break;
-    const delay = getRetryDelayMs(attempt, res.headers.get("retry-after"));
+    const rateLimited = res.status === 429;
+    const retryAfterMs = rateLimited
+      ? parseGroqRetryAfterMs({
+          retryAfter: res.headers.get("retry-after"),
+          resetRequests: res.headers.get("x-ratelimit-reset-requests"),
+        })
+      : null;
+    if (
+      !RETRYABLE_STATUSES.has(res.status) ||
+      (rateLimited
+        ? rateLimitAttempt >= GROQ_MAX_RATE_LIMIT_RETRIES ||
+          (retryAfterMs !== null && retryAfterMs > GROQ_MAX_RATE_LIMIT_WAIT_MS)
+        : attempt >= MAX_TRANSIENT_RETRIES)
+    ) {
+      break;
+    }
+    const delay = rateLimited
+      ? groqRateLimitDelayMs(rateLimitAttempt, retryAfterMs)
+      : getRetryDelayMs(attempt, res.headers.get("retry-after"));
     await res.body?.cancel().catch(() => undefined);
+    if (rateLimited) {
+      onWait?.(
+        delay,
+        "Aguardando o limite do servidor de transcrição para continuar (cerca de " +
+          Math.ceil(delay / 1000) +
+          "s). Os trechos já transcritos estão salvos.",
+      );
+      rateLimitAttempt++;
+    } else {
+      attempt++;
+    }
     await waitForRetry(delay, signal);
-    attempt++;
   }
   throwIfAborted(signal);
-  if (!res.ok || !res.body) {
-    let msg = await readError(res);
-    if (res.status === 402) msg = "Créditos de IA esgotados. Adicione créditos para continuar.";
-    if (res.status === 429) msg = "Muitas solicitações agora. Aguarde um pouco e tente de novo.";
-    throw new TranscribeError(msg, res.status);
+  if (!res.ok) {
+    throw await readError(res);
+  }
+  if (!res.body) {
+    throw new TranscribeError(
+      "O servidor de transcrição não devolveu a transcrição. Tente pela sua chave Groq ou pelo motor local; os trechos já transcritos estão salvos.",
+      502,
+    );
   }
   if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
     const body = await res.json();
@@ -119,7 +221,13 @@ async function transcribeBlob(blob: Blob, name: string, signal: AbortSignal): Pr
   return (final ?? text).trim();
 }
 
-export type TranscribeProgress = { phase: "decoding" | "transcribing"; done: number; total: number };
+export type TranscribeProgress = {
+  phase: "decoding" | "transcribing";
+  done: number;
+  total: number;
+  /** Aviso honesto de espera (ex.: limite da Groq), em pt-BR simples. */
+  message?: string;
+};
 
 /** Decode and transcribe incrementally, keeping at most three audio windows in flight. */
 
@@ -130,33 +238,63 @@ async function transcribeChunkWithGroq(
   apiKey: string,
   chunk: { start: number; end: number },
   signal: AbortSignal,
+  pacer: RequestPacer,
+  onWait?: (waitMs: number, message: string) => void,
 ): Promise<Segment | null> {
   let attempt = 0;
+  let rateLimitAttempt = 0;
   while (true) {
     try {
+      // Fila espaçada: no celular, sem motor local, os trechos não podem
+      // sair em rajada e estourar os 10 pedidos/min da conta gratuita.
+      const waitMs = await pacer.waitTurn(signal);
+      if (waitMs >= 1000) {
+        onWait?.(
+          waitMs,
+          "Aguardando o limite da Groq entre os trechos (cerca de " +
+            Math.ceil(waitMs / 1000) +
+            "s). Os trechos já transcritos estão salvos.",
+        );
+      }
       return await transcribeBlobWithGroq({
-        blob, name, apiKey,
-        chunkStart: chunk.start, chunkEnd: chunk.end, signal,
+        blob,
+        fileName: name,
+        apiKey,
+        chunkStart: chunk.start,
+        chunkEnd: chunk.end,
+        signal,
       });
     } catch (error) {
-      const status = error instanceof GroqTranscriptionError ? error.status : undefined;
-      const retryable = status === null || (status !== undefined && RETRYABLE_STATUSES.has(status));
-      if (signal.aborted || !retryable || attempt >= MAX_TRANSIENT_RETRIES) throw error;
+      throwIfAborted(signal);
+      if (isGroqRateLimitError(error)) {
+        // Espera longa demais (ex.: limite diário): não trava a tela por
+        // horas. O checkpoint guarda os trechos prontos e a interface
+        // oferece continuar depois ou tentar pelo servidor.
+        if (
+          (error.retryAfterMs !== null && error.retryAfterMs > GROQ_MAX_RATE_LIMIT_WAIT_MS) ||
+          rateLimitAttempt >= GROQ_MAX_RATE_LIMIT_RETRIES
+        ) {
+          throw error;
+        }
+        const delay = groqRateLimitDelayMs(rateLimitAttempt, error.retryAfterMs);
+        rateLimitAttempt++;
+        onWait?.(
+          delay,
+          "Aguardando o limite da Groq para continuar (cerca de " +
+            Math.ceil(delay / 1000) +
+            "s). Os trechos já transcritos estão salvos.",
+        );
+        await waitForRetry(delay, signal);
+        continue;
+      }
+      if (attempt >= MAX_TRANSIENT_RETRIES || !isRetryableGroqError(error)) throw error;
       await waitForRetry(getRetryDelayMs(attempt, null), signal);
       attempt++;
     }
   }
 }
 
-export type TranscribeVideoOptions = {
-  completedChunks?: TranscribedChunk[];
-  /** Passo 25: chave Groq do usuário; sem ela, transcreve pelo servidor. */
-  groqApiKey?: string | null;
-  onChunkComplete?: (chunk: TranscribedChunk) => Promise<void> | void;
-};
-
-/** Seek past a contiguous saved prefix on the streaming path and reuse all timestamp-matched chunks. */
-async function tentarTranscricaoPeloMotor(file: File, onProgress: (progress: TranscribeProgress) => void, signal: AbortSignal): Promise<Segment[] | null> { if (!lerTokenMotorLocal()) return null; const estado = await detectarMotorLocal(); if (estado.status !== "conectado" || !estado.whisper.disponivel) return null; onProgress({ phase: "transcribing", done: 0, total: 1 }); try { const resultado = await transcreverPeloMotor({ arquivo: file, nomeArquivo: file.name, signal }); onProgress({ phase: "transcribing", done: 1, total: 1 }); toast.success("Transcrição feita no seu computador pelo motor local."); return resultado.segments; } catch (erro) { if (signal.aborted) throw erro; toast.warning("O motor local não conseguiu transcrever. Vou continuar pelo fluxo normal."); return null; } } export async function transcribeVideo(
+export async function transcribeVideo(
   file: File,
   onProgress: (p: TranscribeProgress) => void,
   signal: AbortSignal,
@@ -205,6 +343,13 @@ async function tentarTranscricaoPeloMotor(file: File, onProgress: (progress: Tra
   );
   let discovered = resumeIndex;
   let completed = resumeIndex;
+  // Com motor conectado, a transcrição local já roda primeiro (acima).
+  // Sem motor (celular), a Groq vai em fila espaçada e um trecho por vez:
+  // três pedidos em paralelo estouravam os 10/min no trecho de 150s.
+  const groqPacer = createRequestPacer(GROQ_MIN_REQUEST_INTERVAL_MS);
+  const reportWait = (_waitMs: number, message: string) => {
+    onProgress({ phase: "transcribing", done: completed, total: Math.max(discovered, completed), message });
+  };
 
   const worker = async () => {
     while (true) {
@@ -229,10 +374,10 @@ async function tentarTranscricaoPeloMotor(file: File, onProgress: (progress: Tra
           const name = `chunk-${chunk.index}.wav`;
           if (options.groqApiKey) {
             segment = await transcribeChunkWithGroq(
-              blob, name, options.groqApiKey, chunk, requestAbort.signal,
+              blob, name, options.groqApiKey, chunk, requestAbort.signal, groqPacer, reportWait,
             );
           } else {
-            const text = await transcribeBlob(blob, name, requestAbort.signal);
+            const text = await transcribeBlob(blob, name, requestAbort.signal, reportWait);
             segment = text ? { start: chunk.start, end: chunk.end, text } : null;
           }
         }
@@ -251,7 +396,8 @@ async function tentarTranscricaoPeloMotor(file: File, onProgress: (progress: Tra
     }
   };
 
-  const workers = [worker(), worker(), worker()];
+  // Groq: um trecho por vez, na fila espaçada. Servidor: mantém 3.
+  const workers = options.groqApiKey ? [worker()] : [worker(), worker(), worker()];
   try {
     await Promise.all(workers);
   } catch (error) {
