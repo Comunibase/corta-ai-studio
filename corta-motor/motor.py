@@ -310,14 +310,14 @@ def exportar(payload: dict, entrada_override: Path | None = None,
     brilho = _num("brilho", 100, 50, 150); contraste = _num("contraste", 100, 50, 150); saturacao = _num("saturacao", 100, 0, 200); velocidade = _num("velocidade", 1, 0.5, 2)
     cues = payload.get("legendas") or []
 
-    cena_layout = str(payload.get("cenaLayout") or "padrao")
+    cena_layout = str(payload.get("cenaLayout") or "padrao"); _tox = _num("splitTopOffsetX", 0, -50, 50) / 100; _toy = _num("splitTopOffsetY", 0, -50, 50) / 100; _tz = _num("splitTopZoom", 1, 1, 2); _box = _num("splitBottomOffsetX", 0, -50, 50) / 100; _boy = _num("splitBottomOffsetY", 0, -50, 50) / 100; _bz = _num("splitBottomZoom", 1, 1, 2); crop_cima = f"crop=w='iw/2/{_tz:.4f}':h='ih/{_tz:.4f}':x='min(max({0.25 + _tox:.4f}*iw-iw/4/{_tz:.4f},0),iw-iw/2/{_tz:.4f})':y='min(max({0.5 + _toy:.4f}*ih-ih/2/{_tz:.4f},0),ih-ih/{_tz:.4f})'"; crop_baixo = f"crop=w='iw/2/{_bz:.4f}':h='ih/{_bz:.4f}':x='min(max({0.75 + _box:.4f}*iw-iw/4/{_bz:.4f},0),iw-iw/2/{_bz:.4f})':y='min(max({0.5 + _boy:.4f}*ih-ih/2/{_bz:.4f},0),ih-ih/{_bz:.4f})'"
     cena_titulo = str(payload.get("cenaTitulo") or "")[:80]
     if formato == "9:16" and cena_layout == "dividida":
         metade = altura // 2
         filtro = (
             f"[0:v]split=2[topo][baixo];"
-            f"[topo]crop=iw/2:ih:0:0,scale={largura}:{metade}:force_original_aspect_ratio=increase,crop={largura}:{metade}[topv];"
-            f"[baixo]crop=iw/2:ih:iw/2:0,scale={largura}:{metade}:force_original_aspect_ratio=increase,crop={largura}:{metade}[botv];"
+            f"[topo]{crop_cima},scale={largura}:{metade}:force_original_aspect_ratio=increase,crop={largura}:{metade}[topv];"
+            f"[baixo]{crop_baixo},scale={largura}:{metade}:force_original_aspect_ratio=increase,crop={largura}:{metade}[botv];"
             f"[topv][botv]vstack,drawbox=y={metade - 3}:w=iw:h=6:color=white:t=fill,{eq},setsar=1[v]"
         )
     elif formato == "9:16" and cena_layout == "gradiente":
