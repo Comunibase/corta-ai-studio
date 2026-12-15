@@ -1,6 +1,6 @@
 import { clampSpeed, effectiveVideoAdjust, imageFilterCss, sceneAtTime, type SceneSegment } from "./scene-adjust";
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, framedVideoRect, normalizeVideoAdjust, normalizeSceneLayout, type SceneLayout, normalizeHookBackground, hookBackgroundOption, type HookBackground, type VideoAdjust, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, framedVideoRect, normalizeVideoAdjust, normalizeSceneLayout, splitHalfAdjust, type SceneLayout, normalizeHookBackground, hookBackgroundOption, type HookBackground, type VideoAdjust, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration, isBrollImageFile } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
@@ -43,7 +43,7 @@ export type ExportOptions = {
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
   videoMode?: VideoMode | undefined;
-  sceneLayout?: SceneLayout | undefined;
+  sceneLayout?: SceneLayout | undefined; splitTopOffsetX?: number | undefined; splitTopOffsetY?: number | undefined; splitTopZoom?: number | undefined; splitBottomOffsetX?: number | undefined; splitBottomOffsetY?: number | undefined; splitBottomZoom?: number | undefined;
   sceneTitle?: string | undefined;
   videoAdjust?: VideoAdjust | undefined; scenes?: SceneSegment[];
   captionStyle: CaptionStyle;
@@ -381,7 +381,7 @@ function drawSceneLayout(
   const vw = video.videoWidth || width;
   const vh = video.videoHeight || height;
   const cover = (dx: number, dy: number, dw: number, dh: number, focoX = 0.5) => {
-    const escala = Math.max(dw / vw, dh / vh);
+    const escala = Math.max(dw / vw, dh / vh) * zoomMetade;
     const sw = dw / escala;
     const sh = dh / escala;
     const sx = Math.min(Math.max(vw * focoX - sw / 2, 0), Math.max(vw - sw, 0));
