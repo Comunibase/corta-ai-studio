@@ -805,6 +805,6 @@ describe("fundos do gancho (Passo 57)", () => {
   it("texto legível: fundo claro usa texto escuro e vice-versa", () => {
     expect(hookBackgroundOption("jornal").color).toBe("#1f2937");
     expect(hookBackgroundOption("faixa-vermelha").color).toBe("#ffffff");
-    expect(normalizeHookBackground("x")).toBe("nenhum");
+    expect(normalizeHookBackground("x")).toBe("nenhum"); expect(hookBackgroundOption("nenhum").background).toBe("transparent");
   });
 });

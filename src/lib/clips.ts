@@ -92,7 +92,7 @@ export const HOOK_BACKGROUND_OPTIONS: Array<{
   background: string;
   color: string;
 }> = [
-  { value: "nenhum", label: "Sem fundo", background: "rgba(0,0,0,0.55)", color: "#ffffff" },
+  { value: "nenhum", label: "Sem fundo", background: "transparent", color: "#ffffff" },
   { value: "jornal", label: "Jornal creme", background: "#f5ecd7", color: "#1f2937" },
   { value: "faixa-vermelha", label: "Faixa vermelha", background: "#dc2626", color: "#ffffff" },
   { value: "papel-rasgado", label: "Papel rasgado", background: "#fff7ed", color: "#292524" },

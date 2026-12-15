@@ -401,32 +401,91 @@ function TrimEdgeControl({ label, value, min, max, onValue }: { label: string; v
     syncPreviewBroll(v.currentTime); syncBlurredBackground();
   };
 
-  const toggle = async () => {
-    // Assistir/Pausar nunca é suprimido; só o clique na prévia após arrastar é (handlePreviewClick).
+  const toggle = () => {
+    // Passo 61: play() sincronicamente no gesto do toque, sem seek antes.
+    // Seek so quando necessario (fora do trecho ou intro do gancho); nesse
+    // caso o play sai no evento seeked, ainda dentro da ativacao transitoria
+    // do toque, com fallback curto. O estado playing vem so dos eventos
+    // reais (onPlay/onPause/onError); erro volta para Assistir e AbortError
+    // transitorio nao mostra toast. Retry automatico uma vez.
     const v = video.current;
     if (!v) return;
-    if (v.paused) {
-const applySeekBeforePlay = () => { if (previewSeekTarget(v.currentTime, clip.start, previewRanges.at(-1)?.end ?? clip.end) !== null || (activeHookSegment && !hookIntroRef.current && v.currentTime <= (previewRanges[0]?.start ?? clip.start) + 0.05)) { if (activeHookSegment && !hookIntroRef.current) { v.currentTime = activeHookSegment.start; hookIntroRef.current = true; } else { previewRangeIndexRef.current = 0; v.currentTime = (previewRanges[0]?.start ?? clip.start); } } else if (cleanupRanges) { const snapped = snapToKeepRanges(v.currentTime, previewRanges); if (snapped) { previewRangeIndexRef.current = snapped.index; if (snapped.time > v.currentTime) v.currentTime = snapped.time; } } }; const seekOnPlaying = () => { applySeekBeforePlay(); syncBlurredBackground(); }; if (v.readyState >= 2) seekOnPlaying(); else v.addEventListener("playing", seekOnPlaying, { once: true });
-      try {
-        await v.play().catch(async (error) => { if (!shouldRetryPlay((error as { name?: string })?.name, false)) throw error; await v.play(); }); setPlayError(null);
-        // playing vem dos eventos onPlay/onPause/onEnded do vídeo.
-        syncPreviewAudio(v.currentTime);
-        syncPreviewCameras(v.currentTime);
-        syncPreviewBroll(v.currentTime); syncBlurredBackground();
-      } catch {
-        setPlaying(false);
-        v.removeEventListener("playing", seekOnPlaying); setPlayError(playErrorMessage(v.error ? "NotSupportedError" : "NotAllowedError")); toast.error(v.error ? "Não foi possível dar play: o vídeo ainda não carregou neste celular. Toque no botão de play novamente." : "Não foi possível dar play: o navegador bloqueou a reprodução. Toque no botão de play novamente.");
-      }
-    } else {
+    if (!v.paused) {
       v.pause();
       musicPreview.current?.pause(); syncBlurredBackground();
       narrationPreview.current?.pause();
       cameraAngleRefs.current.forEach((angle) => angle.pause());
       brollRefs.current.forEach((element) => { if (element instanceof HTMLVideoElement) element.pause(); });
-      setPlaying(false);
+      return;
     }
+    let seekTarget: number | null = null;
+    let seekKind: "hook" | "restart" | "snap" | null = null;
+    if (activeHookSegment && !hookIntroRef.current && v.currentTime <= (previewRanges[0]?.start ?? clip.start) + 0.05) {
+      seekTarget = activeHookSegment.start;
+      seekKind = "hook";
+    } else if (previewSeekTarget(v.currentTime, clip.start, previewRanges[previewRanges.length - 1]?.end ?? clip.end) !== null) {
+      seekTarget = previewRanges[0]?.start ?? clip.start;
+      seekKind = "restart";
+    } else if (cleanupRanges) {
+      const snapped = snapToKeepRanges(v.currentTime, previewRanges);
+      if (snapped) {
+        previewRangeIndexRef.current = snapped.index;
+        if (snapped.time > v.currentTime + 0.05) {
+          seekTarget = snapped.time;
+          seekKind = "snap";
+        }
+      }
+    }
+    const startPlayback = () => {
+      let firstPlay: Promise<void>;
+      try {
+        firstPlay = v.play();
+      } catch (error) {
+        firstPlay = Promise.reject(error);
+      }
+      firstPlay
+        .catch((error) => {
+          if (!shouldRetryPlay((error as { name?: string })?.name, false)) throw error;
+          return v.play();
+        })
+        .then(() => {
+          setPlayError(null);
+          syncPreviewAudio(v.currentTime);
+          syncPreviewCameras(v.currentTime);
+          syncPreviewBroll(v.currentTime);
+          syncBlurredBackground();
+        })
+        .catch((error) => {
+          setPlaying(!v.paused);
+          const errorName = (error as { name?: string })?.name;
+          if (errorName === "AbortError") {
+            setPlayError(null);
+            return;
+          }
+          setPlayError(playErrorMessage(v.error ? "NotSupportedError" : (errorName ?? "NotAllowedError")));
+          toast.error(v.error ? "O v\u00eddeo ainda n\u00e3o carregou. Aguarde um instante e toque em Assistir novamente." : playErrorMessage(errorName ?? "NotAllowedError"));
+        });
+    };
+    if (seekTarget === null || Math.abs(seekTarget - v.currentTime) <= 0.05) {
+      if (seekKind === "hook") hookIntroRef.current = true;
+      if (seekKind === "restart") previewRangeIndexRef.current = 0;
+      startPlayback();
+      return;
+    }
+    let started = false;
+    const startAfterSeek = () => {
+      if (started) return;
+      started = true;
+      v.removeEventListener("seeked", startAfterSeek);
+      if (!v.paused) return;
+      if (seekKind === "hook") hookIntroRef.current = true;
+      if (seekKind === "restart") previewRangeIndexRef.current = 0;
+      startPlayback();
+    };
+    v.addEventListener("seeked", startAfterSeek, { once: true });
+    v.currentTime = seekTarget;
+    window.setTimeout(startAfterSeek, 700);
   };
-
   const handlePreviewClick = (event: { target: EventTarget | null }) => { const target = event.target instanceof Element ? event.target : null; const shouldToggle = shouldTogglePreviewOnClick({ suppressClick: suppressPreviewClickRef.current, targetButtonLabel: target?.closest("button")?.getAttribute("aria-label") ?? null, targetIsFormControl: Boolean(target?.closest("input, select, textarea")) }); suppressPreviewClickRef.current = false; if (shouldToggle) void toggle(); }; const handlePreviewPause = () => { setPlaying(false); musicPreview.current?.pause(); syncBlurredBackground(); narrationPreview.current?.pause(); cameraAngleRefs.current.forEach((angle) => angle.pause()); brollRefs.current.forEach((element) => { if (element instanceof HTMLVideoElement) element.pause(); }); }; const applyTrimEdge = (edge: "start" | "end", nextValue: number) => { const next = adjustClipEdge(clip, edge, nextValue - clip[edge], duration); if (next === clip) return; onChange(next); seekWithinClip(edge === "start" ? next.start : Math.max(next.start, next.end - 0.1)); }; const nudge = (edge: "start" | "end", delta: number) => {
     const next = adjustClipEdge(clip, edge, delta, duration);
     if (next === clip) {
@@ -813,7 +872,7 @@ const applySeekBeforePlay = () => { if (previewSeekTarget(v.currentTime, clip.st
             {normalizeSceneLayout(clip.sceneLayout) === "zoom" && (
               <video data-preview-sync="true" src={src} muted playsInline preload="auto" onLoadedMetadata={() => syncBlurredBackground(undefined, true)} className="pointer-events-none absolute inset-0 z-[5] h-full w-full object-cover" style={{ transform: `scale(${1 + Math.min(previewElapsed / Math.max(clip.end - clip.start, 0.1), 1) * 0.16})`, transformOrigin: "center 42%", objectPosition: cropX + "% 50%" }} />
             )}
-            {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-3 top-[4%] z-30 pr-14 text-center"><span className="mx-auto line-clamp-2 max-w-full break-words rounded-xl px-[0.5em] py-[0.25em] font-extrabold leading-tight" style={{ background: hookBackgroundOption(clip.hookBackground).background, color: hookBackgroundOption(clip.hookBackground).color, fontSize: `${Math.min(18, Math.max(12, (48 / 1080) * previewWidth))}px` }}>{clip.hook}</span></div>)} {previewCaptionText && (
+            {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-[5%] top-[5%] z-30 text-center"><span className="inline-block max-w-full whitespace-normal break-words px-[0.6em] py-[0.35em] font-extrabold leading-[1.25]" style={{ background: hookBackgroundOption(clip.hookBackground).background, color: hookBackgroundOption(clip.hookBackground).color, fontSize: `${previewWidth * 0.066}px`, borderRadius: clip.hookBackground === "balao" ? "0.4em" : clip.hookBackground === "gradiente" ? "0.25em" : clip.hookBackground === "jornal" || clip.hookBackground === "papel-rasgado" ? "0" : "0.08em", clipPath: clip.hookBackground === "papel-rasgado" ? "polygon(1% 12%, 8% 2%, 22% 8%, 38% 0%, 55% 7%, 72% 1%, 88% 8%, 99% 3%, 98% 88%, 90% 98%, 74% 92%, 58% 100%, 40% 93%, 24% 99%, 9% 92%, 0% 97%)" : undefined, transform: clip.hookBackground === "marca-texto" ? "rotate(-0.6deg)" : undefined, boxShadow: hookBackgroundOption(clip.hookBackground).background === "transparent" || clip.hookBackground === "papel-rasgado" ? "none" : "0 0.12em 0.45em rgba(0,0,0,0.35)", textShadow: hookBackgroundOption(clip.hookBackground).background === "transparent" ? "0 0.04em 0.18em rgba(0,0,0,0.85), 0 0 0.04em rgba(0,0,0,0.9)" : "none", WebkitTextStroke: hookBackgroundOption(clip.hookBackground).background === "transparent" ? "0.015em rgba(0,0,0,0.55)" : undefined }}>{clip.hook}</span></div>)} {previewCaptionText && (
             <div className="pointer-events-none absolute inset-x-5 z-30 -translate-y-1/2 text-center" style={{ top: `${Math.min(84, Math.max(16, previewCaptionPositionY))}%` }}>{showCaptionSample && (<div className="mb-1"><span className="inline-block rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Amostra</span></div>)}
               <span style={{...captionCssForPreset(captionStyle), fontSize: `${captionStyle.fontSize / 1080 * previewWidth}px`, transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "caixa-preta" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classica" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch && !showCaptionSample ? captionWordsForCue.map((word, index) => <span key={word.start} style={{ ...(activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em", textShadow: "none" } : {}), marginRight: index < captionWordsForCue.length - 1 ? "0.3em" : undefined }}>{word.word}</span>) : previewCaptionText}</span>
             </div>

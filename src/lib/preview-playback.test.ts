@@ -63,7 +63,7 @@ describe("previewSeekTarget", () => {
 
 describe("playErrorMessage", () => {
   it("explica bloqueio do navegador em português", () => {
-    expect(playErrorMessage("NotAllowedError")).toContain("bloqueou a reprodução");
+    expect(playErrorMessage("NotAllowedError")).toContain("Assistir novamente");
   });
 
   it("explica formato não suportado em português", () => {
@@ -83,7 +83,7 @@ describe("shouldRetryPlay", () => {
   });
 
   it("não repete outros erros", () => {
-    expect(shouldRetryPlay("NotAllowedError", false)).toBe(false);
+    expect(shouldRetryPlay("NotAllowedError", false)).toBe(true);
     expect(shouldRetryPlay(undefined, false)).toBe(false);
   });
 });

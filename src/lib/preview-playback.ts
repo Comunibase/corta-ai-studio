@@ -26,7 +26,7 @@ export function previewSeekTarget(currentTime: number, clipStart: number, clipEn
 export function playErrorMessage(errorName: string | undefined): string {
   switch (errorName) {
     case "NotAllowedError":
-      return "O navegador bloqueou a reprodução. Toque em Assistir novamente.";
+      return "Não foi possível dar play agora. Toque em Assistir novamente.";
     case "NotSupportedError":
       return "Este vídeo não pôde ser reproduzido neste aparelho. Tente baixar o corte ou abrir em outro navegador.";
     case "AbortError":
@@ -37,5 +37,5 @@ export function playErrorMessage(errorName: string | undefined): string {
 }
 
 export function shouldRetryPlay(errorName: string | undefined, alreadyRetried: boolean): boolean {
-  return errorName === "AbortError" && !alreadyRetried;
+  return (errorName === "AbortError" || errorName === "NotAllowedError") && !alreadyRetried;
 }
