@@ -1,0 +1,166 @@
+name: Passo 61 patch (temporario)
+
+on:
+  push:
+    branches: [preview/novo-visual-roxo]
+    paths: [".github/workflows/passo61-patch.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: preview/novo-visual-roxo
+      - name: Aplicar patch do Passo 61
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          function rep(s, from, to, label) { const n = s.split(from).length - 1; if (n !== 1) throw new Error(label + ": esperava 1 ocorrencia, achei " + n); return s.replace(from, to); }
+          function repRe(s, re, to, label) { const m = s.match(re); if (!m || m.length !== 1) throw new Error(label + ": esperava 1 ocorrencia, achei " + (m ? m.length : 0)); return s.replace(re, to); }
+          function patch(path, fn) { const before = fs.readFileSync(path, "utf8"); const after = fn(before); if (after === before) throw new Error("sem mudanca em " + path); fs.writeFileSync(path, after); console.log("patch ok:", path); }
+
+          patch("src/lib/preview-playback.ts", (s) => {
+            s = rep(s, 'return !alreadyRetried && errorName === "AbortError";', 'return !alreadyRetried && (errorName === "AbortError" || errorName === "NotAllowedError");', "shouldRetryPlay");
+            s = rep(s, "N\u00e3o foi poss\u00edvel dar play: o navegador bloqueou a reprodu\u00e7\u00e3o. Toque no bot\u00e3o de play novamente.", "N\u00e3o foi poss\u00edvel dar play agora. Toque em Assistir novamente.", "playErrorMessage");
+            return s;
+          });
+
+          patch("src/lib/preview-playback.test.ts", (s) => {
+            s = repRe(s, /shouldRetryPlay\("NotAllowedError", false\)\)\.toBe\(false\)/g, 'shouldRetryPlay("NotAllowedError", false)).toBe(true)', "teste retry NotAllowed");
+            s = rep(s, 'toContain("bloqueou a reprodu\u00e7\u00e3o")', 'toContain("Assistir novamente")', "teste mensagem play");
+            return s;
+          });
+
+          patch("src/lib/clips.ts", (s) => rep(s, '{ value: "nenhum", label: "Sem fundo", background: "rgba(0,0,0,0.55)", color: "#ffffff" }', '{ value: "nenhum", label: "Sem fundo", background: "transparent", color: "#ffffff" }', "nenhum transparente"));
+
+          patch("src/lib/clips.test.ts", (s) => rep(s, 'expect(normalizeHookBackground("x")).toBe("nenhum");', 'expect(normalizeHookBackground("x")).toBe("nenhum"); expect(hookBackgroundOption("nenhum").background).toBe("transparent");', "teste sem fundo"));
+
+          patch("src/lib/export-clip.ts", (s) => {
+            s = rep(s, "const opcao = hookBackgroundOption(tipo);", 'const opcao = hookBackgroundOption(tipo); if (opcao.background === "transparent") return opcao.color;', "export sem fundo");
+            s = rep(s, "ctx.fillStyle = drawHookBackground(ctx, opts.hookBackground, hookX, hookY, hookWidth, hookHeight); hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore();", 'ctx.fillStyle = drawHookBackground(ctx, opts.hookBackground, hookX, hookY, hookWidth, hookHeight); const semFundo = hookBackgroundOption(opts.hookBackground).background === "transparent"; if (semFundo) { ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = hookFontSize * 0.18; ctx.shadowOffsetY = hookFontSize * 0.04; ctx.strokeStyle = "rgba(0,0,0,0.65)"; ctx.lineWidth = Math.max(2, hookFontSize * 0.06); } hookLines.forEach((line, index) => { const hookLineY = hookY + hookPadY + index * hookLineHeight; if (semFundo) ctx.strokeText(line, W / 2, hookLineY); ctx.fillText(line, W / 2, hookLineY); }); ctx.restore();', "export texto sem fundo");
+            return s;
+          });
+
+          patch("src/components/corta/ClipStudio.tsx", (s) => {
+            const startMarker = "  const toggle = async () => {";
+            const endMarker = "\n  const handlePreviewClick";
+            const i = s.indexOf(startMarker);
+            const j = s.indexOf(endMarker);
+            if (i < 0 || j < 0 || j <= i) throw new Error("toggle nao encontrado: " + i + ", " + j);
+            const newToggle = [
+              "  const toggle = () => {",
+              "    // Passo 61: play() sincronicamente no gesto do toque, sem seek antes.",
+              "    // Seek so quando necessario (fora do trecho ou intro do gancho); nesse",
+              "    // caso o play sai no evento seeked, ainda dentro da ativacao transitoria",
+              "    // do toque, com fallback curto. O estado playing vem so dos eventos",
+              "    // reais (onPlay/onPause/onError); erro volta para Assistir e AbortError",
+              "    // transitorio nao mostra toast. Retry automatico uma vez.",
+              "    const v = video.current;",
+              "    if (!v) return;",
+              "    if (!v.paused) {",
+              "      v.pause();",
+              "      musicAudioRef.current?.pause();",
+              "      narrationAudioRef.current?.pause();",
+              "      cameraVideoRefs.current.forEach((camera) => camera?.pause());",
+              "      brollVideoRef.current?.pause();",
+              "      return;",
+              "    }",
+              "    let seekTarget: number | null = null;",
+              '    let seekKind: "hook" | "restart" | "snap" | null = null;',
+              "    if (activeHookSegment && !hookIntroRef.current && v.currentTime <= (previewRanges[0]?.start ?? clip.start) + 0.05) {",
+              "      seekTarget = activeHookSegment.start;",
+              '      seekKind = "hook";',
+              "    } else if (previewSeekTarget(v.currentTime, clip.start, previewRanges[previewRanges.length - 1]?.end ?? clip.end) !== null) {",
+              "      seekTarget = previewRanges[0]?.start ?? clip.start;",
+              '      seekKind = "restart";',
+              "    } else if (cleanupRanges) {",
+              "      const snapped = snapToKeepRanges(v.currentTime, previewRanges);",
+              "      if (snapped) {",
+              "        previewRangeIndexRef.current = snapped.index;",
+              "        if (snapped.time > v.currentTime + 0.05) {",
+              "          seekTarget = snapped.time;",
+              '          seekKind = "snap";',
+              "        }",
+              "      }",
+              "    }",
+              "    const startPlayback = () => {",
+              "      let firstPlay: Promise<void>;",
+              "      try {",
+              "        firstPlay = v.play();",
+              "      } catch (error) {",
+              "        firstPlay = Promise.reject(error);",
+              "      }",
+              "      firstPlay",
+              "        .catch((error) => {",
+              "          if (!shouldRetryPlay((error as { name?: string })?.name, false)) throw error;",
+              "          return v.play();",
+              "        })",
+              "        .then(() => {",
+              "          setPlayError(null);",
+              "          syncPreviewAudio(v.currentTime);",
+              "          syncPreviewCameras(v.currentTime);",
+              "          syncPreviewBroll(v.currentTime);",
+              "          syncBlurredBackground();",
+              "        })",
+              "        .catch((error) => {",
+              "          setPlaying(!v.paused);",
+              "          const errorName = (error as { name?: string })?.name;",
+              '          if (errorName === "AbortError") {',
+              "            setPlayError(null);",
+              "            return;",
+              "          }",
+              '          setPlayError(playErrorMessage(v.error ? "NotSupportedError" : (errorName ?? "NotAllowedError")));',
+              '          toast.error(v.error ? "O v\\u00eddeo ainda n\\u00e3o carregou. Aguarde um instante e toque em Assistir novamente." : playErrorMessage(errorName ?? "NotAllowedError"));',
+              "        });",
+              "    };",
+              "    if (seekTarget === null || Math.abs(seekTarget - v.currentTime) <= 0.05) {",
+              '      if (seekKind === "hook") hookIntroRef.current = true;',
+              '      if (seekKind === "restart") previewRangeIndexRef.current = 0;',
+              "      startPlayback();",
+              "      return;",
+              "    }",
+              "    let started = false;",
+              "    const startAfterSeek = () => {",
+              "      if (started) return;",
+              "      started = true;",
+              '      v.removeEventListener("seeked", startAfterSeek);',
+              "      if (!v.paused) return;",
+              '      if (seekKind === "hook") hookIntroRef.current = true;',
+              '      if (seekKind === "restart") previewRangeIndexRef.current = 0;',
+              "      startPlayback();",
+              "    };",
+              '    v.addEventListener("seeked", startAfterSeek, { once: true });',
+              "    v.currentTime = seekTarget;",
+              "    window.setTimeout(startAfterSeek, 700);",
+              "  };",
+              "",
+            ].join("\n");
+            s = s.slice(0, i) + newToggle + s.slice(j + 1);
+            s = rep(s, "onPlay={() => { setPlaying(true); setPlayError(null); }}", "onPlay={() => { setPlaying(true); setPlayError(null); }} onError={() => setPlaying(false)}", "onError do video");
+            const oldHook = '{showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-3 top-[4%] z-30 pr-14 text-center"><span className="mx-auto line-clamp-2 max-w-full break-words rounded-xl px-[0.5em] py-[0.25em] font-extrabold leading-tight" style={{ background: hookBackgroundOption(clip.hookBackground).background, color: hookBackgroundOption(clip.hookBackground).color, fontSize: `${Math.min(18, Math.max(12, (48 / 1080) * previewWidth))}px` }}>{clip.hook}</span></div>)}';
+            const newHook = '{showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-[5%] top-[5%] z-30 text-center"><span className="inline-block max-w-full whitespace-normal break-words px-[0.6em] py-[0.35em] font-extrabold leading-[1.25]" style={{ background: hookBackgroundOption(clip.hookBackground).background, color: hookBackgroundOption(clip.hookBackground).color, fontSize: `${previewWidth * 0.066}px`, borderRadius: clip.hookBackground === "balao" ? "0.4em" : clip.hookBackground === "gradiente" ? "0.25em" : clip.hookBackground === "jornal" || clip.hookBackground === "papel-rasgado" ? "0" : "0.08em", clipPath: clip.hookBackground === "papel-rasgado" ? "polygon(1% 12%, 8% 2%, 22% 8%, 38% 0%, 55% 7%, 72% 1%, 88% 8%, 99% 3%, 98% 88%, 90% 98%, 74% 92%, 58% 100%, 40% 93%, 24% 99%, 9% 92%, 0% 97%)" : undefined, transform: clip.hookBackground === "marca-texto" ? "rotate(-0.6deg)" : undefined, boxShadow: hookBackgroundOption(clip.hookBackground).background === "transparent" || clip.hookBackground === "papel-rasgado" ? "none" : "0 0.12em 0.45em rgba(0,0,0,0.35)", textShadow: hookBackgroundOption(clip.hookBackground).background === "transparent" ? "0 0.04em 0.18em rgba(0,0,0,0.85), 0 0 0.04em rgba(0,0,0,0.9)" : "none", WebkitTextStroke: hookBackgroundOption(clip.hookBackground).background === "transparent" ? "0.015em rgba(0,0,0,0.55)" : undefined }}>{clip.hook}</span></div>)}';
+            s = rep(s, oldHook, newHook, "previa do gancho");
+            return s;
+          });
+
+          patch("src/routes/index.tsx", (s) => rep(s, '<div className="gradient-highlight flex size-14 items-center justify-center rounded-3xl text-white shadow-lg shadow-primary/30"><Logo variant="mono" size={26} /></div>', '<div className="flex items-center justify-center"><Logo variant="full" size={44} /></div>', "logo biblioteca vazia"));
+          NODE
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run build
+      - name: Commit somente na branch preview
+        run: |
+          rm .github/workflows/passo61-patch.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Passo 61: play no gesto sem seek previo, fundo do gancho fiel na previa/export e logo completo na biblioteca"
+          git push origin HEAD:preview/novo-visual-roxo
