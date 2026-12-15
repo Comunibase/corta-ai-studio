@@ -7,6 +7,10 @@ import {
   buildGroqTranscriptionForm,
   describeGroqTranscriptionError, extractGroqProviderMessage, formatGroqErrorDetails, sanitizeGroqProviderMessage,
   parseGroqTranscriptionResponse,
+  createRequestPacer,
+  GROQ_MIN_REQUEST_INTERVAL_MS,
+  groqRateLimitDelayMs,
+  parseGroqRetryAfterMs,
   transcribeBlobWithGroq,
 } from "./groq-transcription";
 
@@ -57,6 +61,68 @@ describe("parseGroqTranscriptionResponse", () => {
       30,
     );
     expect(segment).toEqual({ start: 2, end: 3, text: "ok" });
+  });
+});
+
+describe("limite da Groq (Passo 59)", () => {
+  it("lê retry-after, reset e try again in", () => {
+    expect(parseGroqRetryAfterMs({ retryAfter: "12" })).toBe(12_000);
+    expect(parseGroqRetryAfterMs({ resetRequests: "1m26.4s" })).toBe(86_400);
+    expect(
+      parseGroqRetryAfterMs({ providerMessage: "Rate limit reached. Please try again in 7.5s." }),
+    ).toBe(7_500);
+    expect(parseGroqRetryAfterMs({})).toBeNull();
+  });
+
+  it("espera crescente respeitando o tempo sugerido", () => {
+    expect(groqRateLimitDelayMs(0, null)).toBe(10_000);
+    expect(groqRateLimitDelayMs(1, null)).toBe(20_000);
+    expect(groqRateLimitDelayMs(2, null)).toBe(40_000);
+    expect(groqRateLimitDelayMs(0, 30_000)).toBe(30_500);
+    expect(groqRateLimitDelayMs(9, null)).toBe(60_000);
+  });
+
+  it("fila espaça o início dos pedidos em 6,5s (10/min)", async () => {
+    const sleeps: number[] = [];
+    const pacer = createRequestPacer(GROQ_MIN_REQUEST_INTERVAL_MS, {
+      now: () => 0,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    const waits = await Promise.all([pacer.waitTurn(), pacer.waitTurn(), pacer.waitTurn()]);
+    expect(waits).toEqual([0, 6_500, 13_000]);
+    expect(sleeps).toEqual([6_500, 13_000]);
+  });
+
+  it("429 vira mensagem simples, sem org nem texto cru, com retryAfterMs", async () => {
+    const fetcher = vi.fn(async () =>
+      Response.json(
+        {
+          error: {
+            message:
+              "Rate limit reached for model whisper-large-v3-turbo in organization org_segredo on requests per minute (RPM): Limit 10. Please try again in 9s.",
+          },
+        },
+        { status: 429, headers: { "retry-after": "9" } },
+      ),
+    );
+    const error = await transcribeBlobWithGroq({
+      blob: new Blob(["audio"]),
+      name: "chunk-150.wav",
+      apiKey: "gsk_teste",
+      chunkStart: 150,
+      chunkEnd: 165,
+      fetcher: fetcher as typeof fetch,
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(GroqTranscriptionError);
+    const groqError = error as GroqTranscriptionError;
+    expect(groqError.status).toBe(429);
+    expect(groqError.retryAfterMs).toBe(9_000);
+    expect(groqError.message).toContain("aguardar");
+    expect(groqError.message).not.toContain("org_segredo");
+    expect(groqError.message).not.toContain("Rate limit reached");
+    expect(formatGroqErrorDetails(groqError)).not.toContain("org_segredo");
   });
 });
 
