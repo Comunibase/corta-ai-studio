@@ -69,7 +69,7 @@ function TrimEdgeControl({ label, value, min, max, onValue }: { label: string; v
   
   
   const [previewWidth, setPreviewWidth] = useState(400);
-  const [confirmApplySettings, setConfirmApplySettings] = useState(false); const [splitHalf, setSplitHalf] = useState<"top" | "bottom">("top"); const updateSplitHalf = (patch: Partial<Clip>) => onChange({ ...clip, ...patch });
+  const [confirmApplySettings, setConfirmApplySettings] = useState(false); const [splitHalf, setSplitHalf] = useState<"top" | "bottom">("top"); const updateSplitHalf = (patch: Partial<Clip>) => onChange({ ...clip, ...patch }); const sceneLayout = normalizeSceneLayout(clip.sceneLayout);
     useEffect(() => {
           const element = previewContainer.current;
           if (!element) return;
@@ -675,7 +675,7 @@ const applySeekBeforePlay = () => { if (previewSeekTarget(v.currentTime, clip.st
         onWarning: (message) => toast.warning(message),
         cameraAngles: clip.cameraAngles,
         cameraSwitches: clip.cameraSwitches,
-        brollOverlays: clip.brollOverlays, videoMode, sceneLayout: clip.sceneLayout, sceneTitle: clip.sceneTitle ?? clip.title, videoAdjust, scenes,
+        brollOverlays: clip.brollOverlays, videoMode, sceneLayout: clip.sceneLayout, splitTopOffsetX: clip.splitTopOffsetX, splitTopOffsetY: clip.splitTopOffsetY, splitTopZoom: clip.splitTopZoom, splitBottomOffsetX: clip.splitBottomOffsetX, splitBottomOffsetY: clip.splitBottomOffsetY, splitBottomZoom: clip.splitBottomZoom, sceneTitle: clip.sceneTitle ?? clip.title, videoAdjust, scenes,
         cropKeyframes,
         framingMode,
         orientation,
@@ -1536,7 +1536,7 @@ const applySeekBeforePlay = () => { if (previewSeekTarget(v.currentTime, clip.st
               <Loader2 className="animate-spin" /> {`Exportando ${Math.round(exporting * 100)}%`} · cancelar
             </Button>
           )}
-          <MotorExportButton ganchoFundo={clip.hookBackground} ganchoTexto={clip.hook} cenaLayout={clip.sceneLayout} cenaTitulo={clip.sceneTitle ?? clip.title} sourceFile={sourceFile ?? null} nomeArquivo={`${clip.title.replace(/[^a-z0-9-_]/gi, "-").replace(/-+/g, "-").slice(0, 80) || "corte"}.mp4`} inicio={clip.start} fim={clip.end} formato={orientation === "vertical" ? "9:16" : orientation === "square" ? "1:1" : "16:9"} brilho={videoAdjust.brightness} contraste={videoAdjust.contrast} saturacao={videoAdjust.saturation} velocidade={videoAdjust.speed} cenas={JSON.stringify(scenes)} fundoDesfocado={blurredBackgroundActive} cues={captions ? captionCues.filter((cue) => cue.end > clip.start && cue.start < clip.end).map((cue) => ({ inicio: Math.max(0, cue.start - clip.start), fim: Math.min(clip.end, cue.end) - clip.start, texto: cue.text })) : []} disabled={exporting !== null} onExportarPeloNavegador={() => void runExport()} /> <Button variant="pill" size="xl" onClick={downloadSrt} disabled={!captionCues.length}>
+          <MotorExportButton ganchoFundo={clip.hookBackground} ganchoTexto={clip.hook} cenaLayout={clip.sceneLayout} divididaAjuste={{ splitTopOffsetX: clip.splitTopOffsetX, splitTopOffsetY: clip.splitTopOffsetY, splitTopZoom: clip.splitTopZoom, splitBottomOffsetX: clip.splitBottomOffsetX, splitBottomOffsetY: clip.splitBottomOffsetY, splitBottomZoom: clip.splitBottomZoom }} cenaTitulo={clip.sceneTitle ?? clip.title} sourceFile={sourceFile ?? null} nomeArquivo={`${clip.title.replace(/[^a-z0-9-_]/gi, "-").replace(/-+/g, "-").slice(0, 80) || "corte"}.mp4`} inicio={clip.start} fim={clip.end} formato={orientation === "vertical" ? "9:16" : orientation === "square" ? "1:1" : "16:9"} brilho={videoAdjust.brightness} contraste={videoAdjust.contrast} saturacao={videoAdjust.saturation} velocidade={videoAdjust.speed} cenas={JSON.stringify(scenes)} fundoDesfocado={blurredBackgroundActive} cues={captions ? captionCues.filter((cue) => cue.end > clip.start && cue.start < clip.end).map((cue) => ({ inicio: Math.max(0, cue.start - clip.start), fim: Math.min(clip.end, cue.end) - clip.start, texto: cue.text })) : []} disabled={exporting !== null} onExportarPeloNavegador={() => void runExport()} /> <Button variant="pill" size="xl" onClick={downloadSrt} disabled={!captionCues.length}>
             <Download /> Baixar .SRT
           </Button>
           <Button variant="pill" size="xl" onClick={copyCaption}>
