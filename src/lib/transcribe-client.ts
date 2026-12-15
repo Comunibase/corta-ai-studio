@@ -48,7 +48,7 @@ export function describeServerTranscribeError(
   code: string | null,
   serverMessage: string | null,
 ): string {
-  if (code && serverMessage) return serverMessage;
+  if (code && serverMessage) return serverMessage;  if (status === 400 && serverMessage) return serverMessage;
   if (code === "server_not_configured" || status === 503) {
     return "O servidor de transcrição não está configurado neste ambiente. Use a sua chave Groq ou conecte o motor local; os trechos já transcritos estão salvos e dá para continuar depois.";
   }
