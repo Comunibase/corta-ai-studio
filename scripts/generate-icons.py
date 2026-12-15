@@ -60,8 +60,8 @@ def main() -> None:
     outputs = {
         "icon-192.png": (192, 0.72),
         "icon-512.png": (512, 0.72),
-        "maskable-192.png": (192, 0.58),
-        "maskable-512.png": (512, 0.58),
+        "icon-maskable-192.png": (192, 0.58),
+        "icon-maskable-512.png": (512, 0.58),
         "apple-touch-icon.png": (180, 0.72),
         "favicon-32.png": (32, 0.82),
         "favicon-16.png": (16, 0.82),
