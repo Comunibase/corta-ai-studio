@@ -91,6 +91,9 @@ for _pacote in (
     "tokenizers",
     "huggingface_hub",
     "onnxruntime",
+    # numpy: as extensões C dele são a base de av/faster_whisper; sem
+    # collect_all o import quebrava no congelado (execução #10).
+    "numpy",
 ):
     _datas, _binarios, _hidden = collect_all(_pacote)
     datas += _datas
@@ -104,8 +107,8 @@ for _pacote in (
 
 # O faster_whisper usa numpy na decodificação de áudio; o hook do numpy
 # já coleta o pacote, mas garantimos a pasta de DLLs irmã quando existe.
-hiddenimports.append("numpy")
-_incluir_libs_irmas("numpy")
+# (numpy já entra no collect_all acima, com numpy.libs)
+pass  # idem: pasta irmã já incluída no laço
 
 # Sem duplicatas, mantendo a ordem.
 hiddenimports = list(dict.fromkeys(hiddenimports))
@@ -120,10 +123,7 @@ def _sem_duplicatas(itens):
         # Extensão .pyd duplicada (raiz + dentro do pacote) quebra o
         # import com "cannot load module more than once per process":
         # uma cópia só, preferindo a que fica dentro do pacote.
-        if nome.endswith(".pyd"):
-            chave = ("pyd", nome)
-        else:
-            chave = (destino.replace(chr(92), "/").lower(), nome)
+        chave = (destino.replace(chr(92), "/").lower(), nome)
         if chave in posicoes:
             anterior = unicos[posicoes[chave]][1]
             if anterior in ("", ".") and destino not in ("", "."):
