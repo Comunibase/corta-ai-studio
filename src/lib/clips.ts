@@ -69,7 +69,7 @@ export const SCENE_LAYOUT_OPTIONS: Array<{
   { value: "zoom", label: "Zoom dinâmico", hint: "Aproxima aos poucos durante o corte" },
 ];
 
-export function normalizeSceneLayout(valor: unknown): SceneLayout {
+export function splitHalfAdjust(clip: Pick<Clip, "splitTopOffsetX" | "splitTopOffsetY" | "splitTopZoom" | "splitBottomOffsetX" | "splitBottomOffsetY" | "splitBottomZoom">, half: "top" | "bottom"): { offsetX: number; offsetY: number; zoom: number } { const clampOffset = (value: number | undefined) => Math.max(-50, Math.min(50, Number.isFinite(value) ? (value as number) : 0)); const clampZoom = (value: number | undefined) => Math.max(1, Math.min(2, Number.isFinite(value) ? (value as number) : 1)); return half === "top" ? { offsetX: clampOffset(clip.splitTopOffsetX), offsetY: clampOffset(clip.splitTopOffsetY), zoom: clampZoom(clip.splitTopZoom) } : { offsetX: clampOffset(clip.splitBottomOffsetX), offsetY: clampOffset(clip.splitBottomOffsetY), zoom: clampZoom(clip.splitBottomZoom) }; } export function normalizeSceneLayout(valor: unknown): SceneLayout {
   return SCENE_LAYOUT_OPTIONS.some((o) => o.value === valor)
     ? (valor as SceneLayout)
     : "padrao";
@@ -219,9 +219,9 @@ export function videoModeFromLegacy(clip: Pick<Clip, "videoMode" | "orientation"
 }
 
 export function applyVideoMode(clip: Clip, mode: VideoMode): Clip {
-  if (mode === "blurred") return { ...clip, videoMode: mode, orientation: "vertical", framingMode: "full" };
-  if (mode === "cropped") return { ...clip, videoMode: mode, orientation: "vertical", framingMode: "focus" };
-  return { ...clip, videoMode: mode, orientation: "horizontal" };
+  if (mode === "blurred") return { ...clip, videoMode: mode, orientation: clip.orientation ?? DEFAULT_CLIP_ORIENTATION, framingMode: "full" };
+  if (mode === "cropped") return { ...clip, videoMode: mode, orientation: clip.orientation ?? DEFAULT_CLIP_ORIENTATION, framingMode: "focus" };
+  return { ...clip, videoMode: mode, orientation: clip.orientation ?? DEFAULT_CLIP_ORIENTATION, framingMode: clip.framingMode ?? "full" };
 }
 
 export type ClipBrollOverlay = { id: string; name: string; file: Blob; start: number; end: number; sourceOffset: number; layout: "pip" | "full"; scale: number; transitionIn: number; transitionOut: number };
@@ -235,7 +235,7 @@ export type Clip = {
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
   videoMode?: VideoMode | undefined;
-  sceneLayout?: SceneLayout | undefined;
+  sceneLayout?: SceneLayout | undefined; splitTopOffsetX?: number | undefined; splitTopOffsetY?: number | undefined; splitTopZoom?: number | undefined; splitBottomOffsetX?: number | undefined; splitBottomOffsetY?: number | undefined; splitBottomZoom?: number | undefined;
   sceneTitle?: string | undefined;
   videoAdjust?: VideoAdjust | undefined; scenes?: SceneSegment[] | undefined;
   wordTimings?: TimedWord[] | undefined;
@@ -569,7 +569,7 @@ export function adjustTimedWord(
   return updated;
 }
 
-export function buildCaptionCues(words: TimedWord[], wordsPerCue = 3): CaptionCue[] {
+export function normalizeCaptionText(text: string): string { return text.replace(/\s+/g, " ").replace(/([.!?…])(?=[^\s])/g, "$1 ").trim(); } export function dedupeTimedWords(words: TimedWord[]): TimedWord[] { return words.filter((item, index) => { const previous = words[index - 1]; return !(previous && previous.word.trim().toLocaleLowerCase("pt-BR") === item.word.trim().toLocaleLowerCase("pt-BR") && Math.abs(item.start - previous.start) <= 0.12); }); } export function buildCaptionCues(words: TimedWord[], wordsPerCue = 3): CaptionCue[] { words = dedupeTimedWords(words);
   if (!Number.isInteger(wordsPerCue) || wordsPerCue < 1 || wordsPerCue > 8) {
     throw new Error("A quantidade de palavras por legenda é inválida.");
   }
@@ -579,7 +579,7 @@ export function buildCaptionCues(words: TimedWord[], wordsPerCue = 3): CaptionCu
     const first = group[0];
     const last = group[group.length - 1];
     if (!first || !last || !Number.isFinite(first.start) || !Number.isFinite(last.end) || last.end < first.start) continue;
-    const text = group.map((item) => item.word).join(" ").trim();
+    const text = normalizeCaptionText(group.map((item) => item.word.trim()).filter(Boolean).join(" "));
     if (text) cues.push({ start: first.start, end: last.end, text });
   }
   return cues;
@@ -587,7 +587,7 @@ export function buildCaptionCues(words: TimedWord[], wordsPerCue = 3): CaptionCu
 
 export function captionCueAt(cues: CaptionCue[], time: number): string {
   const cue = cues.find((item) => time >= item.start && time < item.end);
-  return cue?.text ?? "";
+  return normalizeCaptionText(cue?.text ?? "");
 }
 
 export function validateCaptionCues(cues: CaptionCue[], clipStart = 0, clipEnd = Number.POSITIVE_INFINITY): boolean {
