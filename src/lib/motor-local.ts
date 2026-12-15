@@ -87,7 +87,7 @@ export type ExportarPeloMotorOpcoes = {
   saturacao?: number | undefined;
   velocidade?: number | undefined;
   cenas?: string | undefined;
-  cenaLayout?: string | undefined;
+  cenaLayout?: string | undefined; divididaAjuste?: { splitTopOffsetX?: number | undefined; splitTopOffsetY?: number | undefined; splitTopZoom?: number | undefined; splitBottomOffsetX?: number | undefined; splitBottomOffsetY?: number | undefined; splitBottomZoom?: number | undefined } | undefined;
   cenaTitulo?: string | undefined;
   ganchoFundo?: string | undefined;
   ganchoTexto?: string | undefined;
