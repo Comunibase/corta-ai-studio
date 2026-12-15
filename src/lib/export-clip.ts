@@ -1,6 +1,6 @@
 import { clampSpeed, effectiveVideoAdjust, imageFilterCss, sceneAtTime, type SceneSegment } from "./scene-adjust";
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, framedVideoRect, normalizeVideoAdjust, type VideoAdjust, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, framedVideoRect, normalizeVideoAdjust, normalizeSceneLayout, type SceneLayout, type VideoAdjust, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration, isBrollImageFile } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
@@ -43,6 +43,8 @@ export type ExportOptions = {
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
   videoMode?: VideoMode | undefined;
+  sceneLayout?: SceneLayout | undefined;
+  sceneTitle?: string | undefined;
   videoAdjust?: VideoAdjust | undefined; scenes?: SceneSegment[];
   captionStyle: CaptionStyle;
   /** Texto do gancho do clipe (regra "topo com gancho"). */
@@ -362,6 +364,79 @@ async function measureMixedLoudnessGain(
       warning:
         "Volume normalizado: não foi possível medir o áudio deste corte, então ele foi exportado sem ajuste de volume.",
     };
+  }
+}
+
+/** Passo 56: desenha o enquadramento de cena sobre o quadro base. */
+function drawSceneLayout(
+  ctx: CanvasRenderingContext2D,
+  video: HTMLVideoElement,
+  width: number,
+  height: number,
+  opts: ExportOptions,
+) {
+  const layout = normalizeSceneLayout(opts.sceneLayout);
+  if (layout === "padrao" || width >= height) return;
+  const vw = video.videoWidth || width;
+  const vh = video.videoHeight || height;
+  const cover = (dx: number, dy: number, dw: number, dh: number, focoX = 0.5) => {
+    const escala = Math.max(dw / vw, dh / vh);
+    const sw = dw / escala;
+    const sh = dh / escala;
+    const sx = Math.min(Math.max(vw * focoX - sw / 2, 0), Math.max(vw - sw, 0));
+    const sy = Math.max((vh - sh) / 2, 0);
+    ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
+  };
+  if (layout === "dividida") {
+    cover(0, 0, width, height / 2, 0.25);
+    cover(0, height / 2, width, height / 2, 0.75);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, height / 2 - 3, width, 6);
+    return;
+  }
+  if (layout === "gradiente") {
+    const grad = ctx.createLinearGradient(0, 0, width, height);
+    grad.addColorStop(0, "#7c3aed");
+    grad.addColorStop(0.55, "#db2777");
+    grad.addColorStop(1, "#f59e0b");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+    const margem = width * 0.045;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(margem, height * 0.09, width - margem * 2, height * 0.82, 36);
+    ctx.clip();
+    cover(margem, height * 0.09, width - margem * 2, height * 0.82);
+    ctx.restore();
+    return;
+  }
+  if (layout === "zoom") {
+    const duracao = Math.max(opts.end - opts.start, 0.1);
+    const progresso = Math.min(Math.max((video.currentTime - opts.start) / duracao, 0), 1);
+    const zoom = 1 + progresso * 0.28;
+    const dw = width * zoom;
+    const dh = height * zoom;
+    cover((width - dw) / 2, (height - dh) / 2, dw, dh);
+    return;
+  }
+  // titulo: faixa no topo com o título do corte
+  const faixa = height * 0.16;
+  ctx.fillStyle = "#111827";
+  ctx.fillRect(0, 0, width, faixa);
+  ctx.fillStyle = "#db2777";
+  ctx.fillRect(0, faixa, width, 8);
+  const titulo = (opts.sceneTitle || "").trim();
+  if (titulo) {
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    let fonte = Math.round(width * 0.062);
+    ctx.font = `800 ${fonte}px Inter, Arial, sans-serif`;
+    while (ctx.measureText(titulo).width > width * 0.88 && fonte > 24) {
+      fonte -= 4;
+      ctx.font = `800 ${fonte}px Inter, Arial, sans-serif`;
+    }
+    ctx.fillText(titulo, width / 2, faixa / 2, width * 0.9);
   }
 }
 
@@ -745,7 +820,8 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         drawCameraFrame(resolveCamera(activeId));
         cameraVideos.forEach((camera) => { if (camera.id !== activeId) camera.element.pause(); });
       }
-      const activeBrollIds = new Set(getActiveBrollOverlayIds(brollOverlays, video.currentTime));
+      drawSceneLayout(ctx, video, W, H, opts);
+    const activeBrollIds = new Set(getActiveBrollOverlayIds(brollOverlays, video.currentTime));
       brollVideos.forEach(({ overlay, element }) => {
         if (!activeBrollIds.has(overlay.id) && element instanceof HTMLVideoElement) element.pause();
       });

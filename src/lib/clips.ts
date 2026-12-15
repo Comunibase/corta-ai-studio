@@ -54,6 +54,27 @@ export type VideoMode = "blurred" | "cropped" | "original";
 export const DEFAULT_VIDEO_MODE: VideoMode = "blurred";
 
 // Ajuste fino estilo próprio: campos opcionais no Clip, padrões = comportamento atual.
+/** Passo 56: enquadramentos de cena além de desfocado/recortado/original. */
+export type SceneLayout = "padrao" | "dividida" | "titulo" | "gradiente" | "zoom";
+
+export const SCENE_LAYOUT_OPTIONS: Array<{
+  value: SceneLayout;
+  label: string;
+  hint: string;
+}> = [
+  { value: "padrao", label: "Padrão", hint: "Usa o modo de vídeo acima" },
+  { value: "dividida", label: "Tela dividida", hint: "Duas pessoas, uma em cada metade" },
+  { value: "titulo", label: "Com título", hint: "Faixa de título no topo" },
+  { value: "gradiente", label: "Fundo gradiente", hint: "Vídeo sobre gradiente da marca" },
+  { value: "zoom", label: "Zoom dinâmico", hint: "Aproxima aos poucos durante o corte" },
+];
+
+export function normalizeSceneLayout(valor: unknown): SceneLayout {
+  return SCENE_LAYOUT_OPTIONS.some((o) => o.value === valor)
+    ? (valor as SceneLayout)
+    : "padrao";
+}
+
 export type VideoAdjust = {
   zoom: number;
   offsetX: number;
@@ -171,6 +192,8 @@ export type Clip = {
   framingMode?: ClipFramingMode | undefined;
   orientation?: ClipOrientation | undefined;
   videoMode?: VideoMode | undefined;
+  sceneLayout?: SceneLayout | undefined;
+  sceneTitle?: string | undefined;
   videoAdjust?: VideoAdjust | undefined; scenes?: SceneSegment[] | undefined;
   wordTimings?: TimedWord[] | undefined;
   audioSettings?: ClipAudioSettings | undefined;

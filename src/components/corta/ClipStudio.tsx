@@ -16,7 +16,7 @@ import { getCropXAtTime } from "@/lib/crop-edit"; import { absoluteToCleanTime, 
 import { captionsToSrt } from "@/lib/caption-export";
 import { getActiveCaptionWordIndex, getCaptionPopScale } from "@/lib/caption-animation";
 import { CAPTION_PRESET_IDS, captionCssForPreset, captionPresetStyle } from "@/lib/caption-presets";
-import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay, videoModeFromLegacy, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, videoAdjustTransform, type VideoAdjust, applyVideoMode, type VideoMode } from "@/lib/clips";
+import { adjustCaptionCue, insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, buildCaptionCues, captionCueAt, formatTime, DEFAULT_CAPTION_STYLE, type CaptionCue, type CaptionStyle, type Clip, type ClipAudioSettings, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_AUDIO_SETTINGS, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, type ClipBrollOverlay, videoModeFromLegacy, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, videoAdjustTransform, type VideoAdjust, applyVideoMode, type VideoMode, SCENE_LAYOUT_OPTIONS, normalizeSceneLayout } from "@/lib/clips";
 import { cancelClipRenderJob, completeClipRenderJob, createClipRenderJob, failClipRenderJob, startClipRenderJob, updateClipRenderProgress, type ClipRenderJob } from "@/lib/clip-render-jobs";
 import { loadFaceDetector, disposeFaceDetector } from "@/lib/face-detection";
 import { trackFacesInClip, estimateFaceTrackingSamples, type FaceTrackingProgress } from "@/lib/face-tracking-run";
@@ -675,7 +675,7 @@ const applySeekBeforePlay = () => { if (previewSeekTarget(v.currentTime, clip.st
         onWarning: (message) => toast.warning(message),
         cameraAngles: clip.cameraAngles,
         cameraSwitches: clip.cameraSwitches,
-        brollOverlays: clip.brollOverlays, videoMode, videoAdjust, scenes,
+        brollOverlays: clip.brollOverlays, videoMode, sceneLayout: clip.sceneLayout, sceneTitle: clip.sceneTitle ?? clip.title, videoAdjust, scenes,
         cropKeyframes,
         framingMode,
         orientation,
@@ -793,7 +793,27 @@ const applySeekBeforePlay = () => { if (previewSeekTarget(v.currentTime, clip.st
             className={`h-full w-full ${blurredBackgroundActive ? "object-contain" : isFullComposition ? "object-contain bg-[#120a1f]" : "object-cover"} transition-opacity`}
             style={{ transform: videoAdjustTransform(effectiveAdjust, videoMode), transformOrigin: "center", objectPosition: cropX + "% 50%", objectFit: blurredBackgroundActive || isFullComposition ? "contain" : "cover", opacity: cameraTransition ? (cameraTransition.fromId === null ? 1 - cameraTransition.progress : 0) : activeCameraId ? 0 : 1, zIndex: cameraTransition?.fromId === null ? 2 : 1 }}
           />
-          {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-3 top-[4%] text-center"><span className="line-clamp-3 max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${Math.min(22, Math.max(13, (56 / 1080) * previewWidth))}px` }}>{clip.hook}</span></div>)} {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-3 top-[4%] text-center"><span className="line-clamp-3 max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${Math.min(22, Math.max(13, (56 / 1080) * previewWidth))}px` }}>{clip.hook}</span></div>)} {previewCaptionText && (
+                      {normalizeSceneLayout(clip.sceneLayout) === "dividida" && (
+              <div className="pointer-events-none absolute inset-0 z-[5]">
+                <video src={src} muted autoPlay loop playsInline className="absolute left-0 top-0 h-1/2 w-full object-cover" style={{ objectPosition: "25% 50%" }} />
+                <video src={src} muted autoPlay loop playsInline className="absolute bottom-0 left-0 h-1/2 w-full object-cover" style={{ objectPosition: "75% 50%" }} />
+                <div className="absolute left-0 top-1/2 h-[3px] w-full -translate-y-1/2 bg-white" />
+              </div>
+            )}
+            {normalizeSceneLayout(clip.sceneLayout) === "titulo" && (
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] flex h-[16%] items-center justify-center border-b-4 border-pink-600 bg-gray-900 px-4 text-center">
+                <span className="line-clamp-2 text-lg font-extrabold leading-tight text-white">{clip.sceneTitle || clip.title}</span>
+              </div>
+            )}
+            {normalizeSceneLayout(clip.sceneLayout) === "gradiente" && (
+              <div className="pointer-events-none absolute inset-0 z-[5] rounded-[inherit] p-[4.5%]" style={{ background: "linear-gradient(135deg,#7c3aed,#db2777 55%,#f59e0b)" }}>
+                <video src={src} muted autoPlay loop playsInline className="h-full w-full rounded-3xl object-cover" />
+              </div>
+            )}
+            {normalizeSceneLayout(clip.sceneLayout) === "zoom" && (
+              <video src={src} muted autoPlay loop playsInline className="pointer-events-none absolute inset-0 z-[5] h-full w-full object-cover" style={{ transform: `scale(${1 + Math.min(previewElapsed / Math.max(clip.end - clip.start, 0.1), 1) * 0.28})` }} />
+            )}
+            {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-3 top-[4%] text-center"><span className="line-clamp-3 max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${Math.min(22, Math.max(13, (56 / 1080) * previewWidth))}px` }}>{clip.hook}</span></div>)} {showHook && previewElapsed < 3 && (<div className="pointer-events-none absolute inset-x-3 top-[4%] text-center"><span className="line-clamp-3 max-w-[90%] rounded-xl bg-black/60 px-[0.5em] py-[0.25em] font-extrabold leading-tight text-white" style={{ fontSize: `${Math.min(22, Math.max(13, (56 / 1080) * previewWidth))}px` }}>{clip.hook}</span></div>)} {previewCaptionText && (
             <div className="pointer-events-none absolute inset-x-4 -translate-y-1/2 text-center" style={{ top: `${previewCaptionPositionY}%` }}>{showCaptionSample && (<div className="mb-1"><span className="inline-block rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Amostra</span></div>)}
               <span style={{...captionCssForPreset(captionStyle), fontSize: `${captionStyle.fontSize / 1080 * previewWidth}px`, transform: `scale(${captionPopScale})`, transformOrigin: "center" }} className={captionStyle.preset === "caixa-preta" ? "inline-block rounded-xl px-3 py-2 font-extrabold shadow-lg" : captionStyle.preset === "classica" ? "inline-block font-extrabold [text-shadow:0_3px_5px_#000,2px_2px_0_#000,-2px_-2px_0_#000]" : "inline-block font-bold [text-shadow:0_2px_5px_#000]"}>{captionStyle.animation === "word-highlight" && captionWordsMatch && !showCaptionSample ? captionWordsForCue.map((word, index) => <span key={word.start} style={activeCaptionWordIndex === index ? { backgroundColor: captionStyle.color, color: captionStyle.backgroundColor, borderRadius: "0.2em", padding: "0 0.08em", textShadow: "none" } : undefined}>{word.word}{index < captionWordsForCue.length - 1 ? " " : ""}</span>) : previewCaptionText}</span>
             </div>
@@ -1081,7 +1101,26 @@ const applySeekBeforePlay = () => { if (previewSeekTarget(v.currentTime, clip.st
           </select>
           <p className="text-[11px] text-muted-foreground">A entrega final é sempre MP4 para facilitar a abertura em celulares, computadores e TVs.</p>
         </div>
-        {/* Ajustes básicos primeiro: as abas normais vêm antes das Ferramentas Premium, em seção separada depois das abas. */}<section aria-label="Modo de vídeo" className="space-y-2 rounded-2xl border border-border bg-surface p-4"><span className="block text-xs font-semibold text-muted-foreground">Modo de vídeo</span><div className="grid grid-cols-3 gap-2">{([{ mode: "blurred", name: "Fundo desfocado", description: "Vídeo inteiro com fundo borrado." }, { mode: "cropped", name: "Recortado", description: "Preenche a tela, segue o rosto." }, { mode: "original", name: "Original", description: "Horizontal, como foi gravado." }] as const).map((option) => { const selected = videoMode === option.mode; return (<button key={option.mode} type="button" aria-pressed={selected} onClick={() => { onChange(applyVideoMode(clip, option.mode)); setOrientation(option.mode === "original" ? "horizontal" : "vertical"); }} className={selected ? "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl border-2 border-violet-500 bg-background p-3 text-center ring-2 ring-cyan-400" : "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl border border-border bg-background p-3 text-center"}><span aria-hidden="true" className="relative block h-16 w-9 overflow-hidden rounded-md border border-border bg-muted">{option.mode === "blurred" && (<><span className="absolute inset-0 bg-cyan-400/40 blur-[2px]" /><span className="absolute inset-x-1.5 top-2 bottom-2 rounded-[2px] bg-violet-500/70" /></>)}{option.mode === "cropped" && <span className="absolute inset-0 bg-gradient-to-br from-violet-500/80 to-cyan-400/80" />}{option.mode === "original" && <span className="absolute inset-x-0 top-1/2 h-5 -translate-y-1/2 bg-violet-500/70" />}</span><span className="text-sm font-semibold text-foreground">{option.name}</span><span className="text-xs text-muted-foreground">{option.description}</span></button>); })}</div></section><section aria-label="Cenas e ajustes de imagem" className="space-y-4 rounded-2xl border border-border bg-surface p-4">
+        {/* Ajustes básicos primeiro: as abas normais vêm antes das Ferramentas Premium, em seção separada depois das abas. */}<section aria-label="Modo de vídeo" className="space-y-2 rounded-2xl border border-border bg-surface p-4"><span className="block text-xs font-semibold text-muted-foreground">Modo de vídeo</span><div className="grid grid-cols-3 gap-2">{([{ mode: "blurred", name: "Fundo desfocado", description: "Vídeo inteiro com fundo borrado." }, { mode: "cropped", name: "Recortado", description: "Preenche a tela, segue o rosto." }, { mode: "original", name: "Original", description: "Horizontal, como foi gravado." }] as const).map((option) => { const selected = videoMode === option.mode; return (<button key={option.mode} type="button" aria-pressed={selected} onClick={() => { onChange(applyVideoMode(clip, option.mode)); setOrientation(option.mode === "original" ? "horizontal" : "vertical"); }} className={selected ? "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl border-2 border-violet-500 bg-background p-3 text-center ring-2 ring-cyan-400" : "flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl border border-border bg-background p-3 text-center"}><span aria-hidden="true" className="relative block h-16 w-9 overflow-hidden rounded-md border border-border bg-muted">{option.mode === "blurred" && (<><span className="absolute inset-0 bg-cyan-400/40 blur-[2px]" /><span className="absolute inset-x-1.5 top-2 bottom-2 rounded-[2px] bg-violet-500/70" /></>)}{option.mode === "cropped" && <span className="absolute inset-0 bg-gradient-to-br from-violet-500/80 to-cyan-400/80" />}{option.mode === "original" && <span className="absolute inset-x-0 top-1/2 h-5 -translate-y-1/2 bg-violet-500/70" />}</span><span className="text-sm font-semibold text-foreground">{option.name}</span><span className="text-xs text-muted-foreground">{option.description}</span></button>); })}</div></section>        <section aria-label="Cena e enquadramento" className="space-y-3 rounded-2xl border border-border/70 bg-card/60 p-4">
+          <div>
+            <h3 className="text-sm font-semibold">Cena e enquadramento</h3>
+            <p className="text-xs text-muted-foreground">Vale na prévia e na exportação vertical.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {SCENE_LAYOUT_OPTIONS.map((opcao) => (
+              <button key={opcao.value} type="button" aria-pressed={normalizeSceneLayout(clip.sceneLayout) === opcao.value} onClick={() => onChange({ ...clip, sceneLayout: opcao.value, sceneTitle: clip.sceneTitle ?? clip.title })} className={normalizeSceneLayout(clip.sceneLayout) === opcao.value ? "rounded-xl border border-primary bg-primary/10 p-3 text-left" : "rounded-xl border border-border bg-background/60 p-3 text-left hover:border-primary/50"}>
+                <span className="block text-sm font-semibold">{opcao.label}</span>
+                <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">{opcao.hint}</span>
+              </button>
+            ))}
+          </div>
+          {normalizeSceneLayout(clip.sceneLayout) === "titulo" && (
+            <label className="block text-xs text-muted-foreground">Texto do título
+              <input value={clip.sceneTitle ?? clip.title} maxLength={80} onChange={(e) => onChange({ ...clip, sceneTitle: e.target.value })} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground" />
+            </label>
+          )}
+        </section>
+        <section aria-label="Cenas e ajustes de imagem" className="space-y-4 rounded-2xl border border-border bg-surface p-4">
 <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Cenas do corte</h3><span className="text-xs text-muted-foreground">{scenes.length} {scenes.length === 1 ? "cena" : "cenas"}</span></div>
 <p className="text-xs leading-relaxed text-muted-foreground">Detecte mudanças de quadro ou divida manualmente. Toque numa cena para ver na prévia e ajustar zoom e posição só dela. Arraste na prévia para reposicionar.</p>
 <div className="flex flex-wrap gap-2">
@@ -1486,7 +1525,7 @@ const applySeekBeforePlay = () => { if (previewSeekTarget(v.currentTime, clip.st
               <Loader2 className="animate-spin" /> Exportando {Math.round(exporting * 100)}% · cancelar
             </Button>
           )}
-          <MotorExportButton sourceFile={sourceFile ?? null} nomeArquivo={`${clip.title.replace(/[^a-z0-9-_]/gi, "-").replace(/-+/g, "-").slice(0, 80) || "corte"}.mp4`} inicio={clip.start} fim={clip.end} formato={orientation === "vertical" ? "9:16" : orientation === "square" ? "1:1" : "16:9"} brilho={videoAdjust.brightness} contraste={videoAdjust.contrast} saturacao={videoAdjust.saturation} velocidade={videoAdjust.speed} cenas={JSON.stringify(scenes)} fundoDesfocado={blurredBackgroundActive} cues={captions ? captionCues.filter((cue) => cue.end > clip.start && cue.start < clip.end).map((cue) => ({ inicio: Math.max(0, cue.start - clip.start), fim: Math.min(clip.end, cue.end) - clip.start, texto: cue.text })) : []} disabled={exporting !== null} onExportarPeloNavegador={() => void runExport()} /> <Button variant="pill" size="xl" onClick={downloadSrt} disabled={!captionCues.length}>
+          <MotorExportButton cenaLayout={clip.sceneLayout} cenaTitulo={clip.sceneTitle ?? clip.title} sourceFile={sourceFile ?? null} nomeArquivo={`${clip.title.replace(/[^a-z0-9-_]/gi, "-").replace(/-+/g, "-").slice(0, 80) || "corte"}.mp4`} inicio={clip.start} fim={clip.end} formato={orientation === "vertical" ? "9:16" : orientation === "square" ? "1:1" : "16:9"} brilho={videoAdjust.brightness} contraste={videoAdjust.contrast} saturacao={videoAdjust.saturation} velocidade={videoAdjust.speed} cenas={JSON.stringify(scenes)} fundoDesfocado={blurredBackgroundActive} cues={captions ? captionCues.filter((cue) => cue.end > clip.start && cue.start < clip.end).map((cue) => ({ inicio: Math.max(0, cue.start - clip.start), fim: Math.min(clip.end, cue.end) - clip.start, texto: cue.text })) : []} disabled={exporting !== null} onExportarPeloNavegador={() => void runExport()} /> <Button variant="pill" size="xl" onClick={downloadSrt} disabled={!captionCues.length}>
             <Download /> Baixar .SRT
           </Button>
           <Button variant="pill" size="xl" onClick={copyCaption}>

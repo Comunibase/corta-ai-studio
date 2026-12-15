@@ -310,7 +310,40 @@ def exportar(payload: dict, entrada_override: Path | None = None,
     brilho = _num("brilho", 100, 50, 150); contraste = _num("contraste", 100, 50, 150); saturacao = _num("saturacao", 100, 0, 200); velocidade = _num("velocidade", 1, 0.5, 2)
     cues = payload.get("legendas") or []
 
-    if fundo_desfocado:
+    cena_layout = str(payload.get("cenaLayout") or "padrao")
+    cena_titulo = str(payload.get("cenaTitulo") or "")[:80]
+    if formato == "9:16" and cena_layout == "dividida":
+        metade = altura // 2
+        filtro = (
+            f"[0:v]split=2[topo][baixo];"
+            f"[topo]crop=iw/2:ih:0:0,scale={largura}:{metade}:force_original_aspect_ratio=increase,crop={largura}:{metade}[topv];"
+            f"[baixo]crop=iw/2:ih:iw/2:0,scale={largura}:{metade}:force_original_aspect_ratio=increase,crop={largura}:{metade}[botv];"
+            f"[topv][botv]vstack,drawbox=y={metade - 3}:w=iw:h=6:color=white:t=fill,{eq},setsar=1[v]"
+        )
+    elif formato == "9:16" and cena_layout == "gradiente":
+        filtro = (
+            f"gradients=s={largura}x{altura}:c0=0x7c3aed:c1=0xdb2777:c2=0xf59e0b:nb_colors=3:speed=0.01[bg];"
+            f"[0:v]scale={int(largura * 0.91)}:{int(altura * 0.82)}:force_original_aspect_ratio=decrease[fg];"
+            f"[bg][fg]overlay=(W-w)/2:(H-h)/2,{eq},setsar=1[v]"
+        )
+    elif formato == "9:16" and cena_layout == "zoom":
+        filtro = (
+            f"[0:v]scale={largura * 2}:{altura * 2}:force_original_aspect_ratio=increase,"
+            f"crop={largura}:{altura}:'(in_w-out_w)/2+sin(t/3)*40':'(in_h-out_h)/2',"
+            f"scale={largura}:{altura},{eq},setsar=1[v]"
+        )
+    elif formato == "9:16" and cena_layout == "titulo":
+        faixa = int(altura * 0.16)
+        texto = cena_titulo.replace(chr(92), " ").replace("'", " ").replace(":", " ").replace("%", " ")
+        filtro = (
+            f"[0:v]scale={largura}:{altura}:force_original_aspect_ratio=increase,crop={largura}:{altura},"
+            f"drawbox=y=0:w=iw:h={faixa}:color=0x111827:t=fill,"
+            f"drawbox=y={faixa}:w=iw:h=8:color=0xdb2777:t=fill,"
+            f"drawtext=text='{texto}':fontcolor=white:fontsize=54:x=(w-text_w)/2:y=({faixa}-text_h)/2,"
+            f"{eq},setsar=1[v]"
+        )
+    elif fundo_desfocado:
+
         filtro = (
             f"[0:v]split=2[bg][fg];"
             f"[bg]scale={largura}:{altura}:force_original_aspect_ratio=increase,"

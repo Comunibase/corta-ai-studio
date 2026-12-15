@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, framedVideoRect, videoAdjustTransform, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, framedVideoRect, videoAdjustTransform, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, normalizeSceneLayout, SCENE_LAYOUT_OPTIONS, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -780,5 +780,18 @@ describe("clipTrimWindow", () => {
   it("respeita o começo e o fim do vídeo", () => {
     expect(clipTrimWindow({ start: 5, end: 20 }, { start: 5, end: 20 }, 3600)).toEqual({ min: 0, max: 35 });
     expect(clipTrimWindow({ start: 3580, end: 3595 }, { start: 3580, end: 3595 }, 3600)).toEqual({ min: 3565, max: 3600 });
+  });
+});
+
+describe("modos de cena (Passo 56)", () => {
+  it("oferece dividida, título, gradiente e zoom além do padrão", () => {
+    expect(SCENE_LAYOUT_OPTIONS.map((o) => o.value)).toEqual([
+      "padrao", "dividida", "titulo", "gradiente", "zoom",
+    ]);
+  });
+  it("normaliza valor desconhecido para padrão", () => {
+    expect(normalizeSceneLayout("dividida")).toBe("dividida");
+    expect(normalizeSceneLayout("outro")).toBe("padrao");
+    expect(normalizeSceneLayout(undefined)).toBe("padrao");
   });
 });

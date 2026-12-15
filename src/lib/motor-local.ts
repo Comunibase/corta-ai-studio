@@ -87,6 +87,8 @@ export type ExportarPeloMotorOpcoes = {
   saturacao?: number | undefined;
   velocidade?: number | undefined;
   cenas?: string | undefined;
+  cenaLayout?: string | undefined;
+  cenaTitulo?: string | undefined;
   cues?: MotorLocalCue[];
   token?: string;
   fetchFn?: typeof fetch;
@@ -117,6 +119,8 @@ export async function exportarPeloMotor(opcoes: ExportarPeloMotorOpcoes): Promis
   corpo.append("saturacao", String(opcoes.saturacao ?? 100));
   corpo.append("velocidade", String(opcoes.velocidade ?? 1));
   if (opcoes.cenas) corpo.append("cenas", opcoes.cenas);
+  if (opcoes.cenaLayout) corpo.append("cenaLayout", opcoes.cenaLayout);
+  if (opcoes.cenaTitulo) corpo.append("cenaTitulo", opcoes.cenaTitulo);
   corpo.append("legendas", JSON.stringify(cues));
   corpo.append("cues", JSON.stringify(cues));
   let resp: Response;
