@@ -380,12 +380,12 @@ function drawSceneLayout(
   if (layout === "padrao" || width >= height) return;
   const vw = video.videoWidth || width;
   const vh = video.videoHeight || height;
-  const cover = (dx: number, dy: number, dw: number, dh: number, focoX = 0.5) => {
+  const cover = (dx: number, dy: number, dw: number, dh: number, focoX = 0.5, focoY = 0.5, zoomMetade = 1) => {
     const escala = Math.max(dw / vw, dh / vh) * zoomMetade;
     const sw = dw / escala;
     const sh = dh / escala;
     const sx = Math.min(Math.max(vw * focoX - sw / 2, 0), Math.max(vw - sw, 0));
-    const sy = Math.max((vh - sh) / 2, 0);
+    const sy = Math.max(0, Math.min(vh - sh, vh * focoY - sh / 2));
     ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
   };
   if (layout === "dividida") {
