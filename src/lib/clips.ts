@@ -819,7 +819,7 @@ export function applyClipSettingsToClip(source: Clip, target: Clip): Clip {
   const withMode = applyVideoMode(target, videoModeFromLegacy(source));
   return {
     ...withMode,
-    captionStyle: source.captionStyle ? { ...source.captionStyle } : undefined,
+    orientation: source.orientation ?? DEFAULT_CLIP_ORIENTATION, sceneLayout: source.sceneLayout, splitTopOffsetX: source.splitTopOffsetX, splitTopOffsetY: source.splitTopOffsetY, splitTopZoom: source.splitTopZoom, splitBottomOffsetX: source.splitBottomOffsetX, splitBottomOffsetY: source.splitBottomOffsetY, splitBottomZoom: source.splitBottomZoom, captionStyle: source.captionStyle ? { ...source.captionStyle } : undefined,
     hookEnabled: source.hookEnabled,
     hookSegmentEnabled: source.hookSegmentEnabled,
     videoAdjust: source.videoAdjust ? normalizeVideoAdjust(source.videoAdjust) : undefined,
