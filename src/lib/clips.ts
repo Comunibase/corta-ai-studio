@@ -75,6 +75,49 @@ export function normalizeSceneLayout(valor: unknown): SceneLayout {
     : "padrao";
 }
 
+/** Passo 57: fundo/recorte atrás do texto do gancho escrito. */
+export type HookBackground =
+  | "nenhum"
+  | "jornal"
+  | "faixa-vermelha"
+  | "papel-rasgado"
+  | "faixa-preta"
+  | "marca-texto"
+  | "balao"
+  | "gradiente";
+
+export const HOOK_BACKGROUND_OPTIONS: Array<{
+  value: HookBackground;
+  label: string;
+  background: string;
+  color: string;
+}> = [
+  { value: "nenhum", label: "Sem fundo", background: "rgba(0,0,0,0.55)", color: "#ffffff" },
+  { value: "jornal", label: "Jornal creme", background: "#f5ecd7", color: "#1f2937" },
+  { value: "faixa-vermelha", label: "Faixa vermelha", background: "#dc2626", color: "#ffffff" },
+  { value: "papel-rasgado", label: "Papel rasgado", background: "#fff7ed", color: "#292524" },
+  { value: "faixa-preta", label: "Faixa preta", background: "#000000", color: "#ffffff" },
+  { value: "marca-texto", label: "Marca-texto", background: "#fde047", color: "#1f2937" },
+  { value: "balao", label: "Balão", background: "#ffffff", color: "#111827" },
+  {
+    value: "gradiente",
+    label: "Gradiente",
+    background: "linear-gradient(90deg,#7c3aed,#db2777)",
+    color: "#ffffff",
+  },
+];
+
+export function normalizeHookBackground(valor: unknown): HookBackground {
+  return HOOK_BACKGROUND_OPTIONS.some((o) => o.value === valor)
+    ? (valor as HookBackground)
+    : "nenhum";
+}
+
+export function hookBackgroundOption(valor: unknown) {
+  const normalizado = normalizeHookBackground(valor);
+  return HOOK_BACKGROUND_OPTIONS.find((o) => o.value === normalizado)!;
+}
+
 export type VideoAdjust = {
   zoom: number;
   offsetX: number;
@@ -200,6 +243,7 @@ export type Clip = {
   id: string;
   title: string;
   hook: string;  hookEnabled?: boolean | undefined;
+  hookBackground?: HookBackground | undefined;
   exportUrl?: string | undefined; hookSegment?: HookSegment | undefined; hookSegmentEnabled?: boolean | undefined; cleanup?: ClipCleanup | undefined;
   start: number;
   end: number;

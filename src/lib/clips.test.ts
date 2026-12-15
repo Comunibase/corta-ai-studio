@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, framedVideoRect, videoAdjustTransform, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, normalizeSceneLayout, SCENE_LAYOUT_OPTIONS, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
+import { insertCaptionCue, removeCaptionCue, moveCaptionCue, adjustCaptionCue, adjustClipEdge, clipTrimWindow, adjustTimedWord, clipTimedWordsToRange, isHookSegment, validateCaptionCues, MAX_CLIP_SECONDS, MAX_CLIPS, MIN_CLIP_SECONDS, normalizeClips, applyVideoMode, DEFAULT_VIDEO_ADJUST, normalizeVideoAdjust, framedVideoRect, videoAdjustTransform, applyClipSettingsToAll, applyClipSettingsToClip, DEFAULT_CAPTION_STYLE, isVideoMode, videoModeFromLegacy, normalizeSceneLayout, SCENE_LAYOUT_OPTIONS, normalizeHookBackground, HOOK_BACKGROUND_OPTIONS, hookBackgroundOption, selectClipsAcrossTimeline, splitClipAt, type Clip } from "./clips";
 
 const clip = (overrides: Partial<{
   title: string;
@@ -793,5 +793,18 @@ describe("modos de cena (Passo 56)", () => {
     expect(normalizeSceneLayout("dividida")).toBe("dividida");
     expect(normalizeSceneLayout("outro")).toBe("padrao");
     expect(normalizeSceneLayout(undefined)).toBe("padrao");
+  });
+});
+
+describe("fundos do gancho (Passo 57)", () => {
+  it("oferece jornal, faixas, papel, marca-texto, balão e gradiente", () => {
+    expect(HOOK_BACKGROUND_OPTIONS.map((o) => o.value)).toContain("jornal");
+    expect(HOOK_BACKGROUND_OPTIONS.map((o) => o.value)).toContain("faixa-vermelha");
+    expect(HOOK_BACKGROUND_OPTIONS).toHaveLength(8);
+  });
+  it("texto legível: fundo claro usa texto escuro e vice-versa", () => {
+    expect(hookBackgroundOption("jornal").color).toBe("#1f2937");
+    expect(hookBackgroundOption("faixa-vermelha").color).toBe("#ffffff");
+    expect(normalizeHookBackground("x")).toBe("nenhum");
   });
 });

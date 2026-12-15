@@ -1,6 +1,6 @@
 import { clampSpeed, effectiveVideoAdjust, imageFilterCss, sceneAtTime, type SceneSegment } from "./scene-adjust";
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
-import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, framedVideoRect, normalizeVideoAdjust, normalizeSceneLayout, type SceneLayout, type VideoAdjust, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
+import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, framedVideoRect, normalizeVideoAdjust, normalizeSceneLayout, type SceneLayout, normalizeHookBackground, hookBackgroundOption, type HookBackground, type VideoAdjust, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
 import { getActiveCameraAngleId, getCameraTransitionState, validateCameraAngleSources, validateCameraSwitches } from "./camera-edit";
 import { getActiveBrollOverlayIds, getBrollOpacity, validateBrollOverlays, validateBrollSourceDuration, isBrollImageFile } from "./broll-edit";
 import { getCropXAtTime, validateCropKeyframes } from "./crop-edit";
@@ -48,7 +48,8 @@ export type ExportOptions = {
   videoAdjust?: VideoAdjust | undefined; scenes?: SceneSegment[];
   captionStyle: CaptionStyle;
   /** Texto do gancho do clipe (regra "topo com gancho"). */
-  hook?: string | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined; cleanup?: ClipCleanup | null | undefined;
+  hook?: string | undefined;
+  hookBackground?: HookBackground | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined; cleanup?: ClipCleanup | null | undefined;
   resolution: 720 | 1080;
   onProgress?: ((p: number) => void) | undefined;
   signal?: AbortSignal | undefined;
@@ -438,6 +439,71 @@ function drawSceneLayout(
     }
     ctx.fillText(titulo, width / 2, faixa / 2, width * 0.9);
   }
+}
+
+/** Passo 57: fundo/recorte atrás do texto do gancho; devolve a cor do texto. */
+function drawHookBackground(
+  ctx: CanvasRenderingContext2D,
+  valor: unknown,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): string {
+  const opcao = hookBackgroundOption(valor);
+  const tipo = normalizeHookBackground(valor);
+  ctx.save();
+  if (tipo === "gradiente") {
+    const grad = ctx.createLinearGradient(x, y, x + w, y);
+    grad.addColorStop(0, "#7c3aed");
+    grad.addColorStop(1, "#db2777");
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = opcao.background;
+  }
+  if (tipo === "papel-rasgado") {
+    ctx.beginPath();
+    const passos = 14;
+    for (let i = 0; i <= passos; i++) {
+      const px = x + (w * i) / passos;
+      const py = y + (i % 2 === 0 ? 0 : 7);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    for (let i = passos; i >= 0; i--) {
+      const px = x + (w * i) / passos;
+      const py = y + h - (i % 2 === 0 ? 0 : 7);
+      ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (tipo === "balao") {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 28);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.42, y + h - 2);
+    ctx.lineTo(x + w * 0.5, y + h + 22);
+    ctx.lineTo(x + w * 0.58, y + h - 2);
+    ctx.closePath();
+    ctx.fill();
+  } else if (tipo === "jornal") {
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(31,41,55,0.35)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 6, y + 6, w - 12, h - 12);
+  } else if (tipo === "faixa-vermelha" || tipo === "faixa-preta") {
+    ctx.fillRect(x - 18, y, w + 36, h);
+  } else if (tipo === "marca-texto") {
+    ctx.beginPath();
+    ctx.roundRect(x, y + h * 0.12, w, h * 0.76, 10);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 24);
+    ctx.fill();
+  }
+  ctx.restore();
+  return opcao.color;
 }
 
 export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext: string }> {
@@ -870,7 +936,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
         }
         ctx.restore();
       }
-      if (opts.hookEnabled !== false && opts.hook?.trim() && playbackElapsed(segments, segmentIndex, video.currentTime) < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.roundRect(hookX, hookY, hookWidth, hookHeight, hookFontSize * 0.35); ctx.fill(); ctx.fillStyle = "#ffffff"; hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
+      if (opts.hookEnabled !== false && opts.hook?.trim() && playbackElapsed(segments, segmentIndex, video.currentTime) < 3) { ctx.save(); const hookText = opts.hook.trim(); const hookFontSize = Math.round(W * 0.066); ctx.font = `800 ${hookFontSize}px "${captionFontFamily}", Arial, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "top"; const hookWords = hookText.split(/\s+/); const hookLines: string[] = []; let hookLine = ""; for (const hookWord of hookWords) { const candidate = hookLine ? hookLine + " " + hookWord : hookWord; if (hookLine && ctx.measureText(candidate).width > W * 0.82) { hookLines.push(hookLine); hookLine = hookWord; } else { hookLine = candidate; } } if (hookLine) hookLines.push(hookLine); const hookLineHeight = hookFontSize * 1.25; const hookPadX = hookFontSize * 0.6; const hookPadY = hookFontSize * 0.35; const hookWidth = Math.min(W * 0.9, Math.max(...hookLines.map((line) => ctx.measureText(line).width)) + hookPadX * 2); const hookHeight = hookLines.length * hookLineHeight + hookPadY * 2; const hookX = (W - hookWidth) / 2; const hookY = H * 0.05; ctx.fillStyle = drawHookBackground(ctx, opts.hookBackground, hookX, hookY, hookWidth, hookHeight); hookLines.forEach((line, index) => ctx.fillText(line, W / 2, hookY + hookPadY + index * hookLineHeight)); ctx.restore(); } if (opts.captions) {
         const text = captionCueAt(exportCaptionCues, video.currentTime);
         if (text) {
           const scaleFactor = W / 1080;

@@ -89,6 +89,8 @@ export type ExportarPeloMotorOpcoes = {
   cenas?: string | undefined;
   cenaLayout?: string | undefined;
   cenaTitulo?: string | undefined;
+  ganchoFundo?: string | undefined;
+  ganchoTexto?: string | undefined;
   cues?: MotorLocalCue[];
   token?: string;
   fetchFn?: typeof fetch;
@@ -121,6 +123,8 @@ export async function exportarPeloMotor(opcoes: ExportarPeloMotorOpcoes): Promis
   if (opcoes.cenas) corpo.append("cenas", opcoes.cenas);
   if (opcoes.cenaLayout) corpo.append("cenaLayout", opcoes.cenaLayout);
   if (opcoes.cenaTitulo) corpo.append("cenaTitulo", opcoes.cenaTitulo);
+  if (opcoes.ganchoFundo) corpo.append("ganchoFundo", opcoes.ganchoFundo);
+  if (opcoes.ganchoTexto) corpo.append("ganchoTexto", opcoes.ganchoTexto);
   corpo.append("legendas", JSON.stringify(cues));
   corpo.append("cues", JSON.stringify(cues));
   let resp: Response;

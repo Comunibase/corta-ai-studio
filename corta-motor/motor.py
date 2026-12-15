@@ -357,6 +357,26 @@ def exportar(payload: dict, entrada_override: Path | None = None,
             f"pad={largura}:{altura}:(ow-iw)/2:(oh-ih)/2:black,{eq},setsar=1[v]"
         )
 
+    gancho_fundo = str(payload.get("ganchoFundo") or "nenhum")
+    gancho_texto = str(payload.get("ganchoTexto") or "")[:90]
+    cores_gancho = {
+        "jornal": ("0xf5ecd7", "0x1f2937"),
+        "faixa-vermelha": ("0xdc2626", "white"),
+        "papel-rasgado": ("0xfff7ed", "0x292524"),
+        "faixa-preta": ("black", "white"),
+        "marca-texto": ("0xfde047", "0x1f2937"),
+        "balao": ("white", "0x111827"),
+        "gradiente": ("0xdb2777", "white"),
+    }
+    if gancho_texto and gancho_fundo in cores_gancho:
+        fundo_cor, texto_cor = cores_gancho[gancho_fundo]
+        texto = gancho_texto.replace(chr(92), " ").replace("'", " ")
+        texto = texto.replace(":", " ").replace("%", " ")
+        desenho = (
+            f"drawtext=text='{texto}':fontcolor={texto_cor}:fontsize=48:"
+            f"x=(w-text_w)/2:y=h*0.12:box=1:boxcolor={fundo_cor}:boxborderw=24,"
+        )
+        filtro = filtro.replace("setsar=1[v]", desenho + "setsar=1[v]", 1)
     arquivo_srt = None
     rotulo_video = "[v]"
     if cues:

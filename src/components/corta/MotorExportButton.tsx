@@ -14,7 +14,7 @@ type MotorExportButtonProps = {
   inicio: number;
   fim: number;
   formato: MotorLocalFormato;
-  fundoDesfocado: boolean; brilho?: number | undefined; contraste?: number | undefined; saturacao?: number | undefined; velocidade?: number | undefined; cenas?: string | undefined; cenaLayout?: string | undefined; cenaTitulo?: string | undefined;
+  fundoDesfocado: boolean; brilho?: number | undefined; contraste?: number | undefined; saturacao?: number | undefined; velocidade?: number | undefined; cenas?: string | undefined; cenaLayout?: string | undefined; cenaTitulo?: string | undefined; ganchoFundo?: string | undefined; ganchoTexto?: string | undefined;
   cues: MotorLocalCue[];
   disabled?: boolean;
   onExportarPeloNavegador: () => void;
@@ -31,7 +31,7 @@ export function MotorExportButton({
   inicio,
   fim,
   formato,
-  fundoDesfocado, brilho, contraste, saturacao, velocidade, cenas, cenaLayout, cenaTitulo, cues,
+  fundoDesfocado, brilho, contraste, saturacao, velocidade, cenas, cenaLayout, cenaTitulo, ganchoFundo, ganchoTexto, cues,
   disabled = false,
   onExportarPeloNavegador,
 }: MotorExportButtonProps) {
@@ -69,7 +69,7 @@ export function MotorExportButton({
         inicio,
         fim,
         formato,
-        fundoDesfocado, brilho, contraste, saturacao, velocidade, cenas, cenaLayout, cenaTitulo, cues,
+        fundoDesfocado, brilho, contraste, saturacao, velocidade, cenas, cenaLayout, cenaTitulo, ganchoFundo, ganchoTexto, cues,
       });
       const url = URL.createObjectURL(video);
       const link = document.createElement("a");
