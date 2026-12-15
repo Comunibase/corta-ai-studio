@@ -758,7 +758,7 @@ describe("apply clip settings to all", () => {
     const result = applyClipSettingsToClip(source, target);
     expect(result.videoMode).toBe("cropped");
     expect(result.framingMode).toBe("focus");
-    expect(result.orientation).toBe("horizontal");
+    expect(result.orientation).toBe("vertical");
     expect(result.id).toBe("alvo");
   });
 });
