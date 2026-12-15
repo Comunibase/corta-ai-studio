@@ -113,19 +113,34 @@ hiddenimports = list(dict.fromkeys(hiddenimports))
 
 def _sem_duplicatas(itens):
     """Remove (destino, arquivo) repetidos, mantendo a primeira cópia."""
-    vistos = set()
+    posicoes = {}
     unicos = []
     for origem, destino in itens:
-        chave = (destino.replace(chr(92), "/").lower(), Path(origem).name.lower())
-        if chave in vistos:
+        nome = Path(origem).name.lower()
+        # Extensão .pyd duplicada (raiz + dentro do pacote) quebra o
+        # import com "cannot load module more than once per process":
+        # uma cópia só, preferindo a que fica dentro do pacote.
+        if nome.endswith(".pyd"):
+            chave = ("pyd", nome)
+        else:
+            chave = (destino.replace(chr(92), "/").lower(), nome)
+        if chave in posicoes:
+            anterior = unicos[posicoes[chave]][1]
+            if anterior in ("", ".") and destino not in ("", "."):
+                unicos[posicoes[chave]] = (origem, destino)
             continue
-        vistos.add(chave)
+        posicoes[chave] = len(unicos)
         unicos.append((origem, destino))
     return unicos
 
 
 binarios = _sem_duplicatas(binarios)
 datas = _sem_duplicatas(datas)
+# .pyd/.dll já entram como binários; nos datas virariam segunda cópia.
+datas = [
+    item for item in datas
+    if not item[0].lower().endswith((".pyd", ".dll"))
+]
 
 a = Analysis(
     [str(RAIZ / "instalador" / "app_motor.py")],
