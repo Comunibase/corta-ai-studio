@@ -11,14 +11,19 @@ import { ClipStudio } from "@/components/corta/ClipStudio";
 import { Logo } from "@/components/corta/Logo"; import { AppSidebar, type AppSection } from "@/components/corta/AppSidebar"; import { IdeasScreen, SettingsScreen } from "@/components/corta/AppScreens";
 import { InstallAppCard } from "@/components/corta/InstallAppCard";
 import { CompilationStudio } from "@/components/corta/CompilationStudio"; import { useTheme } from "@/hooks/useTheme";
-import { ProjectBatchExport } from "@/components/corta/ProjectBatchExport"; import { VideoRepurpose } from "@/components/corta/VideoRepurpose";
-import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
+import { ProjectBatchExport } from "@/components/corta/ProjectBatchExport"; import { ProgressPanel, type Stage } from "@/components/corta/ProgressPanel";
 import { MAX_FILE_MB, UploadDrop } from "@/components/corta/UploadDrop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatTime, MAX_CLIPS, splitClipAt, applyClipSettingsToAll, timeWords, type Clip, type Segment } from "@/lib/clips";
 import { applyNicheTemplateToAllClips } from "@/lib/niche-templates";import { buildYouTubeClipEmbedUrl, parseYouTubeUrl } from "@/lib/youtube";
+import {
+  baixarVideoDoLink,
+  detectarMotorLocal,
+  validarLinkPublico,
+  type MotorLocalEstado,
+} from "@/lib/motor-local";
 import { captureClipThumbnail } from "@/lib/clip-thumbnail";
 import { captureVideoFrames, type CapturedVideoFrame } from "@/lib/video-frames";
 import { captureAudioEvidence, type CapturedAudioEvidence } from "@/lib/audio-evidence";
@@ -114,6 +119,8 @@ function Index() {
   const [maxClips, setMaxClips] = useState(12);
   const [selectionMode, setSelectionMode] = useState<"best-moments" | "sequential" | "hybrid">("best-moments");
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [linkMotor, setLinkMotor] = useState<MotorLocalEstado | null>(null);
+  const [linkBaixando, setLinkBaixando] = useState(false);
   const [duration, setDuration] = useState(0);
   const [segments, setSegments] = useState<Segment[]>([]);
   const [clips, setClips] = useState<Clip[]>([]);
@@ -1148,6 +1155,34 @@ function Index() {
     }
   };
 
+  const atualizarLinkMotor = async () => {
+    try {
+      setLinkMotor(await detectarMotorLocal());
+    } catch {
+      setLinkMotor(null);
+    }
+  };
+
+  useEffect(() => {
+    void atualizarLinkMotor();
+    // Só na abertura: o foco no campo de link atualiza de novo.
+  }, []);
+
+  const handleBaixarLink = async () => {
+    if (linkBaixando || phase.kind === "processing") return;
+    setLinkBaixando(true);
+    try {
+      const arquivo = await baixarVideoDoLink(youtubeUrl);
+      toast.success("Vídeo baixado. Analisando os cortes…");
+      await handleFile(arquivo);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui baixar esse vídeo.");
+      void atualizarLinkMotor();
+    } finally {
+      setLinkBaixando(false);
+    }
+  };
+
   const handleResumeJob = async (job: LocalJob) => {
     try {
       setGoal(job.goal);
@@ -1329,16 +1364,27 @@ function Index() {
                       </div>
 
                   <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/[0.03] p-4">
-                    <div className="flex items-center gap-2 text-sm font-semibold"><Film className="size-4 text-primary" /> Usar link do YouTube</div>
+                    <div className="flex items-center gap-2 text-sm font-semibold"><Film className="size-4 text-primary" /> Usar link de vídeo</div>
                     <label htmlFor="youtube-url" className="mt-3 block text-xs font-medium text-muted-foreground">Cole o endereço de um vídeo público</label>
                     <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                      <Input id="youtube-url" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="h-11 min-w-0 rounded-xl bg-background/70" />
-                      <div className="flex shrink-0 gap-2"><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => {
+                      <Input id="youtube-url" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} onFocus={() => void atualizarLinkMotor()} placeholder="Cole o link do vídeo" className="h-11 min-w-0 rounded-xl bg-background/70" />
+                      <div className="flex shrink-0 gap-2"><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!validarLinkPublico(youtubeUrl)} onClick={() => {
                         const parsed = parseYouTubeUrl(youtubeUrl);
-                        if (parsed) toast.success(`Link reconhecido · vídeo ${parsed.videoId}${parsed.startSeconds ? ` · início em ${parsed.startSeconds}s` : ""}`);
+                        if (!parsed) toast.success("Link reconhecido."); else toast.success(`Link reconhecido · vídeo ${parsed.videoId}${parsed.startSeconds ? ` · início em ${parsed.startSeconds}s` : ""}`);
                       }}>Validar link</Button><Button type="button" variant="outline" className="h-11 rounded-xl" disabled={!parseYouTubeUrl(youtubeUrl)} onClick={() => void handleSaveYouTubeProject()}><Save className="mr-1 size-4" /> Salvar</Button></div>
                     </div>
-                    {youtubeUrl.trim() && !parseYouTubeUrl(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido do YouTube (vídeo, Shorts ou transmissão).</p>}
+                    {youtubeUrl.trim() && !validarLinkPublico(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido de vídeo público.</p>}
+            {linkMotor?.status === "conectado" && linkMotor.baixar.disponivel ? (
+              <Button type="button" className="w-full" disabled={!validarLinkPublico(youtubeUrl) || linkBaixando || phase.kind === "processing"} onClick={() => void handleBaixarLink()}>
+                {linkBaixando ? "Baixando o vídeo…" : "Baixar e analisar"}
+              </Button>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                {linkMotor?.status === "conectado"
+                  ? "Atualize o motor no PC para baixar o vídeo do link e editar os cortes."
+                  : "Com o motor no PC, dá para baixar o vídeo do link e editar os cortes."}
+              </p>
+            )}
                     {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 overflow-hidden rounded-xl border bg-background"><iframe title="Prévia do vídeo do YouTube" src={parseYouTubeUrl(youtubeUrl)!.embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /><p className="px-3 py-2 text-[11px] text-muted-foreground">Prévia do link. Após o consentimento, o vídeo público será analisado pelo Gemini no nível gratuito.</p></div>}
                      {parseYouTubeUrl(youtubeUrl) && <div className="mt-3 space-y-3 rounded-xl border bg-background/60 p-3">
                        <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><input type="checkbox" className="mt-0.5 accent-primary" checked={youtubeConsent} onChange={(event) => setYoutubeConsent(event.target.checked)} /><span>Confirmo que tenho autorização para processar este vídeo. O vídeo público será analisado pelo Gemini após confirmar o uso do nível gratuito. Use somente mídia própria ou autorizada.</span></label>
@@ -1492,7 +1538,7 @@ function Index() {
               </div>
             </div>
             <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-              A análise do link do YouTube gera sugestões de intervalo no player oficial; nenhum vídeo é baixado ou armazenado. Para editar e exportar um MP4, importe o arquivo original autorizado.
+              Sugestões do link: abra o intervalo no player e ajuste no editor.
             </div>
           </section>}
 
@@ -1597,7 +1643,7 @@ function Index() {
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div>{currentFile && currentProjectId.current && <ProjectBatchExport projectId={currentProjectId.current} src={src} sourceFile={currentFile} clips={clips} words={words} />} <VideoRepurpose projectKey={currentProjectId.current || fileName || "video"} fileName={fileName || undefined} duration={duration || undefined} clips={clips} words={words} />
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold sm:text-4xl"><Sparkles className="mr-2 inline size-7 text-primary" />{clips.length} cortes encontrados</h1><p className="mt-1 w-full font-mono text-xs text-muted-foreground">{fileName}</p></div><Button variant="outline" className="rounded-xl" onClick={() => void handleSaveProject()} disabled={!currentFile}><Save className="mr-2 size-4" /> Salvar projeto</Button></div>{currentFile && currentProjectId.current && <ProjectBatchExport projectId={currentProjectId.current} src={src} sourceFile={currentFile} clips={clips} words={words} />} 
             <div className="mt-6">{resultsHero}</div>
             {resultsToolbar}
             {resultsGrid}

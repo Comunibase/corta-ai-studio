@@ -2,7 +2,8 @@
 // O motor é opcional: sem ele, o app continua funcionando só no navegador.
 // Nenhuma função daqui pode travar a tela — erros viram mensagens simples.
 
-import type { Segment, TimedWord } from "./clips"; export const MOTOR_LOCAL_URL = "http://127.0.0.1:5189";
+import type { Segment, TimedWord } from "./clips";
+export const MOTOR_LOCAL_URL = "http://127.0.0.1:5189";
 export const MOTOR_LOCAL_TOKEN_KEY = "corta-motor-local-token";
 const TIMEOUT_PADRAO_MS = 1500;
 
@@ -19,6 +20,7 @@ export type MotorLocalEstado =
       versao: string | null;
       ffmpeg: MotorLocalCapacidade;
       whisper: MotorLocalCapacidade;
+      baixar: MotorLocalCapacidade;
     }
   | {
       status: "conectado";
@@ -26,6 +28,7 @@ export type MotorLocalEstado =
       versao: string | null;
       ffmpeg: MotorLocalCapacidade;
       whisper: MotorLocalCapacidade;
+      baixar: MotorLocalCapacidade;
     };
 
 type SaudeMotor = {
@@ -33,6 +36,7 @@ type SaudeMotor = {
   versao?: unknown;
   ffmpeg?: unknown;
   whisper?: unknown;
+  baixar?: unknown;
 };
 
 export function lerTokenMotorLocal(): string {
@@ -77,7 +81,12 @@ export type ExportarPeloMotorOpcoes = {
   inicio: number;
   fim: number;
   formato: MotorLocalFormato;
-  fundoDesfocado: boolean; brilho?: number | undefined; contraste?: number | undefined; saturacao?: number | undefined; velocidade?: number | undefined; cenas?: string | undefined;
+  fundoDesfocado: boolean;
+  brilho?: number | undefined;
+  contraste?: number | undefined;
+  saturacao?: number | undefined;
+  velocidade?: number | undefined;
+  cenas?: string | undefined;
   cues?: MotorLocalCue[];
   token?: string;
   fetchFn?: typeof fetch;
@@ -89,9 +98,7 @@ export type ExportarPeloMotorOpcoes = {
  * MP4 gerado. Lança Error com mensagem simples em português em caso de falha,
  * para a tela oferecer a exportação pelo navegador.
  */
-export async function exportarPeloMotor(
-  opcoes: ExportarPeloMotorOpcoes,
-): Promise<Blob> {
+export async function exportarPeloMotor(opcoes: ExportarPeloMotorOpcoes): Promise<Blob> {
   if (!(opcoes.fim > opcoes.inicio)) {
     throw new Error("O trecho do corte está vazio. Ajuste o início e o fim.");
   }
@@ -104,7 +111,12 @@ export async function exportarPeloMotor(
   corpo.append("fim", String(opcoes.fim));
   corpo.append("formato", opcoes.formato);
   corpo.append("fundo_desfocado", String(opcoes.fundoDesfocado));
-  corpo.append("legenda_queimada", String(cues.length > 0)); corpo.append("brilho", String(opcoes.brilho ?? 100)); corpo.append("contraste", String(opcoes.contraste ?? 100)); corpo.append("saturacao", String(opcoes.saturacao ?? 100)); corpo.append("velocidade", String(opcoes.velocidade ?? 1)); if (opcoes.cenas) corpo.append("cenas", opcoes.cenas);
+  corpo.append("legenda_queimada", String(cues.length > 0));
+  corpo.append("brilho", String(opcoes.brilho ?? 100));
+  corpo.append("contraste", String(opcoes.contraste ?? 100));
+  corpo.append("saturacao", String(opcoes.saturacao ?? 100));
+  corpo.append("velocidade", String(opcoes.velocidade ?? 1));
+  if (opcoes.cenas) corpo.append("cenas", opcoes.cenas);
   corpo.append("legendas", JSON.stringify(cues));
   corpo.append("cues", JSON.stringify(cues));
   let resp: Response;
@@ -138,12 +150,10 @@ function capacidade(valor: unknown): MotorLocalCapacidade {
 
 function estadoDaSaude(saude: SaudeMotor, token: string): MotorLocalEstado {
   const base = {
-    versao:
-      typeof saude.versao === "string" && saude.versao.trim()
-        ? saude.versao.trim()
-        : null,
+    versao: typeof saude.versao === "string" && saude.versao.trim() ? saude.versao.trim() : null,
     ffmpeg: capacidade(saude.ffmpeg),
     whisper: capacidade(saude.whisper),
+    baixar: capacidade(saude.baixar),
   };
   if (!token.trim()) {
     return {
@@ -192,6 +202,7 @@ export async function detectarMotorLocal(
         versao: null,
         ffmpeg: { disponivel: false, detalhe: null },
         whisper: { disponivel: false, detalhe: null },
+        baixar: { disponivel: false, detalhe: null },
       };
     }
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -271,10 +282,7 @@ function palavraDoMotor(valor: unknown): TimedWord | null {
  * inicio/fim) para o mesmo formato usado pelo restante do app.
  */
 export function converterTranscricaoMotor(dados: unknown): MotorLocalTranscricao {
-  const raiz =
-    dados && typeof dados === "object"
-      ? (dados as Record<string, unknown>)
-      : {};
+  const raiz = dados && typeof dados === "object" ? (dados as Record<string, unknown>) : {};
   const segmentosBrutos = Array.isArray(raiz["segmentos"])
     ? raiz["segmentos"]
     : Array.isArray(raiz["segments"])
@@ -349,4 +357,75 @@ export async function transcreverPeloMotor(
     throw new Error("O motor não devolveu uma transcrição válida.");
   }
   return transcricao;
+}
+
+/** Link público de vídeo aceito pelo fluxo de baixar pelo motor. */
+export function validarLinkPublico(valor: string): string | null {
+  const texto = valor.trim();
+  if (!texto || texto.length > 2048 || /\s/.test(texto)) return null;
+  let url: URL;
+  try {
+    url = new URL(texto);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  if (!url.hostname || url.username || url.password) return null;
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".local")) return null;
+  if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return null;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return null;
+  return url.toString();
+}
+
+function nomeDoArquivoBaixado(resp: Response): string {
+  const cabecalho = resp.headers.get("content-disposition") ?? "";
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(cabecalho);
+  const simples = /filename="?([^";]+)"?/i.exec(cabecalho);
+  const bruto = utf8?.[1] ?? simples?.[1] ?? "video-do-link.mp4";
+  try {
+    return decodeURIComponent(bruto).replace(/[\\/:*?"<>|]/g, "-");
+  } catch {
+    return "video-do-link.mp4";
+  }
+}
+
+/**
+ * Passo 55: pede ao motor local para baixar o vídeo do link e devolve
+ * o arquivo pronto para o fluxo normal de vídeo local.
+ */
+export async function baixarVideoDoLink(
+  link: string,
+  opcoes: { token?: string; fetchFn?: typeof fetch } = {},
+): Promise<File> {
+  const url = validarLinkPublico(link);
+  if (!url) throw new Error("Cole um link de vídeo válido.");
+  const token = opcoes.token ?? lerTokenMotorLocal();
+  if (!token) {
+    throw new Error("Pareie o motor no PC para baixar vídeos de link.");
+  }
+  let resp: Response;
+  try {
+    resp = await (opcoes.fetchFn ?? fetch)(`${MOTOR_LOCAL_URL}/baixar-link`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...cabecalhosMotorLocal(token) },
+      body: JSON.stringify({ url }),
+      signal: AbortSignal.timeout(16 * 60_000),
+    });
+  } catch {
+    throw new Error(
+      "Não consegui falar com o motor no PC. Confira se ele está aberto e tente de novo.",
+    );
+  }
+  if (!resp.ok) {
+    if (resp.status === 404) {
+      throw new Error("Atualize o motor no PC para baixar vídeos de link.");
+    }
+    throw new Error(await mensagemDeErroMotor(resp));
+  }
+  const blob = await resp.blob();
+  if (!blob.size) throw new Error("O motor não devolveu o vídeo. Tente de novo.");
+  return new File([blob], nomeDoArquivoBaixado(resp), {
+    type: blob.type.startsWith("video/") ? blob.type : "video/mp4",
+  });
 }

@@ -17,13 +17,17 @@ Segurança:
 """
 from __future__ import annotations
 
+import hmac
+import ipaddress
 import json
 import os
 import platform
 import re
 import secrets
 import shutil
+import socket
 import subprocess
+import unicodedata
 import sys
 import tempfile
 import time
@@ -31,7 +35,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-VERSAO = "0.1.0"
+VERSAO = "0.2.0"
 PORTA_PADRAO = 5189
 HOST = "127.0.0.1"
 
@@ -48,6 +52,10 @@ PADRAO_ORIGEM_PERMITIDA = re.compile(
 )
 # O site aceita vídeos de até 600 MB; margem para os demais campos.
 LIMITE_UPLOAD = int(os.environ.get("CORTA_MOTOR_MAX_UPLOAD_MB", "650")) * 1024 * 1024
+LIMITE_LINK_SEGUNDOS = 30 * 60
+LIMITE_LINK_BYTES = 600 * 1024 * 1024
+TIMEOUT_LINK_INFO_SEGUNDOS = 90
+TIMEOUT_LINK_DOWNLOAD_SEGUNDOS = 15 * 60
 LIMITE_CAMPO = 2 * 1024 * 1024
 
 EXTENSOES_VIDEO = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
@@ -360,6 +368,207 @@ def exportar(payload: dict, entrada_override: Path | None = None,
             "largura": largura, "altura": altura, "duracao": fim - inicio}
 
 
+class ErroBaixarLink(ValueError):
+    """Erro do download de link com status HTTP próprio e mensagem pt-BR."""
+
+    def __init__(self, mensagem: str, status: int = 422):
+        super().__init__(mensagem)
+        self.status = status
+
+
+def yt_dlp_versao() -> str | None:
+    try:
+        from yt_dlp.version import __version__
+
+        return str(__version__)
+    except Exception:
+        return None
+
+
+def yt_dlp_disponivel() -> bool:
+    return yt_dlp_versao() is not None
+
+
+def _host_publico(host: str) -> bool:
+    nome = host.strip().lower().rstrip(".")
+    if not nome or nome == "localhost":
+        return False
+    if nome.endswith((".local", ".localhost", ".internal")):
+        return False
+    try:
+        return ipaddress.ip_address(nome).is_global
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(nome, None, proto=socket.IPPROTO_TCP)
+    except OSError:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        try:
+            if not ipaddress.ip_address(info[4][0]).is_global:
+                return False
+        except ValueError:
+            return False
+    return True
+
+
+def validar_url_publica(valor: object) -> str:
+    """Aceita só link público http/https, sem credenciais nem rede local."""
+    if not isinstance(valor, str) or not valor.strip():
+        raise ErroBaixarLink("Cole um link de vídeo válido.", 400)
+    url = valor.strip()
+    if len(url) > 2048 or any(c.isspace() or ord(c) < 32 for c in url):
+        raise ErroBaixarLink("Cole um link de vídeo válido.", 400)
+    partes = urlparse(url)
+    if partes.scheme not in ("http", "https") or not partes.hostname:
+        raise ErroBaixarLink(
+            "Cole um link de vídeo válido (começando com http:// ou https://).", 400
+        )
+    if partes.username or partes.password:
+        raise ErroBaixarLink("Cole um link público, sem usuário e senha no endereço.", 400)
+    try:
+        porta = partes.port
+    except ValueError:
+        raise ErroBaixarLink("Cole um link de vídeo válido.", 400)
+    if porta is not None and porta not in (80, 443):
+        raise ErroBaixarLink("Cole um link público de vídeo válido.", 400)
+    if not _host_publico(partes.hostname):
+        raise ErroBaixarLink("Esse link não parece ser de um vídeo público.", 400)
+    return url
+
+
+def _comando_yt_dlp() -> list[str]:
+    # No executável empacotado, o próprio app entra em modo yt-dlp
+    # (ver app_motor.py); fora dele, usa o módulo instalado.
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--yt-dlp"]
+    return [sys.executable, "-m", "yt_dlp"]
+
+
+def _rodar_yt_dlp(args: list[str], timeout: int) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(
+            [*_comando_yt_dlp(), *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        raise ErroBaixarLink(
+            "O download demorou demais e foi interrompido. Tente de novo.", 504
+        )
+    except OSError:
+        raise ErroBaixarLink(
+            "Não consegui baixar esse vídeo agora. Atualize o motor e tente de novo.", 503
+        )
+
+
+def _mensagem_erro_link(detalhe: str) -> ErroBaixarLink:
+    texto = detalhe.lower()
+    privado = ("private video", "video is private", "members-only")
+    privado += ("sign in", "login required", "age-restricted", "confirm your age")
+    if any(t in texto for t in privado):
+        return ErroBaixarLink(
+            "Esse vídeo não está público (privado ou com acesso restrito). "
+            "Cole o link de um vídeo público."
+        )
+    sumiu = ("unavailable", "removed", "not available", "404", "unsupported url")
+    if any(t in texto for t in sumiu):
+        return ErroBaixarLink(
+            "Não encontrei um vídeo nesse link. Confira o endereço e tente de novo."
+        )
+    if "max-filesize" in texto or "larger than" in texto:
+        return ErroBaixarLink("Esse vídeo passa do limite de 600 MB.")
+    return ErroBaixarLink(
+        "Não consegui baixar esse vídeo. Confira se o link está público e tente de novo."
+    )
+
+
+def _nome_arquivo_link(titulo: object) -> str:
+    texto = unicodedata.normalize("NFKD", str(titulo or ""))
+    texto = texto.encode("ascii", "ignore").decode("ascii")
+    nome = re.sub(r"[^0-9A-Za-z _-]+", " ", texto).strip()
+    nome = re.sub(r" +", "-", nome)[:80].strip("-")
+    return f"{nome or 'video-do-link'}.mp4"
+
+
+def baixar_video_do_link(valor_url: object, pasta_tmp: Path) -> tuple[Path, str]:
+    """Baixa o vídeo público do link para a pasta temporária e devolve o MP4."""
+    url = validar_url_publica(valor_url)
+    if not yt_dlp_disponivel():
+        raise ErroBaixarLink("Atualize o motor no PC para baixar vídeos de link.", 503)
+    base = ["--no-playlist", "--no-warnings", "--socket-timeout", "20", "--retries", "2"]
+    info = _rodar_yt_dlp(
+        [*base, "--dump-single-json", "--skip-download", "--", url],
+        TIMEOUT_LINK_INFO_SEGUNDOS,
+    )
+    if info.returncode != 0:
+        raise _mensagem_erro_link(info.stderr or info.stdout)
+    try:
+        dados = json.loads(info.stdout)
+    except (ValueError, TypeError):
+        raise ErroBaixarLink(
+            "Não encontrei um vídeo nesse link. Confira o endereço e tente de novo."
+        )
+    if dados.get("is_live") or dados.get("live_status") == "is_live":
+        raise ErroBaixarLink(
+            "Live em andamento não entra por aqui. Cole o link de um vídeo já publicado."
+        )
+    duracao = dados.get("duration")
+    if isinstance(duracao, (int, float)) and duracao > LIMITE_LINK_SEGUNDOS:
+        raise ErroBaixarLink(
+            "Esse vídeo passa de 30 minutos. Cole um vídeo de até 30 minutos."
+        )
+    destino = pasta_tmp / "video-do-link.%(ext)s"
+    formato = "bv*[ext=mp4][height<=1080]+ba[ext=m4a]/b[ext=mp4][height<=1080]"
+    formato += "/bv*[height<=1080]+ba/b[height<=1080]/b"
+    args = [
+        *base,
+        "--max-filesize", str(LIMITE_LINK_BYTES),
+        "--match-filter", f"duration <= {LIMITE_LINK_SEGUNDOS}",
+        "-f", formato,
+        "--merge-output-format", "mp4",
+        "-o", str(destino),
+    ]
+    ffmpeg = caminho_binario("ffmpeg")
+    if ffmpeg:
+        args += ["--ffmpeg-location", str(Path(ffmpeg).parent)]
+    args += ["--", url]
+    resultado = _rodar_yt_dlp(args, TIMEOUT_LINK_DOWNLOAD_SEGUNDOS)
+    if resultado.returncode != 0:
+        raise _mensagem_erro_link(resultado.stderr or resultado.stdout)
+    candidatos = [
+        p for p in pasta_tmp.glob("video-do-link.*")
+        if p.is_file() and not p.name.endswith((".part", ".ytdl"))
+    ]
+    if not candidatos:
+        raise ErroBaixarLink(
+            "Não consegui baixar esse vídeo. Confira se o link está público e tente de novo."
+        )
+    arquivo = max(candidatos, key=lambda p: p.stat().st_size)
+    if arquivo.stat().st_size > LIMITE_LINK_BYTES:
+        raise ErroBaixarLink("Esse vídeo passa do limite de 600 MB.")
+    if arquivo.suffix.lower() != ".mp4":
+        convertido = pasta_tmp / "video-do-link-convertido.mp4"
+        comando = [ffmpeg or "ffmpeg", "-y", "-i", str(arquivo)]
+        comando += ["-c", "copy", str(convertido)]
+        try:
+            ok = subprocess.run(
+                comando, capture_output=True, timeout=300, check=False
+            ).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            ok = False
+        if not ffmpeg or not ok or not convertido.exists():
+            raise ErroBaixarLink(
+                "Baixei o vídeo, mas não consegui preparar o arquivo para editar.", 503
+            )
+        arquivo = convertido
+    return arquivo, _nome_arquivo_link(dados.get("title"))
+
+
 def transcrever(payload: dict, entrada_override: Path | None = None) -> dict:
     payload = normalizar_payload(payload)
     backend = whisper_disponivel()
@@ -635,6 +844,7 @@ class Manipulador(BaseHTTPRequestHandler):
                 "ok": True, "versao": VERSAO,
                 "ffmpeg": ffmpeg_ok(),
                 "whisper": whisper_disponivel(),
+                "baixar": yt_dlp_disponivel(),
             })
         if rota == "/diagnostico":
             return self._responder(200, diagnostico())
@@ -645,7 +855,7 @@ class Manipulador(BaseHTTPRequestHandler):
         if not self._autorizado():
             return self._responder(401, {"ok": False, "erro":
                 "Token de pareamento ausente ou inválido."})
-        if rota not in {"/exportar", "/transcrever"}:
+        if rota not in {"/exportar", "/transcrever", "/baixar-link"}:
             return self._responder(404, {"ok": False, "erro": "Rota não encontrada."})
         pasta_tmp = Path(tempfile.mkdtemp(prefix="corta-motor-"))
         try:
@@ -665,6 +875,11 @@ class Manipulador(BaseHTTPRequestHandler):
                     raise ValueError("Corpo da requisição inválido.")
                 payload = json.loads(self.rfile.read(tamanho).decode("utf-8"))
                 arquivo = None
+            if rota == "/baixar-link":
+                if arquivo is not None:
+                    raise ValueError("Envie o link em JSON.")
+                baixado, nome = baixar_video_do_link(payload.get("url"), pasta_tmp)
+                return self._responder_mp4(baixado, nome)
             if rota == "/transcrever":
                 return self._responder(200, transcrever(payload, arquivo))
             # /exportar: com upload, devolve o MP4 binário (contrato do
@@ -677,6 +892,8 @@ class Manipulador(BaseHTTPRequestHandler):
                 exportar(payload, arquivo, saida_tmp)
                 return self._responder_mp4(saida_tmp, nome)
             return self._responder(200, exportar(payload))
+        except ErroBaixarLink as e:
+            return self._responder(e.status, {"ok": False, "erro": str(e)})
         except ValueError as e:
             return self._responder(400, {"ok": False, "erro": str(e)})
         except RuntimeError as e:
@@ -693,7 +910,8 @@ def main() -> int:
     servidor = ThreadingHTTPServer((HOST, porta), Manipulador)
     print(f"Motor Corta AI Studio v{VERSAO} em http://{HOST}:{porta}")
     print(f"FFmpeg: {'ok' if ffmpeg_ok() else 'NÃO ENCONTRADO'} | "
-          f"Whisper: {whisper_disponivel() or 'não instalado'}")
+          f"Baixar link: {yt_dlp_versao() or'não instalado'}",
+        f"Whisper: {whisper_disponivel() or 'não instalado'}")
     print("Token de pareamento (cole no site uma vez):")
     print(TOKEN)
     print("Ctrl+C para parar.")

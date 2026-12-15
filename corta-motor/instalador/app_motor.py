@@ -102,6 +102,11 @@ def selftest() -> int:
             falhas.append(nome)
 
     conferir("FFmpeg", motor.ffmpeg_ok())
+    conferir(
+        "Baixar link (yt-dlp)",
+        motor.yt_dlp_disponivel(),
+        motor.yt_dlp_versao() or "yt-dlp ausente no pacote",
+    )
     backend = motor.whisper_disponivel()
     conferir(
         "Whisper",
@@ -252,6 +257,12 @@ def rodar_janela() -> int:
 
 
 def main() -> int:
+    if "--yt-dlp" in sys.argv:
+        # Modo interno do Passo 55: o motor chama o próprio
+        # executável empacotado como yt-dlp (args em lista).
+        from yt_dlp import main as yt_dlp_main
+
+        return int(yt_dlp_main(sys.argv[sys.argv.index("--yt-dlp") + 1:]) or 0)
     if "--selftest" in sys.argv:
         return selftest()
     if "--console" in sys.argv:

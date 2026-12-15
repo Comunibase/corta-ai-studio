@@ -94,6 +94,8 @@ for _pacote in (
     # numpy: as extensões C dele são a base de av/faster_whisper; sem
     # collect_all o import quebrava no congelado (execução #10).
     "numpy",
+    # Passo 55: baixar vídeo de link (extratores são dinâmicos).
+    "yt_dlp",
 ):
     _datas, _binarios, _hidden = collect_all(_pacote)
     datas += _datas

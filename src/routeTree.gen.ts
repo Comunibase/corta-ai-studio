@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiFindClipsRouteImport } from './routes/api/find-clips'; import { Route as ApiHookPhraseRouteImport } from './routes/api/hook-phrase'; import { Route as ApiHookSegmentRouteImport } from './routes/api/hook-segment'
+import { Route as ApiFindClipsRouteImport } from './routes/api/find-clips'
+import { Route as ApiHookPhraseRouteImport } from './routes/api/hook-phrase'
+import { Route as ApiHookSegmentRouteImport } from './routes/api/hook-segment'
 import { Route as ApiTestSessionRouteImport } from './routes/api/test-session'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiYoutubeAnalysisRouteImport } from './routes/api/youtube-analysis'
@@ -29,7 +31,17 @@ const ApiFindClipsRoute = ApiFindClipsRouteImport.update({
   path: '/api/find-clips',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiHookPhraseRoute = ApiHookPhraseRouteImport.update({ id: '/api/hook-phrase', path: '/api/hook-phrase', getParentRoute: () => rootRouteImport, } as any);  const ApiHookSegmentRoute = ApiHookSegmentRouteImport.update({ id: '/api/hook-segment', path: '/api/hook-segment', getParentRoute: () => rootRouteImport, } as any);const ApiTestSessionRoute = ApiTestSessionRouteImport.update({
+const ApiHookPhraseRoute = ApiHookPhraseRouteImport.update({
+  id: '/api/hook-phrase',
+  path: '/api/hook-phrase',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHookSegmentRoute = ApiHookSegmentRouteImport.update({
+  id: '/api/hook-segment',
+  path: '/api/hook-segment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTestSessionRoute = ApiTestSessionRouteImport.update({
   id: '/api/test-session',
   path: '/api/test-session',
   getParentRoute: () => rootRouteImport,
@@ -67,7 +79,9 @@ const ApiAuthSignupRoute = ApiAuthSignupRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/api/find-clips': typeof ApiFindClipsRoute; '/api/hook-phrase': typeof ApiHookPhraseRoute; '/api/hook-segment': typeof ApiHookSegmentRoute
+  '/api/find-clips': typeof ApiFindClipsRoute
+  '/api/hook-phrase': typeof ApiHookPhraseRoute
+  '/api/hook-segment': typeof ApiHookSegmentRoute
   '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
@@ -78,7 +92,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/api/find-clips': typeof ApiFindClipsRoute; '/api/hook-phrase': typeof ApiHookPhraseRoute; '/api/hook-segment': typeof ApiHookSegmentRoute
+  '/api/find-clips': typeof ApiFindClipsRoute
+  '/api/hook-phrase': typeof ApiHookPhraseRoute
+  '/api/hook-segment': typeof ApiHookSegmentRoute
   '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
@@ -90,7 +106,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/api/find-clips': typeof ApiFindClipsRoute; '/api/hook-phrase': typeof ApiHookPhraseRoute; '/api/hook-segment': typeof ApiHookSegmentRoute
+  '/api/find-clips': typeof ApiFindClipsRoute
+  '/api/hook-phrase': typeof ApiHookPhraseRoute
+  '/api/hook-segment': typeof ApiHookSegmentRoute
   '/api/test-session': typeof ApiTestSessionRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/youtube-analysis': typeof ApiYoutubeAnalysisRoute
@@ -103,7 +121,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/api/find-clips' | '/api/hook-phrase' | '/api/hook-segment'
+    | '/api/find-clips'
+    | '/api/hook-phrase'
+    | '/api/hook-segment'
     | '/api/test-session'
     | '/api/transcribe'
     | '/api/youtube-analysis'
@@ -114,7 +134,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/api/find-clips' | '/api/hook-phrase' | '/api/hook-segment'
+    | '/api/find-clips'
+    | '/api/hook-phrase'
+    | '/api/hook-segment'
     | '/api/test-session'
     | '/api/transcribe'
     | '/api/youtube-analysis'
@@ -125,7 +147,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/api/find-clips' | '/api/hook-phrase' | '/api/hook-segment'
+    | '/api/find-clips'
+    | '/api/hook-phrase'
+    | '/api/hook-segment'
     | '/api/test-session'
     | '/api/transcribe'
     | '/api/youtube-analysis'
@@ -137,7 +161,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ApiFindClipsRoute: typeof ApiFindClipsRoute; ApiHookPhraseRoute: typeof ApiHookPhraseRoute; ApiHookSegmentRoute: typeof ApiHookSegmentRoute
+  ApiFindClipsRoute: typeof ApiFindClipsRoute
+  ApiHookPhraseRoute: typeof ApiHookPhraseRoute
+  ApiHookSegmentRoute: typeof ApiHookSegmentRoute
   ApiTestSessionRoute: typeof ApiTestSessionRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiYoutubeAnalysisRoute: typeof ApiYoutubeAnalysisRoute
@@ -156,11 +182,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/hook-phrase': { id: '/api/hook-phrase'; path: '/api/hook-phrase'; fullPath: '/api/hook-phrase'; preLoaderRoute: typeof ApiHookPhraseRouteImport; parentRoute: typeof rootRouteImport; }; '/api/hook-segment': { id: '/api/hook-segment'; path: '/api/hook-segment'; fullPath: '/api/hook-segment'; preLoaderRoute: typeof ApiHookSegmentRouteImport; parentRoute: typeof rootRouteImport; }; '/api/find-clips': {
+    '/api/find-clips': {
       id: '/api/find-clips'
       path: '/api/find-clips'
       fullPath: '/api/find-clips'
       preLoaderRoute: typeof ApiFindClipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/hook-phrase': {
+      id: '/api/hook-phrase'
+      path: '/api/hook-phrase'
+      fullPath: '/api/hook-phrase'
+      preLoaderRoute: typeof ApiHookPhraseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/hook-segment': {
+      id: '/api/hook-segment'
+      path: '/api/hook-segment'
+      fullPath: '/api/hook-segment'
+      preLoaderRoute: typeof ApiHookSegmentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/test-session': {
@@ -217,7 +257,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ApiFindClipsRoute: ApiFindClipsRoute, ApiHookPhraseRoute: ApiHookPhraseRoute, ApiHookSegmentRoute: ApiHookSegmentRoute,
+  ApiFindClipsRoute: ApiFindClipsRoute,
+  ApiHookPhraseRoute: ApiHookPhraseRoute,
+  ApiHookSegmentRoute: ApiHookSegmentRoute,
   ApiTestSessionRoute: ApiTestSessionRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiYoutubeAnalysisRoute: ApiYoutubeAnalysisRoute,

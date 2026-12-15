@@ -42,3 +42,6 @@ jobs:
 
       - name: Build production app
         run: bun run build
+
+      - name: Run motor tests
+        run: python3 -m unittest discover -s corta-motor -p 'test_*.py'

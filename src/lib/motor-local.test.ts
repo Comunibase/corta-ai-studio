@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  baixarVideoDoLink,
   detectarMotorLocal,
-    exportarPeloMotor,
+  exportarPeloMotor,
   lerTokenMotorLocal,
   salvarTokenMotorLocal,
   transcreverPeloMotor,
+  validarLinkPublico,
 } from "./motor-local";
 
 function respostaJson(corpo: unknown, status = 200): Response {
@@ -91,8 +93,8 @@ describe("detectarMotorLocal", () => {
 
 describe("exportarPeloMotor", () => {
   it("envia arquivo, trecho, formato, fundo e cues e devolve o MP4", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(new Blob(["mp4"], { type: "video/mp4" }), { status: 200 }),
+    const fetchFn = vi.fn(
+      async () => new Response(new Blob(["mp4"], { type: "video/mp4" }), { status: 200 }),
     );
     const video = await exportarPeloMotor({
       arquivo: new Blob(["origem"], { type: "video/mp4" }),
@@ -115,9 +117,7 @@ describe("exportarPeloMotor", () => {
     expect(corpo.get("fim")).toBe("25.5");
     expect(corpo.get("formato")).toBe("9:16");
     expect(corpo.get("fundo_desfocado")).toBe("true");
-    expect(JSON.parse(String(corpo.get("cues")))).toEqual([
-      { inicio: 0, fim: 2, texto: "Olá" },
-    ]);
+    expect(JSON.parse(String(corpo.get("cues")))).toEqual([{ inicio: 0, fim: 2, texto: "Olá" }]);
     expect(corpo.get("arquivo")).toBeInstanceOf(Blob);
   });
 
@@ -164,9 +164,7 @@ describe("transcreverPeloMotor", () => {
       fetchFn,
     });
     expect(resultado.language).toBe("pt");
-    expect(resultado.segments).toEqual([
-      { start: 0, end: 2.5, text: "Olá mundo" },
-    ]);
+    expect(resultado.segments).toEqual([{ start: 0, end: 2.5, text: "Olá mundo" }]);
     expect(resultado.words).toEqual([
       { word: "Olá", start: 0, end: 1 },
       { word: "mundo", start: 1.2, end: 2.5 },
@@ -186,5 +184,37 @@ describe("transcreverPeloMotor", () => {
         fetchFn,
       }),
     ).rejects.toThrow("não devolveu uma transcrição válida");
+  });
+});
+
+describe("baixar vídeo de link pelo motor (Passo 55)", () => {
+  it("aceita link público e recusa rede local e outros protocolos", () => {
+    expect(validarLinkPublico("https://www.youtube.com/watch?v=abc")).toContain("youtube");
+    expect(validarLinkPublico("https://vimeo.com/123")).toContain("vimeo");
+    expect(validarLinkPublico("http://localhost:5189/video")).toBeNull();
+    expect(validarLinkPublico("http://192.168.0.10/video")).toBeNull();
+    expect(validarLinkPublico("file:///tmp/video.mp4")).toBeNull();
+    expect(validarLinkPublico("não é link")).toBeNull();
+  });
+
+  it("baixa pelo motor com token e devolve File de vídeo", async () => {
+    const fetchFn = vi.fn(
+      async () =>
+        new Response(new Blob(["video"], { type: "video/mp4" }), {
+          status: 200,
+          headers: { "Content-Disposition": 'attachment; filename="Meu-Video.mp4"' },
+        }),
+    );
+    const arquivo = await baixarVideoDoLink("https://www.youtube.com/watch?v=abc", {
+      token: "abc",
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    expect(arquivo).toBeInstanceOf(File);
+    expect(arquivo.name).toBe("Meu-Video.mp4");
+    expect(arquivo.type).toBe("video/mp4");
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("/baixar-link");
+    expect(init.headers).toMatchObject({ "X-Corta-Token": "abc" });
+    expect(JSON.parse(String(init.body)).url).toContain("youtube");
   });
 });
