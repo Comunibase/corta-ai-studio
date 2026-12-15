@@ -121,7 +121,7 @@ export async function exportarPeloMotor(opcoes: ExportarPeloMotorOpcoes): Promis
   corpo.append("saturacao", String(opcoes.saturacao ?? 100));
   corpo.append("velocidade", String(opcoes.velocidade ?? 1));
   if (opcoes.cenas) corpo.append("cenas", opcoes.cenas);
-  if (opcoes.cenaLayout) corpo.append("cenaLayout", opcoes.cenaLayout);
+  if (opcoes.cenaLayout) corpo.append("cenaLayout", opcoes.cenaLayout); corpo.append("splitTopOffsetX", String(opcoes.divididaAjuste?.splitTopOffsetX ?? 0)); corpo.append("splitTopOffsetY", String(opcoes.divididaAjuste?.splitTopOffsetY ?? 0)); corpo.append("splitTopZoom", String(opcoes.divididaAjuste?.splitTopZoom ?? 1)); corpo.append("splitBottomOffsetX", String(opcoes.divididaAjuste?.splitBottomOffsetX ?? 0)); corpo.append("splitBottomOffsetY", String(opcoes.divididaAjuste?.splitBottomOffsetY ?? 0)); corpo.append("splitBottomZoom", String(opcoes.divididaAjuste?.splitBottomZoom ?? 1));
   if (opcoes.cenaTitulo) corpo.append("cenaTitulo", opcoes.cenaTitulo);
   if (opcoes.ganchoFundo) corpo.append("ganchoFundo", opcoes.ganchoFundo);
   if (opcoes.ganchoTexto) corpo.append("ganchoTexto", opcoes.ganchoTexto);
