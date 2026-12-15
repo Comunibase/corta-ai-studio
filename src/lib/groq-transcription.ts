@@ -248,7 +248,7 @@ export async function transcribeBlobWithGroq(args: {
     }
     const providerMessage = extractGroqProviderMessage(payload);
     throw new GroqTranscriptionError(describeGroqTranscriptionError(res.status), res.status, {
-      stage: "transcrição Groq (trecho " + args.chunkStart + "-" + args.chunkEnd + "s)",
+      stage: "transcrição Groq (trecho " + args.chunkStart + "–" + args.chunkEnd + "s)",
       providerMessage: providerMessage ? sanitizeGroqProviderMessage(providerMessage, args.apiKey) : null,
       retryAfterMs: parseGroqRetryAfterMs({
         retryAfter: res.headers.get("retry-after"),
