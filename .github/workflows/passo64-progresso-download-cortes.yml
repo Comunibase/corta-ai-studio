@@ -630,7 +630,7 @@ jobs:
               previousModel = model;
               previousReason = reasonForStatus(response.status);
               if (index < models.length - 1) {
-                const retryAfter = Number(response.headers.get("retry-after"));
+                const retryAfter = Number(response.headers?.get("retry-after"));
                 await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(1_500, retryAfter * 1_000) : Math.min(600, (options.waitMs ?? 200) * (index + 1)));
               }
             }
