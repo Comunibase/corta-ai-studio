@@ -376,7 +376,7 @@ jobs:
               assert n == 1, "assinatura avisar"
               texto, n = re.subn(
                   r"(\s*)caminho \+",
-                  r"\1(typeof caminho === "function" ? caminho() : caminho) +",
+                  r"\1(typeof caminho === 'function' ? caminho() : caminho) +",
                   texto,
                   count=1,
               )
