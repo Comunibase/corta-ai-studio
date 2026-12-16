@@ -232,7 +232,7 @@ jobs:
 
           troca(TC, "const workers = options.groqApiKey ? [worker()] : [worker(), worker(), worker()];", "const workers = usarMotor || options.groqApiKey ? [worker()] : [worker(), worker(), worker()];")
 
-          TESTE = "src/lib/transcribe-client.test.ts"
+          TESTE = "src/lib/transcribe-client.test.ts"; troca(TESTE, 'import { afterEach, describe, expect, it, vi } from "vitest";', 'import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";')
           troca(TESTE, 'import { decodeToMonoChunks } from "./audio-stream";', '''vi.mock("./motor-local", () => ({
             detectarMotorLocal: vi.fn(async () => ({ status: "desconectado", whisper: { disponivel: false } })),
             lerTokenMotorLocal: vi.fn(() => "token"),
@@ -246,7 +246,7 @@ jobs:
 
           describe("Passo 64b: transcricao em pedacos com timeout e troca de caminho", () => {
             const arquivo = () => new File(["video"], "video.mp4", { type: "video/mp4" });
-            const motorConectado = () =>
+            beforeEach(() => { vi.mocked(transcreverPeloMotor).mockClear(); vi.mocked(decodeToMonoChunks).mockImplementation((async function* (_file: File, _signal?: AbortSignal, resume?: { startIndex: number; startTimestamp: number }) { const firstIndex = resume?.startIndex ?? 0; for (let index = firstIndex; index < 4; index++) { yield { index, start: index * 15, end: (index + 1) * 15, samples: new Float32Array(16_000), silent: false }; } }) as never); }); const motorConectado = () =>
               vi.mocked(detectarMotorLocal).mockResolvedValue({
                 status: "conectado",
                 whisper: { disponivel: true },
@@ -305,7 +305,7 @@ jobs:
                 ),
               );
               const segments = await transcribeVideo(arquivo(), vi.fn(), new AbortController().signal, {
-                groqApiKey: "gsk_teste",
+                groqApiKey: "gsk_teste", completedChunks: [1, 2, 3].map((index) => ({ index, start: index * 15, end: (index + 1) * 15, segment: { start: index * 15, end: (index + 1) * 15, text: "salvo" } })),
               });
               expect(segments).toHaveLength(4);
               expect(segments[0]?.text).toBe("servidor salvou");
