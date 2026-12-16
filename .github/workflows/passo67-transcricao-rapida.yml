@@ -247,8 +247,8 @@ jobs:
                           self.assertEqual(capturado["beam_size"], 2); self.assertFalse(capturado["vad_filter"])
                           self.assertTrue(capturado["condition_on_previous_text"])
                           self.assertEqual(motor._consultar_progresso_transcricao("teste67")["percentual"], 100.0)
-                      def test_threads_respeita_ambiente(self):                        import os; from unittest import mock
-                          with mock.patch.dict(os.environ, {"CORTA_MOTOR_THREADS": "3"}):
+                      def test_threads_respeita_ambiente(self):
+                          with __import__("unittest.mock", fromlist=["mock"]).patch.dict(__import__("os").environ, {"CORTA_MOTOR_THREADS": "3"}):
                               self.assertEqual(motor._threads_cpu_whisper(), 3)
               ''')
               gravar('corta-motor/test_motor.py',ler('corta-motor/test_motor.py').rstrip()+'\n\n'+teste)
