@@ -127,3 +127,36 @@ class TestProgressoDownloadLink(unittest.TestCase):
             with self.assertRaises(motor.ErroBaixarLink):
                 motor.baixar_video_do_link("https://example.com/v", Path("."), "teste-erro-64")
         self.assertEqual(motor.progresso_download("teste-erro-64")["etapa"], "não deu para baixar")
+
+
+class Passo67TranscricaoRapida(unittest.TestCase):
+    def test_progresso_por_segmento_e_parametros_rapidos(self):
+        import os, sys, types; from unittest import mock
+        from types import SimpleNamespace
+        capturado = {}
+        class ModeloFalso:
+            def transcribe(self, caminho, **kwargs):
+                capturado.update(kwargs)
+                seg = SimpleNamespace(start=0.0, end=30.0, text="ola mundo", words=[SimpleNamespace(start=0.0, end=0.5, word="ola"), SimpleNamespace(start=0.6, end=1.0, word="mundo")])
+                return iter([seg]), SimpleNamespace(duration=30.0, language="pt")
+        modulo = types.ModuleType("faster_whisper"); modulo.WhisperModel = object
+        anterior = sys.modules.get("faster_whisper"); sys.modules["faster_whisper"] = modulo
+        chaves = ["base", str(motor.PASTA_MODELOS / "faster-whisper-base")]
+        salvos = {k: motor._MODELO_CACHE.get(k) for k in chaves}
+        try:
+            for k in chaves: motor._MODELO_CACHE[k] = ModeloFalso()
+            with mock.patch.object(motor, "whisper_disponivel", return_value="faster-whisper"):
+                r = motor.transcrever({"idioma": "pt", "modelo": "base", "progresso_id": "teste67"}, Path(__file__))
+        finally:
+            for k, v in salvos.items():
+                if v is None: motor._MODELO_CACHE.pop(k, None)
+                else: motor._MODELO_CACHE[k] = v
+            if anterior is None: sys.modules.pop("faster_whisper", None)
+            else: sys.modules["faster_whisper"] = anterior
+        self.assertEqual(r["segmentos"][0]["texto"], "ola mundo")
+        self.assertEqual(capturado["beam_size"], 2); self.assertFalse(capturado["vad_filter"])
+        self.assertTrue(capturado["condition_on_previous_text"])
+        self.assertEqual(motor._consultar_progresso_transcricao("teste67")["percentual"], 100.0)
+    def test_threads_respeita_ambiente(self):
+        with __import__("unittest.mock", fromlist=["mock"]).patch.dict(__import__("os").environ, {"CORTA_MOTOR_THREADS": "3"}):
+            self.assertEqual(motor._threads_cpu_whisper(), 3)

@@ -36,7 +36,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VERSAO = "0.2.2"
+VERSAO = "0.2.3"
 PORTA_PADRAO = 5189
 HOST = "127.0.0.1"
 
@@ -85,6 +85,24 @@ PASTA_MODELOS = (BASE / "modelos" if (BASE / "modelos").is_dir()
                  else RECURSOS / "modelos")
 ARQUIVO_TOKEN = PASTA_DADOS / ".token"
 _MODELO_CACHE: dict = {}
+
+# Passo 67: progresso real da transcricao, por segmento.
+_PROGRESSOS_TRANSCRICAO: dict[str, dict] = {}
+_TRANSCRICAO_LOCK = threading.Lock()
+def _threads_cpu_whisper() -> int:
+    bruto = os.environ.get("CORTA_MOTOR_THREADS", "").strip()
+    if bruto.isdigit() and int(bruto) > 0:
+        return min(16, int(bruto))
+    return min(8, os.cpu_count() or 4)
+def _registrar_progresso_transcricao(progresso_id, percentual, etapa="transcrevendo", posicao=None, duracao=None):
+    pid = str(progresso_id or "").strip()
+    if not pid: return
+    with _PROGRESSOS_LOCK:
+        _PROGRESSOS_TRANSCRICAO[pid] = {"percentual": max(0.0, min(100.0, float(percentual or 0))), "etapa": etapa, "posicao_segundos": round(float(posicao), 2) if posicao is not None else None, "duracao_segundos": round(float(duracao), 2) if duracao else None, "atualizado_em": time.time()}
+def _consultar_progresso_transcricao(progresso_id):
+    with _PROGRESSOS_LOCK:
+        dados = _PROGRESSOS_TRANSCRICAO.get(str(progresso_id or "").strip())
+    return dict(dados) if dados else {"percentual": 0.0, "etapa": "aguardando"}
 # Erro real do import do faster-whisper (Passo 53): sem isto o diagnóstico
 # só dizia "não instalado" e escondia a causa (ex.: DLL nativa faltando no
 # executável congelado). Tipo+mensagem, truncado e sem segredos.
@@ -766,6 +784,15 @@ def _baixar_video_do_link(
 
 
 def transcrever(payload: dict, entrada_override: Path | None = None) -> dict:
+    with _TRANSCRICAO_LOCK:
+        try:
+            return _transcrever(payload, entrada_override)
+        except Exception:
+            _registrar_progresso_transcricao(payload.get("progresso_id"), 0, "erro")
+            raise
+
+
+def _transcrever(payload: dict, entrada_override: Path | None = None) -> dict:
     payload = normalizar_payload(payload)
     backend = whisper_disponivel()
     if backend is None:
@@ -779,10 +806,12 @@ def transcrever(payload: dict, entrada_override: Path | None = None) -> dict:
     entrada = entrada_override or validar_caminho_entrada(
         payload.get("arquivo", ""), EXTENSOES_VIDEO | EXTENSOES_AUDIO
     )
-    modelo_nome = str(payload.get("modelo", "small"))
+    modelo_nome = str(payload.get("modelo", "base"))
     if modelo_nome not in {"tiny", "base", "small", "medium", "large-v3"}:
         raise ValueError("Modelo inválido. Use tiny, base, small, medium ou large-v3.")
     idioma = payload.get("idioma") or "pt"
+    progresso_id = str(payload.get("progresso_id") or "").strip()
+    _registrar_progresso_transcricao(progresso_id, 0, "transcrevendo")
 
     if backend == "faster-whisper":
         # O download automático do Hugging Face pode travar no protocolo
@@ -806,17 +835,18 @@ def transcrever(payload: dict, entrada_override: Path | None = None) -> dict:
             _MODELO_CACHE.clear()  # um modelo por vez: protege PC fraco
             _MODELO_CACHE[origem] = WhisperModel(
                 origem, device="cpu", compute_type="int8"
-            )
+            , cpu_threads=_threads_cpu_whisper(), num_workers=1)
         modelo = _MODELO_CACHE[origem]
         inicio_t = time.time()
         prompt = str(payload.get("prompt") or
                      "Transcrição em português brasileiro do Corta AI Studio.")
         segmentos_iter, info = modelo.transcribe(
-            str(entrada), language=idioma, word_timestamps=True,
+            str(entrada), language=idioma, beam_size=2, temperature=0.0, vad_filter=False, condition_on_previous_text=True, word_timestamps=True,
             initial_prompt=prompt,
         )
         segmentos = []
         for seg in segmentos_iter:
+            _registrar_progresso_transcricao(progresso_id, (seg.end / info.duration * 100) if getattr(info, "duration", 0) else 0, "transcrevendo", seg.end, getattr(info, "duration", None))
             palavras = [
                 {"inicio": round(float(w.start), 3), "fim": round(float(w.end), 3),
                  "texto": w.word.strip()}
@@ -826,7 +856,8 @@ def transcrever(payload: dict, entrada_override: Path | None = None) -> dict:
                 {"inicio": round(float(seg.start), 3), "fim": round(float(seg.end), 3),
                  "texto": seg.text.strip(), "palavras": palavras}
             )
-        return {"ok": True, "backend": backend, "modelo": modelo_nome,
+        _registrar_progresso_transcricao(progresso_id, 100, "concluido", info.duration, info.duration)
+    return {"ok": True, "backend": backend, "modelo": modelo_nome,
                 "idioma": info.language,
                 "duracaoAudio": round(float(info.duration), 3),
                 "tempoTranscricao": round(time.time() - inicio_t, 3),
@@ -1046,6 +1077,9 @@ class Manipulador(BaseHTTPRequestHandler):
             consulta = parse_qs(urlparse(self.path).query)
             progresso = progresso_download((consulta.get("id") or [""])[0])
             return self._responder(200, {"ok": True, "progresso": progresso})
+        if rota == "/transcrever/progresso":
+            consulta = parse_qs(urlparse(self.path).query)
+            return self._responder(200, {"ok": True, **_consultar_progresso_transcricao((consulta.get("id") or [""])[0])})
         if rota == "/diagnostico":
             return self._responder(200, diagnostico())
         return self._responder(404, {"ok": False, "erro": "Rota não encontrada."})

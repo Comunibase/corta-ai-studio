@@ -1,6 +1,6 @@
 import { createParser } from "eventsource-parser";
 
-import { encodeWav } from "./audio";
+import { encodeWav, MOTOR_CHUNK_SECONDS } from "./audio";
 import { decodeToMonoChunks } from "./audio-stream";
 import type { Segment, TranscribedChunk } from "./clips";
 import {
@@ -441,7 +441,7 @@ export type TranscribeVideoOptions = {
 // arquivo inteiro numa chamada so, sem timeout e com progresso 0/1: um
 // video de 21 minutos ficou 20 minutos sem sinal. Agora cada trecho de
 // 15s tem teto proprio, batimento na tela e troca de caminho.
-const TEMPO_MAXIMO_TRECHO_MS = { motor: 90_000, groq: 180_000, servidor: 180_000 } as const;
+const TEMPO_MAXIMO_TRECHO_MS = { motor: 150_000, groq: 180_000, servidor: 180_000 } as const;
 
 async function comTempoMaximo<T>(
   rotulo: string,
@@ -571,6 +571,7 @@ export async function transcribeVideo(
     resumeTimestamp === undefined
       ? undefined
       : { startIndex: resumeIndex, startTimestamp: resumeTimestamp },
+    usarMotor ? MOTOR_CHUNK_SECONDS : undefined,
   );
   let discovered = resumeIndex;
   let completed = resumeIndex;
@@ -645,7 +646,18 @@ export async function transcribeVideo(
                 options.timeoutsMs?.motor ?? TEMPO_MAXIMO_TRECHO_MS.motor,
                 requestAbort.signal,
                 (sinal) =>
-                  transcreverPeloMotor({ arquivo: blob, nomeArquivo: name, signal: sinal }),
+                  transcreverPeloMotor({
+                    arquivo: blob,
+                    nomeArquivo: name,
+                    signal: sinal,
+                    onProgresso: (percentual) =>
+                      onProgress({
+                        phase: "transcribing",
+                        done: completed,
+                        total: Math.max(discovered, completed),
+                        message: `Transcrevendo o ${rotuloTrecho} no motor local... (${Math.round(percentual)}% do trecho)`,
+                      }),
+                  }),
                 avisar("no motor local"),
               );
               segment = segmentoDoMotor(resultado.segments, chunk);

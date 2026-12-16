@@ -46,7 +46,10 @@ export class AudioChunkAssembler {
     if (!Number.isInteger(this.index) || this.index < 0) {
       throw new RangeError("O índice inicial do bloco é inválido.");
     }
-    if (this.resumeTimestamp !== null && (!Number.isFinite(this.resumeTimestamp) || this.resumeTimestamp < 0)) {
+    if (
+      this.resumeTimestamp !== null &&
+      (!Number.isFinite(this.resumeTimestamp) || this.resumeTimestamp < 0)
+    ) {
       throw new RangeError("O timestamp inicial da retomada é inválido.");
     }
   }
@@ -54,7 +57,8 @@ export class AudioChunkAssembler {
   push(samples: Float32Array, timestamp: number): AudioChunk[] {
     if (!Number.isFinite(timestamp)) throw new RangeError("O áudio contém um timestamp inválido.");
     const output: AudioChunk[] = [];
-    let sourceOffset = timestamp < 0 ? Math.min(samples.length, Math.ceil(-timestamp * SAMPLE_RATE)) : 0;
+    let sourceOffset =
+      timestamp < 0 ? Math.min(samples.length, Math.ceil(-timestamp * SAMPLE_RATE)) : 0;
     let sourceTime = timestamp + sourceOffset / SAMPLE_RATE;
     if (sourceOffset >= samples.length) return output;
 
@@ -148,6 +152,7 @@ export async function* decodeToMonoChunks(
   file: File,
   signal?: AbortSignal,
   resume?: AudioDecodeResume,
+  chunkSeconds = 15,
 ): AsyncGenerator<AudioChunk> {
   throwIfAborted(signal);
   let input: Input | null = null;
@@ -175,7 +180,7 @@ export async function* decodeToMonoChunks(
         // Compatibility fallback for browsers/codecs not supported by WebCodecs.
         fallbackAttempted = true;
         const pcm = await import("./audio").then(({ decodeToMono }) => decodeToMono(file, signal));
-        for (const chunk of chunkPcm(pcm)) {
+        for (const chunk of chunkPcm(pcm, chunkSeconds)) {
           throwIfAborted(signal);
           yielded = true;
           yield chunk;
@@ -184,7 +189,7 @@ export async function* decodeToMonoChunks(
       }
 
       const sink = new AudioSampleSink(track);
-      const assembler = new AudioChunkAssembler(15, resume);
+      const assembler = new AudioChunkAssembler(chunkSeconds, resume);
       for await (const sample of sink.samples(resume?.startTimestamp)) {
         throwIfAborted(signal);
         try {
@@ -210,14 +215,17 @@ export async function* decodeToMonoChunks(
     if (signal?.aborted || (error as Error)?.name === "AbortError") {
       throw new DOMException("Aborted", "AbortError");
     }
-    if (error instanceof Error && error.message === "Não encontrei uma faixa de áudio neste vídeo.") {
+    if (
+      error instanceof Error &&
+      error.message === "Não encontrei uma faixa de áudio neste vídeo."
+    ) {
       throw error;
     }
     // If demuxing/decoding fails before any output, retain the previous browser decoder.
     if (!yielded && !fallbackAttempted) {
       fallbackAttempted = true;
       const pcm = await import("./audio").then(({ decodeToMono }) => decodeToMono(file, signal));
-      for (const chunk of chunkPcm(pcm)) {
+      for (const chunk of chunkPcm(pcm, chunkSeconds)) {
         throwIfAborted(signal);
         yield chunk;
       }

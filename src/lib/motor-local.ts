@@ -277,6 +277,7 @@ export type TranscreverPeloMotorOpcoes = {
   token?: string;
   fetchFn?: typeof fetch;
   signal?: AbortSignal;
+  onProgresso?: (percentual: number) => void;
 };
 
 function numero(valor: unknown): number | null {
@@ -360,6 +361,30 @@ export async function transcreverPeloMotor(
   corpo.append("arquivo", opcoes.arquivo, opcoes.nomeArquivo ?? "video.mp4");
   corpo.append("idioma", "pt");
   corpo.append("language", "pt");
+
+  const progressoId = opcoes.onProgresso
+    ? `tr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+    : "";
+  if (progressoId) corpo.append("progresso_id", progressoId);
+  let consultarProgresso = Boolean(progressoId);
+  const acompanharProgresso = (async () => {
+    while (consultarProgresso) {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      if (!consultarProgresso) break;
+      try {
+        const r = await fetchFn(
+          `${MOTOR_LOCAL_URL}/transcrever/progresso?id=${encodeURIComponent(progressoId)}`,
+          { headers: cabecalhosMotorLocal(token) },
+        );
+        if (r.ok) {
+          const d = (await r.json()) as { percentual?: unknown };
+          if (typeof d.percentual === "number") opcoes.onProgresso?.(d.percentual);
+        }
+      } catch {
+        /* progresso e opcional */
+      }
+    }
+  })();
   let resp: Response;
   try {
     resp = await fetchFn(`${MOTOR_LOCAL_URL}/transcrever`, {
@@ -373,6 +398,9 @@ export async function transcreverPeloMotor(
     throw new Error(
       "Não consegui falar com o motor neste computador. Confira se ele está aberto e tente de novo.",
     );
+  } finally {
+    consultarProgresso = false;
+    void acompanharProgresso;
   }
   if (!resp.ok) throw new Error(await mensagemDeErroMotor(resp));
   const dados: unknown = await resp.json().catch(() => null);

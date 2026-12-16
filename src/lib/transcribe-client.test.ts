@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./audio", () => ({
+  MOTOR_CHUNK_SECONDS: 30,
+  CHUNK_SECONDS: 15,
   decodeToMono: vi.fn(async () => new Float32Array(16_000)),
   chunkPcm: vi.fn(() =>
     Array.from({ length: 4 }, (_, index) => ({
@@ -214,10 +216,15 @@ describe("transcribeVideo chunk resume", () => {
       onChunkComplete,
     });
 
-    expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), {
-      startIndex: 2,
-      startTimestamp: 30,
-    });
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(
+      file,
+      expect.any(AbortSignal),
+      {
+        startIndex: 2,
+        startTimestamp: 30,
+      },
+      undefined,
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledTimes(1);
@@ -248,7 +255,12 @@ describe("transcribeVideo chunk resume", () => {
       onChunkComplete,
     });
 
-    expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), undefined);
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(
+      file,
+      expect.any(AbortSignal),
+      undefined,
+      undefined,
+    );
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(onChunkComplete).toHaveBeenCalledTimes(2);
     expect(segments).toEqual([
@@ -317,7 +329,12 @@ describe("transcribeVideo chunk resume", () => {
 
     // OfflineAudioContext fallback decodes from time zero; only matching,
     // timestamp-aligned windows are reused and the unfinished tail is sent.
-    expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), undefined);
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(
+      file,
+      expect.any(AbortSignal),
+      { startIndex: 2, startTimestamp: 30 },
+      undefined,
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledWith({
@@ -387,10 +404,15 @@ describe("transcribeVideo chunk resume", () => {
       onChunkComplete,
     });
 
-    expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), {
-      startIndex: 1,
-      startTimestamp: 15,
-    });
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(
+      file,
+      expect.any(AbortSignal),
+      {
+        startIndex: 1,
+        startTimestamp: 15,
+      },
+      undefined,
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledTimes(2);
     expect(onChunkComplete).toHaveBeenCalledWith({

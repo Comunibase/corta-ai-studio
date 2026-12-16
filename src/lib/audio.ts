@@ -2,6 +2,9 @@
 
 export const SAMPLE_RATE = 16000;
 export const CHUNK_SECONDS = 15;
+// Passo 67: motor local usa bloco de 30s (janela cheia do Whisper);
+// Groq/servidor seguem em 15s.
+export const MOTOR_CHUNK_SECONDS = 30;
 
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
@@ -12,15 +15,25 @@ function throwIfAborted(signal?: AbortSignal): void {
  * mono buffer. This matters for long recordings when the browser decoded at a
  * rate other than 16 kHz.
  */
-export function audioBufferToMono16k(audio: Pick<AudioBuffer, "length" | "numberOfChannels" | "sampleRate" | "getChannelData">): Float32Array {
-  if (!Number.isFinite(audio.sampleRate) || audio.sampleRate <= 0 || audio.length <= 0 || audio.numberOfChannels <= 0) {
+export function audioBufferToMono16k(
+  audio: Pick<AudioBuffer, "length" | "numberOfChannels" | "sampleRate" | "getChannelData">,
+): Float32Array {
+  if (
+    !Number.isFinite(audio.sampleRate) ||
+    audio.sampleRate <= 0 ||
+    audio.length <= 0 ||
+    audio.numberOfChannels <= 0
+  ) {
     throw new RangeError("O áudio decodificado possui parâmetros inválidos.");
   }
 
   const ratio = audio.sampleRate / SAMPLE_RATE;
-  const outputLength = audio.sampleRate === SAMPLE_RATE ? audio.length : Math.floor(audio.length / ratio);
+  const outputLength =
+    audio.sampleRate === SAMPLE_RATE ? audio.length : Math.floor(audio.length / ratio);
   const output = new Float32Array(outputLength);
-  const channels = Array.from({ length: audio.numberOfChannels }, (_, channel) => audio.getChannelData(channel));
+  const channels = Array.from({ length: audio.numberOfChannels }, (_, channel) =>
+    audio.getChannelData(channel),
+  );
 
   const sampleAt = (index: number) => {
     let mixed = 0;
@@ -50,7 +63,8 @@ export async function decodeToMono(file: File, signal?: AbortSignal): Promise<Fl
   throwIfAborted(signal);
   const Ctx =
     window.OfflineAudioContext ||
-    (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
+    (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext })
+      .webkitOfflineAudioContext;
   const ctx = new Ctx(1, SAMPLE_RATE, SAMPLE_RATE);
   let audio: AudioBuffer;
   try {
@@ -63,7 +77,13 @@ export async function decodeToMono(file: File, signal?: AbortSignal): Promise<Fl
   return audioBufferToMono16k(audio);
 }
 
-export type AudioChunk = { index: number; start: number; end: number; samples: Float32Array; silent: boolean };
+export type AudioChunk = {
+  index: number;
+  start: number;
+  end: number;
+  samples: Float32Array;
+  silent: boolean;
+};
 
 export function chunkPcm(pcm: Float32Array, seconds = CHUNK_SECONDS): AudioChunk[] {
   if (!Number.isFinite(seconds) || seconds <= 0) {
