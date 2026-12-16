@@ -189,7 +189,7 @@ jobs:
           troca(c,'      : { startIndex: resumeIndex, startTimestamp: resumeTimestamp },\n  );',
                 '      : { startIndex: resumeIndex, startTimestamp: resumeTimestamp },\n    usarMotor ? MOTOR_CHUNK_SECONDS : undefined,\n  );')
           troca(c,'transcreverPeloMotor({ arquivo: blob, nomeArquivo: name, signal: sinal })',
-                '            transcreverPeloMotor({ arquivo: blob, nomeArquivo: name, signal: sinal, onProgresso: (percentual) =>\n              onProgress({\n                phase: "transcribing",\n                done: completed,\n                total: Math.max(discovered, completed),\n                message: `Transcrevendo o ${rotuloTrecho} no motor local... (${Math.round(percentual)}% do trecho)`,\n              })')
+                '            transcreverPeloMotor({ arquivo: blob, nomeArquivo: name, signal: sinal, onProgresso: (percentual) =>\n              onProgress({\n                phase: "transcribing",\n                done: completed,\n                total: Math.max(discovered, completed),\n                message: `Transcrevendo o ${rotuloTrecho} no motor local... (${Math.round(percentual)}% do trecho)`,\n              )})')
           ml='src/lib/motor-local.ts'
           if 'onProgresso' not in ler(ml):
               troca(ml,'export type TranscreverPeloMotorOpcoes = {\n  arquivo: Blob;\n  idioma?: string;\n  token?: string;\n  fetchFn?: typeof fetch;\n  signal?: AbortSignal;\n};',
