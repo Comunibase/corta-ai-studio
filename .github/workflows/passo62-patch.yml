@@ -184,7 +184,7 @@ jobs:
           # estado marcar palavra + inHookIntro
           rep('const [hookSegmentLoading', 'const [markNext, setMarkNext] = useState<"start" | "end">("start");\n  const markWord = (w: { start: number; end: number }) => { if (markNext === "start") { onChange({ ...clip, start: w.start }); setMarkNext("end"); } else { onChange({ ...clip, end: w.end }); setMarkNext("start"); } };\n  const [hookSegmentLoading')
           print('activeHookSegment defs', s.count('activeHookSegment'))
-          m = re.search(r'const activeHookSegment =[^;]+;', s)
+          m = re.search(r'const hookIntroRef = useRef\(false\);', s)
           print('activeHookSegment', m.group(0)[:200] if m else None)
           if m:
               s = s[:m.end()] + '\n  const inHookIntro = Boolean(activeHookSegment && hookIntroRef.current);' + s[m.end():]
@@ -192,9 +192,9 @@ jobs:
               rep('const hookIntroRef', 'const inHookIntro = Boolean(clip.hookSegment && hookIntroRef.current);\n  const hookIntroRef', obrig=False)
           # filtro da previa inclui efeito do gancho quando no trecho inicial
           print('filter imageFilterCss', s.count('imageFilterCss('))
-          rep('filter: imageFilterCss(previewAdjust)', 'filter: imageFilterCss(previewAdjust) + (inHookIntro ? " " + effectFilterCss(clip.hookEffect) : "")', obrig=False)
+          rep('filter: imageFilterCss(videoAdjust)', 'filter: imageFilterCss(videoAdjust) + (inHookIntro ? " " + effectFilterCss(clip.hookEffect) : "")', obrig=False)
           # overlay de efeito na previa + marca @/logo: apos o video principal nao e trivial; insere antes da legenda
-          rep('pointer-events-none absolute inset-x-0 z-20 flex justify-center px-3', 'absolute inset-x-0 z-20 flex cursor-grab touch-none justify-center px-3', obrig=False)
+          rep('pointer-events-none absolute inset-x-5 z-30 flex justify-center px-3', 'absolute inset-x-5 z-30 flex cursor-grab touch-none justify-center px-3', obrig=False)
           # arrastar legenda: handler no overlay da legenda
           m = re.search(r'(className=\{[^}]*cursor-grab[^}]*\})', s)
           print('caption overlay class', bool(m))
@@ -209,7 +209,7 @@ jobs:
               s = s[:ini] + bloco + s[ini:]
           # export: passa hookEffect e brandText (ancora hookSegment: nas opcoes)
           print('hookSegment: count', s.count('hookSegment:'))
-          rep('hookSegment: activeHookSegment,', 'hookSegment: activeHookSegment, hookEffect: clip.hookEffect, brandText: clip.brandText,', obrig=False)
+          rep('hookSegment: activeHookSegment ?? undefined,', 'hookSegment: activeHookSegment ?? undefined, hookEffect: clip.hookEffect, brandText: clip.brandText,', obrig=False)
           rep('hookSegment: clip.hookSegment,', 'hookSegment: clip.hookSegment, hookEffect: clip.hookEffect, brandText: clip.brandText,', obrig=False)
           # ---- modo celular simples ----
           rep('<TabsTrigger value="framing">', '<TabsTrigger value="framing" className="max-md:hidden" data-mobile-hide="enquadramento-duplicado">')
