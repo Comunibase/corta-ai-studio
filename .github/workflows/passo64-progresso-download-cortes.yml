@@ -1,0 +1,684 @@
+name: Passo 64 - progresso download e cortes
+
+on:
+  push:
+    branches:
+      - preview/novo-visual-roxo
+    paths:
+      - ".github/workflows/passo64-progresso-download-cortes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: passo64-progresso
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: preview/novo-visual-roxo
+      - uses: oven-sh/setup-bun@v2
+      - name: Aplicar progresso real no download e nos cortes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          def ler(p):
+              return Path(p).read_text(encoding="utf-8")
+
+          def gravar(p, t):
+              Path(p).write_text(t, encoding="utf-8")
+
+          def troca(p, antigo, novo, vezes=1):
+              texto = ler(p)
+              achados = texto.count(antigo)
+              if achados != vezes:
+                  sys.exit(f"ancora nao encontrada ({achados}x, esperado {vezes}x) em {p}: {antigo[:140]!r}")
+              gravar(p, texto.replace(antigo, novo))
+
+          def acrescenta(p, texto_novo, marcador):
+              texto = ler(p)
+              if marcador in texto:
+                  print(f"ja aplicado em {p}: {marcador}")
+                  return
+              gravar(p, texto.rstrip() + "\n\n" + texto_novo)
+
+          MOTOR = "corta-motor/motor.py"
+          if "progresso_download" in ler(MOTOR) and "onProgresso" in ler("src/lib/motor-local.ts"):
+              print("Passo 64 ja aplicado; nada a fazer.")
+              sys.exit(0)
+
+          # ---------- motor: progresso real do yt-dlp ----------
+          troca(MOTOR, "import tempfile\nimport time", "import tempfile\nimport threading\nimport time")
+          troca(MOTOR, "from urllib.parse import urlparse", "from urllib.parse import parse_qs, urlparse")
+          troca(MOTOR, 'VERSAO = "0.2.1"', 'VERSAO = "0.2.2"')
+
+          troca(MOTOR, '''def _rodar_yt_dlp(args: list[str], timeout: int) -> subprocess.CompletedProcess:
+              yt = caminho_binario("yt-dlp")
+              if not yt:
+                  raise ErroBaixarLink(
+                      "O yt-dlp não veio junto do motor. Baixe o motor de novo pelo site."
+                  )
+              try:
+                  return subprocess.run(
+                      [yt, *args], capture_output=True, text=True, timeout=timeout, check=False
+                  )
+              except subprocess.TimeoutExpired as exc:
+                  raise ErroBaixarLink(
+                      "Demorou demais para baixar esse vídeo. Tente de novo."
+                  ) from exc
+          ''', '''# Passo 64: progresso real do download de link. O site manda um
+          # progresso_id no POST /baixar-link e consulta GET /baixar-link/progresso
+          # enquanto espera; o motor guarda a ultima linha de progresso do yt-dlp
+          # (porcentagem/velocidade/ETA) para a barrinha do site.
+          _PROGRESSOS_DOWNLOAD: dict[str, dict] = {}
+          _PROGRESSOS_LOCK = threading.Lock()
+          _ID_PROGRESSO_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+          _PROGRESSO_YT_DLP_RE = re.compile(
+              r"\\[download\\]\\s+(?P<porcentagem>\\d+(?:\\.\\d+)?)%\\s+of\\s+~?\\s*"
+              r"(?P<tamanho>[\\d.]+\\s*[KMGT]?i?B)"
+              r"(?:\\s+at\\s+(?P<velocidade>[\\d.]+\\s*[KMGT]?i?B/s))?"
+              r"(?:\\s+ETA\\s+(?P<eta>\\d{1,2}:\\d{2}(?::\\d{2})?))?"
+          )
+
+
+          def _id_progresso_valido(id_progresso: object) -> str | None:
+              texto = str(id_progresso or "")
+              return texto if _ID_PROGRESSO_RE.match(texto) else None
+
+
+          def _registrar_progresso_download(id_progresso: str | None, **campos: object) -> None:
+              if not id_progresso:
+                  return
+              with _PROGRESSOS_LOCK:
+                  atual = _PROGRESSOS_DOWNLOAD.get(
+                      id_progresso,
+                      {
+                          "etapa": "consultando o link",
+                          "porcentagem": None,
+                          "velocidade": None,
+                          "eta": None,
+                          "tamanho": None,
+                          "concluido": False,
+                      },
+                  )
+                  atual.update(campos)
+                  _PROGRESSOS_DOWNLOAD[id_progresso] = atual
+                  while len(_PROGRESSOS_DOWNLOAD) > 20:
+                      _PROGRESSOS_DOWNLOAD.pop(next(iter(_PROGRESSOS_DOWNLOAD)))
+
+
+          def progresso_download(id_progresso: object) -> dict | None:
+              valido = _id_progresso_valido(id_progresso)
+              if not valido:
+                  return None
+              with _PROGRESSOS_LOCK:
+                  atual = _PROGRESSOS_DOWNLOAD.get(valido)
+                  return dict(atual) if atual else None
+
+
+          def _interpretar_linha_yt_dlp(linha: str) -> dict | None:
+              texto = linha.strip()
+              achado = _PROGRESSO_YT_DLP_RE.search(texto)
+              if achado:
+                  return {
+                      "etapa": "baixando o vídeo",
+                      "porcentagem": min(100.0, float(achado.group("porcentagem"))),
+                      "tamanho": achado.group("tamanho"),
+                      "velocidade": achado.group("velocidade"),
+                      "eta": achado.group("eta"),
+                      "concluido": False,
+                  }
+              if texto.startswith(("[Merger]", "[ExtractAudio]", "[FixupM4a]", "[VideoConvertor]")):
+                  return {"etapa": "juntando áudio e vídeo", "velocidade": None, "eta": None}
+              if texto.startswith("[download] Destination:"):
+                  return {"etapa": "baixando o vídeo"}
+              return None
+
+
+          def _rodar_yt_dlp(
+              args: list[str], timeout: int, id_progresso: str | None = None
+          ) -> subprocess.CompletedProcess:
+              yt = caminho_binario("yt-dlp")
+              if not yt:
+                  raise ErroBaixarLink(
+                      "O yt-dlp não veio junto do motor. Baixe o motor de novo pelo site."
+                  )
+              if not id_progresso:
+                  try:
+                      return subprocess.run(
+                          [yt, *args], capture_output=True, text=True, timeout=timeout, check=False
+                      )
+                  except subprocess.TimeoutExpired as exc:
+                      raise ErroBaixarLink(
+                          "Demorou demais para baixar esse vídeo. Tente de novo."
+                      ) from exc
+              # Com progresso: le a saida linha a linha (--newline) e publica
+              # porcentagem/velocidade/ETA enquanto o download acontece.
+              processo = subprocess.Popen(
+                  [yt, *args],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.STDOUT,
+                  text=True,
+                  errors="replace",
+              )
+              expirou = threading.Event()
+
+              def _matar() -> None:
+                  expirou.set()
+                  processo.kill()
+
+              temporizador = threading.Timer(timeout, _matar)
+              temporizador.start()
+              linhas: list[str] = []
+              try:
+                  assert processo.stdout is not None
+                  for linha in processo.stdout:
+                      linhas.append(linha)
+                      progresso = _interpretar_linha_yt_dlp(linha)
+                      if progresso:
+                          _registrar_progresso_download(id_progresso, **progresso)
+                  processo.wait()
+              finally:
+                  temporizador.cancel()
+              if expirou.is_set():
+                  raise ErroBaixarLink("Demorou demais para baixar esse vídeo. Tente de novo.")
+              return subprocess.CompletedProcess(processo.args, processo.returncode, "".join(linhas), "")
+          ''')
+
+          troca(MOTOR, "def baixar_video_do_link(valor_url: object, pasta_tmp: Path) -> tuple[Path, str]:", '''def baixar_video_do_link(
+              valor_url: object, pasta_tmp: Path, id_progresso: object = None
+          ) -> tuple[Path, str]:
+              id_valido = _id_progresso_valido(id_progresso)
+              _registrar_progresso_download(
+                  id_valido,
+                  etapa="consultando o link",
+                  porcentagem=None,
+                  velocidade=None,
+                  eta=None,
+                  tamanho=None,
+                  concluido=False,
+              )
+              try:
+                  arquivo, nome = _baixar_video_do_link(valor_url, pasta_tmp, id_valido)
+              except ErroBaixarLink:
+                  _registrar_progresso_download(
+                      id_valido, etapa="não deu para baixar", velocidade=None, eta=None, concluido=False
+                  )
+                  raise
+              _registrar_progresso_download(
+                  id_valido,
+                  etapa="download concluído",
+                  porcentagem=100.0,
+                  velocidade=None,
+                  eta=None,
+                  concluido=True,
+              )
+              return arquivo, nome
+
+
+          def _baixar_video_do_link(
+              valor_url: object, pasta_tmp: Path, id_progresso: str | None = None
+          ) -> tuple[Path, str]:''')
+
+          troca(MOTOR, '''    args = [
+          ''', '''    args = [
+          ''') if False else None
+          troca(MOTOR, '        "--no-playlist",\n        "--no-warnings",', '        "--no-playlist",\n        "--no-warnings",\n        "--newline",\n        "--progress",')
+          troca(MOTOR, "    resultado = _rodar_yt_dlp(args, TIMEOUT_LINK_DOWNLOAD_SEGUNDOS)", '''    _registrar_progresso_download(id_progresso, etapa="baixando o vídeo")
+              resultado = _rodar_yt_dlp(args, TIMEOUT_LINK_DOWNLOAD_SEGUNDOS, id_progresso=id_progresso)''')
+          troca(MOTOR, '                baixado, nome = baixar_video_do_link(payload.get("url"), pasta_tmp)', '''                baixado, nome = baixar_video_do_link(
+                      payload.get("url"), pasta_tmp, payload.get("progresso_id")
+                  )''')
+          troca(MOTOR, '''        if rota == "/diagnostico":
+              return self._responder(200, diagnostico())''', '''        if rota == "/baixar-link/progresso":
+              consulta = parse_qs(urlparse(self.path).query)
+              progresso = progresso_download((consulta.get("id") or [""])[0])
+              return self._responder(200, {"ok": True, "progresso": progresso})
+          if rota == "/diagnostico":
+              return self._responder(200, diagnostico())''')
+
+          # ---------- versao 0.2.2 alinhada ----------
+          troca("corta-motor/versao.txt", "(0, 2, 1, 0)", "(0, 2, 2, 0)")
+          troca("corta-motor/versao.txt", "0.2.1", "0.2.2")
+          troca("corta-motor/instalador.iss", "0.2.1", "0.2.2")
+          troca("AGENTS.md", "- Versao alinhada em 0.2.1", "- Versao alinhada em 0.2.2")
+          troca("AGENTS.md", "- So na branch preview", '''- Passo 64: barrinha com porcentagem real no download de link (motor le o
+            progresso do yt-dlp com --newline/--progress, guarda por progresso_id e
+            expoe GET /baixar-link/progresso?id=...; o site consulta a cada 700ms e
+            mostra barra + % + etapa + velocidade/ETA/tamanho quando o yt-dlp informa)
+            e porcentagem honesta nas etapas analise/transcricao/cortes do
+            ProgressPanel (etapas concluidas + blocos transcritos, sem estimar tempo).
+          - So na branch preview''')
+
+          # ---------- testes do motor ----------
+          troca("corta-motor/test_motor.py", "        def falso_yt_dlp(args, timeout):", "        def falso_yt_dlp(args, timeout, id_progresso=None):")
+          acrescenta("corta-motor/test_motor.py", '''class TestProgressoDownloadLink(unittest.TestCase):
+              def test_interpreta_linha_de_progresso_do_yt_dlp(self):
+                  progresso = motor._interpretar_linha_yt_dlp(
+                      "[download]  42.5% of   80.00MiB at    3.20MiB/s ETA 00:37"
+                  )
+                  self.assertEqual(progresso["etapa"], "baixando o vídeo")
+                  self.assertEqual(progresso["porcentagem"], 42.5)
+                  self.assertEqual(progresso["tamanho"], "80.00MiB")
+                  self.assertEqual(progresso["velocidade"], "3.20MiB/s")
+                  self.assertEqual(progresso["eta"], "00:37")
+
+              def test_interpreta_etapa_de_juntar_audio_e_video(self):
+                  progresso = motor._interpretar_linha_yt_dlp('[Merger] Merging formats into "x.mp4"')
+                  self.assertEqual(progresso["etapa"], "juntando áudio e vídeo")
+                  self.assertIsNone(motor._interpretar_linha_yt_dlp("[youtube] abc: Downloading webpage"))
+
+              def test_registra_e_consulta_progresso(self):
+                  motor._registrar_progresso_download(
+                      "teste-progresso-64", etapa="baixando o vídeo", porcentagem=42.5
+                  )
+                  atual = motor.progresso_download("teste-progresso-64")
+                  self.assertEqual(atual["porcentagem"], 42.5)
+                  self.assertIsNone(motor.progresso_download("id invalido!"))
+                  self.assertIsNone(motor.progresso_download("nunca-existiu-64"))
+
+              def test_rodar_yt_dlp_publica_progresso_enquanto_roda(self):
+                  import sys
+
+                  script = "print('[download]  42.5% of   80.00MiB at    3.20MiB/s ETA 00:37', flush=True)"
+                  with mock.patch.object(motor, "caminho_binario", return_value=sys.executable):
+                      resultado = motor._rodar_yt_dlp(
+                          ["-c", script], 10, id_progresso="teste-stream-64"
+                      )
+                  self.assertEqual(resultado.returncode, 0)
+                  atual = motor.progresso_download("teste-stream-64")
+                  self.assertEqual(atual["porcentagem"], 42.5)
+                  self.assertEqual(atual["eta"], "00:37")
+
+              def test_baixar_registra_concluido_e_erro(self):
+                  with mock.patch.object(
+                      motor, "_baixar_video_do_link", return_value=(Path("x.mp4"), "x.mp4")
+                  ):
+                      motor.baixar_video_do_link(
+                          "https://example.com/v", Path("."), "teste-concluido-64"
+                      )
+                  atual = motor.progresso_download("teste-concluido-64")
+                  self.assertTrue(atual["concluido"])
+                  self.assertEqual(atual["porcentagem"], 100.0)
+                  with mock.patch.object(
+                      motor, "_baixar_video_do_link", side_effect=motor.ErroBaixarLink("falhou")
+                  ):
+                      with self.assertRaises(motor.ErroBaixarLink):
+                          motor.baixar_video_do_link(
+                              "https://example.com/v", Path("."), "teste-erro-64"
+                          )
+                  self.assertEqual(
+                      motor.progresso_download("teste-erro-64")["etapa"], "não deu para baixar"
+                  )
+          ''', "TestProgressoDownloadLink")
+
+          # ---------- site: cliente do motor consulta o progresso ----------
+          ML = "src/lib/motor-local.ts"
+          troca(ML, '''export async function baixarVideoDoLink(
+            link: string,
+            opcoes: { token?: string; fetchFn?: typeof fetch } = {},
+          ): Promise<File> {
+            const url = validarLinkPublico(link);
+            if (!url) {
+              throw new Error("Cole um link público válido (YouTube, TikTok, Instagram ou X).");
+            }
+            const token = opcoes.token ?? lerTokenMotorLocal();
+            if (!token) {
+              throw new Error("Abra o motor local para baixar o vídeo pelo link.");
+            }
+            const fetchFn = opcoes.fetchFn ?? fetch;
+            let resp: Response;
+            try {
+              resp = await fetchFn(`${MOTOR_LOCAL_URL}/baixar-link`, {
+                method: "POST",
+                headers: { ...cabecalhosMotorLocal(token), "Content-Type": "application/json" },
+                body: JSON.stringify({ url }),
+                signal: AbortSignal.timeout(16 * 60_000),
+              });
+            } catch {
+              throw new Error(
+                "Não consegui falar com o motor para baixar o vídeo. Confira se ele está aberto e tente de novo.",
+              );
+            }
+            if (!resp.ok) {
+              let mensagem = `O motor respondeu ${resp.status} ao baixar o link.`;
+              try {
+                const dados = (await resp.json()) as { erro?: string };
+                if (dados.erro) mensagem = dados.erro;
+              } catch {
+                // mantém a mensagem padrão
+              }
+              throw new Error(mensagem);
+            }
+            const blob = await resp.blob();
+            const nome =
+              nomeDoContentDisposition(resp.headers.get("Content-Disposition")) ?? "video-baixado.mp4";
+            return new File([blob], nome, { type: blob.type || "video/mp4" });
+          }''', '''export type ProgressoDownloadLink = {
+            etapa: string;
+            porcentagem: number | null;
+            velocidade: string | null;
+            eta: string | null;
+            tamanho: string | null;
+            concluido: boolean;
+          };
+
+          export function normalizarProgressoDownload(dados: unknown): ProgressoDownloadLink | null {
+            if (!dados || typeof dados !== "object") return null;
+            const bruto = (dados as { progresso?: unknown }).progresso;
+            if (!bruto || typeof bruto !== "object") return null;
+            const registro = bruto as Record<string, unknown>;
+            const texto = (valor: unknown) =>
+              typeof valor === "string" && valor.trim() ? valor : null;
+            const numero =
+              typeof registro.porcentagem === "number" && Number.isFinite(registro.porcentagem)
+                ? Math.min(100, Math.max(0, registro.porcentagem))
+                : null;
+            return {
+              etapa: texto(registro.etapa) ?? "baixando o vídeo",
+              porcentagem: numero,
+              velocidade: texto(registro.velocidade),
+              eta: texto(registro.eta),
+              tamanho: texto(registro.tamanho),
+              concluido: registro.concluido === true,
+            };
+          }
+
+          export async function baixarVideoDoLink(
+            link: string,
+            opcoes: {
+              token?: string;
+              fetchFn?: typeof fetch;
+              onProgresso?: (progresso: ProgressoDownloadLink) => void;
+              intervaloProgressoMs?: number;
+            } = {},
+          ): Promise<File> {
+            const url = validarLinkPublico(link);
+            if (!url) {
+              throw new Error("Cole um link público válido (YouTube, TikTok, Instagram ou X).");
+            }
+            const token = opcoes.token ?? lerTokenMotorLocal();
+            if (!token) {
+              throw new Error("Abra o motor local para baixar o vídeo pelo link.");
+            }
+            const fetchFn = opcoes.fetchFn ?? fetch;
+            const progressoId = opcoes.onProgresso
+              ? (globalThis.crypto?.randomUUID?.() ??
+                `dl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`)
+              : null;
+            let consultar = progressoId !== null;
+            const acompanhar = (async () => {
+              while (consultar && progressoId) {
+                await new Promise((resolve) =>
+                  setTimeout(resolve, opcoes.intervaloProgressoMs ?? 700),
+                );
+                if (!consultar) break;
+                try {
+                  const respProgresso = await fetchFn(
+                    `${MOTOR_LOCAL_URL}/baixar-link/progresso?id=${encodeURIComponent(progressoId)}`,
+                    { headers: cabecalhosMotorLocal(token), signal: AbortSignal.timeout(5_000) },
+                  );
+                  if (respProgresso.ok) {
+                    const progresso = normalizarProgressoDownload(await respProgresso.json());
+                    if (progresso && consultar) opcoes.onProgresso?.(progresso);
+                  }
+                } catch {
+                  // Motor antigo sem progresso: o download segue sem barrinha real.
+                }
+              }
+            })();
+            let resp: Response;
+            try {
+              resp = await fetchFn(`${MOTOR_LOCAL_URL}/baixar-link`, {
+                method: "POST",
+                headers: { ...cabecalhosMotorLocal(token), "Content-Type": "application/json" },
+                body: JSON.stringify(progressoId ? { url, progresso_id: progressoId } : { url }),
+                signal: AbortSignal.timeout(16 * 60_000),
+              });
+            } catch {
+              throw new Error(
+                "Não consegui falar com o motor para baixar o vídeo. Confira se ele está aberto e tente de novo.",
+              );
+            } finally {
+              consultar = false;
+              void acompanhar;
+            }
+            if (!resp.ok) {
+              let mensagem = `O motor respondeu ${resp.status} ao baixar o link.`;
+              try {
+                const dados = (await resp.json()) as { erro?: string };
+                if (dados.erro) mensagem = dados.erro;
+              } catch {
+                // mantém a mensagem padrão
+              }
+              throw new Error(mensagem);
+            }
+            const blob = await resp.blob();
+            const nome =
+              nomeDoContentDisposition(resp.headers.get("Content-Disposition")) ?? "video-baixado.mp4";
+            if (progressoId) {
+              opcoes.onProgresso?.({
+                etapa: "download concluído",
+                porcentagem: 100,
+                velocidade: null,
+                eta: null,
+                tamanho: null,
+                concluido: true,
+              });
+            }
+            return new File([blob], nome, { type: blob.type || "video/mp4" });
+          }''')
+
+          acrescenta("src/lib/motor-local.test.ts", '''describe("progresso do download pelo link (Passo 64)", () => {
+            it("consulta /baixar-link/progresso e avisa porcentagem, velocidade e ETA", async () => {
+              const vistos: Array<{
+                porcentagem: number | null;
+                velocidade: string | null;
+                eta: string | null;
+              }> = [];
+              let corpoPost = "";
+              const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+                const endereco = String(input);
+                if (endereco.includes("/baixar-link/progresso")) {
+                  return new Response(
+                    JSON.stringify({
+                      ok: true,
+                      progresso: {
+                        etapa: "baixando o vídeo",
+                        porcentagem: 42.5,
+                        velocidade: "3.20MiB/s",
+                        eta: "00:37",
+                        tamanho: "80.00MiB",
+                        concluido: false,
+                      },
+                    }),
+                    { status: 200, headers: { "Content-Type": "application/json" } },
+                  );
+                }
+                corpoPost = String(init?.body ?? "");
+                await new Promise((resolve) => setTimeout(resolve, 40));
+                return new Response(new Blob(["video"], { type: "video/mp4" }), {
+                  status: 200,
+                  headers: { "Content-Disposition": 'attachment; filename="video.mp4"' },
+                });
+              });
+              const arquivo = await baixarVideoDoLink("https://www.youtube.com/watch?v=abc123", {
+                token: "token-teste",
+                fetchFn: fetchFn as unknown as typeof fetch,
+                intervaloProgressoMs: 5,
+                onProgresso: (progresso) => vistos.push(progresso),
+              });
+              expect(arquivo.name).toBe("video.mp4");
+              expect(JSON.parse(corpoPost).progresso_id).toBeTruthy();
+              expect(
+                vistos.some(
+                  (p) => p.porcentagem === 42.5 && p.velocidade === "3.20MiB/s" && p.eta === "00:37",
+                ),
+              ).toBe(true);
+              expect(vistos.at(-1)?.porcentagem).toBe(100);
+            });
+          });
+          ''', "progresso do download pelo link (Passo 64)")
+
+          # ---------- site: barrinha no download (index) ----------
+          IDX = "src/routes/index.tsx"
+          troca(IDX, "  baixarVideoDoLink,\n", "  baixarVideoDoLink,\n  type ProgressoDownloadLink,\n")
+          troca(IDX, "  const [linkBaixando, setLinkBaixando] = useState(false);", '''  const [linkBaixando, setLinkBaixando] = useState(false);
+            const [linkProgresso, setLinkProgresso] = useState<ProgressoDownloadLink | null>(null);''')
+          troca(IDX, '''    setLinkBaixando(true);
+              try {
+                const arquivo = await baixarVideoDoLink(youtubeUrl);''', '''    setLinkBaixando(true);
+              setLinkProgresso(null);
+              try {
+                const arquivo = await baixarVideoDoLink(youtubeUrl, {
+                  onProgresso: setLinkProgresso,
+                });''')
+          troca(IDX, "      setLinkBaixando(false);", '''      setLinkBaixando(false);
+              setLinkProgresso(null);''')
+          troca(IDX, '{linkBaixando ? "Baixando o vídeo…" : "Baixar e analisar"}', '''{linkBaixando
+                      ? linkProgresso?.porcentagem != null
+                        ? `Baixando o vídeo… ${Math.floor(linkProgresso.porcentagem)}%`
+                        : "Baixando o vídeo…"
+                      : "Baixar e analisar"}''')
+          troca(IDX, "                  {youtubeUrl.trim() && !validarLinkPublico(youtubeUrl) ? (", '''                  {linkBaixando && (
+                      <div className="mt-3 space-y-2" role="status" aria-live="polite">
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>
+                            {linkProgresso?.etapa ?? "consultando o link"}
+                            {linkProgresso?.concluido ? "" : "…"}
+                          </span>
+                          <span className="text-sm font-semibold text-foreground">
+                            {linkProgresso?.porcentagem != null
+                              ? `${Math.floor(linkProgresso.porcentagem)}%`
+                              : "…"}
+                          </span>
+                        </div>
+                        <div
+                          className={`h-2.5 overflow-hidden rounded-full bg-muted ${
+                            linkProgresso?.porcentagem == null ? "animate-pulse" : ""
+                          }`}
+                          role="progressbar"
+                          aria-label="Progresso do download do vídeo"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.floor(linkProgresso?.porcentagem ?? 0)}
+                        >
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-500"
+                            style={{ width: `${linkProgresso?.porcentagem ?? 0}%` }}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {linkProgresso?.porcentagem != null
+                            ? [
+                                linkProgresso.tamanho ? `de ${linkProgresso.tamanho}` : null,
+                                linkProgresso.velocidade,
+                                linkProgresso.eta ? `faltam ${linkProgresso.eta}` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || "baixando pelo motor local"
+                            : "O motor está consultando o vídeo; a porcentagem aparece quando o download começa."}
+                        </p>
+                      </div>
+                    )}
+                    {youtubeUrl.trim() && !validarLinkPublico(youtubeUrl) ? (''')
+
+          # ---------- site: porcentagem honesta nas etapas (ProgressPanel) ----------
+          PP = "src/components/corta/ProgressPanel.tsx"
+          troca(PP, "export function ProgressPanel", '''/**
+           * Porcentagem honesta da analise: etapas concluidas (1/3 cada) mais os
+           * blocos ja transcritos dentro da transcricao. Nao estima tempo: na
+           * decodificacao fica em 0% e procurando cortes fica em 67% (2 de 3).
+           */
+          export function porcentagemAnalise(
+            stage: ProgressStage,
+            done: number,
+            total: number,
+          ): number {
+            const current = STEPS.findIndex((s) => s.key === stage);
+            const fracaoTranscricao =
+              stage === "transcribing" && total > 0 ? Math.min(1, Math.max(0, done / total)) : 0;
+            return Math.round(((current + fracaoTranscricao) / STEPS.length) * 100);
+          }
+
+          export function ProgressPanel''')
+          troca(PP, '''  const completedFraction = current / STEPS.length;
+            const transcribeFraction =
+              stage === "transcribing" && total > 0 ? done / total / STEPS.length : 0;
+            const barWidth = (completedFraction + transcribeFraction) * 100;''', "  const barWidth = porcentagemAnalise(stage, done, total);")
+          troca(PP, '''      <p className="text-sm font-semibold text-foreground">
+            {label}
+            <span className="ml-2 font-normal text-muted-foreground">({formatClock(elapsedSec)})</span>
+          </p>''', '''      <div className="flex items-baseline justify-between gap-3">
+            <p className="text-sm font-semibold text-foreground">
+              {label}
+              <span className="ml-2 font-normal text-muted-foreground">
+                ({formatClock(elapsedSec)})
+              </span>
+            </p>
+            <span className="text-lg font-bold tabular-nums text-foreground">{barWidth}%</span>
+          </div>''')
+          troca(PP, '<div className="h-1.5 overflow-hidden rounded-full bg-muted">', '''<div
+            className="h-2.5 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-label="Progresso da análise"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={barWidth}
+          >''')
+          troca(PP, "{done}/{total} blocos", "{pct}% · {done}/{total} blocos")
+          troca(PP, "Mantenha esta aba aberta. A análise roda no seu computador.", "Mantenha esta aba aberta. A análise roda no seu computador. A porcentagem avança pelas etapas concluídas e pelos blocos transcritos — ela não é uma estimativa de tempo.")
+
+          if not Path("src/components/corta/ProgressPanel.test.ts").exists():
+              gravar("src/components/corta/ProgressPanel.test.ts", '''import { describe, expect, it } from "vitest";
+          import { porcentagemAnalise } from "./ProgressPanel";
+
+          describe("porcentagemAnalise (Passo 64)", () => {
+            it("nao finge porcentagem na decodificacao", () => {
+              expect(porcentagemAnalise("decoding", 0, 0)).toBe(0);
+            });
+
+            it("avanca pelos blocos transcritos", () => {
+              expect(porcentagemAnalise("transcribing", 0, 10)).toBe(33);
+              expect(porcentagemAnalise("transcribing", 5, 10)).toBe(50);
+              expect(porcentagemAnalise("transcribing", 10, 10)).toBe(67);
+            });
+
+            it("procurando cortes fica em 67% (2 de 3 etapas concluidas)", () => {
+              expect(porcentagemAnalise("finding", 0, 0)).toBe(67);
+            });
+          });
+          ''')
+
+          print("Passo 64 aplicado.")
+          PY
+      - name: Testes do motor
+        run: python3 -m unittest discover -s corta-motor -p 'test_*.py' -v
+      - name: Instalar dependencias do site
+        run: bun install --frozen-lockfile
+      - name: Formatar, lint, typecheck, testes e build do site
+        run: |
+          bunx prettier --write src/lib/motor-local.ts src/lib/motor-local.test.ts src/routes/index.tsx src/components/corta/ProgressPanel.tsx src/components/corta/ProgressPanel.test.ts
+          bun run lint
+          bun run typecheck
+          bun run test
+          bun run build
+      - name: Commit na preview
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "sem mudancas para commitar"
+            exit 0
+          fi
+          git commit -m "Passo 64: barrinha com porcentagem no download e nos cortes"
+          git push origin HEAD:preview/novo-visual-roxo
