@@ -254,7 +254,7 @@ jobs:
               )
               texto = trocar(
                   texto,
-                  "    providerMessage: string | null = null,\n  ) {",
+                  "      providerMessage?: string | null;",
                   "      providerMessage?: string | null;\n"
                   "      model?: GroqWhisperModel | null;\n"
                   "      providerCode?: string | null;",
