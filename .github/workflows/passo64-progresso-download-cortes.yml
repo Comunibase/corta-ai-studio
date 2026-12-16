@@ -340,16 +340,16 @@ jobs:
             const registro = bruto as Record<string, unknown>;
             const texto = (valor: unknown) => (typeof valor === "string" && valor.trim() ? valor : null);
             const numero =
-              typeof registro.porcentagem === "number" && Number.isFinite(registro.porcentagem)
-                ? Math.min(100, Math.max(0, registro.porcentagem))
+              typeof registro["porcentagem"] === "number" && Number.isFinite(registro["porcentagem"])
+                ? Math.min(100, Math.max(0, registro["porcentagem"]))
                 : null;
             return {
-              etapa: texto(registro.etapa) ?? "baixando o vídeo",
+              etapa: texto(registro["etapa"]) ?? "baixando o vídeo",
               porcentagem: numero,
-              velocidade: texto(registro.velocidade),
-              eta: texto(registro.eta),
-              tamanho: texto(registro.tamanho),
-              concluido: registro.concluido === true,
+              velocidade: texto(registro["velocidade"]),
+              eta: texto(registro["eta"]),
+              tamanho: texto(registro["tamanho"]),
+              concluido: registro["concluido"] === true,
             };
           }
 
@@ -562,10 +562,10 @@ jobs:
             if (!body || typeof body !== "object") return body;
             const clone = JSON.parse(JSON.stringify(body)) as Record<string, unknown>;
             const generationConfig = clone.generationConfig as Record<string, unknown> | undefined;
-            const thinkingConfig = generationConfig?.thinkingConfig as Record<string, unknown> | undefined;
-            if (model.startsWith("gemini-2.5") && thinkingConfig?.thinkingLevel !== undefined) {
-              delete thinkingConfig.thinkingLevel;
-              thinkingConfig.thinkingBudget = 0;
+            const thinkingConfig = generationConfig?.["thinkingConfig"] as Record<string, unknown> | undefined;
+            if (model.startsWith("gemini-2.5") && thinkingConfig?.["thinkingLevel"] !== undefined) {
+              delete thinkingConfig["thinkingLevel"];
+              thinkingConfig["thinkingBudget"] = 0;
             }
             return clone;
           }
@@ -580,9 +580,9 @@ jobs:
             apiKey: string;
             body: unknown | ((model: string) => unknown);
             fetcher?: typeof fetch;
-            signal?: AbortSignal;
+            signal?: AbortSignal | undefined;
             timeoutMs?: number;
-            onModel?: (event: GeminiModelEvent) => void;
+            onModel?: ((event: GeminiModelEvent) => void) | undefined;
             models?: readonly string[];
             waitMs?: number;
             sleep?: (ms: number) => Promise<void>;
@@ -636,7 +636,7 @@ jobs:
             }
             throw new GeminiFreeModelsExhaustedError(attempts);
           }
-          export function comRodizioGemini(fetcher: typeof fetch, options: { timeoutMs?: number; onModel?: (event: GeminiModelEvent) => void; models?: readonly string[]; waitMs?: number; sleep?: (ms: number) => Promise<void> } = {}): typeof fetch {
+          export function comRodizioGemini(fetcher: typeof fetch, options: { timeoutMs?: number; onModel?: ((event: GeminiModelEvent) => void) | undefined; models?: readonly string[]; waitMs?: number; sleep?: (ms: number) => Promise<void> } = {}): typeof fetch {
             return (async (input: RequestInfo | URL, init?: RequestInit) => {
               const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
               if (!url.includes(":generateContent")) return fetcher(input, init);
@@ -668,9 +668,9 @@ jobs:
               const result = await fetchGeminiGenerateContent({ apiKey: "chave-do-usuario", body: { contents: [] }, fetcher: fetcher as unknown as typeof fetch, waitMs: 1, sleep: async () => {}, onModel: (event) => events.push(event) });
               expect(result.model).toBe("gemini-3.1-flash-lite");
               expect(fetcher).toHaveBeenCalledTimes(2);
-              expect(String(fetcher.mock.calls[0][0])).toContain("gemini-3.5-flash-lite");
-              expect(String(fetcher.mock.calls[1][0])).toContain("gemini-3.1-flash-lite");
-              expect(fetcher.mock.calls[1][1].headers["x-goog-api-key"]).toBe("chave-do-usuario");
+              expect(String(fetcher.mock.calls[0]?.[0])).toContain("gemini-3.5-flash-lite");
+              expect(String(fetcher.mock.calls[1]?.[0])).toContain("gemini-3.1-flash-lite");
+              expect(fetcher.mock.calls[1]?.[1]?.headers["x-goog-api-key"]).toBe("chave-do-usuario");
               expect(events.map((e) => e.reason)).toEqual(["inicio", "limite"]);
             });
             it("troca de modelo quando demora (timeout por modelo)", async () => {
@@ -691,13 +691,13 @@ jobs:
             });
             it("ajusta thinkingLevel para thinkingBudget no Gemini 2.5", () => {
               const body = adjustGeminiBodyForModel({ generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } } }, "gemini-2.5-flash-lite") as { generationConfig: { thinkingConfig: Record<string, unknown> } };
-              expect(body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+              expect(body["generationConfig"].thinkingConfig).toEqual({ thinkingBudget: 0 });
             });
           });
           ''')
           CS = "src/lib/gemini-clip-selection.ts"
           prepend_import(CS, 'import { comRodizioGemini, GeminiFreeModelsExhaustedError, type GeminiModelEvent } from "./gemini-models";')
-          troca_regex(CS, r"export interface GeminiClipSelectionOptions \{", "export interface GeminiClipSelectionOptions {\n  onModel?: (event: GeminiModelEvent) => void;")
+          troca_regex(CS, r"export interface GeminiClipSelectionOptions \{", "export interface GeminiClipSelectionOptions {\n  onModel?: ((event: GeminiModelEvent) => void) | undefined;")
           troca(CS, "const response = await fetcher(", "const response = await comRodizioGemini(fetcher, { timeoutMs: 30_000, onModel: options.onModel })(")
           troca(CS, "if (isGeminiTimeoutError(error)) {", '''if (error instanceof GeminiFreeModelsExhaustedError) {
                 attempts.push(`modelos gratuitos esgotados: ${error.attempts.map((a) => a.model).join(", ")}`);
