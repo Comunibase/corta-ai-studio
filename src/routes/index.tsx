@@ -522,6 +522,54 @@ function Index() {
     }
   };
 
+  const handleManualJob = async (job: LocalJob) => {
+    if (phase.kind === "processing") return;
+    const file = new File([job.file], job.fileName, {
+      type: job.file.type || "video/mp4",
+    });
+    const clip: Clip = {
+      id: createLocalProjectId(),
+      title: "Corte manual",
+      hook: "",
+      start: 0,
+      end: Math.max(1, Math.min(job.duration || 60, 90)),
+      score: 0,
+      reason: "Criado manualmente, sem depender da transcrição.",
+      hashtags: [],
+      layout: "dividida",
+    };
+    const id = createLocalProjectId();
+    await saveLocalProject({
+      id,
+      name: job.fileName,
+      fileName: job.fileName,
+      file,
+      duration: job.duration,
+      goal: job.goal,
+      segments: job.segments ?? [],
+      clips: [clip],
+      activeId: clip.id,
+      updatedAt: Date.now(),
+    });
+    currentProjectId.current = id;
+    currentJobId.current = null;
+    if (src) URL.revokeObjectURL(src);
+    setSrc(URL.createObjectURL(file));
+    setCurrentFile(file);
+    setFileName(job.fileName);
+    setDuration(job.duration);
+    setGoal(job.goal);
+    setSegments(job.segments ?? []);
+    setTranscript("");
+    setClips([clip]);
+    setActiveId(clip.id);
+    setPhase({ kind: "results" });
+    await deleteLocalJob(job.id).catch(() => undefined);
+    await refreshSavedProjects();
+    await refreshSavedJobs();
+    toast.success("Corte manual criado em tela dividida. Ajuste no editor.");
+  };
+
   const handleSaveProject = async () => {
     if (phase.kind !== "results" || !clips.length) return;
     const parsedYouTube = currentFile ? null : parseYouTubeUrl(youtubeUrl);
@@ -2352,7 +2400,7 @@ function Index() {
                         <p className="mt-1 text-sm text-muted-foreground">
                           Os arquivos e pontos de retomada ficam somente neste navegador. Se a
                           transcrição já terminou, ela é reaproveitada; caso contrário, a análise
-                          recomeça pela etapa de áudio.
+                          recomeça pela etapa de áudio — ou edite manualmente, sem depender da fala.
                         </p>
                       </div>
                       <div className="mt-4 grid min-w-0 max-w-full grid-cols-1 gap-3 md:grid-cols-2">
@@ -2405,7 +2453,16 @@ function Index() {
                                 : job.status === "ready"
                                   ? "Abrir resultados"
                                   : "Retomar"}
-                            </Button>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="min-h-11 shrink-0 rounded-lg px-3"
+                      disabled={phaseIsProcessing}
+                      onClick={() => void handleManualJob(job)}
+                    >
+                      Editar manualmente
+                    </Button>
                             <button
                               aria-label={`Excluir análise de ${job.fileName}`}
                               title={
