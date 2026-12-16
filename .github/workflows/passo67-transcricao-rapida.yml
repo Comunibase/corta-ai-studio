@@ -221,7 +221,7 @@ jobs:
               teste=textwrap.dedent('''
                   class Passo67TranscricaoRapida(unittest.TestCase):
                       def test_progresso_por_segmento_e_parametros_rapidos(self):
-                          import sys, types
+                          import os, sys, types; from unittest import mock
                           from types import SimpleNamespace
                           capturado = {}
                           class ModeloFalso:
@@ -247,7 +247,7 @@ jobs:
                           self.assertEqual(capturado["beam_size"], 2); self.assertFalse(capturado["vad_filter"])
                           self.assertTrue(capturado["condition_on_previous_text"])
                           self.assertEqual(motor._consultar_progresso_transcricao("teste67")["percentual"], 100.0)
-                      def test_threads_respeita_ambiente(self):
+                      def test_threads_respeita_ambiente(self):                        import os; from unittest import mock
                           with mock.patch.dict(os.environ, {"CORTA_MOTOR_THREADS": "3"}):
                               self.assertEqual(motor._threads_cpu_whisper(), 3)
               ''')
