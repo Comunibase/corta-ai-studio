@@ -560,7 +560,7 @@ function Index() {
     setDuration(job.duration);
     setGoal(job.goal);
     setSegments(job.segments ?? []);
-    setTranscript("");
+    
     setClips([clip]);
     setActiveId(clip.id);
     setPhase({ kind: "results" });
