@@ -254,10 +254,10 @@ jobs:
               )
               texto = trocar(
                   texto,
-                  "      providerMessage?: string | null;",
-                  "      providerMessage?: string | null;\n"
-                  "      model?: GroqWhisperModel | null;\n"
-                  "      providerCode?: string | null;",
+                  "details: { stage?: string; providerMessage?: string | null; retryAfterMs?: number | null } = {},",
+                  "details: { stage?: string; providerMessage?: string | null; retryAfterMs?: number | null; model?: GroqWhisperModel | null; providerCode?: string | null } = {},",
+                  ""
+                  ""
                   "construtor do erro",
               )
               texto = trocar(
