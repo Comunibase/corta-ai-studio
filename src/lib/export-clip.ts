@@ -66,7 +66,7 @@ export function getSupportedExportMimes(isSupported: (mime: string) => boolean):
     "video/webm;codecs=vp8,opus",
     "video/webm",
   ];
-  return opts.filter((mime) => {
+  return options.filter((mime) => {
     try { return isSupported(mime); } catch { return false; }
   });
 }
