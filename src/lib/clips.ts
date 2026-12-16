@@ -156,7 +156,7 @@ export function normalizeVideoAdjust(value: unknown): VideoAdjust {
     foregroundScale: clampVideoAdjustNumber(raw["foregroundScale"], 50, 100, DEFAULT_VIDEO_ADJUST.foregroundScale),
     blurStrength: clampVideoAdjustNumber(raw["blurStrength"], 0, 60, DEFAULT_VIDEO_ADJUST.blurStrength),
     backgroundDarken: clampVideoAdjustNumber(raw["backgroundDarken"], 0, 80, DEFAULT_VIDEO_ADJUST.backgroundDarken),
-    brightness: clampVideoAdjustNumber(raw["brightness"], 50, 150, DEFAULT_VIDEO_ADJUST.brightness), contrast: clampVideoAdjustNumber(raw["contrast"], 50, 150, DEFAULT_VIDEO_ADJUST.contrast), saturation: clampVideoAdjustNumber(raw["saturation"], 0, 200, DEFAULT_VIDEO_ADJUST.saturation), speed: clampVideoAdjustNumber(raw["speed"], 0.5, 2, DEFAULT_VIDEO_ADJUST.speed), ...(color ? { backgroundColor: color } : {}),
+    brightness: clampVideoAdjustNumber(raw["brightness"], 50, 150, DEFAULT_VIDEO_ADJUST.brightness), contrast: clampVideoAdjustNumber(raw["contrast"], 50, 150, DEFAULT_VIDEO_ADJUST.contrast), saturation: clampVideoAdjustNumber(raw["saturation"], 0, 200, DEFAULT_VIDEO_ADJUST.saturation), speed: clampVideoAdjustNumber(raw["speed"], 0.5, 2, DEFAULT_VIDEO_ADJUST.speed), ...(color ? { backgroundColor: color } : {}), ...(["none", "pb", "sombrio", "filme-antigo", "vinheta", "grao", "glitch", "zoom-impacto"].includes(raw["effect"] as string) ? { effect: raw["effect"] as ImageEffect } : {}),
   };
 }
 export function videoAdjustScale(adjust: VideoAdjust, mode: VideoMode): number {

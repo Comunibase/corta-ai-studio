@@ -58,3 +58,8 @@ export function drawEffectOverlay(ctx: CanvasRenderingContext2D, w: number, h: n
   }
   ctx.restore();
 }
+
+/** Toque repetido no efeito ativo desliga (volta para "none"); outro efeito troca direto. */
+export function toggleImageEffect(current: ImageEffect, next: ImageEffect): ImageEffect {
+  return next !== "none" && current === next ? "none" : next;
+}

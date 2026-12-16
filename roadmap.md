@@ -293,3 +293,10 @@
 - [x] QA real no preview Lovable: lote `Horizontal · 16:9` em 720p concluiu 5/5 cortes, 0 falhas; os cinco resultados foram persistidos como `MP4`/`.mp4`.
 - [x] Commit [56d19cc](https://github.com/Comunibase/corta-ai-studio/commit/56d19cc04b6b6098fe44b28b64b8964478604a04) aguarda a limpeza de mídia/AudioContext entre exportações; CI push [48368800714](https://github.com/Comunibase/corta-ai-studio/actions/runs/48368800714) e PR [48368817788](https://github.com/Comunibase/corta-ai-studio/actions/runs/48368817788) verdes.
 - [ ] Reprodução em player independente e Android permanecem pendentes; percentuais não mudam.
+## Passo 66b — pendências da avaliação humana — 16/12/2026
+
+- [x] Efeito Preto e branco (e demais efeitos de imagem/gancho) alterna ao tocar de novo no efeito ativo; causa raiz corrigida em `normalizeVideoAdjust`, que descartava `effect`.
+- [x] Com tela dividida ativa (modo exclusivo, sem sobreposição), zoom/posição gerais da cena e do vídeo ficam ocultos; ajuste só em cada metade.
+- [x] Teste mobile (390x844, toque) no editor: arrastar na prévia, sliders, Preto e branco liga/desliga/religa e tela dividida sem duplicados.
+- [x] Exportação final conferida com vídeo de 15 s: arquivo 1080x1920, ~15,3 s, com áudio; saturação média do quadro ~1,1 (preto e branco aplicado). No Chromium de teste o contêiner foi WebM/VP9+Opus; MP4 depende do suporte do navegador.
+- Limite honesto: teste em emulação mobile/Chromium local, não em aparelho físico; prévia fixa pode interceptar toques em botões rolados para baixo dela.
