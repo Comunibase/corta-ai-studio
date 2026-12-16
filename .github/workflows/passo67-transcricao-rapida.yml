@@ -367,7 +367,7 @@ jobs:
       - name: Build do motor novo (artefato, sem publicar)
         shell: pwsh
         run: |
-          python -m pip install -q -r corta-motor/requirements.txt -r corta-motor/requirements-transcricao.txt pyinstaller
+          python -m pip install -q -r corta-motor/requirements-transcricao.txt pyinstaller
           pyinstaller --onefile --name corta-motor --collect-all faster_whisper --collect-all ctranslate2 corta-motor/motor.py
           Get-ChildItem dist
       - uses: actions/upload-artifact@v4
