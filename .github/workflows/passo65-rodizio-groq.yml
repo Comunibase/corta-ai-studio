@@ -674,7 +674,7 @@ jobs:
               );
               await vi.advanceTimersByTimeAsync(180_000);
               const resultado = await promessa;
-              const { modelos, chaves } = modelosEChaves(fetchMock);
+              const { modelos, chaves } = modelosEChaves(fetchMock); expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([]);
               expect(modelos).toEqual([
                 "whisper-large-v3-turbo",
                 "whisper-large-v3",
