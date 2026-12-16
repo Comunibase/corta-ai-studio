@@ -87,7 +87,17 @@ export type ExportarPeloMotorOpcoes = {
   saturacao?: number | undefined;
   velocidade?: number | undefined;
   cenas?: string | undefined;
-  cenaLayout?: string | undefined; divididaAjuste?: { splitTopOffsetX?: number | undefined; splitTopOffsetY?: number | undefined; splitTopZoom?: number | undefined; splitBottomOffsetX?: number | undefined; splitBottomOffsetY?: number | undefined; splitBottomZoom?: number | undefined } | undefined;
+  cenaLayout?: string | undefined;
+  divididaAjuste?:
+    | {
+        splitTopOffsetX?: number | undefined;
+        splitTopOffsetY?: number | undefined;
+        splitTopZoom?: number | undefined;
+        splitBottomOffsetX?: number | undefined;
+        splitBottomOffsetY?: number | undefined;
+        splitBottomZoom?: number | undefined;
+      }
+    | undefined;
   cenaTitulo?: string | undefined;
   ganchoFundo?: string | undefined;
   ganchoTexto?: string | undefined;
@@ -121,7 +131,13 @@ export async function exportarPeloMotor(opcoes: ExportarPeloMotorOpcoes): Promis
   corpo.append("saturacao", String(opcoes.saturacao ?? 100));
   corpo.append("velocidade", String(opcoes.velocidade ?? 1));
   if (opcoes.cenas) corpo.append("cenas", opcoes.cenas);
-  if (opcoes.cenaLayout) corpo.append("cenaLayout", opcoes.cenaLayout); corpo.append("splitTopOffsetX", String(opcoes.divididaAjuste?.splitTopOffsetX ?? 0)); corpo.append("splitTopOffsetY", String(opcoes.divididaAjuste?.splitTopOffsetY ?? 0)); corpo.append("splitTopZoom", String(opcoes.divididaAjuste?.splitTopZoom ?? 1)); corpo.append("splitBottomOffsetX", String(opcoes.divididaAjuste?.splitBottomOffsetX ?? 0)); corpo.append("splitBottomOffsetY", String(opcoes.divididaAjuste?.splitBottomOffsetY ?? 0)); corpo.append("splitBottomZoom", String(opcoes.divididaAjuste?.splitBottomZoom ?? 1));
+  if (opcoes.cenaLayout) corpo.append("cenaLayout", opcoes.cenaLayout);
+  corpo.append("splitTopOffsetX", String(opcoes.divididaAjuste?.splitTopOffsetX ?? 0));
+  corpo.append("splitTopOffsetY", String(opcoes.divididaAjuste?.splitTopOffsetY ?? 0));
+  corpo.append("splitTopZoom", String(opcoes.divididaAjuste?.splitTopZoom ?? 1));
+  corpo.append("splitBottomOffsetX", String(opcoes.divididaAjuste?.splitBottomOffsetX ?? 0));
+  corpo.append("splitBottomOffsetY", String(opcoes.divididaAjuste?.splitBottomOffsetY ?? 0));
+  corpo.append("splitBottomZoom", String(opcoes.divididaAjuste?.splitBottomZoom ?? 1));
   if (opcoes.cenaTitulo) corpo.append("cenaTitulo", opcoes.cenaTitulo);
   if (opcoes.ganchoFundo) corpo.append("ganchoFundo", opcoes.ganchoFundo);
   if (opcoes.ganchoTexto) corpo.append("ganchoTexto", opcoes.ganchoTexto);
@@ -402,38 +418,115 @@ function nomeDoArquivoBaixado(resp: Response): string {
  * Passo 55: pede ao motor local para baixar o vídeo do link e devolve
  * o arquivo pronto para o fluxo normal de vídeo local.
  */
+export type ProgressoDownloadLink = {
+  etapa: string;
+  porcentagem: number | null;
+  velocidade: string | null;
+  eta: string | null;
+  tamanho: string | null;
+  concluido: boolean;
+};
+
+export function normalizarProgressoDownload(dados: unknown): ProgressoDownloadLink | null {
+  if (!dados || typeof dados !== "object") return null;
+  const bruto = (dados as { progresso?: unknown }).progresso;
+  if (!bruto || typeof bruto !== "object") return null;
+  const registro = bruto as Record<string, unknown>;
+  const texto = (valor: unknown) => (typeof valor === "string" && valor.trim() ? valor : null);
+  const numero =
+    typeof registro["porcentagem"] === "number" && Number.isFinite(registro["porcentagem"])
+      ? Math.min(100, Math.max(0, registro["porcentagem"]))
+      : null;
+  return {
+    etapa: texto(registro["etapa"]) ?? "baixando o vídeo",
+    porcentagem: numero,
+    velocidade: texto(registro["velocidade"]),
+    eta: texto(registro["eta"]),
+    tamanho: texto(registro["tamanho"]),
+    concluido: registro["concluido"] === true,
+  };
+}
+
 export async function baixarVideoDoLink(
   link: string,
-  opcoes: { token?: string; fetchFn?: typeof fetch } = {},
+  opcoes: {
+    token?: string;
+    fetchFn?: typeof fetch;
+    onProgresso?: (progresso: ProgressoDownloadLink) => void;
+    intervaloProgressoMs?: number;
+  } = {},
 ): Promise<File> {
   const url = validarLinkPublico(link);
-  if (!url) throw new Error("Cole um link de vídeo válido.");
+  if (!url) throw new Error("Cole um link público válido (YouTube, TikTok, Instagram ou X).");
   const token = opcoes.token ?? lerTokenMotorLocal();
-  if (!token) {
-    throw new Error("Pareie o motor no PC para baixar vídeos de link.");
-  }
+  if (!token) throw new Error("Abra o motor local para baixar o vídeo pelo link.");
+  const fetchFn = opcoes.fetchFn ?? fetch;
+  const progressoId = opcoes.onProgresso
+    ? (globalThis.crypto?.randomUUID?.() ??
+      `dl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`)
+    : null;
+  let consultar = progressoId !== null;
+  const acompanhar = (async () => {
+    while (consultar && progressoId) {
+      await new Promise((resolve) => setTimeout(resolve, opcoes.intervaloProgressoMs ?? 700));
+      if (!consultar) break;
+      try {
+        const respProgresso = await fetchFn(
+          `${MOTOR_LOCAL_URL}/baixar-link/progresso?id=${encodeURIComponent(progressoId)}`,
+          { headers: cabecalhosMotorLocal(token), signal: AbortSignal.timeout(5_000) },
+        );
+        if (respProgresso.ok) {
+          const progresso = normalizarProgressoDownload(await respProgresso.json());
+          if (progresso && consultar) opcoes.onProgresso?.(progresso);
+        }
+      } catch {
+        // Motor antigo sem progresso: o download segue sem barrinha real.
+      }
+    }
+  })();
   let resp: Response;
   try {
-    resp = await (opcoes.fetchFn ?? fetch)(`${MOTOR_LOCAL_URL}/baixar-link`, {
+    resp = await fetchFn(`${MOTOR_LOCAL_URL}/baixar-link`, {
       method: "POST",
-      headers: { "content-type": "application/json", ...cabecalhosMotorLocal(token) },
-      body: JSON.stringify({ url }),
+      headers: { ...cabecalhosMotorLocal(token), "Content-Type": "application/json" },
+      body: JSON.stringify(progressoId ? { url, progresso_id: progressoId } : { url }),
       signal: AbortSignal.timeout(16 * 60_000),
     });
   } catch {
     throw new Error(
-      "Não consegui falar com o motor no PC. Confira se ele está aberto e tente de novo.",
+      "Não consegui falar com o motor para baixar o vídeo. Confira se ele está aberto e tente de novo.",
     );
+  } finally {
+    consultar = false;
+    void acompanhar;
   }
   if (!resp.ok) {
-    if (resp.status === 404) {
-      throw new Error("Atualize o motor no PC para baixar vídeos de link.");
+    let mensagem = `O motor respondeu ${resp.status} ao baixar o link.`;
+    try {
+      const dados = (await resp.json()) as { erro?: string };
+      if (dados.erro) mensagem = dados.erro;
+    } catch {
+      // mantém a mensagem padrão
     }
-    throw new Error(await mensagemDeErroMotor(resp));
+    throw new Error(mensagem);
   }
   const blob = await resp.blob();
-  if (!blob.size) throw new Error("O motor não devolveu o vídeo. Tente de novo.");
-  return new File([blob], nomeDoArquivoBaixado(resp), {
-    type: blob.type.startsWith("video/") ? blob.type : "video/mp4",
-  });
+  const cabecalhoNome = resp.headers.get("content-disposition") ?? "";
+  const nome = decodeURIComponent(
+    /filename\*=UTF-8''([^;]+)/i.exec(cabecalhoNome)?.[1] ??
+      /filename="?([^";]+)"?/i.exec(cabecalhoNome)?.[1] ??
+      "video-baixado.mp4",
+  );
+  if (progressoId) {
+    opcoes.onProgresso?.({
+      etapa: "download concluído",
+      porcentagem: 100,
+      velocidade: null,
+      eta: null,
+      tamanho: null,
+      concluido: true,
+    });
+  }
+  const tipo = resp.headers.get("content-type")?.split(";")[0]?.trim();
+  return new File([blob], nome, { type: tipo?.startsWith("video/") ? tipo : "video/mp4" });
 }

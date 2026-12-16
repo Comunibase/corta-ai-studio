@@ -4,7 +4,7 @@
 ; Instala na pasta do usuário, SEM pedir administrador.; Passo 63: icone novo (C colorida, fundo roxo, igual ao celular) no instalador, atalhos e janela.
 
 #define NomeApp "Motor Corta AI Studio"
-#define VersaoApp "0.2.1"
+#define VersaoApp "0.2.2"
 #define ExeApp "CortaMotor.exe"
 
 [Setup]

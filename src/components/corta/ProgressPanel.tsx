@@ -22,6 +22,13 @@ function formatClock(totalSeconds: number) {
 // travamento): mostramos a etapa real, o tempo decorrido total e o tempo
 // nesta etapa. A barra só avança com etapas concluídas e com a fração
 // real de blocos transcritos.
+export function porcentagemAnalise(stage: Stage, done: number, total: number): number {
+  const current = STEPS.findIndex((s) => s.key === stage);
+  const fracaoTranscricao =
+    stage === "transcribing" && total > 0 ? Math.min(1, Math.max(0, done / total)) : 0;
+  return Math.round(((Math.max(0, current) + fracaoTranscricao) / STEPS.length) * 100);
+}
+
 export function ProgressPanel({
   stage,
   done,
@@ -55,10 +62,7 @@ export function ProgressPanel({
     return () => window.clearInterval(timer);
   }, []);
 
-  const completedFraction = current < 0 ? 0 : current / STEPS.length;
-  const transcriptionFraction =
-    stage === "transcribing" && total ? Math.min(1, done / total) / STEPS.length : 0;
-  const barWidth = Math.min(100, (completedFraction + transcriptionFraction) * 100);
+  const barWidth = porcentagemAnalise(stage, done, total);
   const currentStep = STEPS[current];
   const slowFinding = stage === "finding" && stageSeconds >= 90;
 
@@ -69,9 +73,12 @@ export function ProgressPanel({
           <Film className="size-7 text-white/85" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">
-            {currentStep ? currentStep.label : "Processando vídeo"}
-          </p>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-sm font-semibold">
+              {currentStep ? currentStep.label : "Processando vídeo"}
+            </p>
+            <span className="text-lg font-bold tabular-nums">{barWidth}%</span>
+          </div>
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5 font-mono text-xs text-muted-foreground">
             <Clock3 className="size-3.5" />
             <span>
@@ -90,7 +97,14 @@ export function ProgressPanel({
           ) : null}
         </div>
       </div>
-      <div className="relative mt-6 h-1.5 overflow-hidden rounded-full bg-muted">
+      <div
+        className="relative mt-6 h-2.5 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label="Progresso da análise"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={barWidth}
+      >
         <div
           className={cn(
             "absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#C026D3] transition-all duration-500",
@@ -125,7 +139,7 @@ export function ProgressPanel({
               </span>
               {state === "active" && pct !== null && (
                 <span className="ml-auto font-mono text-xs text-primary">
-                  {done}/{total}
+                  {Math.round(barWidth)}% · {done}/{total} blocos
                 </span>
               )}
             </li>
@@ -133,7 +147,8 @@ export function ProgressPanel({
         })}
       </ol>
       <p className="mt-6 text-xs text-muted-foreground">
-        Mantenha esta aba aberta. Vídeos longos levam alguns minutos.
+        Mantenha esta aba aberta. Vídeos longos levam alguns minutos. A porcentagem avança pelas
+        etapas concluídas e pelos blocos transcritos — ela não é uma estimativa de tempo.
       </p>
       {onCancel ? (
         <div className="mt-5 flex flex-wrap items-center gap-3">

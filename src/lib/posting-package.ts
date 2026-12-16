@@ -1,3 +1,4 @@
+import { comRodizioGemini, GeminiFreeModelsExhaustedError } from "./gemini-models";
 // Passo 31 — pacote de postagem (Premium): textos prontos para TikTok,
 // Instagram Reels e YouTube Shorts a partir do que o corte já tem
 // (título, gancho, motivo, hashtags e transcrição).
@@ -8,7 +9,13 @@
 // do gancho e das hashtags do corte, sem fingir que foi IA. Nada aqui
 // inventa fato que não esteja no corte: o pacote local só reaproveita os
 // textos do corte e o prompt manda a IA fazer o mesmo.
-import { z } from "zod"; import { assertGeminiNotBlocked, GeminiJsonError, parseGeminiJson, withGeminiJsonRetry } from "./gemini-json";
+import { z } from "zod";
+import {
+  assertGeminiNotBlocked,
+  GeminiJsonError,
+  parseGeminiJson,
+  withGeminiJsonRetry,
+} from "./gemini-json";
 
 export type PostingPlatform = "tiktok" | "reels" | "shorts";
 
@@ -300,7 +307,9 @@ function extractGeminiText(payload: unknown): string {
   if (!Array.isArray(parts)) return "";
   return parts
     .map((part) =>
-      typeof part === "object" && part !== null && typeof (part as { text?: unknown }).text === "string"
+      typeof part === "object" &&
+      part !== null &&
+      typeof (part as { text?: unknown }).text === "string"
         ? ((part as { text: string }).text as string)
         : "",
     )
@@ -312,35 +321,88 @@ export async function callGeminiPostingPackage(options: {
   source: PostingPackageSource;
   fetcher?: typeof fetch | undefined;
 }): Promise<PostingPackage> {
-  const fetcher = options.fetcher ?? fetch; return withGeminiJsonRetry(async (_attemptIndex, signal) => {
-  let response: Response;
-  try {
-    response = await fetcher(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      {
-        method: "POST", signal,
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": options.apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: buildPostingPackagePrompt(options.source) }] }],
-          generationConfig: { temperature: 0.4, responseMimeType: "application/json", maxOutputTokens: 4096, responseSchema: { type: "OBJECT", properties: { tiktok: { type: "OBJECT", properties: { title: { type: "STRING" }, description: { type: "STRING" }, hashtags: { type: "ARRAY", items: { type: "STRING" } }, pinnedComment: { type: "STRING" } }, required: ["title", "description", "hashtags", "pinnedComment"] }, reels: { type: "OBJECT", properties: { title: { type: "STRING" }, description: { type: "STRING" }, hashtags: { type: "ARRAY", items: { type: "STRING" } }, pinnedComment: { type: "STRING" } }, required: ["title", "description", "hashtags", "pinnedComment"] }, shorts: { type: "OBJECT", properties: { title: { type: "STRING" }, description: { type: "STRING" }, hashtags: { type: "ARRAY", items: { type: "STRING" } }, pinnedComment: { type: "STRING" } }, required: ["title", "description", "hashtags", "pinnedComment"] } }, required: ["tiktok", "reels", "shorts"] } },
-        }),
-      },
-    );
-  } catch {
-    throw new PostingPackageProviderError(null);
-  }
-  if (!response.ok) throw new PostingPackageProviderError(response.status);
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new PostingPackageProviderError(null);
-  }
-  assertGeminiNotBlocked(payload); const pkg = parsePostingPackageResponse(extractGeminiText(payload));
-  if (!pkg) throw new GeminiJsonError(); return pkg; }, { timeoutMs: 75_000, label: "o pacote de postagem" });
+  const fetcher = options.fetcher ?? fetch;
+  return withGeminiJsonRetry(
+    async (_attemptIndex, signal) => {
+      let response: Response;
+      try {
+        response = await comRodizioGemini(fetcher, { timeoutMs: 30_000 })(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+          {
+            method: "POST",
+            signal,
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": options.apiKey,
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: buildPostingPackagePrompt(options.source) }] }],
+              generationConfig: {
+                temperature: 0.4,
+                responseMimeType: "application/json",
+                maxOutputTokens: 4096,
+                responseSchema: {
+                  type: "OBJECT",
+                  properties: {
+                    tiktok: {
+                      type: "OBJECT",
+                      properties: {
+                        title: { type: "STRING" },
+                        description: { type: "STRING" },
+                        hashtags: { type: "ARRAY", items: { type: "STRING" } },
+                        pinnedComment: { type: "STRING" },
+                      },
+                      required: ["title", "description", "hashtags", "pinnedComment"],
+                    },
+                    reels: {
+                      type: "OBJECT",
+                      properties: {
+                        title: { type: "STRING" },
+                        description: { type: "STRING" },
+                        hashtags: { type: "ARRAY", items: { type: "STRING" } },
+                        pinnedComment: { type: "STRING" },
+                      },
+                      required: ["title", "description", "hashtags", "pinnedComment"],
+                    },
+                    shorts: {
+                      type: "OBJECT",
+                      properties: {
+                        title: { type: "STRING" },
+                        description: { type: "STRING" },
+                        hashtags: { type: "ARRAY", items: { type: "STRING" } },
+                        pinnedComment: { type: "STRING" },
+                      },
+                      required: ["title", "description", "hashtags", "pinnedComment"],
+                    },
+                  },
+                  required: ["tiktok", "reels", "shorts"],
+                },
+              },
+            }),
+          },
+        );
+      } catch (error) {
+        throw new PostingPackageProviderError(
+          error instanceof GeminiFreeModelsExhaustedError &&
+            error.attempts.some((a) => a.reason.includes("429"))
+            ? 429
+            : null,
+        );
+      }
+      if (!response.ok) throw new PostingPackageProviderError(response.status);
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new PostingPackageProviderError(null);
+      }
+      assertGeminiNotBlocked(payload);
+      const pkg = parsePostingPackageResponse(extractGeminiText(payload));
+      if (!pkg) throw new GeminiJsonError();
+      return pkg;
+    },
+    { timeoutMs: 75_000, label: "o pacote de postagem" },
+  );
 }
 
 /**

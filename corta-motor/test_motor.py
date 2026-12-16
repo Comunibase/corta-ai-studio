@@ -43,7 +43,7 @@ class TestBaixarVideoDoLink(unittest.TestCase):
     def _baixar(self, pasta, duracao=120):
         chamadas = []
 
-        def falso_yt_dlp(args, timeout):
+        def falso_yt_dlp(args, timeout, id_progresso=None):
             chamadas.append(args)
             if "--dump-single-json" in args:
                 dados = {"title": "Meu Vídeo!", "duration": duracao}
@@ -81,3 +81,49 @@ class TestBaixarVideoDoLink(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestProgressoDownloadLink(unittest.TestCase):
+    def test_interpreta_linha_de_progresso_do_yt_dlp(self):
+        progresso = motor._interpretar_linha_yt_dlp(
+            "[download]  42.5% of   80.00MiB at    3.20MiB/s ETA 00:37"
+        )
+        self.assertEqual(progresso["etapa"], "baixando o vídeo")
+        self.assertEqual(progresso["porcentagem"], 42.5)
+        self.assertEqual(progresso["tamanho"], "80.00MiB")
+        self.assertEqual(progresso["velocidade"], "3.20MiB/s")
+        self.assertEqual(progresso["eta"], "00:37")
+
+    def test_interpreta_etapa_de_juntar_audio_e_video(self):
+        progresso = motor._interpretar_linha_yt_dlp('[Merger] Merging formats into "x.mp4"')
+        self.assertEqual(progresso["etapa"], "juntando áudio e vídeo")
+        self.assertIsNone(motor._interpretar_linha_yt_dlp("[youtube] abc: Downloading webpage"))
+
+    def test_registra_e_consulta_progresso(self):
+        motor._registrar_progresso_download(
+            "teste-progresso-64", etapa="baixando o vídeo", porcentagem=42.5
+        )
+        atual = motor.progresso_download("teste-progresso-64")
+        self.assertEqual(atual["porcentagem"], 42.5)
+        self.assertIsNone(motor.progresso_download("id invalido!"))
+        self.assertIsNone(motor.progresso_download("nunca-existiu-64"))
+
+    def test_rodar_yt_dlp_publica_progresso_enquanto_roda(self):
+        import sys
+        script = "print('[download]  42.5% of   80.00MiB at    3.20MiB/s ETA 00:37', flush=True)"
+        with patch.object(motor, "_comando_yt_dlp", return_value=[sys.executable]):
+            resultado = motor._rodar_yt_dlp(["-c", script], 10, id_progresso="teste-stream-64")
+        self.assertEqual(resultado.returncode, 0)
+        atual = motor.progresso_download("teste-stream-64")
+        self.assertEqual(atual["porcentagem"], 42.5)
+        self.assertEqual(atual["eta"], "00:37")
+
+    def test_baixar_registra_concluido_e_erro(self):
+        with patch.object(motor, "_baixar_video_do_link", return_value=(Path("x.mp4"), "x.mp4")):
+            motor.baixar_video_do_link("https://example.com/v", Path("."), "teste-concluido-64")
+        atual = motor.progresso_download("teste-concluido-64")
+        self.assertTrue(atual["concluido"])
+        self.assertEqual(atual["porcentagem"], 100.0)
+        with patch.object(motor, "_baixar_video_do_link", side_effect=motor.ErroBaixarLink("falhou")):
+            with self.assertRaises(motor.ErroBaixarLink):
+                motor.baixar_video_do_link("https://example.com/v", Path("."), "teste-erro-64")
+        self.assertEqual(motor.progresso_download("teste-erro-64")["etapa"], "não deu para baixar")

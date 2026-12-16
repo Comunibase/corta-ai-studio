@@ -218,3 +218,52 @@ describe("baixar vídeo de link pelo motor (Passo 55)", () => {
     expect(JSON.parse(String(init.body)).url).toContain("youtube");
   });
 });
+
+describe("progresso do download pelo link (Passo 64)", () => {
+  it("consulta /baixar-link/progresso e avisa porcentagem, velocidade e ETA", async () => {
+    const vistos: Array<{
+      porcentagem: number | null;
+      velocidade: string | null;
+      eta: string | null;
+    }> = [];
+    let corpoPost = "";
+    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/baixar-link/progresso")) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            progresso: {
+              etapa: "baixando o vídeo",
+              porcentagem: 42.5,
+              velocidade: "3.20MiB/s",
+              eta: "00:37",
+              tamanho: "80.00MiB",
+              concluido: false,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      corpoPost = String(init?.body ?? "");
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      return new Response(new Blob(["video"], { type: "video/mp4" }), {
+        status: 200,
+        headers: { "Content-Disposition": 'attachment; filename="video.mp4"' },
+      });
+    });
+    const arquivo = await baixarVideoDoLink("https://www.youtube.com/watch?v=abc123", {
+      token: "token-teste",
+      fetchFn: fetchFn as unknown as typeof fetch,
+      intervaloProgressoMs: 5,
+      onProgresso: (progresso) => vistos.push(progresso),
+    });
+    expect(arquivo.name).toBe("video.mp4");
+    expect(JSON.parse(corpoPost).progresso_id).toBeTruthy();
+    expect(
+      vistos.some(
+        (p) => p.porcentagem === 42.5 && p.velocidade === "3.20MiB/s" && p.eta === "00:37",
+      ),
+    ).toBe(true);
+    expect(vistos.at(-1)?.porcentagem).toBe(100);
+  });
+});

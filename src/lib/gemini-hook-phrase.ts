@@ -1,5 +1,12 @@
+import { comRodizioGemini } from "./gemini-models";
 // Passo 25: módulo neutro (servidor e navegador com a chave do usuário).
-import { z } from "zod"; import { assertGeminiNotBlocked, GeminiJsonError, parseGeminiJson, withGeminiJsonRetry } from "./gemini-json";
+import { z } from "zod";
+import {
+  assertGeminiNotBlocked,
+  GeminiJsonError,
+  parseGeminiJson,
+  withGeminiJsonRetry,
+} from "./gemini-json";
 
 export const GEMINI_HOOK_PHRASE_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_HOOK_PHRASE_MAX_OUTPUT_TOKENS = 256;
@@ -43,7 +50,12 @@ export function buildGeminiHookPhraseBody(input: HookPhraseInput) {
   return {
     contents: [{ role: "user", parts: [{ text: lines.join("\n") }] }],
     generationConfig: {
-      responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { hookPhrase: { type: "STRING" } }, required: ["hookPhrase"] },
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: { hookPhrase: { type: "STRING" } },
+        required: ["hookPhrase"],
+      },
       maxOutputTokens: GEMINI_HOOK_PHRASE_MAX_OUTPUT_TOKENS,
     },
   };
@@ -66,34 +78,42 @@ export async function suggestHookPhraseWithGemini(
   signal?: AbortSignal,
 ): Promise<{ hookPhrase: string }> {
   if (!apiKey.trim()) throw new Error("Chave do Gemini não configurada.");
-  throwIfAborted(signal); return withGeminiJsonRetry(async () => {
-  const response = await fetcher(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_HOOK_PHRASE_MODEL}:generateContent`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(buildGeminiHookPhraseBody(input)),
-      ...(signal ? { signal } : {}),
-    },
-  );
-  if (!response.ok) throw new GeminiHookPhraseProviderError(response.status);
-  const payload = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  assertGeminiNotBlocked(payload); const text =
-    payload.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? "")
-      .join("")
-      .trim() ?? "";
-  if (!text) throw new GeminiJsonError();
-  let output: unknown;
-  try {
-    output = parseGeminiJson(text);
-  } catch {
-    throw new GeminiJsonError();
-  }
-  let parsed: ReturnType<typeof hookPhraseOutputSchema.parse>; try { parsed = hookPhraseOutputSchema.parse(output); } catch { throw new GeminiJsonError(); }
-  const hookPhrase = cleanHookPhrase(parsed.hookPhrase);
-  if (!hookPhrase) throw new GeminiJsonError();
-  return { hookPhrase }; });
+  throwIfAborted(signal);
+  return withGeminiJsonRetry(async () => {
+    const response = await comRodizioGemini(fetcher, { timeoutMs: 30_000 })(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_HOOK_PHRASE_MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(buildGeminiHookPhraseBody(input)),
+        ...(signal ? { signal } : {}),
+      },
+    );
+    if (!response.ok) throw new GeminiHookPhraseProviderError(response.status);
+    const payload = (await response.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    assertGeminiNotBlocked(payload);
+    const text =
+      payload.candidates?.[0]?.content?.parts
+        ?.map((part) => part.text ?? "")
+        .join("")
+        .trim() ?? "";
+    if (!text) throw new GeminiJsonError();
+    let output: unknown;
+    try {
+      output = parseGeminiJson(text);
+    } catch {
+      throw new GeminiJsonError();
+    }
+    let parsed: ReturnType<typeof hookPhraseOutputSchema.parse>;
+    try {
+      parsed = hookPhraseOutputSchema.parse(output);
+    } catch {
+      throw new GeminiJsonError();
+    }
+    const hookPhrase = cleanHookPhrase(parsed.hookPhrase);
+    if (!hookPhrase) throw new GeminiJsonError();
+    return { hookPhrase };
+  });
 }

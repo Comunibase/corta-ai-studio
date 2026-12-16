@@ -30,12 +30,13 @@ import subprocess
 import unicodedata
 import sys
 import tempfile
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
-VERSAO = "0.2.1"
+VERSAO = "0.2.2"
 PORTA_PADRAO = 5189
 HOST = "127.0.0.1"
 
@@ -500,23 +501,131 @@ def _comando_yt_dlp() -> list[str]:
     return [sys.executable, "-m", "yt_dlp"]
 
 
-def _rodar_yt_dlp(args: list[str], timeout: int) -> subprocess.CompletedProcess:
-    try:
-        return subprocess.run(
-            [*_comando_yt_dlp(), *args],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False,
+# Passo 64: progresso real do download de link. O site manda um
+# progresso_id no POST /baixar-link e consulta GET /baixar-link/progresso
+# enquanto espera; o motor guarda a ultima linha de progresso do yt-dlp
+# (porcentagem/velocidade/ETA) para a barrinha do site.
+_PROGRESSOS_DOWNLOAD: dict[str, dict] = {}
+_PROGRESSOS_LOCK = threading.Lock()
+_ID_PROGRESSO_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+_PROGRESSO_YT_DLP_RE = re.compile(
+    r"\[download\]\s+(?P<porcentagem>\d+(?:\.\d+)?)%\s+of\s+~?\s*"
+    r"(?P<tamanho>[\d.]+\s*[KMGT]?i?B)"
+    r"(?:\s+at\s+(?P<velocidade>[\d.]+\s*[KMGT]?i?B/s))?"
+    r"(?:\s+ETA\s+(?P<eta>\d{1,2}:\d{2}(?::\d{2})?))?"
+)
+
+
+def _id_progresso_valido(id_progresso: object) -> str | None:
+    texto = str(id_progresso or "")
+    return texto if _ID_PROGRESSO_RE.match(texto) else None
+
+
+def _registrar_progresso_download(id_progresso: str | None, **campos: object) -> None:
+    if not id_progresso:
+        return
+    with _PROGRESSOS_LOCK:
+        atual = _PROGRESSOS_DOWNLOAD.get(
+            id_progresso,
+            {
+                "etapa": "consultando o link",
+                "porcentagem": None,
+                "velocidade": None,
+                "eta": None,
+                "tamanho": None,
+                "concluido": False,
+            },
         )
-    except subprocess.TimeoutExpired:
-        raise ErroBaixarLink(
-            "O download demorou demais e foi interrompido. Tente de novo.", 504
+        atual.update(campos)
+        _PROGRESSOS_DOWNLOAD[id_progresso] = atual
+        while len(_PROGRESSOS_DOWNLOAD) > 20:
+            _PROGRESSOS_DOWNLOAD.pop(next(iter(_PROGRESSOS_DOWNLOAD)))
+
+
+def progresso_download(id_progresso: object) -> dict | None:
+    valido = _id_progresso_valido(id_progresso)
+    if not valido:
+        return None
+    with _PROGRESSOS_LOCK:
+        atual = _PROGRESSOS_DOWNLOAD.get(valido)
+        return dict(atual) if atual else None
+
+
+def _interpretar_linha_yt_dlp(linha: str) -> dict | None:
+    texto = linha.strip()
+    achado = _PROGRESSO_YT_DLP_RE.search(texto)
+    if achado:
+        return {
+            "etapa": "baixando o vídeo",
+            "porcentagem": min(100.0, float(achado.group("porcentagem"))),
+            "tamanho": achado.group("tamanho"),
+            "velocidade": achado.group("velocidade"),
+            "eta": achado.group("eta"),
+            "concluido": False,
+        }
+    if texto.startswith(("[Merger]", "[ExtractAudio]", "[FixupM4a]", "[VideoConvertor]")):
+        return {"etapa": "juntando áudio e vídeo", "velocidade": None, "eta": None}
+    if texto.startswith("[download] Destination:"):
+        return {"etapa": "baixando o vídeo"}
+    return None
+
+
+def _rodar_yt_dlp(
+    args: list[str], timeout: int, id_progresso: str | None = None
+) -> subprocess.CompletedProcess:
+    if not id_progresso:
+        try:
+            return subprocess.run(
+                [*_comando_yt_dlp(), *args],
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            raise ErroBaixarLink(
+                "O download demorou demais e foi interrompido. Tente de novo.", 504
+            )
+        except OSError:
+            raise ErroBaixarLink(
+                "Não consegui baixar esse vídeo agora. Atualize o motor e tente de novo.", 503
+            )
+    try:
+        processo = subprocess.Popen(
+            [*_comando_yt_dlp(), *args],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
         )
     except OSError:
         raise ErroBaixarLink(
             "Não consegui baixar esse vídeo agora. Atualize o motor e tente de novo.", 503
         )
+    expirou = threading.Event()
+
+    def _matar() -> None:
+        expirou.set()
+        processo.kill()
+
+    temporizador = threading.Timer(timeout, _matar)
+    temporizador.start()
+    linhas: list[str] = []
+    try:
+        assert processo.stdout is not None
+        for linha in processo.stdout:
+            linhas.append(linha)
+            progresso = _interpretar_linha_yt_dlp(linha)
+            if progresso:
+                _registrar_progresso_download(id_progresso, **progresso)
+        processo.wait()
+    finally:
+        temporizador.cancel()
+    if expirou.is_set():
+        raise ErroBaixarLink(
+            "O download demorou demais e foi interrompido. Tente de novo.", 504
+        )
+    return subprocess.CompletedProcess(processo.args, processo.returncode, "".join(linhas), "")
 
 
 def _mensagem_erro_link(detalhe: str) -> ErroBaixarLink:
@@ -548,12 +657,45 @@ def _nome_arquivo_link(titulo: object) -> str:
     return f"{nome or 'video-do-link'}.mp4"
 
 
-def baixar_video_do_link(valor_url: object, pasta_tmp: Path) -> tuple[Path, str]:
+def baixar_video_do_link(
+    valor_url: object, pasta_tmp: Path, id_progresso: object = None
+) -> tuple[Path, str]:
+    id_valido = _id_progresso_valido(id_progresso)
+    _registrar_progresso_download(
+        id_valido,
+        etapa="consultando o link",
+        porcentagem=None,
+        velocidade=None,
+        eta=None,
+        tamanho=None,
+        concluido=False,
+    )
+    try:
+        arquivo, nome = _baixar_video_do_link(valor_url, pasta_tmp, id_valido)
+    except ErroBaixarLink:
+        _registrar_progresso_download(
+            id_valido, etapa="não deu para baixar", velocidade=None, eta=None, concluido=False
+        )
+        raise
+    _registrar_progresso_download(
+        id_valido,
+        etapa="download concluído",
+        porcentagem=100.0,
+        velocidade=None,
+        eta=None,
+        concluido=True,
+    )
+    return arquivo, nome
+
+
+def _baixar_video_do_link(
+    valor_url: object, pasta_tmp: Path, id_progresso: str | None = None
+) -> tuple[Path, str]:
     """Baixa o vídeo público do link para a pasta temporária e devolve o MP4."""
     url = validar_url_publica(valor_url)
     if not yt_dlp_disponivel():
         raise ErroBaixarLink("Atualize o motor no PC para baixar vídeos de link.", 503)
-    base = ["--no-playlist", "--no-warnings", "--socket-timeout", "20", "--retries", "2"]
+    base = ["--no-playlist", "--no-warnings", "--newline", "--progress", "--socket-timeout", "20", "--retries", "2"]
     info = _rodar_yt_dlp(
         [*base, "--dump-single-json", "--skip-download", "--", url],
         TIMEOUT_LINK_INFO_SEGUNDOS,
@@ -590,7 +732,8 @@ def baixar_video_do_link(valor_url: object, pasta_tmp: Path) -> tuple[Path, str]
     if ffmpeg:
         args += ["--ffmpeg-location", str(Path(ffmpeg).parent)]
     args += ["--", url]
-    resultado = _rodar_yt_dlp(args, TIMEOUT_LINK_DOWNLOAD_SEGUNDOS)
+    _registrar_progresso_download(id_progresso, etapa="baixando o vídeo")
+    resultado = _rodar_yt_dlp(args, TIMEOUT_LINK_DOWNLOAD_SEGUNDOS, id_progresso=id_progresso)
     if resultado.returncode != 0:
         raise _mensagem_erro_link(resultado.stderr or resultado.stdout)
     candidatos = [
@@ -899,6 +1042,10 @@ class Manipulador(BaseHTTPRequestHandler):
                 "whisper": whisper_disponivel(),
                 "baixar": yt_dlp_disponivel(),
             })
+        if rota == "/baixar-link/progresso":
+            consulta = parse_qs(urlparse(self.path).query)
+            progresso = progresso_download((consulta.get("id") or [""])[0])
+            return self._responder(200, {"ok": True, "progresso": progresso})
         if rota == "/diagnostico":
             return self._responder(200, diagnostico())
         return self._responder(404, {"ok": False, "erro": "Rota não encontrada."})
@@ -931,7 +1078,9 @@ class Manipulador(BaseHTTPRequestHandler):
             if rota == "/baixar-link":
                 if arquivo is not None:
                     raise ValueError("Envie o link em JSON.")
-                baixado, nome = baixar_video_do_link(payload.get("url"), pasta_tmp)
+                baixado, nome = baixar_video_do_link(
+            payload.get("url"), pasta_tmp, payload.get("progresso_id")
+        )
                 return self._responder_mp4(baixado, nome)
             if rota == "/transcrever":
                 return self._responder(200, transcrever(payload, arquivo))

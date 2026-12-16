@@ -1,3 +1,4 @@
+import { GeminiFreeModelsExhaustedError } from "./gemini-models";
 import { withGeminiTimeout } from "./gemini-timeout"; // Parser tolerante para respostas JSON do Gemini.
 //
 // Mesmo pedindo responseMimeType "application/json", o modelo às vezes
@@ -15,9 +16,11 @@ export const GEMINI_BLOCKED_USER_MESSAGE =
   "A IA não conseguiu responder a este conteúdo. Tente rodar de novo ou usar outro trecho do vídeo.";
 
 /** Erro de parse/formato da resposta do Gemini: vale tentar a chamada 1 vez mais. */
-export class GeminiJsonError extends Error { readonly details?: GeminiErrorDetails | undefined;
+export class GeminiJsonError extends Error {
+  readonly details?: GeminiErrorDetails | undefined;
   constructor(message: string = GEMINI_JSON_USER_MESSAGE, details?: GeminiErrorDetails) {
-    super(message); this.details = details;
+    super(message);
+    this.details = details;
     this.name = "GeminiJsonError";
   }
 }
@@ -164,10 +167,18 @@ function repairVariants(candidate: string): string[] {
  * GeminiJsonError (mensagem amigável) para resposta vazia ou irreparável.
  */
 export function parseGeminiJson<T = unknown>(text: unknown): T {
-  if (typeof text !== "string" || !text.trim()) throw new GeminiJsonError(GEMINI_JSON_USER_MESSAGE, geminiDetailsFromText("parse do JSON da IA", text));
+  if (typeof text !== "string" || !text.trim())
+    throw new GeminiJsonError(
+      GEMINI_JSON_USER_MESSAGE,
+      geminiDetailsFromText("parse do JSON da IA", text),
+    );
   const clean = text.replace(/^\uFEFF/, "");
   const start = clean.search(/[{[]/);
-  if (start < 0) throw new GeminiJsonError(GEMINI_JSON_USER_MESSAGE, geminiDetailsFromText("parse do JSON da IA", text));
+  if (start < 0)
+    throw new GeminiJsonError(
+      GEMINI_JSON_USER_MESSAGE,
+      geminiDetailsFromText("parse do JSON da IA", text),
+    );
   const scan = scanJson(clean, start);
   const candidate =
     scan.endIndex !== null
@@ -180,7 +191,10 @@ export function parseGeminiJson<T = unknown>(text: unknown): T {
       // tenta o próximo reparo
     }
   }
-  throw new GeminiJsonError(GEMINI_JSON_USER_MESSAGE, geminiDetailsFromText("parse do JSON da IA", text));
+  throw new GeminiJsonError(
+    GEMINI_JSON_USER_MESSAGE,
+    geminiDetailsFromText("parse do JSON da IA", text),
+  );
 }
 
 /** Versão que devolve null em vez de lançar, para fallbacks locais. */
@@ -215,12 +229,26 @@ export function assertGeminiNotBlocked(payload: unknown): void {
     candidates?: Array<{ finishReason?: unknown }>;
   };
   const blockReason = data.promptFeedback?.blockReason;
-  if (typeof blockReason === "string" && blockReason && blockReason !== "BLOCK_REASON_UNSPECIFIED") {
-    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE, { stage: "resposta bloqueada pela IA", finishReason: blockReason, responseLength: 0, responsePreview: "" });
+  if (
+    typeof blockReason === "string" &&
+    blockReason &&
+    blockReason !== "BLOCK_REASON_UNSPECIFIED"
+  ) {
+    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE, {
+      stage: "resposta bloqueada pela IA",
+      finishReason: blockReason,
+      responseLength: 0,
+      responsePreview: "",
+    });
   }
   const finishReason = data.candidates?.[0]?.finishReason;
   if (typeof finishReason === "string" && BLOCKED_FINISH_REASONS.has(finishReason)) {
-    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE, { stage: "resposta bloqueada pela IA", finishReason, responseLength: 0, responsePreview: "" });
+    throw new GeminiJsonError(GEMINI_BLOCKED_USER_MESSAGE, {
+      stage: "resposta bloqueada pela IA",
+      finishReason,
+      responseLength: 0,
+      responsePreview: "",
+    });
   }
 }
 
@@ -229,14 +257,32 @@ export function assertGeminiNotBlocked(payload: unknown): void {
  * (GeminiJsonError), tenta automaticamente mais 1 vez antes de desistir.
  * Outros erros (rede, chave, HTTP) não são repetidos aqui.
  */
-export interface GeminiJsonRetryOptions { timeoutMs?: number; label?: string; signal?: AbortSignal | undefined; } export const GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS = 60_000; export async function withGeminiJsonRetry<T>(
-  attempt: (attemptIndex: number, signal: AbortSignal) => Promise<T>, options: GeminiJsonRetryOptions = {},
+export interface GeminiJsonRetryOptions {
+  timeoutMs?: number;
+  label?: string;
+  signal?: AbortSignal | undefined;
+}
+export const GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS = 60_000;
+export async function withGeminiJsonRetry<T>(
+  attempt: (attemptIndex: number, signal: AbortSignal) => Promise<T>,
+  options: GeminiJsonRetryOptions = {},
 ): Promise<T> {
   try {
-    return await withGeminiTimeout(options.label ?? "a geração com IA", options.timeoutMs ?? GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS, (signal) => attempt(0, signal), options.signal);
+    return await withGeminiTimeout(
+      options.label ?? "a geração com IA",
+      options.timeoutMs ?? GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS,
+      (signal) => attempt(0, signal),
+      options.signal,
+    );
   } catch (error) {
+    if (error instanceof GeminiFreeModelsExhaustedError) throw error;
     if (!(error instanceof GeminiJsonError)) throw error;
-    return withGeminiTimeout(options.label ?? "a geração com IA", options.timeoutMs ?? GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS, (signal) => attempt(1, signal), options.signal);
+    return withGeminiTimeout(
+      options.label ?? "a geração com IA",
+      options.timeoutMs ?? GEMINI_JSON_RETRY_DEFAULT_TIMEOUT_MS,
+      (signal) => attempt(1, signal),
+      options.signal,
+    );
   }
 }
 
@@ -267,7 +313,9 @@ export function geminiDetailsFromText(
 }
 
 export function getGeminiErrorDetails(error: unknown): GeminiErrorDetails | null {
-  if (error instanceof GeminiJsonError) return error.details ?? null; if (error instanceof Error && error.name === "GeminiTimeoutError") return { stage: "seleção de cortes", detail: (error as { details?: string }).details };
+  if (error instanceof GeminiJsonError) return error.details ?? null;
+  if (error instanceof Error && error.name === "GeminiTimeoutError")
+    return { stage: "seleção de cortes", detail: (error as { details?: string }).details };
   if (error && typeof error === "object" && "details" in error) {
     const details = (error as { details?: unknown }).details;
     if (details && typeof details === "object" && "stage" in details) {

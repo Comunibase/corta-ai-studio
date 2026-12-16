@@ -1,3 +1,8 @@
+import {
+  comRodizioGemini,
+  GeminiFreeModelsExhaustedError,
+  type GeminiModelEvent,
+} from "./gemini-models";
 // Passo 25: módulo neutro (servidor e navegador com a chave do usuário).
 // Passo 48: timeout por degrau (90s) e teto total (4 min) na seleção; estourou, desce a escada ou erro amigável com detalhes copiáveis, nunca trava infinito.// Passo 47: escada de recuperação da seleção de cortes. A prévia falhava de
 // forma persistente com a mensagem de formato inesperado: o corpo usava o
@@ -26,9 +31,24 @@ import {
   findClipsOutputSchema,
   type FindClipsInput,
   type FindClipsOutput,
-} from "./find-clips-shared"; import { GeminiTimeoutError, isGeminiTimeoutError, withGeminiTimeout } from "./gemini-timeout";
+} from "./find-clips-shared";
+import { GeminiTimeoutError, isGeminiTimeoutError, withGeminiTimeout } from "./gemini-timeout";
 
-export const GEMINI_CLIP_SELECTION_MODEL = "gemini-3.5-flash-lite"; export const CLIP_SELECTION_ATTEMPT_TIMEOUT_MS = 90_000; export const CLIP_SELECTION_TOTAL_TIMEOUT_MS = 240_000; export type GeminiClipSelectionFallbackReason = "timeout" | "invalid" | "provider"; export interface GeminiClipSelectionOptions { attemptTimeoutMs?: number; totalTimeoutMs?: number; onAttempt?: (info: { rung: number; attempt: number; totalAttempts: number }) => void; onFallback?: (info: { fromRung: number; toRung: number; reason: GeminiClipSelectionFallbackReason }) => void; }
+export const GEMINI_CLIP_SELECTION_MODEL = "gemini-3.5-flash-lite";
+export const CLIP_SELECTION_ATTEMPT_TIMEOUT_MS = 90_000;
+export const CLIP_SELECTION_TOTAL_TIMEOUT_MS = 240_000;
+export type GeminiClipSelectionFallbackReason = "timeout" | "invalid" | "provider";
+export interface GeminiClipSelectionOptions {
+  onModel?: ((event: GeminiModelEvent) => void) | undefined;
+  attemptTimeoutMs?: number;
+  totalTimeoutMs?: number;
+  onAttempt?: (info: { rung: number; attempt: number; totalAttempts: number }) => void;
+  onFallback?: (info: {
+    fromRung: number;
+    toRung: number;
+    reason: GeminiClipSelectionFallbackReason;
+  }) => void;
+}
 // maxOutputTokens inclui os tokens de pensamento; 12k truncava respostas
 // longas. O thinking deste modelo é controlado por thinkingLevel (o padrão
 // já é "minimal"); thinkingBudget é do Gemini 2.5 e não se aplica aqui.
@@ -186,7 +206,13 @@ export function buildGeminiClipSelectionBody(
       parts.push({ inlineData: { mimeType: "image/jpeg", data: decoded.data } });
     }
   }
-  const generationConfig: { temperature: number; maxOutputTokens: number; thinkingConfig: { thinkingLevel: string }; responseMimeType?: string; responseFormat?: unknown } = {
+  const generationConfig: {
+    temperature: number;
+    maxOutputTokens: number;
+    thinkingConfig: { thinkingLevel: string };
+    responseMimeType?: string;
+    responseFormat?: unknown;
+  } = {
     temperature: rung === 2 ? 0.2 : 0.35,
     maxOutputTokens: GEMINI_CLIP_SELECTION_MAX_OUTPUT_TOKENS,
     thinkingConfig: { thinkingLevel: "minimal" },
@@ -247,7 +273,8 @@ function sanitizeClip(value: unknown): Clip | null {
   const rawTitle = pick(record, ["title", "titulo", "título"]);
   const start = coerceNumber(pick(record, ["start", "startTime", "inicio", "início"]));
   const end = coerceNumber(pick(record, ["end", "endTime", "fim"]));
-  if (typeof rawTitle !== "string" || !rawTitle.trim() || start === null || end === null) return null;
+  if (typeof rawTitle !== "string" || !rawTitle.trim() || start === null || end === null)
+    return null;
   if (start < 0 || end <= start) return null;
   const title = truncateText(rawTitle, 60);
   const rawHook = pick(record, ["hook", "gancho"]);
@@ -256,7 +283,9 @@ function sanitizeClip(value: unknown): Clip | null {
   const score = Math.min(100, Math.max(0, rawScore ?? 70));
   const rawReason = pick(record, ["reason", "motivo", "justificativa"]);
   const reason = truncateText(
-    typeof rawReason === "string" && rawReason.trim() ? rawReason : "Momento com potencial de corte.",
+    typeof rawReason === "string" && rawReason.trim()
+      ? rawReason
+      : "Momento com potencial de corte.",
     300,
   );
   const rawHashtags = pick(record, ["hashtags", "tags"]);
@@ -324,7 +353,9 @@ function coerceClips(raw: unknown, maxClips: number): Clip[] | null {
 /** Parse tolerante + sanitização + salvamento parcial de cortes completos. */
 function parseClipsFromText(text: string, maxClips: number): Clip[] | null {
   const parsed = tryParseGeminiJson(text);
-  const rawClips = asRecord(parsed)?.["clips"]; if (Array.isArray(rawClips) && rawClips.length === 0) return []; const direct = parsed === null ? null : coerceClips(parsed, maxClips);
+  const rawClips = asRecord(parsed)?.["clips"];
+  if (Array.isArray(rawClips) && rawClips.length === 0) return [];
+  const direct = parsed === null ? null : coerceClips(parsed, maxClips);
   if (direct) return direct;
   const salvaged: Clip[] = [];
   const seen = new Set<string>();
@@ -341,11 +372,15 @@ function parseClipsFromText(text: string, maxClips: number): Clip[] | null {
   return salvaged.length ? salvaged : null;
 }
 
-function extractCandidateText(payload: unknown): { text: string; finishReason?: string | undefined } {
+function extractCandidateText(payload: unknown): {
+  text: string;
+  finishReason?: string | undefined;
+} {
   const data = asRecord(payload);
   const candidates = Array.isArray(data?.["candidates"]) ? data["candidates"] : [];
   const candidate = asRecord(candidates[0]);
-  const finishReason = typeof candidate?.["finishReason"] === "string" ? candidate["finishReason"] : undefined;
+  const finishReason =
+    typeof candidate?.["finishReason"] === "string" ? candidate["finishReason"] : undefined;
   const content = asRecord(candidate?.["content"]);
   const parts = Array.isArray(content?.["parts"]) ? content["parts"] : [];
   const texts: string[] = [];
@@ -366,48 +401,96 @@ export async function selectClipsWithGemini(
   consent: GeminiClipSelectionConsent,
   apiKey: string,
   fetcher: typeof fetch = fetch,
-  signal?: AbortSignal, options: GeminiClipSelectionOptions = {},
+  signal?: AbortSignal,
+  options: GeminiClipSelectionOptions = {},
 ): Promise<FindClipsOutput> {
   if (!apiKey.trim()) {
     throw new Error("Chave do Gemini não configurada para a seleção de cortes.");
   }
   const parsed = findClipsInputSchema.parse(input);
-  const attempts: string[] = []; const attemptTimeoutMs = options.attemptTimeoutMs ?? CLIP_SELECTION_ATTEMPT_TIMEOUT_MS; const totalTimeoutMs = options.totalTimeoutMs ?? CLIP_SELECTION_TOTAL_TIMEOUT_MS; const startedAt = Date.now(); let lastFallbackReason: GeminiClipSelectionFallbackReason | null = null;
+  const attempts: string[] = [];
+  const attemptTimeoutMs = options.attemptTimeoutMs ?? CLIP_SELECTION_ATTEMPT_TIMEOUT_MS;
+  const totalTimeoutMs = options.totalTimeoutMs ?? CLIP_SELECTION_TOTAL_TIMEOUT_MS;
+  const startedAt = Date.now();
+  let lastFallbackReason: GeminiClipSelectionFallbackReason | null = null;
   let lastDetails: GeminiErrorDetails | undefined;
-  for (const rung of [0, 1, 2] as const) { const remainingMs = totalTimeoutMs - (Date.now() - startedAt); if (remainingMs <= 0) { throw new GeminiTimeoutError("a seleção de cortes", totalTimeoutMs, `timeout total da seleção de cortes após ${totalTimeoutMs}ms; tentativas: ${attempts.join(" | ") || "nenhuma"}`); } if (rung > 0 && lastFallbackReason) { options.onFallback?.({ fromRung: rung - 1, toRung: rung, reason: lastFallbackReason }); } options.onAttempt?.({ rung, attempt: rung + 1, totalAttempts: 3 });
+  for (const rung of [0, 1, 2] as const) {
+    const remainingMs = totalTimeoutMs - (Date.now() - startedAt);
+    if (remainingMs <= 0) {
+      throw new GeminiTimeoutError(
+        "a seleção de cortes",
+        totalTimeoutMs,
+        `timeout total da seleção de cortes após ${totalTimeoutMs}ms; tentativas: ${attempts.join(" | ") || "nenhuma"}`,
+      );
+    }
+    if (rung > 0 && lastFallbackReason) {
+      options.onFallback?.({ fromRung: rung - 1, toRung: rung, reason: lastFallbackReason });
+    }
+    options.onAttempt?.({ rung, attempt: rung + 1, totalAttempts: 3 });
     throwIfAborted(signal);
     try {
-      const selectedClips = await withGeminiTimeout("a seleção de cortes", Math.min(attemptTimeoutMs, remainingMs), async (attemptSignal) => { const response = await fetcher(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CLIP_SELECTION_MODEL}:generateContent`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-          body: JSON.stringify(buildGeminiClipSelectionBody(parsed, consent, rung)),
-          signal: attemptSignal,
+      const selectedClips = await withGeminiTimeout(
+        "a seleção de cortes",
+        Math.min(attemptTimeoutMs, remainingMs),
+        async (attemptSignal) => {
+          const response = await comRodizioGemini(fetcher, {
+            timeoutMs: 30_000,
+            onModel: options.onModel,
+          })(
+            `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CLIP_SELECTION_MODEL}:generateContent`,
+            {
+              method: "POST",
+              headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+              body: JSON.stringify(buildGeminiClipSelectionBody(parsed, consent, rung)),
+              signal: attemptSignal,
+            },
+          );
+          if (!response.ok) throw new GeminiClipSelectionProviderError(response.status);
+          const payload: unknown = await response.json().catch(() => null);
+          assertGeminiNotBlocked(payload);
+          const { text, finishReason } = extractCandidateText(payload);
+          const clips = text.trim() ? parseClipsFromText(text, parsed.maxClips) : null;
+          if (clips) return clips;
+          throw new GeminiJsonError(
+            GEMINI_JSON_USER_MESSAGE,
+            geminiDetailsFromText(
+              "seleção de cortes",
+              text,
+              finishReason,
+              text.trim()
+                ? "nenhum corte válido após sanitização e salvamento parcial"
+                : "resposta vazia da IA",
+            ),
+          );
         },
+        signal,
       );
-      if (!response.ok) throw new GeminiClipSelectionProviderError(response.status);
-      const payload: unknown = await response.json().catch(() => null);
-      assertGeminiNotBlocked(payload);
-      const { text, finishReason } = extractCandidateText(payload);
-      const clips = text.trim() ? parseClipsFromText(text, parsed.maxClips) : null;
-      if (clips) return clips;
-      throw new GeminiJsonError(
-        GEMINI_JSON_USER_MESSAGE,
-        geminiDetailsFromText(
-          "seleção de cortes",
-          text,
-          finishReason,
-          text.trim()
-            ? "nenhum corte válido após sanitização e salvamento parcial"
-            : "resposta vazia da IA",
-        ),
-      );
-    }, signal); return { clips: selectedClips }; } catch (error) {
-      if (isGeminiTimeoutError(error)) { attempts.push(`tentativa ${rung + 1} (${RUNG_LABELS[rung]}): timeout após ${Math.min(attemptTimeoutMs, remainingMs)}ms`); lastFallbackReason = "timeout"; const leftMs = totalTimeoutMs - (Date.now() - startedAt); if (rung < 2 && leftMs > 1_000) continue; throw new GeminiTimeoutError("a seleção de cortes", totalTimeoutMs, `timeout total da seleção de cortes após ${totalTimeoutMs}ms; tentativas: ${attempts.join(" | ")}`); } if (signal?.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
+      return { clips: selectedClips };
+    } catch (error) {
+      if (error instanceof GeminiFreeModelsExhaustedError) {
+        attempts.push(
+          `modelos gratuitos esgotados: ${error.attempts.map((a) => a.model).join(", ")}`,
+        );
+        throw error;
+      }
+      if (isGeminiTimeoutError(error)) {
+        attempts.push(
+          `tentativa ${rung + 1} (${RUNG_LABELS[rung]}): timeout após ${Math.min(attemptTimeoutMs, remainingMs)}ms`,
+        );
+        lastFallbackReason = "timeout";
+        const leftMs = totalTimeoutMs - (Date.now() - startedAt);
+        if (rung < 2 && leftMs > 1_000) continue;
+        throw new GeminiTimeoutError(
+          "a seleção de cortes",
+          totalTimeoutMs,
+          `timeout total da seleção de cortes após ${totalTimeoutMs}ms; tentativas: ${attempts.join(" | ")}`,
+        );
+      }
+      if (signal?.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
       if (error instanceof GeminiJsonError) {
         if (error.message === GEMINI_BLOCKED_USER_MESSAGE) throw error;
-        lastDetails = error.details; lastFallbackReason = "invalid";
+        lastDetails = error.details;
+        lastFallbackReason = "invalid";
         const details = error.details;
         attempts.push(
           `tentativa ${rung + 1} (${RUNG_LABELS[rung]}): finishReason=${details?.finishReason ?? "não informado"}, ${details?.responseLength ?? 0} caracteres${details?.detail ? `, ${details.detail}` : ""}`,
@@ -419,7 +502,8 @@ export async function selectClipsWithGemini(
         (error.status === 400 || error.status === 422)
       ) {
         // Schema/mime recusado pela API: desce a escada em vez de desistir.
-        attempts.push(`tentativa ${rung + 1} (${RUNG_LABELS[rung]}): HTTP ${error.status}`); lastFallbackReason = "provider";
+        attempts.push(`tentativa ${rung + 1} (${RUNG_LABELS[rung]}): HTTP ${error.status}`);
+        lastFallbackReason = "provider";
         if (rung === 2) {
           throw new GeminiClipSelectionProviderError(error.status, {
             stage: "seleção de cortes",

@@ -27,5 +27,13 @@
 - `corta-motor.ico` refeito multi-tamanho (16, 24, 32, 48, 64, 128, 256) e `corta-motor.png` 512: logo C limpa colorida sobre o fundo roxo em gradiente da marca, mesma arte dos icones PWA novos, cantos arredondados transparentes. Sem o halo branco/texto do icone antigo.
 - Gerados por `scripts/generate-icons.py` (`motor_icon`); o workflow `icons.yml` tambem commita os dois arquivos ao regenerar os icones.
 - Uso: executavel (`icon=` no spec), janela do motor (`iconbitmap` + datas do spec), instalador (`SetupIconFile`/`UninstallDisplayIcon`) e atalhos da area de trabalho/menu Iniciar/inicializacao (`IconFilename` explicito para o exe).
-- Versao alinhada em 0.2.1 (`motor.py`, `versao.txt`, `instalador.iss`) para o Jefferson confirmar que baixou o motor novo; o instalado dele mostrava 0.1.0.
+- Versao alinhada em 0.2.2 (`motor.py`, `versao.txt`, `instalador.iss`) para o Jefferson confirmar que baixou o motor novo; o instalado dele mostrava 0.1.0.
+- Passo 64: barrinha com porcentagem real no download de link (motor le o
+  progresso do yt-dlp com --newline/--progress, guarda por progresso_id e
+  expoe GET /baixar-link/progresso?id=...; o site consulta a cada 700ms e
+  mostra barra + % + etapa + velocidade/ETA/tamanho quando o yt-dlp informa),
+  porcentagem honesta nas etapas analise/transcricao/cortes do ProgressPanel
+  e rodizio de modelos Gemini gratuitos na mesma chave do usuario
+  (src/lib/gemini-models.ts: escada do mais leve ao mais pesado, troca em
+  429/timeout/indisponivel com espera curta, tela mostra o modelo e a troca).
 - So na branch preview; main/PR #1 intocados, nada publicado. Motor novo sai pelo artifact do workflow `build-motor-windows`.
