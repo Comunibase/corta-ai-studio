@@ -38,9 +38,10 @@ jobs:
           def gen(s):
               if "motor_icon" in s:
                   return s
-              assert "from PIL import Image\n" in s
-              s = s.replace("from PIL import Image\n", "from PIL import Image, ImageDraw\n")
-              anchor = 'OUT = ROOT / "public" / "icons"\n'
+              assert "from PIL import Image, ImageFilter\n" in s
+              s = s.replace("from PIL import Image, ImageFilter\n",
+                            "from PIL import Image, ImageDraw, ImageFilter\n")
+              anchor = 'ICONS = ROOT / "public" / "icons"\n'
               assert anchor in s
               s = s.replace(anchor, anchor + 'MOTOR = ROOT / "corta-motor" / "instalador"\n')
               funcs = '''
@@ -64,19 +65,19 @@ jobs:
               for size in sizes:
                   # C maior nos tamanhos pequenos para continuar legivel.
                   fraction = 0.82 if size <= 32 else 0.72
-                  big = rounded(icon(mark, 1024, fraction))
+                  big = rounded(compose(mark, 1024, fraction))
                   frames.append(big.resize((size, size), Image.LANCZOS))
               frames[-1].save(MOTOR / "corta-motor.ico", format="ICO",
                               sizes=[(s, s) for s in sizes],
                               append_images=frames[:-1])
-              rounded(icon(mark, 1024, 0.72)).resize(
+              rounded(compose(mark, 1024, 0.72)).resize(
                   (512, 512), Image.LANCZOS).save(MOTOR / "corta-motor.png")
               print("corta-motor.ico (16-256) + corta-motor.png (512)")
 
           '''
-              assert "\ndef main():" in s
-              s = s.replace("\ndef main():", funcs + "\ndef main():", 1)
-              old = 'print("icones gerados em public/icons + apple-touch-icon")'
+              assert "\ndef main() -> None:" in s
+              s = s.replace("\ndef main() -> None:", funcs + "\ndef main() -> None:", 1)
+              old = 'print("icones + logo-mark gerados")'
               assert old in s
               return s.replace(old, "motor_icon(mark)\n    " + old)
           edit("scripts/generate-icons.py", gen)
@@ -85,7 +86,7 @@ jobs:
           def icons(s):
               if "corta-motor.ico" in s:
                   return s
-              old = "git add public/icons public/apple-touch-icon.png"
+              old = "git add public/icons public/logo-mark.png"
               assert old in s
               return s.replace(old, old + " corta-motor/instalador/corta-motor.ico"
                                            " corta-motor/instalador/corta-motor.png")
@@ -115,7 +116,8 @@ jobs:
 
           # 5) fiacao existente que o icone novo aproveita (falha se sumir)
           spec = Path("corta-motor/instalador/corta-motor.spec").read_text()
-          assert 'icon="corta-motor.ico"' in spec and '("corta-motor.ico", ".")' in spec
+          assert 'icon=str(RAIZ / "instalador" / "corta-motor.ico")' in spec
+          assert '(str(RAIZ / "instalador" / "corta-motor.ico"), ".")' in spec
           app = Path("corta-motor/instalador/app_motor.py").read_text()
           assert "iconbitmap" in app and "corta-motor.ico" in app
           print("spec (exe+janela) e app_motor (janela) ja usam corta-motor.ico")
@@ -129,7 +131,7 @@ jobs:
           ## Passo 63 - Icone do motor no PC igual ao do celular (preview)
           - `corta-motor.ico` refeito multi-tamanho (16, 24, 32, 48, 64, 128, 256) e `corta-motor.png` 512: logo C limpa colorida sobre o fundo roxo em gradiente da marca, mesma arte dos icones PWA novos, cantos arredondados transparentes. Sem o halo branco/texto do icone antigo.
           - Gerados por `scripts/generate-icons.py` (`motor_icon`); o workflow `icons.yml` tambem commita os dois arquivos ao regenerar os icones.
-          - Uso: executavel (`icon=` no spec), janela do motor (`iconbitmap` + datas do spec), instalador (`SetupIconFile`/`UninstallDisplayIcon`) e atalhos da area de trabalho/menu Iniciar (`IconFilename` explicito para o exe).
+          - Uso: executavel (`icon=` no spec), janela do motor (`iconbitmap` + datas do spec), instalador (`SetupIconFile`/`UninstallDisplayIcon`) e atalhos da area de trabalho/menu Iniciar/inicializacao (`IconFilename` explicito para o exe).
           - Versao alinhada em 0.2.1 (`motor.py`, `versao.txt`, `instalador.iss`) para o Jefferson confirmar que baixou o motor novo; o instalado dele mostrava 0.1.0.
           - So na branch preview; main/PR #1 intocados, nada publicado. Motor novo sai pelo artifact do workflow `build-motor-windows`.
           '''
