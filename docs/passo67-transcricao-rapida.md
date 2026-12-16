@@ -27,10 +27,10 @@ Audio de 109.2s, runner com 4 CPUs. Aquecimento e carga do modelo fora da conta.
 
 | config | blocos | threads | tempo | x tempo real | ganho | projecao 10min | segmentos | palavras |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| antes-15s-beam5 | 8 | 4 | 80.39s | 1.36x | 1.0x | 442s | 12 | 173 |
-| depois-30s-beam2-contexto | 4 | 4 | 10.26s | 10.65x | 7.84x | 56s | 7 | 194 |
-| variante-30s-beam1-contexto | 4 | 4 | 8.91s | 12.26x | 9.02x | 49s | 2 | 223 |
-| variante-inteiro-beam2-contexto | 1 | 4 | 7.97s | 13.7x | 10.09x | 44s | 13 | 130 |
+| antes-15s-beam5 | 8 | 4 | 17.28s | 6.32x | 1.0x | 95s | 15 | 263 |
+| depois-30s-beam2-contexto | 4 | 4 | 6.4s | 17.08x | 2.7x | 35s | 8 | 257 |
+| variante-30s-beam1-contexto | 4 | 4 | 9.29s | 11.76x | 1.86x | 51s | 3 | 452 |
+| variante-inteiro-beam2-contexto | 1 | 4 | 7.42s | 14.73x | 2.33x | 41s | 13 | 236 |
 
 Reproduzir: `python corta-motor/benchmark_transcricao.py --segundos 120` (requer espeak-ng e faster-whisper).
 
