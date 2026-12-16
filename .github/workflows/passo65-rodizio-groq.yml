@@ -643,7 +643,7 @@ jobs:
               };
             }
 
-            beforeEach(() => { vi.mocked(detectarMotorLocal).mockResolvedValue({ status: "desconectado", whisper: { disponivel: false } }); }); afterEach(() => {
+            beforeEach(() => { vi.mocked(detectarMotorLocal).mockResolvedValue({ status: "nao-encontrado", whisper: { disponivel: false, detalhe: "sem motor" } }); }); afterEach(() => {
               vi.unstubAllGlobals();
               vi.useRealTimers();
             });
