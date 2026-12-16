@@ -282,7 +282,7 @@ jobs:
                   "form model",
               )
               texto, n = re.subn(
-                  r"(export async function transcribeBlobWithGroq\(args: \{[^}]*?)(\n\),)",
+                  r"(export async function transcribeBlobWithGroq\(args: \{[^}]*?)(\n\})",
                   r"\1\n  model?: GroqWhisperModel;\2",
                   texto,
                   count=1,
