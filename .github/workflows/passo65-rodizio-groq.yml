@@ -403,7 +403,7 @@ jobs:
                   "                    },\n"
               )
               texto, n = re.subn(
-                  r"(transcribeChunkWithGroq\(\{\n(?:.*\n)*?)(\s*\}\),)",
+                  r"(transcribeChunkWithGroq\(\s*\{\s*\n(?:.*\n)*?)(\s*\}\))",
                   lambda m: m.group(1) + campos + m.group(2),
                   texto,
                   count=1,
