@@ -62,7 +62,7 @@ export const sceneAtTime = (scenes: SceneSegment[], time: number) => scenes.find
 export function effectiveVideoAdjust(base: VideoAdjust, scene: SceneSegment | undefined): VideoAdjust {
   return scene ? { ...base, zoom: scene.zoom, offsetX: scene.offsetX, offsetY: scene.offsetY } : base;
 }
-export function imageFilterCss(adjust: Pick<VideoAdjust, "brightness" | "contrast" | "saturation">): string {
+export function imageFilterCss(adjust: Pick<VideoAdjust, "brightness" | "contrast" | "saturation" | "effect">): string {
   const b = clamp(finite(adjust.brightness, 100), 50, 150);
   const c = clamp(finite(adjust.contrast, 100), 50, 150);
   const s = clamp(finite(adjust.saturation, 100), 0, 200);
