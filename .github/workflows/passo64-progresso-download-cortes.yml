@@ -418,7 +418,7 @@ jobs:
             if (progressoId) {
               opcoes.onProgresso?.({ etapa: "download concluído", porcentagem: 100, velocidade: null, eta: null, tamanho: null, concluido: true });
             }
-            return new File([blob], nome, { type: blob.type || "video/mp4" });
+            const tipo = resp.headers.get("content-type")?.split(";")[0]?.trim(); return new File([blob], nome, { type: tipo?.startsWith("video/") ? tipo : "video/mp4" });
           }''')
           acrescenta("src/lib/motor-local.test.ts", '''describe("progresso do download pelo link (Passo 64)", () => {
             it("consulta /baixar-link/progresso e avisa porcentagem, velocidade e ETA", async () => {
@@ -541,7 +541,7 @@ jobs:
             readonly status: number | null;
             readonly attempts: GeminiModelAttempt[];
             constructor(attempts: GeminiModelAttempt[]) {
-              super(`Todos os modelos Gemini gratuitos falharam agora (${attempts.map((a) => a.model).join(", ")}). Espere um pouco e tente de novo; sua chave não foi trocada.`);
+              super(`Todos os modelos Gemini gratuitos bateram no limite de uso ou falharam agora (${attempts.map((a) => a.model).join(", ")}). Espere um pouco e tente de novo; sua chave não foi trocada.`);
               this.name = "GeminiFreeModelsExhaustedError";
               this.attempts = attempts;
               this.status = [...attempts].reverse().find((a) => a.status)?.status ?? null;
