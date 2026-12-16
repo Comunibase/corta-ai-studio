@@ -409,3 +409,25 @@ html:not(.dark) [data-editor-dark] .text-white\/70 {
 html:not(.dark) [data-editor-dark] .text-white\/80 {
   color: rgb(255 255 255 / 0.85) !important; } /* Tema claro: secoes escuras forcadas mantem texto, campos e abas claros. */ html:not(.dark) [data-editor-dark] { color-scheme: dark; } html:not(.dark) section[data-editor-dark].text-white { color: #fff !important; } html:not(.dark) [data-editor-dark] .text-violet-200, html:not(.dark) [data-editor-dark] .text-primary { color: #c4b5fd !important; } html:not(.dark) [data-editor-dark] .text-amber-100, html:not(.dark) [data-editor-dark] .text-amber-200, html:not(.dark) [data-editor-dark] .text-amber-300 { color: #fde68a !important; } html:not(.dark) [data-editor-dark] .text-emerald-200, html:not(.dark) [data-editor-dark] .text-emerald-300 { color: #6ee7b7 !important; } html:not(.dark) [data-editor-dark] .text-rose-200, html:not(.dark) [data-editor-dark] .text-rose-300 { color: #fda4af !important; } html:not(.dark) [data-editor-dark] :is(input, select, textarea) { color: #fff !important; } html:not(.dark) [data-editor-dark] select option { color: #1a1246; background-color: #fff; } html:not(.dark) [data-editor-dark] [role="tab"] { color: rgb(237 233 255 / 0.92) !important; } html:not(.dark) [data-editor-dark] [role="tab"][data-state="active"] { color: #fff !important; background-color: #3b1470 !important; } html:not(.dark) img[alt="Corta AI Studio"] { background-color: #141033; border-radius: 12px; padding: 4px 8px; } html:not(.dark) [data-editor-dark] .text-white\/80 { color: rgb(255 255 255 / 0.85) !important;
 }
+
+/* Passo 62: modo celular simples (desktop mantem tudo) */
+@media (max-width: 767px) {
+  [data-mobile-tabs="editor"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  [data-mobile-video="simples"][data-state="active"] { display: flex; flex-direction: column; gap: 0.75rem; }
+  [data-mobile-video="simples"] > * { order: 6; min-width: 0; }
+  [data-mobile-video="simples"] > [data-mobile-section="formato"] { order: 1; }
+  [data-mobile-video="simples"] > [data-mobile-section="modo"] { order: 2; }
+  [data-mobile-video="simples"] > [data-mobile-section="cena"] { order: 3; }
+  [data-mobile-video="simples"] > [data-mobile-section="enquadrar"] { order: 4; }
+  [data-mobile-video="simples"] > [data-mobile-section="ajustes"] { order: 5; }
+  [data-mobile-video="simples"] > [data-mobile-section="transcricao"] { order: 6; }
+  [data-mobile-video="simples"] > [data-mobile-section="mais-opcoes"] { order: 7; }
+  [data-mobile-video="simples"] button { min-height: 2.75rem; }
+  [data-mobile-video="simples"] input[type="range"] { min-height: 2.75rem; width: 100%; }
+  [data-mobile-video="simples"] input[type="number"] { min-height: 2.75rem; font-size: 1rem; }
+  [data-mobile-video="simples"] button[aria-label="Dividir cena aqui"], [data-mobile-video="simples"] button[aria-label="Copiar ajuste da cena"], [data-mobile-video="simples"] button[aria-label="Aplicar ajuste a todas as cenas"] { display: none; }
+}
+@media (min-width: 768px) {
+  .mobile-more-options > summary { display: none; }
+  .mobile-more-options:not([open]) > *:not(summary) { display: block; }
+}

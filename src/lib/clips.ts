@@ -118,13 +118,15 @@ export function hookBackgroundOption(valor: unknown) {
   return HOOK_BACKGROUND_OPTIONS.find((o) => o.value === normalizado)!;
 }
 
+export type ImageEffect = "none" | "pb" | "sombrio" | "filme-antigo" | "vinheta" | "grao" | "glitch" | "zoom-impacto";
 export type VideoAdjust = {
   zoom: number;
   offsetX: number;
   offsetY: number;
   foregroundScale: number;
   blurStrength: number;
-  backgroundDarken: number; brightness: number; contrast: number; saturation: number; speed: number;
+  backgroundDarken: number; brightness: number; contrast: number; saturation: number;
+  effect?: ImageEffect; speed: number;
   backgroundColor?: string | undefined;
 };
 export const DEFAULT_VIDEO_ADJUST: VideoAdjust = {
@@ -244,7 +246,9 @@ export type Clip = {
   title: string;
   hook: string;  hookEnabled?: boolean | undefined;
   hookBackground?: HookBackground | undefined;
-  exportUrl?: string | undefined; hookSegment?: HookSegment | undefined; hookSegmentEnabled?: boolean | undefined; cleanup?: ClipCleanup | undefined;
+  exportUrl?: string | undefined; hookSegment?: HookSegment | undefined;
+  hookEffect?: ImageEffect;
+  brandText?: string; hookSegmentEnabled?: boolean | undefined; cleanup?: ClipCleanup | undefined;
   start: number;
   end: number;
   score: number;
@@ -533,7 +537,8 @@ export type TranscribedChunk = {
 
 export type CaptionCue = { start: number; end: number; text: string };
 export type CaptionPreset = "creator" | "classic" | "minimal";
-export type CaptionStyle = { preset: CaptionPresetId; fontSize: number; color: string; highlightColor?: string; backgroundColor: string; positionY: number; fontFamily: string; uppercase?: boolean; wordsPerCue?: number; animation?: "none" | "word-highlight" | "pop" };
+export type CaptionStyle = { preset: CaptionPresetId; fontSize: number; color: string; highlightColor?: string; backgroundColor: string; positionY: number; fontFamily: string; uppercase?: boolean; wordsPerCue?: number; animation?: "none" | "word-highlight" | "pop"   emoji?: boolean;
+};
 
 export const DEFAULT_CAPTION_STYLE: CaptionStyle = { preset: "classica", fontSize: 84, color: "#FFFFFF", highlightColor: "#FFE600", backgroundColor: "#000000", positionY: 70, fontFamily: "Montserrat", uppercase: true, wordsPerCue: 3, animation: "word-highlight" };
 

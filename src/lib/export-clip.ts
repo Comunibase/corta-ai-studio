@@ -1,3 +1,4 @@
+import { drawEffectOverlay, effectFilterCss } from "./video-effects";
 import { clampSpeed, effectiveVideoAdjust, imageFilterCss, sceneAtTime, type SceneSegment } from "./scene-adjust";
 // Browser-only: render a vertical 9:16 clip with burned-in captions using canvas + MediaRecorder.
 import { captionCueAt, MAX_CLIP_SECONDS, MIN_CLIP_SECONDS, videoModeFromLegacy, framedVideoRect, normalizeVideoAdjust, normalizeSceneLayout, splitHalfAdjust, type SceneLayout, normalizeHookBackground, hookBackgroundOption, type HookBackground, type VideoAdjust, isHookSegment, type CaptionCue, type HookSegment, type VideoMode, type CaptionStyle, type ClipCameraAngle, type ClipCameraSwitch, type ClipBrollOverlay, type CropKeyframe, type ClipFramingMode, type ClipOrientation, type TimedWord, DEFAULT_CLIP_FRAMING_MODE, DEFAULT_CLIP_ORIENTATION, isClipFramingMode, isClipOrientation, validateCaptionCues, validateCaptionStyle, DEFAULT_CAPTION_STYLE } from "./clips";
@@ -49,7 +50,7 @@ export type ExportOptions = {
   captionStyle: CaptionStyle;
   /** Texto do gancho do clipe (regra "topo com gancho"). */
   hook?: string | undefined;
-  hookBackground?: HookBackground | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined; cleanup?: ClipCleanup | null | undefined;
+  hookBackground?: HookBackground | undefined; hookEnabled?: boolean | undefined; hookSegment?: HookSegment | null | undefined; hookEffect?: import("./clips").ImageEffect | undefined; brandText?: string | undefined; cleanup?: ClipCleanup | null | undefined;
   resolution: 720 | 1080;
   onProgress?: ((p: number) => void) | undefined;
   signal?: AbortSignal | undefined;
@@ -976,6 +977,9 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
             wordLines.forEach((line, lineIndex) => {
               const y = firstY + lineIndex * lineHeight;
               const activeWordIndex = getActiveCaptionWordIndex(line, video.currentTime);
+              drawEffectOverlay(ctx, canvas.width, canvas.height, options.videoAdjust?.effect, elapsed);
+              if (phase === "hook" && options.hookEffect && options.hookEffect !== "none") { ctx.save(); ctx.filter = effectFilterCss(options.hookEffect) || "none"; ctx.drawImage(canvas, 0, 0); ctx.restore(); drawEffectOverlay(ctx, canvas.width, canvas.height, options.hookEffect, elapsed); }
+              if (options.brandText) { ctx.save(); ctx.font = "600 " + Math.round(canvas.width * 0.038) + "px sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 8; ctx.fillText(options.brandText, canvas.width * 0.05, canvas.height * 0.96); ctx.restore(); }
               drawCaptionLine(ctx, line.map((word) => word.word).join(" "), W / 2, y, style, { fontSize, highlightWordIndex: activeWordIndex >= 0 ? activeWordIndex : null });
             });
           } else {
