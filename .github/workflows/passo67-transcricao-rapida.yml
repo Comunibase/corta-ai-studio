@@ -184,7 +184,7 @@ jobs:
           troca(a,'new AudioChunkAssembler(15, resume)','new AudioChunkAssembler(chunkSeconds, resume)')
           troca(a,'for (const chunk of chunkPcm(pcm)) {','for (const chunk of chunkPcm(pcm, chunkSeconds)) {',todos=True)
           c='src/lib/transcribe-client.ts'
-          troca(c,'import { encodeWav } from "./audio";','import { encodeWav, MOTOR_CHUNK_SECONDS } from "./audio";')
+          troca(c,'import { encodeWav } from "./audio";','import { encodeWav, MOTOR_CHUNK_SECONDS } from "./audio";'); troca('src/lib/transcribe-client.test.ts','vi.mock("./audio", () => ({','vi.mock("./audio", () => ({ MOTOR_CHUNK_SECONDS: 30, CHUNK_SECONDS: 15,')
           troca(c,'motor: 90_000','motor: 150_000')
           troca(c,'      : { startIndex: resumeIndex, startTimestamp: resumeTimestamp },\n  );',
                 '      : { startIndex: resumeIndex, startTimestamp: resumeTimestamp },\n    usarMotor ? MOTOR_CHUNK_SECONDS : undefined,\n  );')
@@ -333,7 +333,7 @@ jobs:
           python -m py_compile corta-motor/motor.py corta-motor/benchmark_transcricao.py
           python -m unittest discover -s corta-motor -p 'test_*.py' -v
           bun install --frozen-lockfile
-          bunx prettier --write src/lib/audio.ts src/lib/audio-stream.ts src/lib/motor-local.ts src/lib/transcribe-client.ts src/lib/audio-passo67.test.ts
+          bunx prettier --write src/lib/audio.ts src/lib/audio-stream.ts src/lib/motor-local.ts src/lib/transcribe-client.ts src/lib/audio-passo67.test.ts src/lib/transcribe-client.test.ts
           bun run lint
           bun run typecheck
           bun run test
@@ -343,7 +343,7 @@ jobs:
           set -e
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add AGENTS.md docs/passo67-transcricao-rapida.md corta-motor/motor.py corta-motor/test_motor.py corta-motor/benchmark_transcricao.py src/lib/audio.ts src/lib/audio-stream.ts src/lib/motor-local.ts src/lib/transcribe-client.ts src/lib/audio-passo67.test.ts
+          git add AGENTS.md docs/passo67-transcricao-rapida.md corta-motor/motor.py corta-motor/test_motor.py corta-motor/benchmark_transcricao.py src/lib/audio.ts src/lib/audio-stream.ts src/lib/motor-local.ts src/lib/transcribe-client.ts src/lib/audio-passo67.test.ts src/lib/transcribe-client.test.ts
           git diff --cached --stat
           if git diff --cached --quiet; then echo 'sem mudancas para commitar'; exit 0; fi
           git commit -m 'perf(passo67): transcricao local rapida (30s, base, beam2, threads, progresso)'
