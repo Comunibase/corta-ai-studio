@@ -536,7 +536,6 @@ function Index() {
       score: 0,
       reason: "Criado manualmente, sem depender da transcrição.",
       hashtags: [],
-      layout: "dividida",
     };
     const id = createLocalProjectId();
     await saveLocalProject({
@@ -567,7 +566,7 @@ function Index() {
     await deleteLocalJob(job.id).catch(() => undefined);
     await refreshSavedProjects();
     await refreshSavedJobs();
-    toast.success("Corte manual criado em tela dividida. Ajuste no editor.");
+    toast.success("Corte manual criado. Escolha a tela dividida no editor.");
   };
 
   const handleSaveProject = async () => {
