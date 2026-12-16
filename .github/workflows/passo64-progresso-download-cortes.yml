@@ -718,7 +718,7 @@ jobs:
               if texto_gj.count(marcador) < 1:
                   sys.exit("sem catch em gemini-json.ts")
               gravar(GJ, texto_gj.replace(marcador, marcador + "\n        if (error instanceof GeminiFreeModelsExhaustedError) throw error;", 1))
-          troca("src/lib/posting-package.ts", 'import { comRodizioGemini } from "./gemini-models";', 'import { comRodizioGemini, GeminiFreeModelsExhaustedError } from "./gemini-models";')          troca("src/lib/posting-package.ts", chr(10).join(["      );", "    } catch {", "      throw new PostingPackageProviderError(null);", "    }"]), chr(10).join(["      );", "    } catch (error) {", "      throw new PostingPackageProviderError(error instanceof GeminiFreeModelsExhaustedError && error.attempts.some((a) => a.reason.includes('429')) ? 429 : null);", "    }"]))          print("Passo 64 aplicado.")
+          troca("src/lib/posting-package.ts", 'import { comRodizioGemini } from "./gemini-models";', 'import { comRodizioGemini, GeminiFreeModelsExhaustedError } from "./gemini-models";'); troca("src/lib/posting-package.ts", chr(10).join(["      );", "    } catch {", "      throw new PostingPackageProviderError(null);", "    }"]), chr(10).join(["      );", "    } catch (error) {", "      throw new PostingPackageProviderError(error instanceof GeminiFreeModelsExhaustedError && error.attempts.some((a) => a.reason.includes('429')) ? 429 : null);", "    }"])); print("Passo 64 aplicado.")
           PY
       - name: Testes do motor
         run: python3 -m unittest discover -s corta-motor -p 'test_*.py' -v
