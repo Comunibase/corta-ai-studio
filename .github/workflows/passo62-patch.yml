@@ -204,7 +204,7 @@ jobs:
           # overlay efeito + brand antes do overlay da legenda (ancora no inicio dessa div nao e estavel; usa z-20)
           idx = s.find('cursor-grab touch-none')
           if idx >= 0:
-              ini = s.rfind('<div', 0, idx)
+              ini = s.rfind('{', 0, s.rfind('<div', 0, idx))
               bloco = '<div aria-hidden className="pointer-events-none absolute inset-0 z-10" style={{ background: effectOverlayCss(inHookIntro && clip.hookEffect && clip.hookEffect !== "none" ? clip.hookEffect : videoAdjust.effect) }} />{clip.brandText ? <div className="pointer-events-none absolute bottom-3 left-3 z-20 text-sm font-semibold text-white drop-shadow">{clip.brandText}</div> : null}'
               s = s[:ini] + bloco + s[ini:]
           # export: passa hookEffect e brandText (ancora hookSegment: nas opcoes)
