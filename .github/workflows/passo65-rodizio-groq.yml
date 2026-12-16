@@ -765,9 +765,9 @@ jobs:
               const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
                 groqApiKey: "gsk_teste",
               });
-              const expectativa = promessa;
+              const expectativa = expect(promessa).rejects.toThrow();
               await vi.advanceTimersByTimeAsync(180_000);
-              expect(await expectativa).toHaveLength(4);
+              await expectativa;
               expect(modelosEChaves(fetchMock).modelos).toEqual([
                 "whisper-large-v3-turbo",
               ]);
