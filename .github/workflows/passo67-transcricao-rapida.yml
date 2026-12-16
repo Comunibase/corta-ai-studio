@@ -136,7 +136,7 @@ jobs:
                   return
               gravar(p,t2)
           m='corta-motor/motor.py'
-          troca_re(m,r'VERSAO = "0\.2\.\d+"','VERSAO = "0.2.3"')
+          if 'MOTOR_CHUNK_SECONDS' in ler('src/lib/audio.ts'): raise SystemExit(0); troca_re(m,r'VERSAO = "0\.2\.\d+"','VERSAO = "0.2.3"')
           if '_PROGRESSOS_TRANSCRICAO' not in ler(m):
               bloco=textwrap.dedent('''
                   # Passo 67: progresso real da transcricao, por segmento.
