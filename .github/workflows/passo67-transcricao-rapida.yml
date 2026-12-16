@@ -1,6 +1,9 @@
 name: Passo 67 - transcricao rapida (diagnostico)
 on:
   workflow_dispatch:
+  push:
+    branches: [preview/novo-visual-roxo]
+    paths: ['.github/workflows/passo67-transcricao-rapida.yml']
 permissions:
   contents: write
 jobs:
@@ -24,7 +27,7 @@ jobs:
           echo '=== motor transcrever_local (contexto) ==='
           grep -n -A 45 'def transcrever_local' corta-motor/motor.py || true
           echo '=== motor endpoint transcrever (contexto) ==='
-          grep -n -B2 -A 40 '"/transcrever"' corta-motor/motor.py || grep -n -B2 -A 40 "'/transcrever'" corta-motor/motor.py || true
+          grep -n -B2 -A 40 '"/transcrever"' corta-motor/motor.py || true
           echo '=== frontend: tamanhos/timeouts ==='
           grep -rnE 'AudioChunkAssembler|chunkSeconds|SEGUNDOS|15_000|90_000|180_000|transcreverPeloMotor|checkpoint|CHUNK' src/lib/transcribe-client.ts src/lib/audio-stream.ts src/lib/motor-local.ts || true
           echo '=== transcribe-client.ts numerado ==='
