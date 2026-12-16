@@ -301,17 +301,17 @@ jobs:
               )
               texto = trocar(
                   texto,
-                  "        providerMessage: extractGroqProviderMessage(body),\n        retryAfterMs,",
-                  "        providerMessage: extractGroqProviderMessage(body),\n        retryAfterMs,\n"
-                  "        model: args.model ?? GROQ_TRANSCRIPTION_MODEL,\n        providerCode: extractGroqProviderCode(body),",
+                  "const providerMessage = extractGroqProviderMessage(payload);",
+                  "const providerMessage = extractGroqProviderMessage(payload);\n"
+                  "const providerCode = extractGroqProviderCode(payload);",
                   "providerCode",
               )
               texto = trocar(
                   texto,
-                  '        stage: "network",',
-                  '        stage: "network",\n'
+                  "providerMessage: providerMessage ? sanitizeGroqProviderMessage(providerMessage, args.apiKey) : null,",
+                  "providerMessage: providerMessage ? sanitizeGroqProviderMessage(providerMessage, args.apiKey) : null,\n"
                   "        model: args.model ?? GROQ_TRANSCRIPTION_MODEL,\n"
-                  "        providerCode: null,",
+                  "        providerCode,",
                   "erro http com modelo",
               )
               extrator = r'''
@@ -473,7 +473,7 @@ jobs:
                 if (reason === "limite" && indice < GROQ_MAX_RATE_LIMIT_RETRIES && isGroqRateLimitError(error)) {
                   const retryAfterMs =
                     error.retryAfterMs ??
-                    parseGroqRetryAfterMs({ retryAfterHeader: null, providerMessage: error.providerMessage });
+                    parseGroqRetryAfterMs({ retryAfter: null, providerMessage: error.providerMessage });
                   if (
                     retryAfterMs === null ||
                     retryAfterMs <= GROQ_MAX_RATE_LIMIT_WAIT_MS
