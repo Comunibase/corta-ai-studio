@@ -269,7 +269,7 @@ jobs:
                   "atribuicao do erro",
               )
               texto, n = re.subn(
-                  r"(export function buildGroqTranscriptionForm\(\s*blob: Blob,\s*name: string,\s*)\)",
+                  r"(export function buildGroqTranscriptionForm\(blob: Blob, name: string)\)",
                   r"\1model: GroqWhisperModel = GROQ_TRANSCRIPTION_MODEL,\n)",
                   texto,
                   count=1,
