@@ -219,9 +219,9 @@ jobs:
           s = s[:m.start()] + m.group(0).replace('value="video"', 'value="video" data-mobile-video="simples"', 1) + formato + s[m.end():]
           rep('<section aria-label="Modo de vídeo"', '<section aria-label="Modo de vídeo" data-mobile-section="modo"')
           rep('<section aria-label="Cena e enquadramento"', '<section aria-label="Cena e enquadramento" data-mobile-section="cena"')
-          rep('<section aria-label="Cenas e ajustes"', '<section aria-label="Cenas e ajustes" data-mobile-section="enquadrar"')
+          rep('<section aria-label="Cenas e ajustes de imagem de imagem"', '<section aria-label="Cenas e ajustes de imagem de imagem" data-mobile-section="enquadrar"')
           rep('<section aria-label="Ajuste de vídeo"', '<section aria-label="Ajuste de vídeo" data-mobile-section="ajustes"')
-          insere_apos(r'<section aria-label="Cenas e ajustes"[^>]*>', '<p className="text-sm text-muted-foreground md:hidden">Arraste na prévia para enquadrar. Zoom e posição têm número; Centrar volta ao meio. Na tela dividida, ajuste cima e baixo separadamente.</p>')
+          insere_apos(r'<section aria-label="Cenas e ajustes de imagem de imagem"[^>]*>', '<p className="text-sm text-muted-foreground md:hidden">Arraste na prévia para enquadrar. Zoom e posição têm número; Centrar volta ao meio. Na tela dividida, ajuste cima e baixo separadamente.</p>')
           # chips de efeito de imagem dentro de Ajuste de video
           print('updateVideoAdjust', s.count('updateVideoAdjust'), 'videoAdjust.', s.count('videoAdjust.'))
           chips_efeito = '''<div className="space-y-2"><p className="text-sm font-medium">Efeito de imagem</p><div className="flex flex-wrap gap-2" role="group" aria-label="Efeito de imagem">{IMAGE_EFFECTS.map((e) => (<button key={e.value} type="button" aria-pressed={(videoAdjust.effect ?? "none") === e.value} onClick={() => onChange({ ...clip, videoAdjust: { ...videoAdjust, effect: e.value } })} className={(videoAdjust.effect ?? "none") === e.value ? "min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground" : "min-h-11 rounded-full border border-border bg-card px-4 text-sm font-semibold"}>{e.label}</button>))}</div></div>'''
