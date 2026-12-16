@@ -530,10 +530,10 @@ function Index() {
     const clip: Clip = {
       id: createLocalProjectId(),
       title: "Corte manual",
-      hook: "",
+      hook: "Corte manual",
       start: 0,
       end: Math.max(1, Math.min(job.duration || 60, 90)),
-      score: 0,
+      score: 50,
       reason: "Criado manualmente, sem depender da transcrição.",
       hashtags: [],
     };
@@ -544,12 +544,14 @@ function Index() {
       fileName: job.fileName,
       file,
       duration: job.duration,
-      goal: job.goal,
+      goal: job.goal ?? "",
       segments: job.segments ?? [],
       clips: [clip],
       activeId: clip.id,
       updatedAt: Date.now(),
-    });
+    }).catch(() =>
+      toast.warning("Corte criado, mas não consegui salvar neste navegador."),
+    );
     currentProjectId.current = id;
     currentJobId.current = null;
     if (src) URL.revokeObjectURL(src);
@@ -557,7 +559,7 @@ function Index() {
     setCurrentFile(file);
     setFileName(job.fileName);
     setDuration(job.duration);
-    setGoal(job.goal);
+    setGoal(job.goal ?? "");
     setSegments(job.segments ?? []);
     
     setClips([clip]);
@@ -1654,7 +1656,7 @@ function Index() {
 
   const handleResumeJob = async (job: LocalJob) => {
     try {
-      setGoal(job.goal);
+      setGoal(job.goal ?? "");
       if (job.status === "ready" && job.stage === "reviewing" && job.clips && job.segments) {
         uploadAttempt.current += 1;
         abort.current?.abort();
