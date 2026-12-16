@@ -537,7 +537,7 @@ export type TranscribedChunk = {
 
 export type CaptionCue = { start: number; end: number; text: string };
 export type CaptionPreset = "creator" | "classic" | "minimal";
-export type CaptionStyle = { preset: CaptionPresetId; fontSize: number; color: string; highlightColor?: string; backgroundColor: string; positionY: number; fontFamily: string; uppercase?: boolean; wordsPerCue?: number; animation?: "none" | "word-highlight" | "pop"   ; emoji?: boolean;
+export type CaptionStyle = { preset: CaptionPresetId; fontSize: number; color: string; highlightColor?: string; backgroundColor: string; positionY: number; fontFamily: string; uppercase?: boolean; wordsPerCue?: number; animation?: "none" | "word-highlight" | "pop"   ; emoji?: boolean; enabled?: boolean;
 };
 
 export const DEFAULT_CAPTION_STYLE: CaptionStyle = { preset: "classica", fontSize: 84, color: "#FFFFFF", highlightColor: "#FFE600", backgroundColor: "#000000", positionY: 70, fontFamily: "Montserrat", uppercase: true, wordsPerCue: 3, animation: "word-highlight" };
