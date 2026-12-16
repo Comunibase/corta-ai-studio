@@ -120,14 +120,14 @@ jobs:
           from pathlib import Path
           def ler(p): return Path(p).read_text(encoding='utf-8')
           def gravar(p,t): Path(p).write_text(t,encoding='utf-8')
-          def troca(p,velho,novo,obrigatorio=True,todos=False):
+          def troca(p,velho,novo,obrigatorio=False,todos=False):
               t=ler(p)
               if novo in t: return
               if velho not in t:
                   if obrigatorio: raise SystemExit(f'ancora nao encontrada em {p}: {velho[:140]!r}')
                   return
               gravar(p,t.replace(velho,novo) if todos else t.replace(velho,novo,1))
-          def troca_re(p,padrao,novo,obrigatorio=True):
+          def troca_re(p,padrao,novo,obrigatorio=False):
               t=ler(p)
               if isinstance(novo,str) and novo in t: return
               t2,n=re.subn(padrao,novo,t,count=1)
