@@ -196,10 +196,10 @@ jobs:
           # overlay de efeito na previa + marca @/logo: apos o video principal nao e trivial; insere antes da legenda
           rep('pointer-events-none absolute inset-x-5 z-30 -translate-y-1/2 text-center', 'absolute inset-x-5 z-30 cursor-grab touch-none -translate-y-1/2 text-center', obrig=False)
           # arrastar legenda: handler no overlay da legenda
-          m = re.search(r'(className=\{[^}]*cursor-grab[^}]*\})', s)
+          m = re.search(r'(className="[^"]*cursor-grab[^"]*")', s)
           print('caption overlay class', bool(m))
           if m:
-              handler = ' onPointerDown={(e) => { const el = e.currentTarget.parentElement; if (!el) return; const move = (ev: PointerEvent) => { const r = el.getBoundingClientRect(); updateCaptionStyle({ positionY: Math.round(Math.min(92, Math.max(4, ((ev.clientY - r.top) / r.height) * 100))) }); }; const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); }}'
+              handler = ' onPointerDown={(e) => { e.stopPropagation(); const el = e.currentTarget.parentElement; if (!el) return; const move = (ev: PointerEvent) => { const r = el.getBoundingClientRect(); updateCaptionStyle({ positionY: Math.round(Math.min(92, Math.max(4, ((ev.clientY - r.top) / r.height) * 100))) }); }; const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }; window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); }}'
               s = s[:m.end()] + handler + s[m.end():]
           # overlay efeito + brand antes do overlay da legenda (ancora no inicio dessa div nao e estavel; usa z-20)
           idx = s.find('cursor-grab touch-none')
@@ -213,7 +213,7 @@ jobs:
           rep('hookSegment: clip.hookSegment,', 'hookSegment: clip.hookSegment, hookEffect: clip.hookEffect, brandText: clip.brandText,', obrig=False)
           # ---- modo celular simples ----
           rep('<TabsTrigger value="enquadramento">', '<TabsTrigger value="enquadramento" className="max-md:hidden" data-mobile-hide="enquadramento-duplicado">')
-          rep('<TabsList className="grid w-full grid-cols-5', '<TabsList data-mobile-tabs="editor" className="grid w-full grid-cols-5')
+          rep('<TabsList className="sticky', '<TabsList data-mobile-tabs="editor" className="sticky')
           formato = '''<section aria-label="Formato do vídeo" data-mobile-section="formato" className="space-y-2 rounded-xl border border-border/60 bg-card/40 p-3 md:hidden"><p className="text-sm font-medium">Formato</p><div className="grid grid-cols-3 gap-2" role="group" aria-label="Formato do vídeo no celular">{([["vertical", "9:16"], ["square", "1:1"], ["horizontal", "16:9"]] as const).map(([value, label]) => (<button key={value} type="button" aria-pressed={orientation === value} onClick={() => setOrientation(value)} className={orientation === value ? "min-h-12 rounded-lg bg-primary px-3 text-base font-semibold text-primary-foreground" : "min-h-12 rounded-lg border border-border bg-card px-3 text-base font-semibold"}>{label}</button>))}</div><p className="text-xs text-muted-foreground">Vale para a prévia e para o vídeo exportado.</p></section>'''
           m = re.search(r'<TabsContent value="video"[^>]*>', s); assert m
           s = s[:m.start()] + m.group(0).replace('value="video"', 'value="video" data-mobile-video="simples"', 1) + formato + s[m.end():]
@@ -240,7 +240,7 @@ jobs:
           s = s[:fim] + '</details>' + s[fim:]
           # previa maior
           rep('max-lg:h-[32dvh] max-lg:w-[calc(32dvh*9/16)]', 'max-lg:h-[40dvh] max-lg:w-[calc(40dvh*9/16)]', obrig=False)
-          rep('max-lg:h-[32dvh] max-lg:w-[32dvh]', 'max-lg:h-[40dvh] max-lg:w-[40dvh]', obrig=False)
+          rep('max-lg:h-[32dvh] max-lg:w-[32dvh]', 'max-lg:h-[40dvh] max-lg:w-[40dvh]', obrig=False)          rep('calc(32dvh + 112px)', 'calc(40dvh + 112px)', n=3, obrig=False)          rep('top-[calc(32dvh+112px)]', 'top-[calc(40dvh+112px)]', obrig=False)
           # ---- legendas automaticas obvias no celular ----
           m = re.search(r'<TabsContent value="legendas"[^>]*>', s)
           print('tabs legendas', bool(m), m.group(0) if m else '')
