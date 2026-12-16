@@ -257,12 +257,12 @@ jobs:
                   )''')
           troca(MOTOR, '''        if rota == "/diagnostico":
               return self._responder(200, diagnostico())''', '''        if rota == "/baixar-link/progresso":
-              consulta = parse_qs(urlparse(self.path).query)
-              progresso = progresso_download((consulta.get("id") or [""])[0])
-              return self._responder(200, {"ok": True, "progresso": progresso})
-          if rota == "/diagnostico":
-              return self._responder(200, diagnostico())''')
-          troca("corta-motor/instalador/versao.txt", "(0, 2, 1, 0)", "(0, 2, 2, 0)")
+                      consulta = parse_qs(urlparse(self.path).query)
+                      progresso = progresso_download((consulta.get("id") or [""])[0])
+                      return self._responder(200, {"ok": True, "progresso": progresso})
+                  if rota == "/diagnostico":
+                      return self._responder(200, diagnostico())''')
+  troca("corta-motor/instalador/versao.txt", "(0, 2, 1, 0)", "(0, 2, 2, 0)")
           troca("corta-motor/instalador/versao.txt", "0.2.1", "0.2.2")
           troca("corta-motor/instalador/instalador.iss", "0.2.1", "0.2.2")
           troca("AGENTS.md", "- Versao alinhada em 0.2.1", "- Versao alinhada em 0.2.2")
