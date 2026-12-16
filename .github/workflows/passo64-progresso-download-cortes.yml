@@ -467,7 +467,7 @@ jobs:
           troca(IDX, "      setLinkBaixando(false);", '''      setLinkBaixando(false);
               setLinkProgresso(null);''')
           troca(IDX, '{linkBaixando ? "Baixando o vídeo…" : "Baixar e analisar"}', '''{linkBaixando ? (linkProgresso?.porcentagem != null ? `Baixando o vídeo… ${Math.floor(linkProgresso.porcentagem)}%` : "Baixando o vídeo…") : "Baixar e analisar"}''')
-          troca(IDX, "                  {youtubeUrl.trim() && !validarLinkPublico(youtubeUrl) ? (", '''                  {linkBaixando && (
+          troca(IDX, "                  {youtubeUrl.trim() && !validarLinkPublico(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido de vídeo público.</p>}", '''                  {linkBaixando && (
                       <div className="mt-3 space-y-2" role="status" aria-live="polite">
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                           <span>{linkProgresso?.etapa ?? "consultando o link"}{linkProgresso?.concluido ? "" : "…"}</span>
@@ -483,7 +483,7 @@ jobs:
                         </p>
                       </div>
                     )}
-                    {youtubeUrl.trim() && !validarLinkPublico(youtubeUrl) ? (''')
+                    {youtubeUrl.trim() && !validarLinkPublico(youtubeUrl) && <p className="mt-2 text-xs text-destructive">Cole um link válido de vídeo público.</p>}''')
 
           PP = "src/components/corta/ProgressPanel.tsx"
           troca(PP, "export function ProgressPanel", '''export function porcentagemAnalise(stage: Stage, done: number, total: number): number {
