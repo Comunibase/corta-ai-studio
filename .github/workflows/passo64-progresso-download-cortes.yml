@@ -32,7 +32,7 @@ jobs:
           import sys
 
           def ler(p):
-              return Path(p).read_text(encoding="utf-8")
+              return chr(10).join(l.rstrip() for l in Path(p).read_text(encoding="utf-8").splitlines()) + chr(10)
 
           def gravar(p, t):
               Path(p).write_text(t, encoding="utf-8")
@@ -41,7 +41,7 @@ jobs:
               texto = ler(p)
               achados = texto.count(antigo)
               if achados != vezes:
-                  sys.exit(f"ancora nao encontrada ({achados}x, esperado {vezes}x) em {p}: {antigo[:140]!r}")
+                  print([repr(l) for l in texto.splitlines() if "diagnostico" in l or "rota ==" in l][:20]); sys.exit(f"ancora nao encontrada ({achados}x, esperado {vezes}x) em {p}: {antigo[:140]!r}")
               gravar(p, texto.replace(antigo, novo))
 
           def troca_regex(p, padrao, novo, vezes=1):
