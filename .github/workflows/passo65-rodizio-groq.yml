@@ -546,9 +546,7 @@ jobs:
           }
           '''
               texto, n = re.subn(
-                  r"async function transcribeChunkWithGroq\(.*?
-\}
-",
+                  r"async function transcribeChunkWithGroq\(.*?\n\}\n",
                   nova_funcao,
                   texto,
                   count=1,
