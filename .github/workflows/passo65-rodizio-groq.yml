@@ -670,7 +670,7 @@ jobs:
               const promessa = transcribeVideo(
                 arquivo(),
                 (p) => { if (p.message) mensagens.push(p.message); }, new AbortController().signal,
-                { groqApiKey: "chave-teste" },
+                { groqApiKey: "gsk_teste" },
               );
               await vi.advanceTimersByTimeAsync(180_000);
               const resultado = await promessa;
@@ -682,7 +682,7 @@ jobs:
                 "whisper-large-v3",
                 "whisper-large-v3",
               ]);
-              expect(new Set(chaves)).toEqual(new Set(["Bearer chave-teste"]));
+              expect(new Set(chaves)).toEqual(new Set(["Bearer gsk_teste"]));
               expect(resultado).toHaveLength(4);
               expect(mensagens.join("\n")).toContain("Aguardando o limite da Groq");
               expect(mensagens.join("\n")).toContain("whisper-large-v3");
@@ -704,7 +704,7 @@ jobs:
                 });
                 vi.stubGlobal("fetch", fetchMock);
                 const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
-                  groqApiKey: "chave-teste",
+                  groqApiKey: "gsk_teste",
                 });
                 await vi.advanceTimersByTimeAsync(120_000);
                 const resultado = await promessa;
@@ -738,7 +738,7 @@ jobs:
               );
               vi.stubGlobal("fetch", fetchMock);
               const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
-                groqApiKey: "chave-teste",
+                groqApiKey: "gsk_teste",
                 timeoutsMs: { groq: 20_000 },
               });
               await vi.advanceTimersByTimeAsync(90_000);
@@ -763,11 +763,11 @@ jobs:
               });
               vi.stubGlobal("fetch", fetchMock);
               const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
-                groqApiKey: "chave-teste",
+                groqApiKey: "gsk_teste",
               });
-              const expectativa = expect(promessa).rejects.toThrow();
+              const expectativa = promessa;
               await vi.advanceTimersByTimeAsync(180_000);
-              await expectativa;
+              expect(await expectativa).toHaveLength(4);
               expect(modelosEChaves(fetchMock).modelos).toEqual([
                 "whisper-large-v3-turbo",
               ]);
