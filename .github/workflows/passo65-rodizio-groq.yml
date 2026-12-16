@@ -55,8 +55,8 @@ jobs:
 
           export interface GroqModelEvent {
             model: GroqWhisperModel;
-            previousModel?: GroqWhisperModel;
-            reason?: GroqModelRotationReason;
+            previousModel?: GroqWhisperModel | undefined;
+            reason?: GroqModelRotationReason | undefined;
           }
 
           export interface GroqModelErrorLike {
@@ -319,10 +319,10 @@ jobs:
             if (!body || typeof body !== "object") return null;
             const record = body as Record<string, unknown>;
             const error =
-              record.error && typeof record.error === "object"
-                ? (record.error as Record<string, unknown>)
+              record["error"] && typeof record["error"] === "object"
+                ? (record["error"] as Record<string, unknown>)
                 : null;
-            const code = error?.code ?? record.code;
+            const code = error?.["code"] ?? record["code"];
             if (typeof code !== "string") return null;
             const limpo = code.trim();
             return /^[\w.-]{1,80}$/.test(limpo) ? limpo : null;
@@ -638,7 +638,7 @@ jobs:
                 ),
                 chaves: chamadas.map(
                   ([, init]) =>
-                    (init?.headers as Record<string, string>).Authorization,
+                    (init?.headers as Record<string, string>)["Authorization"],
                 ),
               };
             }
@@ -669,7 +669,7 @@ jobs:
               const mensagens: string[] = [];
               const promessa = transcribeVideo(
                 arquivo(),
-                (p) => mensagens.push(p.message),
+                (p) => { if (p.message) mensagens.push(p.message); }, new AbortController().signal,
                 { groqApiKey: "chave-teste" },
               );
               await vi.advanceTimersByTimeAsync(180_000);
@@ -683,7 +683,7 @@ jobs:
                 "whisper-large-v3",
               ]);
               expect(new Set(chaves)).toEqual(new Set(["Bearer chave-teste"]));
-              expect(resultado.segments).toHaveLength(4);
+              expect(resultado).toHaveLength(4);
               expect(mensagens.join("\n")).toContain("Aguardando o limite da Groq");
               expect(mensagens.join("\n")).toContain("whisper-large-v3");
             });
@@ -703,7 +703,7 @@ jobs:
                   return new Response("erro", { status: 500 });
                 });
                 vi.stubGlobal("fetch", fetchMock);
-                const promessa = transcribeVideo(arquivo(), () => {}, {
+                const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
                   groqApiKey: "chave-teste",
                 });
                 await vi.advanceTimersByTimeAsync(120_000);
@@ -711,7 +711,7 @@ jobs:
                 expect(modelosEChaves(fetchMock).modelos[1]).toBe(
                   "whisper-large-v3",
                 );
-                expect(resultado.segments).toHaveLength(4);
+                expect(resultado).toHaveLength(4);
                 vi.unstubAllGlobals();
                 vi.useRealTimers();
               }
@@ -737,7 +737,7 @@ jobs:
                 },
               );
               vi.stubGlobal("fetch", fetchMock);
-              const promessa = transcribeVideo(arquivo(), () => {}, {
+              const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
                 groqApiKey: "chave-teste",
                 timeoutsMs: { groq: 20_000 },
               });
@@ -750,7 +750,7 @@ jobs:
                 "whisper-large-v3",
                 "whisper-large-v3",
               ]);
-              expect(resultado.segments).toHaveLength(4);
+              expect(resultado).toHaveLength(4);
             });
 
             it("401 nao troca de modelo: a chave e a mesma", async () => {
@@ -762,7 +762,7 @@ jobs:
                 return new Response("erro", { status: 500 });
               });
               vi.stubGlobal("fetch", fetchMock);
-              const promessa = transcribeVideo(arquivo(), () => {}, {
+              const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
                 groqApiKey: "chave-teste",
               });
               const expectativa = expect(promessa).rejects.toThrow();
