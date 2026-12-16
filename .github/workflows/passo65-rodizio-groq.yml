@@ -428,7 +428,7 @@ jobs:
             reportWait: (waitMs: number, message: string) => void,
             rotation: GroqRotationState,
             timeoutPorModeloMs: number,
-            onModel: (event: GroqModelEvent) => void, _opcoes?: {
+            onModel: (event: GroqModelEvent) => void, _opcoes?: { vazio?: never
           }) {
             const blobArgs = { blob, name, apiKey, chunkStart: chunk.start, chunkEnd: chunk.end }; const reportWaitMensagem = (message: string) => reportWait(0, message); const ordem = groqModelOrder(rotation.model);
             let motivoAnterior: GroqModelRotationReason | undefined;
