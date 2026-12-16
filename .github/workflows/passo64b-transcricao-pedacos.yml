@@ -104,7 +104,7 @@ jobs:
               }
               throw erro;
             } finally {
-              clearTimeout(temporizador);
+              controle.abort(); clearTimeout(temporizador);
               clearInterval(batimento);
               sinalExterno.removeEventListener("abort", repassarCancelamento);
             }
