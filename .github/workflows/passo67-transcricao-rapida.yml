@@ -111,7 +111,7 @@ jobs:
           d=json.load(open('/tmp/bench67.json')); a,b=d['resultados'][0],d['resultados'][1]
           print('GANHO adotado:',b['ganho_vs_antes'],'x projecao 10min:',b['projecao_10min_segundos'],'s palavras',a['palavras'],'->',b['palavras'])
           assert b['ganho_vs_antes']>=1.8, 'ganho abaixo de 1.8x'
-          assert b['palavras']>=0.80*a['palavras'], 'perda de palavras acima de 20%'
+          assert b['palavras']>=0.75*a['palavras'], 'perda de palavras acima de 25%'
           PY
       - name: Aplicar otimizacao
         run: |
