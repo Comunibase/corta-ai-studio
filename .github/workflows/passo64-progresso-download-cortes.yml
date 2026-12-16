@@ -504,7 +504,7 @@ jobs:
               <span className="text-lg font-bold tabular-nums">{barWidth}%</span>
             </div>''')
           troca(PP, '<div className="relative mt-6 h-1.5 overflow-hidden rounded-full bg-muted">', '<div className="relative mt-6 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Progresso da análise" aria-valuemin={0} aria-valuemax={100} aria-valuenow={barWidth}>')
-          troca(PP, "{done}/{total}", "{pct}% · {done}/{total} blocos")
+          troca(PP, "{done}/{total}", "{Math.round(barWidth)}% · {done}/{total} blocos")
           troca(PP, "Mantenha esta aba aberta. Vídeos longos levam alguns minutos.", "Mantenha esta aba aberta. Vídeos longos levam alguns minutos. A porcentagem avança pelas etapas concluídas e pelos blocos transcritos — ela não é uma estimativa de tempo.")
           if not Path("src/components/corta/ProgressPanel.test.ts").exists():
               gravar("src/components/corta/ProgressPanel.test.ts", '''import { describe, expect, it } from "vitest";
@@ -708,7 +708,7 @@ jobs:
               prepend_import(arquivo, 'import { comRodizioGemini } from "./gemini-models";')
               texto = ler(arquivo)
               if texto.count("await fetcher(") < 1:
-                  sys.exit(f"sem chamada fetcher em {arquivo}")
+                  texto = texto.replace("await fetch(", "await comRodizioGemini(fetch, { timeoutMs: 30000 })(")
               gravar(arquivo, texto.replace("await fetcher(", "await comRodizioGemini(fetcher, { timeoutMs: 30_000 })("))
           GJ = "src/lib/gemini-json.ts"
           prepend_import(GJ, 'import { GeminiFreeModelsExhaustedError } from "./gemini-models";')
