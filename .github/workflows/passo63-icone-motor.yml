@@ -82,15 +82,9 @@ jobs:
               return s.replace(old, "motor_icon(mark)\n    " + old)
           edit("scripts/generate-icons.py", gen)
 
-          # 2) icons.yml: commitar tambem o icone do motor ao regenerar
-          def icons(s):
-              if "corta-motor.ico" in s:
-                  return s
-              old = "git add public/icons public/logo-mark.png"
-              assert old in s
-              return s.replace(old, old + " corta-motor/instalador/corta-motor.ico"
-                                           " corta-motor/instalador/corta-motor.png")
-          edit(".github/workflows/icons.yml", icons)
+          # 2) icons.yml ja commita o icone do motor (editado a mao: o bot
+          #    nao pode dar push em arquivo de workflow)
+          assert "corta-motor.ico" in Path(".github/workflows/icons.yml").read_text()
 
           # 3) instalador.iss: versao 0.2.1 + IconFilename explicito nos atalhos
           def iss(s):
@@ -106,8 +100,13 @@ jobs:
               return "\n".join(lines) + "\n"
           edit("corta-motor/instalador/instalador.iss", iss)
 
-          # 4) versao alinhada: janela do motor mostra 0.2.1 (a instalada era 0.1.0)
-          Path("corta-motor/instalador/versao.txt").write_text("0.2.1\n")
+          # 4) versao alinhada em 0.2.1: janela do motor (a instalada era
+          #    0.1.0) e recurso de versao do exe (versao.txt = VSVersionInfo)
+          def versao(s):
+              s = s.replace("(0, 1, 0, 0)", "(0, 2, 1, 0)").replace("'0.1.0'", "'0.2.1'")
+              assert "VSVersionInfo" in s and "(0, 2, 1, 0)" in s and "0.1.0" not in s
+              return s
+          edit("corta-motor/instalador/versao.txt", versao)
           def motor(s):
               s = s.replace('VERSAO = "0.2.0"', 'VERSAO = "0.2.1"')
               assert 'VERSAO = "0.2.1"' in s
@@ -168,7 +167,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scripts/generate-icons.py .github/workflows/icons.yml AGENTS.md corta-motor/motor.py corta-motor/instalador/instalador.iss corta-motor/instalador/versao.txt corta-motor/instalador/corta-motor.ico corta-motor/instalador/corta-motor.png
+          git add scripts/generate-icons.py AGENTS.md corta-motor/motor.py corta-motor/instalador/instalador.iss corta-motor/instalador/versao.txt corta-motor/instalador/corta-motor.ico corta-motor/instalador/corta-motor.png
           git diff --cached --stat
           git commit -m "Passo 63: icone do motor no PC igual ao do celular (ico 16-256, versao 0.2.1)"
           git push origin HEAD:preview/novo-visual-roxo
