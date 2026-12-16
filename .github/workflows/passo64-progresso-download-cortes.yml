@@ -262,9 +262,9 @@ jobs:
               return self._responder(200, {"ok": True, "progresso": progresso})
           if rota == "/diagnostico":
               return self._responder(200, diagnostico())''')
-          troca("corta-motor/versao.txt", "(0, 2, 1, 0)", "(0, 2, 2, 0)")
-          troca("corta-motor/versao.txt", "0.2.1", "0.2.2")
-          troca("corta-motor/instalador.iss", "0.2.1", "0.2.2")
+          troca("corta-motor/instalador/versao.txt", "(0, 2, 1, 0)", "(0, 2, 2, 0)")
+          troca("corta-motor/instalador/versao.txt", "0.2.1", "0.2.2")
+          troca("corta-motor/instalador/instalador.iss", "0.2.1", "0.2.2")
           troca("AGENTS.md", "- Versao alinhada em 0.2.1", "- Versao alinhada em 0.2.2")
           troca("AGENTS.md", "- So na branch preview", '''- Passo 64: barrinha com porcentagem real no download de link (motor le o
             progresso do yt-dlp com --newline/--progress, guarda por progresso_id e
