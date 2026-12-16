@@ -176,8 +176,7 @@ jobs:
                 '        _registrar_progresso_transcricao(progresso_id, 100, "concluido", info.duration, info.duration)\n    return {"ok": True, "backend": backend, "modelo": modelo_nome,')
           if '/transcrever/progresso' not in ler(m):
               troca(m,'            return self._responder(200, {"ok": True, "progresso": progresso})',
-                    '            return self._responder(200, {"ok": True, "progresso": progresso})\n        if rota == "/transcrever/progresso":\n            consulta = parse_qs(urlparse(self.path).query)
-            return self._responder(200, {"ok": True, **_consultar_progresso_transcricao((consulta.get("id") or [""])[0])})')
+                    '            return self._responder(200, {"ok": True, "progresso": progresso})\n        if rota == "/transcrever/progresso":\n            consulta = parse_qs(urlparse(self.path).query)\n            return self._responder(200, {"ok": True, **_consultar_progresso_transcricao((consulta.get("id") or [""])[0])})')
           assert all(x in ler(m) for x in ('import threading','import time','import os'))
           troca_re('src/lib/audio.ts',r'(export const CHUNK_SECONDS = 15;[^\n]*\n)',r'\1// Passo 67: motor local usa bloco de 30s (janela cheia do Whisper);\n// Groq/servidor seguem em 15s.\nexport const MOTOR_CHUNK_SECONDS = 30;\n')
           a='src/lib/audio-stream.ts'
