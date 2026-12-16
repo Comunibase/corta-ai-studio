@@ -15,6 +15,14 @@ import {
   transcribeBlobWithGroq,
   type RequestPacer,
 } from "./groq-transcription";
+import {
+  GROQ_WHISPER_MODELS,
+  announceGroqModel,
+  describeGroqModelEvent,
+  groqModelOrder,
+  groqRotationReason,
+} from "./groq-models";
+import type { GroqModelEvent, GroqModelRotationReason, GroqWhisperModel } from "./groq-models";
 import { getRetryDelayMs, MAX_TRANSIENT_RETRIES } from "./retry";
 import { detectarMotorLocal, lerTokenMotorLocal, transcreverPeloMotor } from "./motor-local";
 import { toast } from "sonner";
@@ -257,65 +265,166 @@ export type TranscribeProgress = {
 /** Decode and transcribe incrementally, keeping at most three audio windows in flight. */
 
 // Passo 25: mesmo retry transitório do caminho do servidor, direto na Groq.
+interface GroqRotationState {
+  model: GroqWhisperModel;
+}
+
+// Passo 65: tenta os modelos Whisper gratuitos da Groq um a um, com a
+// mesma chave do usuario. Falhou um (429/timeout/5xx/indisponivel),
+// passa ao outro respeitando a espera e o espacamento que ja existiam
+// (pacer entre pedidos, espera do limite e backoff temporario). Os
+// trechos ja prontos ficam no checkpoint; so o trecho atual e refeito
+// no outro modelo, e o modelo que funcionou vira o primeiro dos
+// trechos seguintes.
 async function transcribeChunkWithGroq(
   blob: Blob,
   name: string,
   apiKey: string,
   chunk: { start: number; end: number },
+
   signal: AbortSignal,
   pacer: RequestPacer,
-  onWait?: (waitMs: number, message: string) => void,
-): Promise<Segment | null> {
-  let attempt = 0;
-  let rateLimitAttempt = 0;
-  while (true) {
+  reportWait: (waitMs: number, message: string) => void,
+  rotation: GroqRotationState,
+  timeoutPorModeloMs: number,
+  onModel: (event: GroqModelEvent) => void,
+  _opcoes?: { vazio?: never },
+) {
+  const blobArgs = { blob, name, apiKey, chunkStart: chunk.start, chunkEnd: chunk.end };
+  const reportWaitMensagem = (message: string) => reportWait(0, message);
+  const ordem = groqModelOrder(rotation.model);
+  let motivoAnterior: GroqModelRotationReason | undefined;
+  let ultimoErro: unknown = null;
+  for (let rodada = 0; ; rodada++) {
     try {
-      // Fila espaçada: no celular, sem motor local, os trechos não podem
-      // sair em rajada e estourar os 10 pedidos/min da conta gratuita.
-      const waitMs = await pacer.waitTurn(signal);
-      if (waitMs >= 1000) {
-        onWait?.(
-          waitMs,
-          "Aguardando o limite da Groq entre os trechos (cerca de " +
-            Math.ceil(waitMs / 1000) +
-            "s). Os trechos já transcritos estão salvos.",
+      for (let indice = 0; indice < ordem.length; indice++) {
+        const model = ordem[indice] as GroqWhisperModel;
+        const proximo = ordem[indice + 1];
+        await pacer.waitTurn(signal);
+        rotation.model = model;
+        onModel(
+          indice === 0
+            ? { model }
+            : {
+                model,
+                previousModel: ordem[indice - 1],
+                reason: motivoAnterior,
+              },
         );
-      }
-      return await transcribeBlobWithGroq({
-        blob,
-        name,
-        apiKey,
-        chunkStart: chunk.start,
-        chunkEnd: chunk.end,
-        signal,
-      });
-    } catch (error) {
-      throwIfAborted(signal);
-      if (isGroqRateLimitError(error)) {
-        // Espera longa demais (ex.: limite diário): não trava a tela por
-        // horas. O checkpoint guarda os trechos prontos e a interface
-        // oferece continuar depois ou tentar pelo servidor.
-        if (
-          (error.retryAfterMs !== null && error.retryAfterMs > GROQ_MAX_RATE_LIMIT_WAIT_MS) ||
-          rateLimitAttempt >= GROQ_MAX_RATE_LIMIT_RETRIES
-        ) {
-          throw error;
+        try {
+          return await comTimeoutModeloGroq(
+            model,
+
+            timeoutPorModeloMs,
+            signal,
+            (signal) =>
+              transcribeBlobWithGroq({
+                ...blobArgs,
+                model,
+
+                signal,
+              }),
+          );
+        } catch (error) {
+          throwIfAborted(signal);
+          ultimoErro = error;
+          const reason = error instanceof GroqTranscriptionError ? groqRotationReason(error) : null;
+          if (!reason || !proximo) throw error;
+          motivoAnterior = reason;
+          onModel({ model: proximo, previousModel: model, reason });
+          if (
+            reason === "limite" &&
+            indice < GROQ_MAX_RATE_LIMIT_RETRIES &&
+            isGroqRateLimitError(error)
+          ) {
+            const retryAfterMs =
+              error.retryAfterMs ??
+              parseGroqRetryAfterMs({ retryAfter: null, providerMessage: error.providerMessage });
+            if (retryAfterMs === null || retryAfterMs <= GROQ_MAX_RATE_LIMIT_WAIT_MS) {
+              const esperaMs = groqRateLimitDelayMs(indice, retryAfterMs);
+              reportWaitMensagem(
+                "Aguardando o limite da Groq (" +
+                  model +
+                  ") por " +
+                  Math.ceil(esperaMs / 1000) +
+                  "s antes de trocar para o modelo gratuito " +
+                  proximo +
+                  "...",
+              );
+              await waitForRetry(esperaMs, signal);
+            } else {
+              reportWaitMensagem(
+                "O modelo gratuito " +
+                  model +
+                  " da Groq atingiu o limite; trocando para " +
+                  proximo +
+                  " com a mesma chave...",
+              );
+            }
+          } else if (reason === "temporario" || reason === "timeout") {
+            await waitForRetry(getRetryDelayMs(indice, null), signal);
+          }
+          // Modelo indisponivel: sem espera extra alem do espacamento
+          // do pacer antes do pedido ao proximo modelo.
         }
-        const delay = groqRateLimitDelayMs(rateLimitAttempt, error.retryAfterMs);
-        rateLimitAttempt++;
-        onWait?.(
-          delay,
-          "Aguardando o limite da Groq para continuar (cerca de " +
-            Math.ceil(delay / 1000) +
-            "s). Os trechos já transcritos estão salvos.",
-        );
-        await waitForRetry(delay, signal);
-        continue;
       }
-      if (attempt >= MAX_TRANSIENT_RETRIES || !isRetryableGroqError(error)) throw error;
-      await waitForRetry(getRetryDelayMs(attempt, null), signal);
-      attempt++;
+    } catch (erroRodada) {
+      const motivoRodada =
+        erroRodada instanceof GroqTranscriptionError ? groqRotationReason(erroRodada) : null;
+      const limite = isGroqRateLimitError(erroRodada);
+      if (
+        !motivoRodada ||
+        motivoRodada === "indisponivel" ||
+        rodada >= (limite ? GROQ_MAX_RATE_LIMIT_RETRIES : MAX_TRANSIENT_RETRIES) ||
+        (limite &&
+          erroRodada.retryAfterMs !== null &&
+          erroRodada.retryAfterMs > GROQ_MAX_RATE_LIMIT_WAIT_MS)
+      )
+        throw erroRodada;
+      const espera = limite
+        ? groqRateLimitDelayMs(rodada, erroRodada.retryAfterMs)
+        : getRetryDelayMs(rodada, null);
+      reportWaitMensagem(
+        "Aguardando o limite da Groq para continuar (cerca de " +
+          Math.ceil(espera / 1000) +
+          "s). Os trechos já transcritos estão salvos.",
+      );
+      await waitForRetry(espera, signal);
     }
+  }
+  throw ultimoErro;
+}
+
+async function comTimeoutModeloGroq<T>(
+  model: GroqWhisperModel,
+  timeoutMs: number,
+  signal: AbortSignal,
+  executar: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  let estourou = false;
+  const aoAbortar = () => controller.abort();
+  if (signal.aborted) controller.abort();
+  else signal.addEventListener("abort", aoAbortar, { once: true });
+  const timer = setTimeout(() => {
+    estourou = true;
+    controller.abort();
+  }, timeoutMs);
+  try {
+    return await executar(controller.signal);
+  } catch (error) {
+    if (estourou && !signal.aborted) {
+      throw new GroqTranscriptionError(
+        "O modelo gratuito " + model + " da Groq demorou demais para responder.",
+        504,
+
+        { stage: "http", model, providerCode: "timeout" },
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", aoAbortar);
   }
 }
 
@@ -469,6 +578,9 @@ export async function transcribeVideo(
   // Sem motor (celular), a Groq vai em fila espaçada e um trecho por vez:
   // três pedidos em paralelo estouravam os 10/min no trecho de 150s.
   const groqPacer = createRequestPacer(GROQ_MIN_REQUEST_INTERVAL_MS);
+  const groqRotation: GroqRotationState = {
+    model: GROQ_WHISPER_MODELS[0],
+  };
   const reportWait = (_waitMs: number, message: string) => {
     onProgress({
       phase: "transcribing",
@@ -503,7 +615,7 @@ export async function transcribeVideo(
           const blob = encodeWav(chunk.samples);
           const name = `chunk-${chunk.index}.wav`;
           const rotuloTrecho = "trecho " + (chunk.index + 1);
-          const avisar = (caminho: string) => (segundos: number) =>
+          const avisar = (caminho: string | (() => string)) => (segundos: number) =>
             onProgress({
               phase: "transcribing",
               done: completed,
@@ -512,7 +624,7 @@ export async function transcribeVideo(
                 "Transcrevendo o " +
                 rotuloTrecho +
                 " " +
-                caminho +
+                (typeof caminho === "function" ? caminho() : caminho) +
                 "... (" +
                 segundos +
                 "s neste trecho)",
@@ -570,8 +682,20 @@ export async function transcribeVideo(
                     sinal,
                     groqPacer,
                     reportWait,
+                    groqRotation,
+                    Math.max(
+                      1,
+                      Math.floor(
+                        (options.timeoutsMs?.groq ?? TEMPO_MAXIMO_TRECHO_MS.groq) /
+                          GROQ_WHISPER_MODELS.length,
+                      ),
+                    ),
+                    (event) => {
+                      announceGroqModel(event);
+                      avisarTroca(describeGroqModelEvent(event));
+                    },
                   ),
-                avisar("pela Groq"),
+                avisar(() => "pela Groq (" + groqRotation.model + ")"),
               );
               transcrito = true;
             } catch (erro) {

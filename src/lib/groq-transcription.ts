@@ -5,7 +5,12 @@
 import type { Segment } from "./clips";
 
 export const GROQ_TRANSCRIPTION_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
-export const GROQ_TRANSCRIPTION_MODEL = "whisper-large-v3-turbo";
+import { GROQ_WHISPER_MODELS } from "./groq-models";
+import type { GroqWhisperModel } from "./groq-models";
+
+export type { GroqWhisperModel } from "./groq-models";
+
+export const GROQ_TRANSCRIPTION_MODEL: GroqWhisperModel = GROQ_WHISPER_MODELS[0];
 
 // Passo 59: a conta gratuita da Groq permite 10 pedidos/min neste modelo.
 // Espaçar o início dos pedidos evita estourar o limite no meio do vídeo.
@@ -13,16 +18,23 @@ export const GROQ_MIN_REQUEST_INTERVAL_MS = 6_500;
 export const GROQ_MAX_RATE_LIMIT_WAIT_MS = 90_000;
 export const GROQ_MAX_RATE_LIMIT_RETRIES = 5;
 
-
 export class GroqTranscriptionError extends Error {
   readonly stage: string;
   readonly providerMessage: string | null;
+  readonly model: GroqWhisperModel | null;
+  readonly providerCode: string | null;
   readonly retryAfterMs: number | null;
 
   constructor(
     message: string,
     readonly status: number | null,
-    details: { stage?: string; providerMessage?: string | null; retryAfterMs?: number | null } = {},
+    details: {
+      stage?: string;
+      providerMessage?: string | null;
+      retryAfterMs?: number | null;
+      model?: GroqWhisperModel | null;
+      providerCode?: string | null;
+    } = {},
   ) {
     super(message);
     this.name = "GroqTranscriptionError";
@@ -31,6 +43,8 @@ export class GroqTranscriptionError extends Error {
       ? sanitizeGroqProviderMessage(details.providerMessage)
       : null;
     this.retryAfterMs = details.retryAfterMs ?? null;
+    this.model = details.model ?? null;
+    this.providerCode = details.providerCode ?? null;
   }
 }
 
@@ -84,7 +98,10 @@ export function parseGroqRetryAfterMs(input: {
 }
 
 /** Espera crescente entre tentativas no 429, respeitando o tempo sugerido. */
-export function groqRateLimitDelayMs(attempt: number, retryAfterMs: number | null | undefined): number {
+export function groqRateLimitDelayMs(
+  attempt: number,
+  retryAfterMs: number | null | undefined,
+): number {
   const backoff = Math.min(60_000, 10_000 * 2 ** attempt);
   return Math.max(backoff, (retryAfterMs ?? 0) + 500);
 }
@@ -154,10 +171,14 @@ export function describeGroqTranscriptionError(status: number | null): string {
   return "A Groq não conseguiu transcrever este trecho. Tente pelo servidor.";
 }
 
-export function buildGroqTranscriptionForm(blob: Blob, name: string): FormData {
+export function buildGroqTranscriptionForm(
+  blob: Blob,
+  name: string,
+  model: GroqWhisperModel = GROQ_TRANSCRIPTION_MODEL,
+): FormData {
   const form = new FormData();
   form.append("file", blob, name);
-  form.append("model", GROQ_TRANSCRIPTION_MODEL);
+  form.append("model", model);
   form.append("response_format", "verbose_json");
   form.append("timestamp_granularities[]", "word");
   return form;
@@ -193,7 +214,10 @@ export function parseGroqTranscriptionResponse(
   chunkEnd: number,
 ): Segment | null {
   if (!payload || typeof payload !== "object") {
-    throw new GroqTranscriptionError(describeGroqTranscriptionError(502), 502, { stage: "leitura da resposta da transcrição Groq", providerMessage: extractGroqProviderMessage(payload) });
+    throw new GroqTranscriptionError(describeGroqTranscriptionError(502), 502, {
+      stage: "leitura da resposta da transcrição Groq",
+      providerMessage: extractGroqProviderMessage(payload),
+    });
   }
   const words = validWords(payload)
     .map((w) => ({
@@ -224,6 +248,7 @@ export async function transcribeBlobWithGroq(args: {
   chunkEnd: number;
   signal?: AbortSignal;
   fetcher?: typeof fetch;
+  model?: GroqWhisperModel;
 }): Promise<Segment | null> {
   const fetcher = args.fetcher ?? fetch;
   let res: Response;
@@ -231,12 +256,20 @@ export async function transcribeBlobWithGroq(args: {
     res = await fetcher(GROQ_TRANSCRIPTION_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${args.apiKey}` },
-      body: buildGroqTranscriptionForm(args.blob, args.name),
+      body: buildGroqTranscriptionForm(
+        args.blob,
+        args.name,
+        args.model ?? GROQ_TRANSCRIPTION_MODEL,
+      ),
       signal: args.signal ?? null,
     });
   } catch (error) {
     if (args.signal?.aborted || (error as Error)?.name === "AbortError") throw error;
-    throw new GroqTranscriptionError(describeGroqTranscriptionError(null), null, { stage: `transcrição Groq (trecho ${args.chunkStart}–${args.chunkEnd}s)`, providerMessage: sanitizeGroqProviderMessage((error as Error)?.message ?? "", args.apiKey) || null });
+    throw new GroqTranscriptionError(describeGroqTranscriptionError(null), null, {
+      stage: `transcrição Groq (trecho ${args.chunkStart}–${args.chunkEnd}s)`,
+      providerMessage:
+        sanitizeGroqProviderMessage((error as Error)?.message ?? "", args.apiKey) || null,
+    });
   }
   if (!res.ok) {
     const body = await res.text().catch(() => "");
@@ -247,9 +280,14 @@ export async function transcribeBlobWithGroq(args: {
       /* corpo em texto puro: usa como mensagem do provedor */
     }
     const providerMessage = extractGroqProviderMessage(payload);
+    const providerCode = extractGroqProviderCode(payload);
     throw new GroqTranscriptionError(describeGroqTranscriptionError(res.status), res.status, {
       stage: "transcrição Groq (trecho " + args.chunkStart + "–" + args.chunkEnd + "s)",
-      providerMessage: providerMessage ? sanitizeGroqProviderMessage(providerMessage, args.apiKey) : null,
+      providerMessage: providerMessage
+        ? sanitizeGroqProviderMessage(providerMessage, args.apiKey)
+        : null,
+      model: args.model ?? GROQ_TRANSCRIPTION_MODEL,
+      providerCode,
       retryAfterMs: parseGroqRetryAfterMs({
         retryAfter: res.headers.get("retry-after"),
         resetRequests: res.headers.get("x-ratelimit-reset-requests"),
@@ -261,7 +299,6 @@ export async function transcribeBlobWithGroq(args: {
   return parseGroqTranscriptionResponse(payload, args.chunkStart, args.chunkEnd);
 }
 
-
 export function sanitizeGroqProviderMessage(message: string, apiKey?: string): string {
   let sanitized = message;
   if (apiKey) sanitized = sanitized.split(apiKey).join("[chave removida]");
@@ -272,6 +309,19 @@ export function sanitizeGroqProviderMessage(message: string, apiKey?: string): s
     .replace(/\s+/g, " ")
     .trim();
   return sanitized.length > 500 ? `${sanitized.slice(0, 500)}…` : sanitized;
+}
+
+export function extractGroqProviderCode(body: unknown): string | null {
+  if (!body || typeof body !== "object") return null;
+  const record = body as Record<string, unknown>;
+  const error =
+    record["error"] && typeof record["error"] === "object"
+      ? (record["error"] as Record<string, unknown>)
+      : null;
+  const code = error?.["code"] ?? record["code"];
+  if (typeof code !== "string") return null;
+  const limpo = code.trim();
+  return /^[\w.-]{1,80}$/.test(limpo) ? limpo : null;
 }
 
 export function extractGroqProviderMessage(payload: unknown): string | null {

@@ -38,3 +38,7 @@
   429/timeout/indisponivel com espera curta, tela mostra o modelo e a troca).
 - So na branch preview; main/PR #1 intocados, nada publicado. Motor novo sai pelo artifact do workflow `build-motor-windows`.
 - Passo 64b: transcricao em pedacos de 15s em todos os caminhos (motor -> Groq -> servidor), teto por trecho (motor 90s, Groq/servidor 180s), batimento na tela e erro claro com retomada pelo checkpoint. Nunca enviar o arquivo inteiro ao motor.
+
+## Passo 65 - rodizio de modelos gratuitos Groq (2026-12-16)
+
+- Transcricao Groq com a chave do usuario usa a escada de modelos Whisper gratuitos conferida na doc oficial (models/speech-to-text/rate-limits): `whisper-large-v3-turbo` e depois `whisper-large-v3`, os unicos Whisper de producao no plano gratuito. Falhou um (429/timeout/5xx/modelo indisponivel), passa ao outro com a mesma chave, respeitando pacer, espera do limite e backoff existentes; 401/403 e 400 de audio nao trocam. O modelo que funcionou vira o primeiro dos trechos seguintes, trechos prontos ficam no checkpoint e a tela mostra modelo em uso e troca (`corta:groq-modelo`).

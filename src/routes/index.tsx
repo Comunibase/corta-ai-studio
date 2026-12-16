@@ -1,4 +1,5 @@
 import { describeGeminiModelEvent, type GeminiModelEvent } from "@/lib/gemini-models";
+import { describeGroqModelEvent } from "@/lib/groq-models";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -549,9 +550,7 @@ function Index() {
       clips: [clip],
       activeId: clip.id,
       updatedAt: Date.now(),
-    }).catch(() =>
-      toast.warning("Corte criado, mas não consegui salvar neste navegador."),
-    );
+    }).catch(() => toast.warning("Corte criado, mas não consegui salvar neste navegador."));
     currentProjectId.current = id;
     currentJobId.current = null;
     if (src) URL.revokeObjectURL(src);
@@ -561,7 +560,7 @@ function Index() {
     setDuration(job.duration);
     setGoal(job.goal ?? "");
     setSegments(job.segments ?? []);
-    
+
     setClips([clip]);
     setActiveId(clip.id);
     setPhase({ kind: "results" });
@@ -1203,8 +1202,18 @@ function Index() {
       setAnalysisDetail(describeGeminiModelEvent(detalhe));
       if (detalhe.reason !== "inicio") toast.info(describeGeminiModelEvent(detalhe));
     };
+    const aoUsarModeloGroq = (evento: Event) => {
+      const detalhe = (evento as CustomEvent).detail;
+      if (detalhe?.model) {
+        setAnalysisDetail(describeGroqModelEvent(detalhe));
+      }
+    };
     window.addEventListener("corta:gemini-modelo", aoUsarModeloGemini);
-    return () => window.removeEventListener("corta:gemini-modelo", aoUsarModeloGemini);
+    window.addEventListener("corta:groq-modelo", aoUsarModeloGroq);
+    return () => {
+      window.removeEventListener("corta:gemini-modelo", aoUsarModeloGemini);
+      window.removeEventListener("corta:groq-modelo", aoUsarModeloGroq);
+    };
   }, []);
   const cancelAnalysis = () => {
     abort.current?.abort();
@@ -2454,16 +2463,16 @@ function Index() {
                                 : job.status === "ready"
                                   ? "Abrir resultados"
                                   : "Retomar"}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="min-h-11 shrink-0 rounded-lg px-3"
-                      disabled={phaseIsProcessing}
-                      onClick={() => void handleManualJob(job)}
-                    >
-                      Editar manualmente
-                    </Button>
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="min-h-11 shrink-0 rounded-lg px-3"
+                              disabled={phaseIsProcessing}
+                              onClick={() => void handleManualJob(job)}
+                            >
+                              Editar manualmente
+                            </Button>
                             <button
                               aria-label={`Excluir análise de ${job.fileName}`}
                               title={

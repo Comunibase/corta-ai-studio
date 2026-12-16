@@ -554,3 +554,168 @@ describe("Passo 64b: transcricao em pedacos com timeout e troca de caminho", () 
     expect(segments).toHaveLength(4);
   });
 });
+
+describe("Passo 65 - rodizio Groq", () => {
+  const arquivo = () =>
+    new File(["video"], "video-" + Math.random() + ".mp4", { type: "video/mp4" });
+
+  function respostaOk() {
+    return Response.json({
+      text: "fala",
+      words: [{ word: "fala", start: 0, end: 1 }],
+    });
+  }
+
+  function erroGroq(status: number, code: string, message: string) {
+    return new Response(JSON.stringify({ error: { code, message } }), {
+      status,
+      headers: {
+        "content-type": "application/json",
+        "retry-after": "2",
+      },
+    });
+  }
+
+  function modelosEChaves(fetchMock: ReturnType<typeof vi.fn>) {
+    const chamadas = fetchMock.mock.calls.filter(([url]) => String(url).includes("groq"));
+    return {
+      modelos: chamadas.map(([, init]) => (init?.body as FormData).get("model")),
+      chaves: chamadas.map(
+        ([, init]) => (init?.headers as Record<string, string>)["Authorization"],
+      ),
+    };
+  }
+
+  beforeEach(() => {
+    vi.mocked(detectarMotorLocal).mockResolvedValue({
+      status: "nao-encontrado",
+      mensagem: "sem motor",
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("429 no turbo: espera, troca para o v3 e mantem nos trechos seguintes", async () => {
+    vi.useFakeTimers();
+    let chamadasGroq = 0;
+    const fetchMock = vi.fn(async (url: unknown) => {
+      if (String(url).includes("groq")) {
+        chamadasGroq++;
+        if (chamadasGroq === 1) {
+          return erroGroq(
+            429,
+            "rate_limit_exceeded",
+            "Rate limit reached. Please try again in 2s.",
+          );
+        }
+        return respostaOk();
+      }
+      return new Response("erro", { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const mensagens: string[] = [];
+    const promessa = transcribeVideo(
+      arquivo(),
+      (p) => {
+        if (p.message) mensagens.push(p.message);
+      },
+      new AbortController().signal,
+      { groqApiKey: "gsk_teste" },
+    );
+    await vi.advanceTimersByTimeAsync(180_000);
+    const resultado = await promessa;
+    const { modelos, chaves } = modelosEChaves(fetchMock);
+    expect(modelos).toEqual([
+      "whisper-large-v3-turbo",
+      "whisper-large-v3",
+      "whisper-large-v3",
+      "whisper-large-v3",
+      "whisper-large-v3",
+    ]);
+    expect(new Set(chaves)).toEqual(new Set(["Bearer gsk_teste"]));
+    expect(resultado).toHaveLength(4);
+    expect(mensagens.join("\n")).toContain("Aguardando o limite da Groq");
+    expect(mensagens.join("\n")).toContain("whisper-large-v3");
+  });
+
+  it("503 e modelo indisponivel tambem trocam de modelo", async () => {
+    for (const falha of [
+      erroGroq(503, "service_unavailable", "Service unavailable"),
+      erroGroq(404, "model_not_found", "The model does not exist"),
+    ]) {
+      vi.useFakeTimers();
+      let chamadasGroq = 0;
+      const fetchMock = vi.fn(async (url: unknown) => {
+        if (String(url).includes("groq")) {
+          chamadasGroq++;
+          return chamadasGroq === 1 ? falha : respostaOk();
+        }
+        return new Response("erro", { status: 500 });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
+        groqApiKey: "gsk_teste",
+      });
+      await vi.advanceTimersByTimeAsync(120_000);
+      const resultado = await promessa;
+      expect(modelosEChaves(fetchMock).modelos[1]).toBe("whisper-large-v3");
+      expect(resultado).toHaveLength(4);
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("timeout de um modelo passa ao outro", async () => {
+    vi.useFakeTimers();
+    let chamadasGroq = 0;
+    const fetchMock = vi.fn(async (url: unknown, init?: RequestInit) => {
+      if (String(url).includes("groq")) {
+        chamadasGroq++;
+        if (chamadasGroq === 1) {
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError")),
+            );
+          });
+        }
+        return respostaOk();
+      }
+      return new Response("erro", { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
+      groqApiKey: "gsk_teste",
+      timeoutsMs: { groq: 20_000 },
+    });
+    await vi.advanceTimersByTimeAsync(90_000);
+    const resultado = await promessa;
+    expect(modelosEChaves(fetchMock).modelos).toEqual([
+      "whisper-large-v3-turbo",
+      "whisper-large-v3",
+      "whisper-large-v3",
+      "whisper-large-v3",
+      "whisper-large-v3",
+    ]);
+    expect(resultado).toHaveLength(4);
+  });
+
+  it("401 nao troca de modelo: a chave e a mesma", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async (url: unknown) => {
+      if (String(url).includes("groq")) {
+        return erroGroq(401, "invalid_api_key", "Invalid API Key");
+      }
+      return new Response("erro", { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
+      groqApiKey: "gsk_teste",
+    });
+    const expectativa = expect(promessa).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(180_000);
+    await expectativa;
+    expect(modelosEChaves(fetchMock).modelos).toEqual(["whisper-large-v3-turbo"]);
+  });
+});
