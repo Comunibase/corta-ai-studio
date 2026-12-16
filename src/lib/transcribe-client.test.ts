@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./audio", () => ({
   decodeToMono: vi.fn(async () => new Float32Array(16_000)),
@@ -33,7 +33,17 @@ vi.mock("./audio-stream", () => ({
   }),
 }));
 
+vi.mock("./motor-local", () => ({
+  detectarMotorLocal: vi.fn(async () => ({
+    status: "desconectado",
+    whisper: { disponivel: false },
+  })),
+  lerTokenMotorLocal: vi.fn(() => "token"),
+  transcreverPeloMotor: vi.fn(),
+}));
+
 import { decodeToMonoChunks } from "./audio-stream";
+import { detectarMotorLocal, transcreverPeloMotor } from "./motor-local";
 import { describeServerTranscribeError, transcribeVideo } from "./transcribe-client";
 
 afterEach(() => {
@@ -61,7 +71,12 @@ describe("Passo 59: limite Groq e fallback servidor", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     await expect(
-      transcribeVideo(new File(["video"], "video.mp4"), () => undefined, new AbortController().signal, {}),
+      transcribeVideo(
+        new File(["video"], "video.mp4"),
+        () => undefined,
+        new AbortController().signal,
+        {},
+      ),
     ).rejects.toThrow("servidor sem chave");
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
@@ -89,14 +104,21 @@ describe("Passo 59: limite Groq e fallback servidor", () => {
           if (progress.message) messages.push(progress.message);
         },
         new AbortController().signal,
-        { groqApiKey: "gsk_teste", onChunkComplete: (chunk) => { completed.push(chunk.index); } },
+        {
+          groqApiKey: "gsk_teste",
+          onChunkComplete: (chunk) => {
+            completed.push(chunk.index);
+          },
+        },
       );
       await vi.advanceTimersByTimeAsync(120_000);
       const segments = await promise;
       expect(calls).toBe(5);
       expect(completed).toEqual([0, 1, 2, 3]);
       expect(segments.length).toBeGreaterThan(0);
-      expect(messages.some((message) => message.includes("Aguardando o limite da Groq"))).toBe(true);
+      expect(messages.some((message) => message.includes("Aguardando o limite da Groq"))).toBe(
+        true,
+      );
     } finally {
       vi.useRealTimers();
     }
@@ -129,14 +151,15 @@ describe("transcribeVideo cancellation", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const file = new File(["video"], "video.mp4", { type: "video/mp4" });
-    await expect(transcribeVideo(file, vi.fn(), new AbortController().signal)).rejects.toThrow("invalid audio chunk");
+    await expect(transcribeVideo(file, vi.fn(), new AbortController().signal)).rejects.toThrow(
+      "invalid audio chunk",
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(requestSignals).toHaveLength(3);
     expect(requestSignals.every((requestSignal) => requestSignal.aborted)).toBe(true);
   });
 });
-
 
 describe("transcribeVideo transient retries", () => {
   it("retries a transient HTTP 503 once and continues transcription", async () => {
@@ -170,10 +193,13 @@ describe("transcribeVideo transient retries", () => {
 
 describe("transcribeVideo chunk resume", () => {
   it("reuses completed chunks and only sends unfinished audio windows", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "fala recuperada" }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    }));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ text: "fala recuperada" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const onChunkComplete = vi.fn();
     const savedChunks = [
@@ -183,18 +209,15 @@ describe("transcribeVideo chunk resume", () => {
     ];
 
     const file = new File(["video"], "video.mp4", { type: "video/mp4" });
-    const segments = await transcribeVideo(
-      file,
-      vi.fn(),
-      new AbortController().signal,
-      { completedChunks: savedChunks, onChunkComplete },
-    );
+    const segments = await transcribeVideo(file, vi.fn(), new AbortController().signal, {
+      completedChunks: savedChunks,
+      onChunkComplete,
+    });
 
-    expect(decodeToMonoChunks).toHaveBeenCalledWith(
-      file,
-      expect.any(AbortSignal),
-      { startIndex: 2, startTimestamp: 30 },
-    );
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), {
+      startIndex: 2,
+      startTimestamp: 30,
+    });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledTimes(1);
@@ -207,25 +230,23 @@ describe("transcribeVideo chunk resume", () => {
   });
 
   it("does not seek past a missing earlier checkpoint block", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "bloco novo" }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    }));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ text: "bloco novo" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const onChunkComplete = vi.fn();
     const file = new File(["video"], "video.mp4", { type: "video/mp4" });
-    const segments = await transcribeVideo(
-      file,
-      vi.fn(),
-      new AbortController().signal,
-      {
-        completedChunks: [
-          { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "bloco um salvo" } },
-          { index: 2, start: 30, end: 45, segment: { start: 30, end: 45, text: "bloco dois salvo" } },
-        ],
-        onChunkComplete,
-      },
-    );
+    const segments = await transcribeVideo(file, vi.fn(), new AbortController().signal, {
+      completedChunks: [
+        { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "bloco um salvo" } },
+        { index: 2, start: 30, end: 45, segment: { start: 30, end: 45, text: "bloco dois salvo" } },
+      ],
+      onChunkComplete,
+    });
 
     expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), undefined);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -239,13 +260,18 @@ describe("transcribeVideo chunk resume", () => {
   });
 
   it("waits for checkpoint persistence callbacks before resolving the transcription", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "fala salva" }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    }));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ text: "fala salva" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     let releasePersistence!: () => void;
-    const persistenceGate = new Promise<void>((resolve) => { releasePersistence = resolve; });
+    const persistenceGate = new Promise<void>((resolve) => {
+      releasePersistence = resolve;
+    });
     const persistedIndexes: number[] = [];
     const onChunkComplete = vi.fn(async (chunk: { index: number }) => {
       persistedIndexes.push(chunk.index);
@@ -253,8 +279,11 @@ describe("transcribeVideo chunk resume", () => {
     });
     const file = new File(["video"], "video.mp4", { type: "video/mp4" });
     let settled = false;
-    const transcription = transcribeVideo(file, vi.fn(), new AbortController().signal, { onChunkComplete })
-      .finally(() => { settled = true; });
+    const transcription = transcribeVideo(file, vi.fn(), new AbortController().signal, {
+      onChunkComplete,
+    }).finally(() => {
+      settled = true;
+    });
 
     await vi.waitFor(() => expect(onChunkComplete).toHaveBeenCalledTimes(3));
     expect(settled).toBe(false);
@@ -267,26 +296,24 @@ describe("transcribeVideo chunk resume", () => {
   });
 
   it("reuses timestamp-matched checkpoints when the legacy decoder starts from the beginning", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "fala nova" }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    }));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ text: "fala nova" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const onChunkComplete = vi.fn();
     const file = new File(["video"], "video.mp4", { type: "video/mp4" });
-    const segments = await transcribeVideo(
-      file,
-      vi.fn(),
-      new AbortController().signal,
-      {
-        completedChunks: [
-          { index: 0, start: 0, end: 15, segment: null },
-          { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "bloco um salvo" } },
-          { index: 2, start: 30, end: 45, segment: { start: 30, end: 45, text: "bloco dois salvo" } },
-        ],
-        onChunkComplete,
-      },
-    );
+    const segments = await transcribeVideo(file, vi.fn(), new AbortController().signal, {
+      completedChunks: [
+        { index: 0, start: 0, end: 15, segment: null },
+        { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "bloco um salvo" } },
+        { index: 2, start: 30, end: 45, segment: { start: 30, end: 45, text: "bloco dois salvo" } },
+      ],
+      onChunkComplete,
+    });
 
     // OfflineAudioContext fallback decodes from time zero; only matching,
     // timestamp-aligned windows are reused and the unfinished tail is sent.
@@ -307,10 +334,13 @@ describe("transcribeVideo chunk resume", () => {
   });
 
   it("retranscribes a saved chunk when its timestamps no longer align", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "novo áudio" }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    }));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ text: "novo áudio" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const onChunkComplete = vi.fn();
     await transcribeVideo(
@@ -318,7 +348,9 @@ describe("transcribeVideo chunk resume", () => {
       vi.fn(),
       new AbortController().signal,
       {
-        completedChunks: [{ index: 0, start: 0, end: 14, segment: { start: 0, end: 14, text: "antigo" } }],
+        completedChunks: [
+          { index: 0, start: 0, end: 14, segment: { start: 0, end: 14, text: "antigo" } },
+        ],
         onChunkComplete,
       },
     );
@@ -326,10 +358,13 @@ describe("transcribeVideo chunk resume", () => {
     expect(onChunkComplete).toHaveBeenCalledTimes(4);
   });
   it("reuses timestamp-aligned and silent checkpoints when the fallback decodes from time zero", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ text: "fala nova" }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    }));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ text: "fala nova" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const onChunkComplete = vi.fn();
     const fallbackChunks = [
@@ -344,24 +379,18 @@ describe("transcribeVideo chunk resume", () => {
     });
 
     const file = new File(["video"], "video.mp4", { type: "video/mp4" });
-    const segments = await transcribeVideo(
-      file,
-      vi.fn(),
-      new AbortController().signal,
-      {
-        completedChunks: [
-          { index: 0, start: 0, end: 15, segment: null },
-          { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "fala salva" } },
-        ],
-        onChunkComplete,
-      },
-    );
+    const segments = await transcribeVideo(file, vi.fn(), new AbortController().signal, {
+      completedChunks: [
+        { index: 0, start: 0, end: 15, segment: null },
+        { index: 1, start: 15, end: 30, segment: { start: 15, end: 30, text: "fala salva" } },
+      ],
+      onChunkComplete,
+    });
 
-    expect(decodeToMonoChunks).toHaveBeenCalledWith(
-      file,
-      expect.any(AbortSignal),
-      { startIndex: 1, startTimestamp: 15 },
-    );
+    expect(decodeToMonoChunks).toHaveBeenCalledWith(file, expect.any(AbortSignal), {
+      startIndex: 1,
+      startTimestamp: 15,
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onChunkComplete).toHaveBeenCalledTimes(2);
     expect(onChunkComplete).toHaveBeenCalledWith({
@@ -381,5 +410,147 @@ describe("transcribeVideo chunk resume", () => {
       { start: 45, end: 60, text: "fala nova" },
     ]);
   });
+});
 
+describe("Passo 64b: transcricao em pedacos com timeout e troca de caminho", () => {
+  const arquivo = () => new File(["video"], "video.mp4", { type: "video/mp4" });
+  beforeEach(() => {
+    vi.mocked(transcreverPeloMotor).mockClear();
+    vi.mocked(decodeToMonoChunks).mockImplementation(async function* (
+      _file: File,
+      _signal?: AbortSignal,
+      resume?: { startIndex: number; startTimestamp: number },
+    ) {
+      const firstIndex = resume?.startIndex ?? 0;
+      for (let index = firstIndex; index < 4; index++) {
+        yield {
+          index,
+          start: index * 15,
+          end: (index + 1) * 15,
+          samples: new Float32Array(16_000),
+          silent: false,
+        };
+      }
+    } as never);
+  });
+  const motorConectado = () =>
+    vi.mocked(detectarMotorLocal).mockResolvedValue({
+      status: "conectado",
+      whisper: { disponivel: true },
+    } as never);
+
+  it("motor recebe pedacos, nao o arquivo inteiro, com progresso 0/N", async () => {
+    motorConectado();
+    vi.mocked(transcreverPeloMotor).mockImplementation(
+      async ({ nomeArquivo }) =>
+        ({
+          segments: [{ start: 0, end: 10, text: "fala " + nomeArquivo }],
+        }) as never,
+    );
+    const fetchMock = vi.fn(async () => Response.json({ text: "nao era para usar" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const progressos: { done: number; total: number }[] = [];
+    const segments = await transcribeVideo(
+      arquivo(),
+      (p) => progressos.push({ done: p.done, total: p.total }),
+      new AbortController().signal,
+    );
+    expect(transcreverPeloMotor).toHaveBeenCalledTimes(4);
+    expect(vi.mocked(transcreverPeloMotor).mock.calls[0]?.[0].nomeArquivo).toBe("chunk-0.wav");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(segments.map((s) => s.start)).toEqual([0, 15, 30, 45]);
+    expect(progressos.some((p) => p.done === 4 && p.total === 4)).toBe(true);
+  });
+
+  it("motor travado estoura o teto do trecho e troca para o servidor", async () => {
+    motorConectado();
+    vi.mocked(transcreverPeloMotor).mockImplementation(
+      ({ signal }) =>
+        new Promise((_resolve, reject) => {
+          signal?.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError")),
+          );
+        }) as never,
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ text: "pelo servidor" })),
+    );
+    const mensagens: string[] = [];
+    const segments = await transcribeVideo(
+      arquivo(),
+      (p) => {
+        if (p.message) mensagens.push(p.message);
+      },
+      new AbortController().signal,
+      { timeoutsMs: { motor: 20 } },
+    );
+    expect(transcreverPeloMotor).toHaveBeenCalledTimes(1);
+    expect(segments).toHaveLength(4);
+    expect(segments[0]?.text).toBe("pelo servidor");
+    expect(mensagens.some((m) => m.includes("trocando de caminho"))).toBe(true);
+  });
+
+  it("Groq falhando troca para o servidor no mesmo trecho", async () => {
+    vi.mocked(detectarMotorLocal).mockResolvedValue({
+      status: "desconectado",
+      whisper: { disponivel: false },
+    } as never);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) =>
+        String(url).includes("groq")
+          ? Response.json({ error: { message: "chave invalida" } }, { status: 401 })
+          : Response.json({ text: "servidor salvou" }),
+      ),
+    );
+    const segments = await transcribeVideo(arquivo(), vi.fn(), new AbortController().signal, {
+      groqApiKey: "gsk_teste",
+      completedChunks: [1, 2, 3].map((index) => ({
+        index,
+        start: index * 15,
+        end: (index + 1) * 15,
+        segment: { start: index * 15, end: (index + 1) * 15, text: "salvo" },
+      })),
+    });
+    expect(segments).toHaveLength(4);
+    expect(segments[0]?.text).toBe("servidor salvou");
+  });
+
+  it("todos os caminhos falhando dao erro claro com o trecho", async () => {
+    motorConectado();
+    vi.mocked(transcreverPeloMotor).mockRejectedValue(new Error("motor caiu") as never);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ error: "trecho ruim" }, { status: 400 })),
+    );
+    await expect(
+      transcribeVideo(arquivo(), vi.fn(), new AbortController().signal, {
+        timeoutsMs: { motor: 20 },
+      }),
+    ).rejects.toThrow("Nao consegui transcrever o trecho 1");
+  });
+
+  it("retomada reaproveita trecho salvo e nao chama o motor para ele", async () => {
+    motorConectado();
+    vi.mocked(transcreverPeloMotor).mockImplementation(
+      async ({ nomeArquivo }) =>
+        ({
+          segments: [{ start: 0, end: 10, text: "fala " + nomeArquivo }],
+        }) as never,
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ text: "nao era para usar" })),
+    );
+    const segments = await transcribeVideo(arquivo(), vi.fn(), new AbortController().signal, {
+      completedChunks: [
+        { index: 0, start: 0, end: 15, segment: { start: 0, end: 15, text: "ja estava salvo" } },
+      ],
+    });
+    const nomes = vi.mocked(transcreverPeloMotor).mock.calls.map((c) => c[0].nomeArquivo);
+    expect(nomes).toEqual(["chunk-1.wav", "chunk-2.wav", "chunk-3.wav"]);
+    expect(segments[0]?.text).toBe("ja estava salvo");
+    expect(segments).toHaveLength(4);
+  });
 });

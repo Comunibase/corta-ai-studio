@@ -37,3 +37,4 @@
   (src/lib/gemini-models.ts: escada do mais leve ao mais pesado, troca em
   429/timeout/indisponivel com espera curta, tela mostra o modelo e a troca).
 - So na branch preview; main/PR #1 intocados, nada publicado. Motor novo sai pelo artifact do workflow `build-motor-windows`.
+- Passo 64b: transcricao em pedacos de 15s em todos os caminhos (motor -> Groq -> servidor), teto por trecho (motor 90s, Groq/servidor 180s), batimento na tela e erro claro com retomada pelo checkpoint. Nunca enviar o arquivo inteiro ao motor.
