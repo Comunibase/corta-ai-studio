@@ -75,14 +75,14 @@ jobs:
               args=ap.parse_args()
               from faster_whisper import WhisperModel
               threads=min(8,os.cpu_count() or 4)
-              rapido=dict(beam_size=1,best_of=1,temperature=0.0,vad_filter=False,condition_on_previous_text=False)
-              com_vad=dict(rapido,vad_filter=True,vad_parameters={"min_silence_duration_ms":500})
+              rapido=dict(beam_size=2,temperature=0.0,vad_filter=False,condition_on_previous_text=True,initial_prompt="Transcrição em português brasileiro do Corta AI Studio.")
+              com_vad=dict(rapido,beam_size=1)
               with tempfile.TemporaryDirectory() as tmp:
                   pasta=Path(tmp); inteiro=pasta/"fala.wav"; duracao=gerar_fala(inteiro,args.segundos)
-                  configs=[("antes-15s-beam5",pedacos(inteiro,15,pasta),4,dict(beam_size=5,vad_filter=False,condition_on_previous_text=True)),
-                           ("depois-30s-beam1-sem-vad",pedacos(inteiro,30,pasta),threads,rapido),
-                           ("variante-30s-beam1-vad",pedacos(inteiro,30,pasta),threads,com_vad),
-                           ("variante-inteiro-beam1-sem-vad",[inteiro],threads,rapido)]
+                  configs=[("antes-15s-beam5",pedacos(inteiro,15,pasta),4,dict(beam_size=5,vad_filter=False,condition_on_previous_text=True,initial_prompt="Transcrição em português brasileiro do Corta AI Studio.")),
+                           ("depois-30s-beam2-contexto",pedacos(inteiro,30,pasta),threads,rapido),
+                           ("variante-30s-beam1-contexto",pedacos(inteiro,30,pasta),threads,com_vad),
+                           ("variante-inteiro-beam2-contexto",[inteiro],threads,rapido)]
                   resultados=[]
                   for nome,arquivos,cpu_threads,kwargs in configs:
                       modelo=WhisperModel(args.modelo,device="cpu",compute_type="int8",cpu_threads=cpu_threads,num_workers=1)
@@ -163,10 +163,10 @@ jobs:
           if 'cpu_threads=_threads_cpu_whisper()' not in t:
               t2,n=re.subn(r'WhisperModel\(([^()]*)\)',r'WhisperModel(\1, cpu_threads=_threads_cpu_whisper(), num_workers=1)',t)
               assert n>=1; gravar(m,t2)
-          if 'beam_size=1' not in ler(m):
-              rapido='beam_size=1, best_of=1, temperature=0.0, vad_filter=False, condition_on_previous_text=False, word_timestamps=True,'
+          if 'beam_size=2' not in ler(m):
+              rapido='beam_size=2, temperature=0.0, vad_filter=False, condition_on_previous_text=True, word_timestamps=True,'
               assert 'word_timestamps=True,' in ler(m); gravar(m,ler(m).replace('word_timestamps=True,',rapido))
-          troca(m,'modelo_nome = payload.get("modelo", "small")','modelo_nome = payload.get("modelo", "base")')
+          troca(m,'modelo_nome = str(payload.get("modelo", "small"))','modelo_nome = str(payload.get("modelo", "base"))')
           troca(m,'def transcrever(payload: dict, entrada_override: Path | None = None) -> dict:',
                 'def transcrever(payload: dict, entrada_override: Path | None = None) -> dict:\n    with _TRANSCRICAO_LOCK:\n        try:\n            return _transcrever(payload, entrada_override)\n        except Exception:\n            _registrar_progresso_transcricao(payload.get("progresso_id"), 0, "erro")\n            raise\n\n\ndef _transcrever(payload: dict, entrada_override: Path | None = None) -> dict:')
           troca(m,'    idioma = payload.get("idioma") or "pt"\n',
@@ -243,9 +243,9 @@ jobs:
                                   else: motor._MODELO_CACHE[k] = v
                               if anterior is None: sys.modules.pop("faster_whisper", None)
                               else: sys.modules["faster_whisper"] = anterior
-                          self.assertEqual(r["texto"], "ola mundo")
-                          self.assertEqual(capturado["beam_size"], 1); self.assertFalse(capturado["vad_filter"])
-                          self.assertFalse(capturado["condition_on_previous_text"])
+                          self.assertEqual(r["segmentos"][0]["texto"], "ola mundo")
+                          self.assertEqual(capturado["beam_size"], 2); self.assertFalse(capturado["vad_filter"])
+                          self.assertTrue(capturado["condition_on_previous_text"])
                           self.assertEqual(motor._consultar_progresso_transcricao("teste67")["percentual"], 100.0)
                       def test_threads_respeita_ambiente(self):
                           with mock.patch.dict(os.environ, {"CORTA_MOTOR_THREADS": "3"}):
@@ -272,7 +272,7 @@ jobs:
                   });
               '''))
           if 'Passo 67' not in ler('AGENTS.md'):
-              gravar('AGENTS.md',ler('AGENTS.md').rstrip()+'\n\n## Passo 67 - transcricao rapida (preview)\nMotor local: bloco de 30s, modelo base, beam 1, threads do PC, modelo em cache e progresso real por segmento (`/transcrever/progresso`). Groq/servidor seguem em 15s; fallback, timeout por trecho (motor 150s) e checkpoint preservados. Medicao sintetica e limites em `docs/passo67-transcricao-rapida.md`; reproduzir com `corta-motor/benchmark_transcricao.py`. Nada publicado; main/PR #1 intocados.\n')
+              gravar('AGENTS.md',ler('AGENTS.md').rstrip()+'\n\n## Passo 67 - transcricao rapida (preview)\nMotor local: bloco de 30s, modelo base, beam 2, threads do PC, modelo em cache e progresso real por segmento (`/transcrever/progresso`). Groq/servidor seguem em 15s; fallback, timeout por trecho (motor 150s) e checkpoint preservados. Medicao sintetica e limites em `docs/passo67-transcricao-rapida.md`; reproduzir com `corta-motor/benchmark_transcricao.py`. Nada publicado; main/PR #1 intocados.\n')
           print('patch aplicado')
           PY
           git diff --stat
@@ -300,8 +300,8 @@ jobs:
           6. Modelo ja ficava em cache (`_MODELO_CACHE`); recarregar nao era o gargalo.
 
           ## O que mudou
-          - Motor local: bloco de 30s (janela cheia), modelo base, beam 1, temperatura 0, sem contexto anterior.
-          - VAD foi medido e NAO adotado: no teste sintetico ele cortou palavras demais (ver tabela).
+          - Motor local: bloco de 30s (janela cheia), modelo base, beam 2, temperatura 0, com contexto anterior.
+          - Beam 1 sem contexto e VAD foram medidos e NAO adotados: no teste sintetico cortaram palavras demais (ver tabela).
           - `cpu_threads` = nucleos do PC (teto 8; `CORTA_MOTOR_THREADS` sobrescreve), modelo carregado uma vez e uma transcricao por vez (trava).
           - Progresso real por segmento: motor registra `seg.end/duracao` e expoe `GET /transcrever/progresso?id=...`; a tela mostra o percentual do trecho.
           - Preservado: fallback motor->Groq->servidor, timeout por trecho (motor 150s para bloco de 30s; demais 180s), checkpoint/retomada, Groq/servidor em 15s.
@@ -318,7 +318,7 @@ jobs:
 
           ## Limites
           - Fala sintetica nao e fala real: compara configuracoes e protege contra perda grosseira de palavras, mas nao promete tempo no PC do Jefferson.
-          - Beam 1 e modelo base trocam um pouco de qualidade por velocidade; se a qualidade cair, o proximo ajuste e beam 2 ou small, medindo de novo.
+          - Beam 2 e modelo base trocam um pouco de qualidade por velocidade; se a qualidade cair, o proximo ajuste e beam 2 ou small, medindo de novo.
           - Runner de CI tem poucos nucleos e CPU diferente; num PC comum o ganho de threads tende a ser maior, mas a CPU pode ser mais lenta que a do runner.
           - Arquivo inteiro de uma vez foi medido mas nao adotado: bloco de 30s mantem checkpoint, timeout por trecho e fallback sem segurar o arquivo todo na memoria do navegador.
           - Checkpoint antigo (15s) retoma pelo tempo: o bloco salvo que nao casa com 30s e refeito, sem duplicar a linha do tempo.
@@ -346,7 +346,7 @@ jobs:
           git add AGENTS.md docs/passo67-transcricao-rapida.md corta-motor/motor.py corta-motor/test_motor.py corta-motor/benchmark_transcricao.py src/lib/audio.ts src/lib/audio-stream.ts src/lib/motor-local.ts src/lib/transcribe-client.ts src/lib/audio-passo67.test.ts
           git diff --cached --stat
           if git diff --cached --quiet; then echo 'sem mudancas para commitar'; exit 0; fi
-          git commit -m 'perf(passo67): transcricao local rapida (30s, base, beam1, threads, progresso)'
+          git commit -m 'perf(passo67): transcricao local rapida (30s, base, beam2, threads, progresso)'
           git push origin HEAD:preview/novo-visual-roxo
           git ls-remote origin refs/heads/main | tee /tmp/main-depois.txt
           diff /tmp/main-antes.txt /tmp/main-depois.txt && echo 'main intocada'
