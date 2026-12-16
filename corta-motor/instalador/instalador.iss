@@ -1,7 +1,7 @@
 ; Instalador do Motor Corta AI Studio — Inno Setup 6, pt-BR.
 ; Compilar (o workflow faz isso):  ISCC.exe instalador\instalador.iss
 ; Pré-requisito: dist\CortaMotor\ gerado pelo PyInstaller.
-; Instala na pasta do usuário, SEM pedir administrador.; Passo 63: icone novo (C colorida, fundo roxo, igual ao celular) no instalador, atalhos e janela.
+; Instala na pasta do usuário, SEM pedir administrador.; Passo 63: icone novo (C colorida, fundo roxo, igual ao celular) no instalador, atalhos e janela. Passo 64: motor 0.2.2 reporta progresso do download (porcentagem, velocidade e ETA).
 
 #define NomeApp "Motor Corta AI Studio"
 #define VersaoApp "0.2.2"
