@@ -182,7 +182,7 @@ jobs:
           a='src/lib/audio-stream.ts'
           troca(a,'  resume?: AudioDecodeResume,\n): AsyncGenerator<AudioChunk> {','  resume?: AudioDecodeResume,\n  chunkSeconds = 15,\n): AsyncGenerator<AudioChunk> {')
           troca(a,'new AudioChunkAssembler(15, resume)','new AudioChunkAssembler(chunkSeconds, resume)')
-          troca(a,'yield* chunkPcm(pcm);','yield* chunkPcm(pcm, chunkSeconds);',todos=True)
+          troca(a,'for (const chunk of chunkPcm(pcm)) {','for (const chunk of chunkPcm(pcm, chunkSeconds)) {',todos=True)
           c='src/lib/transcribe-client.ts'
           troca(c,'import { encodeWav } from "./audio";','import { encodeWav, MOTOR_CHUNK_SECONDS } from "./audio";')
           troca(c,'motor: 90_000','motor: 150_000')
