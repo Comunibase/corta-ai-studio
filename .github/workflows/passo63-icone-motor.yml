@@ -38,10 +38,10 @@ jobs:
           def gen(s):
               if "motor_icon" in s:
                   return s
-              assert "from PIL import Image, ImageFilter\n" in s
-              s = s.replace("from PIL import Image, ImageFilter\n",
-                            "from PIL import Image, ImageDraw, ImageFilter\n")
-              anchor = 'ICONS = ROOT / "public" / "icons"\n'
+              assert "from PIL import Image\n" in s
+              s = s.replace("from PIL import Image\n",
+                            "from PIL import Image, ImageDraw\n")
+              anchor = 'ICONS = PUBLIC / "icons"\n'
               assert anchor in s
               s = s.replace(anchor, anchor + 'MOTOR = ROOT / "corta-motor" / "instalador"\n')
               funcs = '''
@@ -77,7 +77,7 @@ jobs:
           '''
               assert "\ndef main() -> None:" in s
               s = s.replace("\ndef main() -> None:", funcs + "\ndef main() -> None:", 1)
-              old = 'print("icones + logo-mark gerados")'
+              old = 'print(f"logo-mark.png: {mark_out.width}x{mark_out.height}")'
               assert old in s
               return s.replace(old, "motor_icon(mark)\n    " + old)
           edit("scripts/generate-icons.py", gen)
