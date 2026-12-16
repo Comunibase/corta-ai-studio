@@ -35,7 +35,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-VERSAO = "0.2.0"
+VERSAO = "0.2.1"
 PORTA_PADRAO = 5189
 HOST = "127.0.0.1"
 

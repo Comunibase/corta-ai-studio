@@ -22,3 +22,10 @@
 - Legendas automaticas obvias no celular: estado, ativar/desativar, palavra por palavra/pop/linha, destaque palavra-chave, emoji opcional desligado por padrao, posicao por slider e arrastando na previa.
 - Efeitos de imagem (sem efeito, PB, sombrio, filme antigo, vinheta, grao, glitch, zoom impacto) valem para previa e export; efeito do gancho aplica so no trecho inicial, previa e export.
 - Limites: zoom lento e camera na mao nao entraram (exigem transformacao por quadro no export); revisao aceitar/descartar avancando nao entrou neste passo.
+
+## Passo 63 - Icone do motor no PC igual ao do celular (preview)
+- `corta-motor.ico` refeito multi-tamanho (16, 24, 32, 48, 64, 128, 256) e `corta-motor.png` 512: logo C limpa colorida sobre o fundo roxo em gradiente da marca, mesma arte dos icones PWA novos, cantos arredondados transparentes. Sem o halo branco/texto do icone antigo.
+- Gerados por `scripts/generate-icons.py` (`motor_icon`); o workflow `icons.yml` tambem commita os dois arquivos ao regenerar os icones.
+- Uso: executavel (`icon=` no spec), janela do motor (`iconbitmap` + datas do spec), instalador (`SetupIconFile`/`UninstallDisplayIcon`) e atalhos da area de trabalho/menu Iniciar/inicializacao (`IconFilename` explicito para o exe).
+- Versao alinhada em 0.2.1 (`motor.py`, `versao.txt`, `instalador.iss`) para o Jefferson confirmar que baixou o motor novo; o instalado dele mostrava 0.1.0.
+- So na branch preview; main/PR #1 intocados, nada publicado. Motor novo sai pelo artifact do workflow `build-motor-windows`.

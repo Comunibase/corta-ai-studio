@@ -10,11 +10,12 @@ Uso: python3 scripts/generate-icons.py  (requer Pillow)
 
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
 ICONS = PUBLIC / "icons"
+MOTOR = ROOT / "corta-motor" / "instalador"
 
 BG_TOP = (20, 16, 51)
 BG_BOTTOM = (58, 24, 110)
@@ -53,6 +54,36 @@ def compose(mark: Image.Image, size: int, fraction: float) -> Image.Image:
     return canvas
 
 
+def rounded(img):
+    """Cantos arredondados transparentes (visual do celular no PC)."""
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [0, 0, img.width - 1, img.height - 1],
+        radius=int(img.width * 0.22), fill=255)
+    img.putalpha(mask)
+    return img
+
+
+def motor_icon(mark):
+    """Icone do motor no Windows: mesma logo C limpa colorida sobre o
+    fundo roxo da marca dos icones PWA, em corta-motor.ico
+    multi-tamanho (16-256, instalador/atalhos/executavel) e
+    corta-motor.png 512 (janela do motor)."""
+    sizes = [16, 24, 32, 48, 64, 128, 256]
+    frames = []
+    for size in sizes:
+        # C maior nos tamanhos pequenos para continuar legivel.
+        fraction = 0.82 if size <= 32 else 0.72
+        big = rounded(compose(mark, 1024, fraction))
+        frames.append(big.resize((size, size), Image.LANCZOS))
+    frames[-1].save(MOTOR / "corta-motor.ico", format="ICO",
+                    sizes=[(s, s) for s in sizes],
+                    append_images=frames[:-1])
+    rounded(compose(mark, 1024, 0.72)).resize(
+        (512, 512), Image.LANCZOS).save(MOTOR / "corta-motor.png")
+    print("corta-motor.ico (16-256) + corta-motor.png (512)")
+
+
 def main() -> None:
     ICONS.mkdir(parents=True, exist_ok=True)
     mark = extract_mark()
@@ -72,6 +103,7 @@ def main() -> None:
     mark_out = mark.copy()
     mark_out.thumbnail((512, 512), Image.LANCZOS)
     mark_out.save(PUBLIC / "logo-mark.png", optimize=True); compose(mark, 192, 0.72).convert("RGB").save(PUBLIC / "favicon.png", optimize=True); compose(mark, 64, 0.82).save(PUBLIC / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)]); [(ICONS / n).unlink(missing_ok=True) for n in ("maskable-192.png", "maskable-512.png")]
+    motor_icon(mark)
     print(f"logo-mark.png: {mark_out.width}x{mark_out.height}")
 
 

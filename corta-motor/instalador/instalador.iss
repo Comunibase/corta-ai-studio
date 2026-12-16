@@ -4,7 +4,7 @@
 ; Instala na pasta do usuário, SEM pedir administrador.
 
 #define NomeApp "Motor Corta AI Studio"
-#define VersaoApp "0.1.0"
+#define VersaoApp "0.2.1"
 #define ExeApp "CortaMotor.exe"
 
 [Setup]
@@ -37,9 +37,9 @@ Name: "startup"; Description: "Iniciar o motor junto com o Windows"; GroupDescri
 Source: "..\dist\CortaMotor\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{group}\{#NomeApp}"; Filename: "{app}\{#ExeApp}"
-Name: "{autodesktop}\{#NomeApp}"; Filename: "{app}\{#ExeApp}"; Tasks: desktopicon
-Name: "{userstartup}\{#NomeApp}"; Filename: "{app}\{#ExeApp}"; Tasks: startup
+Name: "{group}\{#NomeApp}"; Filename: "{app}\{#ExeApp}"; IconFilename: "{app}\{#ExeApp}"
+Name: "{autodesktop}\{#NomeApp}"; Filename: "{app}\{#ExeApp}"; Tasks: desktopicon; IconFilename: "{app}\{#ExeApp}"
+Name: "{userstartup}\{#NomeApp}"; Filename: "{app}\{#ExeApp}"; Tasks: startup; IconFilename: "{app}\{#ExeApp}"
 
 [Run]
 Filename: "{app}\{#ExeApp}"; Description: "Abrir o Motor Corta AI Studio agora"; Flags: nowait postinstall skipifsilent
