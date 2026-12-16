@@ -255,21 +255,21 @@ jobs:
               texto = trocar(
                   texto,
                   "    providerMessage: string | null = null,\n  ) {",
-                  "    providerMessage: string | null = null,\n"
-                  "    model: GroqWhisperModel | null = null,\n"
-                  "    providerCode: string | null = null,\n  ) {",
+                  "      providerMessage?: string | null;\n"
+                  "      model?: GroqWhisperModel | null;\n"
+                  "      providerCode?: string | null;",
                   "construtor do erro",
               )
               texto = trocar(
                   texto,
-                  "    this.providerMessage = providerMessage;",
-                  "    this.providerMessage = providerMessage;\n"
-                  "    this.model = model;\n"
-                  "    this.providerCode = providerCode;",
+                  "    this.retryAfterMs = details.retryAfterMs ?? null;",
+                  "    this.retryAfterMs = details.retryAfterMs ?? null;\n"
+                  "    this.model = details.model ?? null;\n"
+                  "    this.providerCode = details.providerCode ?? null;",
                   "atribuicao do erro",
               )
               texto, n = re.subn(
-                  r"(export function buildGroqTranscriptionForm\(\s*blob: Blob,\s*filename: string,\s*)\)",
+                  r"(export function buildGroqTranscriptionForm\(\s*blob: Blob,\s*name: string,\s*)\)",
                   r"\1model: GroqWhisperModel = GROQ_TRANSCRIPTION_MODEL,\n)",
                   texto,
                   count=1,
@@ -282,7 +282,7 @@ jobs:
                   "form model",
               )
               texto, n = re.subn(
-                  r"(export async function transcribeBlobWithGroq\(options: \{[^}]*?)(\n\}\))",
+                  r"(export async function transcribeBlobWithGroq\(args: \{[^}]*?)(\n\}\))",
                   r"\1\n  model?: GroqWhisperModel;\2",
                   texto,
                   count=1,
@@ -291,27 +291,27 @@ jobs:
               assert n == 1, "options transcribeBlobWithGroq"
               texto = trocar(
                   texto,
-                  "buildGroqTranscriptionForm(options.blob, options.filename)",
+                  "buildGroqTranscriptionForm(args.blob, args.name)",
                   "buildGroqTranscriptionForm(\n"
-                  "          options.blob,\n"
-                  "          options.filename,\n"
-                  "          options.model ?? GROQ_TRANSCRIPTION_MODEL,\n"
+                  "          args.blob,\n"
+                  "          args.name,\n"
+                  "        model: args.model ?? GROQ_TRANSCRIPTION_MODEL,\n"
                   "        )",
                   "chamada build form",
               )
               texto = trocar(
                   texto,
-                  "const providerMessage = extractGroqProviderMessage(body);",
-                  "const providerMessage = extractGroqProviderMessage(body);\n"
-                  "      const providerCode = extractGroqProviderCode(body);",
+                  "        providerMessage: extractGroqProviderMessage(body),\n        retryAfterMs,",
+                  "        providerMessage: extractGroqProviderMessage(body),\n        retryAfterMs,\n"
+                  "        model: args.model ?? GROQ_TRANSCRIPTION_MODEL,\n        providerCode: extractGroqProviderCode(body),",
                   "providerCode",
               )
               texto = trocar(
                   texto,
-                  "          providerMessage,\n        );",
-                  "          providerMessage,\n"
-                  "          options.model ?? GROQ_TRANSCRIPTION_MODEL,\n"
-                  "          providerCode,\n        );",
+                  '        stage: "network",',
+                  '        stage: "network",\n'
+                  "        model: args.model ?? GROQ_TRANSCRIPTION_MODEL,\n"
+                  "        providerCode: null,",
                   "erro http com modelo",
               )
               extrator = r'''
@@ -420,9 +420,9 @@ jobs:
           // trechos ja prontos ficam no checkpoint; so o trecho atual e refeito
           // no outro modelo, e o modelo que funcionou vira o primeiro dos
           // trechos seguintes.
-          async function transcribeChunkWithGroq(args: {
-            blob: Blob;
-            apiKey: string;
+          async function transcribeChunkWithGroq(args: Parameters<typeof transcribeBlobWithGroq>[0] & {
+
+
             signal: AbortSignal;
             pacer: RequestPacer;
             reportWait: (message: string) => void;
@@ -430,34 +430,34 @@ jobs:
             timeoutPorModeloMs: number;
             onModel: (event: GroqModelEvent) => void;
           }) {
-            const ordem = groqModelOrder(args.rotation.model);
+            const { pacer, reportWait, rotation, timeoutPorModeloMs, onModel, ...blobArgs } = args; const ordem = groqModelOrder(rotation.model);
             let motivoAnterior: GroqModelRotationReason | undefined;
             let ultimoErro: unknown = null;
             for (let indice = 0; indice < ordem.length; indice++) {
               const model = ordem[indice] as GroqWhisperModel;
               const proximo = ordem[indice + 1];
-              await args.pacer.waitTurn(args.signal);
-              args.rotation.model = model;
-              args.onModel(
+              await pacer.waitTurn(args.signal);
+              rotation.model = model;
+              onModel(
                 indice === 0
                   ? { model }
                   : {
-                      model,
+    
                       previousModel: ordem[indice - 1],
                       reason: motivoAnterior,
                     },
               );
               try {
                 return await comTimeoutModeloGroq(
-                  model,
-                  args.timeoutPorModeloMs,
+
+                  timeoutPorModeloMs,
                   args.signal,
                   (signal) =>
                     transcribeBlobWithGroq({
-                      blob: args.blob,
-                      apiKey: args.apiKey,
+                      ...blobArgs,
+                      
                       signal,
-                      model,
+    
                     }),
                 );
               } catch (error) {
@@ -469,17 +469,17 @@ jobs:
                     : null;
                 if (!reason || !proximo) throw error;
                 motivoAnterior = reason;
-                args.onModel({ model: proximo, previousModel: model, reason });
-                if (reason === "limite" && isGroqRateLimitError(error)) {
+                onModel({ model: proximo, previousModel: model, reason });
+                if (reason === "limite" && indice < GROQ_MAX_RATE_LIMIT_RETRIES && isGroqRateLimitError(error)) {
                   const retryAfterMs =
                     error.retryAfterMs ??
-                    parseGroqRetryAfterMs(error.providerMessage);
+                    parseGroqRetryAfterMs({ retryAfterHeader: null, providerMessage: error.providerMessage });
                   if (
                     retryAfterMs === null ||
                     retryAfterMs <= GROQ_MAX_RATE_LIMIT_WAIT_MS
                   ) {
-                    const esperaMs = groqRateLimitDelayMs(retryAfterMs, indice);
-                    args.reportWait(
+                    const esperaMs = groqRateLimitDelayMs(indice, retryAfterMs);
+                    reportWait(
                       "Aguardando o limite da Groq (" +
                         model +
                         ") por " +
@@ -490,7 +490,7 @@ jobs:
                     );
                     await waitForRetry(esperaMs, args.signal);
                   } else {
-                    args.reportWait(
+                    reportWait(
                       "O modelo gratuito " +
                         model +
                         " da Groq atingiu o limite; trocando para " +
@@ -499,7 +499,7 @@ jobs:
                     );
                   }
                 } else if (reason === "temporario" || reason === "timeout") {
-                  await waitForRetry(getRetryDelayMs(indice), args.signal);
+                  await waitForRetry(getRetryDelayMs(indice, null), args.signal);
                 }
                 // Modelo indisponivel: sem espera extra alem do espacamento
                 // do pacer antes do pedido ao proximo modelo.
@@ -532,10 +532,10 @@ jobs:
                     model +
                     " da Groq demorou demais para responder.",
                   504,
-                  null,
-                  null,
-                  model,
-                  "timeout",
+
+
+
+                  { stage: "http", model, providerCode: "timeout" },
                 );
               }
               throw error;
@@ -611,7 +611,7 @@ jobs:
             function respostaOk() {
               return Response.json({
                 text: "fala",
-                segments: [{ start: 0, end: 1, text: "fala" }],
+                words: [{ word: "fala", start: 0, end: 1 }],
               });
             }
 
