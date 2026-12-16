@@ -130,7 +130,7 @@ jobs:
           print('imageFilterCss body', trecho[:400])
           mret = re.search(r'return ([^;]+);', trecho)
           assert mret, 'return imageFilterCss'
-          novo = 'return (' + mret.group(1) + ') + " " + effectFilterCss(adjust.effect);'
+          novo = 'return ((' + mret.group(1) + ') + " " + effectFilterCss(adjust.effect)).trim();'
           t = t[:m.end()+mret.start()] + novo + t[m.end()+mret.end():]
           save('src/lib/scene-adjust.ts', t)
           # ---------- export-clip: hookEffect, brandText, overlay ----------
@@ -279,9 +279,9 @@ jobs:
           pathlib.Path('src/lib/mobile-video-layout.test.ts').write_text('''import { readFileSync } from "node:fs";
           import { describe, expect, it } from "vitest";
           import { effectFilterCss, effectOverlayCss, IMAGE_EFFECTS } from "./video-effects";
-          const studio = readFileSync(new URL("../components/corta/ClipStudio.tsx", import.meta.url), "utf8");
-          const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-          const exp = readFileSync(new URL("./export-clip.ts", import.meta.url), "utf8");
+          const studio = readFileSync("src/components/corta/ClipStudio.tsx", "utf8");
+          const css = readFileSync("src/styles.css", "utf8");
+          const exp = readFileSync("src/lib/export-clip.ts", "utf8");
           describe("Passo 62 celular simples", () => {
             it("ordena secoes do celular", () => {
               const ordem = ["formato", "modo", "cena", "enquadrar", "ajustes", "transcricao", "mais-opcoes"].map((n) => studio.indexOf('data-mobile-section="' + n + '"'));
