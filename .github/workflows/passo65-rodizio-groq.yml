@@ -606,7 +606,7 @@ jobs:
 
           describe("Passo 65 - rodizio Groq", () => {
             const arquivo = () =>
-              new File(["video"], "video.mp4", { type: "video/mp4" });
+              new File(["video"], "video-" + Math.random() + ".mp4", { type: "video/mp4" });
 
             function respostaOk() {
               return Response.json({
