@@ -240,7 +240,7 @@ jobs:
           s = s[:fim] + '</details>' + s[fim:]
           # previa maior
           rep('max-lg:h-[32dvh] max-lg:w-[calc(32dvh*9/16)]', 'max-lg:h-[40dvh] max-lg:w-[calc(40dvh*9/16)]', obrig=False)
-          rep('max-lg:h-[32dvh] max-lg:w-[32dvh]', 'max-lg:h-[40dvh] max-lg:w-[40dvh]', obrig=False)          rep('calc(32dvh + 112px)', 'calc(40dvh + 112px)', n=3, obrig=False)          rep('top-[calc(32dvh+112px)]', 'top-[calc(40dvh+112px)]', obrig=False)
+          rep('max-lg:h-[32dvh] max-lg:w-[32dvh]', 'max-lg:h-[40dvh] max-lg:w-[40dvh]', obrig=False); rep('calc(32dvh + 112px)', 'calc(40dvh + 112px)', n=3, obrig=False); rep('top-[calc(32dvh+112px)]', 'top-[calc(40dvh+112px)]', obrig=False)
           # ---- legendas automaticas obvias no celular ----
           m = re.search(r'<TabsContent value="legendas"[^>]*>', s)
           print('tabs legendas', bool(m), m.group(0) if m else '')
