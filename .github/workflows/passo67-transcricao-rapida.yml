@@ -191,9 +191,9 @@ jobs:
           troca(c,'transcreverPeloMotor({ arquivo: blob, nomeArquivo: name, signal: sinal })',
                 '            transcreverPeloMotor({ arquivo: blob, nomeArquivo: name, signal: sinal, onProgresso: (percentual) =>\n              onProgress({\n                phase: "transcribing",\n                done: completed,\n                total: Math.max(discovered, completed),\n                message: `Transcrevendo o ${rotuloTrecho} no motor local... (${Math.round(percentual)}% do trecho)`,\n              })})')
           ml='src/lib/motor-local.ts'
-          if 'onProgresso' not in ler(ml):
-              troca(ml,'export type TranscreverPeloMotorOpcoes = {\n  arquivo: Blob;\n  idioma?: string;\n  token?: string;\n  fetchFn?: typeof fetch;\n  signal?: AbortSignal;\n};',
-                    'export type TranscreverPeloMotorOpcoes = {\n  arquivo: Blob;\n  idioma?: string;\n  token?: string;\n  fetchFn?: typeof fetch;\n  signal?: AbortSignal;\n  onProgresso?: (percentual: number) => void;\n};')
+          if 'progresso_id' not in ler(ml):
+              troca(ml,'export type TranscreverPeloMotorOpcoes = {\n  arquivo: Blob;\n  nomeArquivo?: string;\n  token?: string;\n  fetchFn?: typeof fetch;\n  signal?: AbortSignal;\n};',
+                    'export type TranscreverPeloMotorOpcoes = {\n  arquivo: Blob;\n  nomeArquivo?: string;\n  token?: string;\n  fetchFn?: typeof fetch;\n  signal?: AbortSignal;\n  onProgresso?: (percentual: number) => void;\n};')
               bloco=textwrap.dedent('''
                     const progressoId = opcoes.onProgresso ? `tr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}` : "";
                     if (progressoId) corpo.append("progresso_id", progressoId);
@@ -203,7 +203,7 @@ jobs:
                         await new Promise((resolve) => setTimeout(resolve, 700));
                         if (!consultarProgresso) break;
                         try {
-                          const r = await fetchFn(`${MOTOR_LOCAL_URL}/transcrever/progresso?id=${encodeURIComponent(progressoId)}`, { headers: cabecalhosMotor(opcoes.token) });
+                          const r = await fetchFn(`${MOTOR_LOCAL_URL}/transcrever/progresso?id=${encodeURIComponent(progressoId)}`, { headers: cabecalhosMotorLocal(token) });
                           if (r.ok) {
                             const d = (await r.json()) as { percentual?: unknown };
                             if (typeof d.percentual === "number") opcoes.onProgresso?.(d.percentual);
@@ -212,7 +212,7 @@ jobs:
                       }
                     })();
               ''')
-              troca(ml,'  corpo.append("language", idioma);\n','  corpo.append("language", idioma);\n'+bloco)
+              troca(ml,'  corpo.append("language", "pt");\n','  corpo.append("language", "pt");\n'+bloco)
               t=ler(ml); inicio=t.index('export async function transcreverPeloMotor')
               alvo='\n  if (!resp.ok) throw new Error(await mensagemDeErroMotor(resp));'
               pos=t.index(alvo,inicio)
@@ -266,8 +266,8 @@ jobs:
                       const montador = new AudioChunkAssembler(MOTOR_CHUNK_SECONDS);
                       const blocos = montador.push(new Float32Array(30 * SAMPLE_RATE), 0);
                       expect(blocos).toHaveLength(1);
-                      expect(blocos[0].start).toBe(0);
-                      expect(blocos[0].end).toBe(30);
+                      expect(blocos[0]?.start).toBe(0);
+                      expect(blocos[0]?.end).toBe(30);
                     });
                   });
               '''))
