@@ -282,7 +282,7 @@ jobs:
                   "form model",
               )
               texto, n = re.subn(
-                  r"(export async function transcribeBlobWithGroq\(args: \{[^}]*?)(\n\}\))",
+                  r"(export async function transcribeBlobWithGroq\(args: \{[^}]*?)(\n\),)",
                   r"\1\n  model?: GroqWhisperModel;\2",
                   texto,
                   count=1,
@@ -388,8 +388,8 @@ jobs:
                   "heartbeat com modelo",
               )
               campos = (
-                  "                    rotation: groqRotation,\n"
-                  "                    timeoutPorModeloMs: Math.max(\n"
+                  "                    groqRotation,\n"
+                  "                    Math.max(\n"
                   "                      1,\n"
                   "                      Math.floor(\n"
                   "                        (options.timeoutsMs?.groq ??\n"
@@ -397,13 +397,13 @@ jobs:
                   "                          GROQ_WHISPER_MODELS.length,\n"
                   "                      ),\n"
                   "                    ),\n"
-                  "                    onModel: (event) => {\n"
+                  "                    (event) => {\n"
                   "                      announceGroqModel(event);\n"
                   "                      avisarTroca(describeGroqModelEvent(event));\n"
                   "                    },\n"
               )
               texto, n = re.subn(
-                  r"(transcribeChunkWithGroq\(\s*\{\s*\n(?:.*\n)*?)(\s*\}\))",
+                  r"(reportWait,\n(?:.*\n)*?)(\s*\),)",
                   lambda m: m.group(1) + campos + m.group(2),
                   texto,
                   count=1,
@@ -420,23 +420,23 @@ jobs:
           // trechos ja prontos ficam no checkpoint; so o trecho atual e refeito
           // no outro modelo, e o modelo que funcionou vira o primeiro dos
           // trechos seguintes.
-          async function transcribeChunkWithGroq(args: Parameters<typeof transcribeBlobWithGroq>[0] & {
+          async function transcribeChunkWithGroq(blob: Blob, name: string, apiKey: string, chunk: { start: number; end: number },
 
 
-            signal: AbortSignal;
-            pacer: RequestPacer;
-            reportWait: (message: string) => void;
-            rotation: GroqRotationState;
-            timeoutPorModeloMs: number;
-            onModel: (event: GroqModelEvent) => void;
+            signal: AbortSignal,
+            pacer: RequestPacer,
+            reportWait: (waitMs: number, message: string) => void,
+            rotation: GroqRotationState,
+            timeoutPorModeloMs: number,
+            onModel: (event: GroqModelEvent) => void, _opcoes?: {
           }) {
-            const { pacer, reportWait, rotation, timeoutPorModeloMs, onModel, ...blobArgs } = args; const ordem = groqModelOrder(rotation.model);
+            const blobArgs = { blob, name, apiKey, chunkStart: chunk.start, chunkEnd: chunk.end }; const reportWaitMensagem = (message: string) => reportWait(0, message); const ordem = groqModelOrder(rotation.model);
             let motivoAnterior: GroqModelRotationReason | undefined;
             let ultimoErro: unknown = null;
-            for (let indice = 0; indice < ordem.length; indice++) {
+            for (let rodada = 0; ; rodada++) { try { for (let indice = 0; indice < ordem.length; indice++) {
               const model = ordem[indice] as GroqWhisperModel;
               const proximo = ordem[indice + 1];
-              await pacer.waitTurn(args.signal);
+              await pacer.waitTurn(signal);
               rotation.model = model;
               onModel(
                 indice === 0
@@ -451,7 +451,7 @@ jobs:
                 return await comTimeoutModeloGroq(model,
 
                   timeoutPorModeloMs,
-                  args.signal,
+                  signal,
                   (signal) =>
                     transcribeBlobWithGroq({
                       ...blobArgs, model,
@@ -461,7 +461,7 @@ jobs:
                     }),
                 );
               } catch (error) {
-                throwIfAborted(args.signal);
+                throwIfAborted(signal);
                 ultimoErro = error;
                 const reason =
                   error instanceof GroqTranscriptionError
@@ -479,7 +479,7 @@ jobs:
                     retryAfterMs <= GROQ_MAX_RATE_LIMIT_WAIT_MS
                   ) {
                     const esperaMs = groqRateLimitDelayMs(indice, retryAfterMs);
-                    reportWait(
+                    reportWaitMensagem(
                       "Aguardando o limite da Groq (" +
                         model +
                         ") por " +
@@ -488,9 +488,9 @@ jobs:
                         proximo +
                         "...",
                     );
-                    await waitForRetry(esperaMs, args.signal);
+                    await waitForRetry(esperaMs, signal);
                   } else {
-                    reportWait(
+                    reportWaitMensagem(
                       "O modelo gratuito " +
                         model +
                         " da Groq atingiu o limite; trocando para " +
@@ -499,13 +499,13 @@ jobs:
                     );
                   }
                 } else if (reason === "temporario" || reason === "timeout") {
-                  await waitForRetry(getRetryDelayMs(indice, null), args.signal);
+                  await waitForRetry(getRetryDelayMs(indice, null), signal);
                 }
                 // Modelo indisponivel: sem espera extra alem do espacamento
                 // do pacer antes do pedido ao proximo modelo.
               }
             }
-            throw ultimoErro;
+            } catch (erroRodada) { const motivoRodada = erroRodada instanceof GroqTranscriptionError ? groqRotationReason(erroRodada) : null; const limite = isGroqRateLimitError(erroRodada); if (!motivoRodada || motivoRodada === "indisponivel" || rodada >= (limite ? GROQ_MAX_RATE_LIMIT_RETRIES : MAX_TRANSIENT_RETRIES) || (limite && erroRodada.retryAfterMs !== null && erroRodada.retryAfterMs > GROQ_MAX_RATE_LIMIT_WAIT_MS)) throw erroRodada; const espera = limite ? groqRateLimitDelayMs(rodada, erroRodada.retryAfterMs) : getRetryDelayMs(rodada, null); reportWaitMensagem("Aguardando o limite da Groq para continuar (cerca de " + Math.ceil(espera / 1000) + "s). Os trechos já transcritos estão salvos."); await waitForRetry(espera, signal); } } throw ultimoErro;
           }
 
           async function comTimeoutModeloGroq<T>(
