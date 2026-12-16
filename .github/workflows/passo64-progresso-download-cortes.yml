@@ -304,7 +304,7 @@ jobs:
               def test_rodar_yt_dlp_publica_progresso_enquanto_roda(self):
                   import sys
                   script = "print('[download]  42.5% of   80.00MiB at    3.20MiB/s ETA 00:37', flush=True)"
-                  with mock.patch.object(motor, "_comando_yt_dlp", return_value=[sys.executable]):
+                  with patch.object(motor, "_comando_yt_dlp", return_value=[sys.executable]):
                       resultado = motor._rodar_yt_dlp(["-c", script], 10, id_progresso="teste-stream-64")
                   self.assertEqual(resultado.returncode, 0)
                   atual = motor.progresso_download("teste-stream-64")
@@ -312,12 +312,12 @@ jobs:
                   self.assertEqual(atual["eta"], "00:37")
 
               def test_baixar_registra_concluido_e_erro(self):
-                  with mock.patch.object(motor, "_baixar_video_do_link", return_value=(Path("x.mp4"), "x.mp4")):
+                  with patch.object(motor, "_baixar_video_do_link", return_value=(Path("x.mp4"), "x.mp4")):
                       motor.baixar_video_do_link("https://example.com/v", Path("."), "teste-concluido-64")
                   atual = motor.progresso_download("teste-concluido-64")
                   self.assertTrue(atual["concluido"])
                   self.assertEqual(atual["porcentagem"], 100.0)
-                  with mock.patch.object(motor, "_baixar_video_do_link", side_effect=motor.ErroBaixarLink("falhou")):
+                  with patch.object(motor, "_baixar_video_do_link", side_effect=motor.ErroBaixarLink("falhou")):
                       with self.assertRaises(motor.ErroBaixarLink):
                           motor.baixar_video_do_link("https://example.com/v", Path("."), "teste-erro-64")
                   self.assertEqual(motor.progresso_download("teste-erro-64")["etapa"], "não deu para baixar")
