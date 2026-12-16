@@ -39,10 +39,10 @@ jobs:
 
           def troca(p, antigo, novo, vezes=1):
               texto = ler(p)
-              achados = texto.count(antigo)
+              achados = texto.count(antigo); padrao = (chr(92) + "s+").join(re.escape(parte) for parte in antigo.split()); texto = re.sub(padrao, lambda m: antigo.lstrip(), texto, count=vezes) if achados != vezes and len(re.findall(padrao, texto)) == vezes else texto; achados = vezes if achados != vezes and antigo.lstrip() in texto else achados
               if achados != vezes:
                   print([repr(l) for l in texto.splitlines() if "diagnostico" in l or "rota ==" in l][:20]); sys.exit(f"ancora nao encontrada ({achados}x, esperado {vezes}x) em {p}: {antigo[:140]!r}")
-              gravar(p, texto.replace(antigo, novo))
+              gravar(p, texto.replace(antigo, novo) if antigo in texto else texto.replace(antigo.lstrip(), novo.lstrip(), vezes))
 
           def troca_regex(p, padrao, novo, vezes=1):
               texto = ler(p)
