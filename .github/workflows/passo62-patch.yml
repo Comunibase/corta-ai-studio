@@ -194,7 +194,7 @@ jobs:
           print('filter imageFilterCss', s.count('imageFilterCss('))
           rep('filter: imageFilterCss(videoAdjust)', 'filter: imageFilterCss(videoAdjust) + (inHookIntro ? " " + effectFilterCss(clip.hookEffect) : "")', obrig=False)
           # overlay de efeito na previa + marca @/logo: apos o video principal nao e trivial; insere antes da legenda
-          rep('pointer-events-none absolute inset-x-5 z-30 flex justify-center px-3', 'absolute inset-x-5 z-30 flex cursor-grab touch-none justify-center px-3', obrig=False)
+          rep('pointer-events-none absolute inset-x-5 z-30 -translate-y-1/2 text-center', 'absolute inset-x-5 z-30 cursor-grab touch-none -translate-y-1/2 text-center', obrig=False)
           # arrastar legenda: handler no overlay da legenda
           m = re.search(r'(className=\{[^}]*cursor-grab[^}]*\})', s)
           print('caption overlay class', bool(m))
@@ -212,7 +212,7 @@ jobs:
           rep('hookSegment: activeHookSegment ?? undefined,', 'hookSegment: activeHookSegment ?? undefined, hookEffect: clip.hookEffect, brandText: clip.brandText,', obrig=False)
           rep('hookSegment: clip.hookSegment,', 'hookSegment: clip.hookSegment, hookEffect: clip.hookEffect, brandText: clip.brandText,', obrig=False)
           # ---- modo celular simples ----
-          rep('<TabsTrigger value="framing">', '<TabsTrigger value="framing" className="max-md:hidden" data-mobile-hide="enquadramento-duplicado">')
+          rep('<TabsTrigger value="enquadramento">', '<TabsTrigger value="enquadramento" className="max-md:hidden" data-mobile-hide="enquadramento-duplicado">')
           rep('<TabsList className="grid w-full grid-cols-5', '<TabsList data-mobile-tabs="editor" className="grid w-full grid-cols-5')
           formato = '''<section aria-label="Formato do vídeo" data-mobile-section="formato" className="space-y-2 rounded-xl border border-border/60 bg-card/40 p-3 md:hidden"><p className="text-sm font-medium">Formato</p><div className="grid grid-cols-3 gap-2" role="group" aria-label="Formato do vídeo no celular">{([["vertical", "9:16"], ["square", "1:1"], ["horizontal", "16:9"]] as const).map(([value, label]) => (<button key={value} type="button" aria-pressed={orientation === value} onClick={() => setOrientation(value)} className={orientation === value ? "min-h-12 rounded-lg bg-primary px-3 text-base font-semibold text-primary-foreground" : "min-h-12 rounded-lg border border-border bg-card px-3 text-base font-semibold"}>{label}</button>))}</div><p className="text-xs text-muted-foreground">Vale para a prévia e para o vídeo exportado.</p></section>'''
           m = re.search(r'<TabsContent value="video"[^>]*>', s); assert m
