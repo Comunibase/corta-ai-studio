@@ -172,7 +172,7 @@ jobs:
           troca(m,'    idioma = payload.get("idioma") or "pt"\n',
                 '    idioma = payload.get("idioma") or "pt"\n    progresso_id = str(payload.get("progresso_id") or "").strip()\n    _registrar_progresso_transcricao(progresso_id, 0, "transcrevendo")\n')
           troca_re(m,r'([ ]*)for seg in segmentos_iter:\n',r'\1for seg in segmentos_iter:\n\1    _registrar_progresso_transcricao(progresso_id, (seg.end / info.duration * 100) if getattr(info, "duration", 0) else 0, "transcrevendo", seg.end, getattr(info, "duration", None))\n')
-          troca(m,'    return {"segmentos": segmentos, "texto": texto, "idioma": info.language or idioma, "duracao": info.duration}',
+          troca(m,'        return {"ok": True, "backend": backend, "modelo": modelo_nome,',
                 '    _registrar_progresso_transcricao(progresso_id, 100, "concluido", info.duration, info.duration)\n    return {"segmentos": segmentos, "texto": texto, "idioma": info.language or idioma, "duracao": info.duration}')
           if '/transcrever/progresso' not in ler(m):
               troca(m,'        if rota == "/baixar-link/progresso":\n            return self._responder(200, _consultar_progresso_download(consulta.get("id", [""])[0]))',
