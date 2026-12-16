@@ -1,4 +1,4 @@
-name: Passo 64 - progresso download e cortes
+name: Passo 64 - progresso download e cortes e rodizio Gemini
 
 on:
   push:
@@ -18,16 +18,17 @@ concurrency:
 jobs:
   aplicar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
           ref: preview/novo-visual-roxo
       - uses: oven-sh/setup-bun@v2
-      - name: Aplicar progresso real no download e nos cortes
+      - name: Aplicar Passo 64 (progresso e rodizio Gemini)
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           import sys
 
           def ler(p):
@@ -43,6 +44,13 @@ jobs:
                   sys.exit(f"ancora nao encontrada ({achados}x, esperado {vezes}x) em {p}: {antigo[:140]!r}")
               gravar(p, texto.replace(antigo, novo))
 
+          def troca_regex(p, padrao, novo, vezes=1):
+              texto = ler(p)
+              novo_texto, achados = re.subn(padrao, lambda m: novo, texto, flags=re.S)
+              if achados != vezes:
+                  sys.exit(f"ancora regex nao encontrada ({achados}x, esperado {vezes}x) em {p}: {padrao[:140]!r}")
+              gravar(p, novo_texto)
+
           def acrescenta(p, texto_novo, marcador):
               texto = ler(p)
               if marcador in texto:
@@ -50,30 +58,37 @@ jobs:
                   return
               gravar(p, texto.rstrip() + "\n\n" + texto_novo)
 
+          def prepend_import(p, linha):
+              texto = ler(p)
+              if linha.strip() in texto:
+                  return
+              gravar(p, linha + "\n" + texto)
+
           MOTOR = "corta-motor/motor.py"
-          if "progresso_download" in ler(MOTOR) and "onProgresso" in ler("src/lib/motor-local.ts"):
+          if "progresso_download" in ler(MOTOR) and Path("src/lib/gemini-models.ts").exists():
               print("Passo 64 ja aplicado; nada a fazer.")
               sys.exit(0)
 
-          # ---------- motor: progresso real do yt-dlp ----------
           troca(MOTOR, "import tempfile\nimport time", "import tempfile\nimport threading\nimport time")
           troca(MOTOR, "from urllib.parse import urlparse", "from urllib.parse import parse_qs, urlparse")
           troca(MOTOR, 'VERSAO = "0.2.1"', 'VERSAO = "0.2.2"')
-
           troca(MOTOR, '''def _rodar_yt_dlp(args: list[str], timeout: int) -> subprocess.CompletedProcess:
-              yt = caminho_binario("yt-dlp")
-              if not yt:
-                  raise ErroBaixarLink(
-                      "O yt-dlp não veio junto do motor. Baixe o motor de novo pelo site."
-                  )
               try:
                   return subprocess.run(
-                      [yt, *args], capture_output=True, text=True, timeout=timeout, check=False
+                      [*_comando_yt_dlp(), *args],
+                      capture_output=True,
+                      text=True,
+                      timeout=timeout,
+                      check=False,
                   )
-              except subprocess.TimeoutExpired as exc:
+              except subprocess.TimeoutExpired:
                   raise ErroBaixarLink(
-                      "Demorou demais para baixar esse vídeo. Tente de novo."
-                  ) from exc
+                      "O download demorou demais e foi interrompido. Tente de novo.", 504
+                  )
+              except OSError:
+                  raise ErroBaixarLink(
+                      "Não consegui baixar esse vídeo agora. Atualize o motor e tente de novo.", 503
+                  )
           ''', '''# Passo 64: progresso real do download de link. O site manda um
           # progresso_id no POST /baixar-link e consulta GET /baixar-link/progresso
           # enquanto espera; o motor guarda a ultima linha de progresso do yt-dlp
@@ -146,29 +161,35 @@ jobs:
           def _rodar_yt_dlp(
               args: list[str], timeout: int, id_progresso: str | None = None
           ) -> subprocess.CompletedProcess:
-              yt = caminho_binario("yt-dlp")
-              if not yt:
-                  raise ErroBaixarLink(
-                      "O yt-dlp não veio junto do motor. Baixe o motor de novo pelo site."
-                  )
               if not id_progresso:
                   try:
                       return subprocess.run(
-                          [yt, *args], capture_output=True, text=True, timeout=timeout, check=False
+                          [*_comando_yt_dlp(), *args],
+                          capture_output=True,
+                          text=True,
+                          timeout=timeout,
+                          check=False,
                       )
-                  except subprocess.TimeoutExpired as exc:
+                  except subprocess.TimeoutExpired:
                       raise ErroBaixarLink(
-                          "Demorou demais para baixar esse vídeo. Tente de novo."
-                      ) from exc
-              # Com progresso: le a saida linha a linha (--newline) e publica
-              # porcentagem/velocidade/ETA enquanto o download acontece.
-              processo = subprocess.Popen(
-                  [yt, *args],
-                  stdout=subprocess.PIPE,
-                  stderr=subprocess.STDOUT,
-                  text=True,
-                  errors="replace",
-              )
+                          "O download demorou demais e foi interrompido. Tente de novo.", 504
+                      )
+                  except OSError:
+                      raise ErroBaixarLink(
+                          "Não consegui baixar esse vídeo agora. Atualize o motor e tente de novo.", 503
+                      )
+              try:
+                  processo = subprocess.Popen(
+                      [*_comando_yt_dlp(), *args],
+                      stdout=subprocess.PIPE,
+                      stderr=subprocess.STDOUT,
+                      text=True,
+                      errors="replace",
+                  )
+              except OSError:
+                  raise ErroBaixarLink(
+                      "Não consegui baixar esse vídeo agora. Atualize o motor e tente de novo.", 503
+                  )
               expirou = threading.Event()
 
               def _matar() -> None:
@@ -189,10 +210,11 @@ jobs:
               finally:
                   temporizador.cancel()
               if expirou.is_set():
-                  raise ErroBaixarLink("Demorou demais para baixar esse vídeo. Tente de novo.")
+                  raise ErroBaixarLink(
+                      "O download demorou demais e foi interrompido. Tente de novo.", 504
+                  )
               return subprocess.CompletedProcess(processo.args, processo.returncode, "".join(linhas), "")
           ''')
-
           troca(MOTOR, "def baixar_video_do_link(valor_url: object, pasta_tmp: Path) -> tuple[Path, str]:", '''def baixar_video_do_link(
               valor_url: object, pasta_tmp: Path, id_progresso: object = None
           ) -> tuple[Path, str]:
@@ -227,11 +249,7 @@ jobs:
           def _baixar_video_do_link(
               valor_url: object, pasta_tmp: Path, id_progresso: str | None = None
           ) -> tuple[Path, str]:''')
-
-          troca(MOTOR, '''    args = [
-          ''', '''    args = [
-          ''') if False else None
-          troca(MOTOR, '        "--no-playlist",\n        "--no-warnings",', '        "--no-playlist",\n        "--no-warnings",\n        "--newline",\n        "--progress",')
+          troca(MOTOR, '    base = ["--no-playlist", "--no-warnings", "--socket-timeout", "20", "--retries", "2"]', '    base = ["--no-playlist", "--no-warnings", "--newline", "--progress", "--socket-timeout", "20", "--retries", "2"]')
           troca(MOTOR, "    resultado = _rodar_yt_dlp(args, TIMEOUT_LINK_DOWNLOAD_SEGUNDOS)", '''    _registrar_progresso_download(id_progresso, etapa="baixando o vídeo")
               resultado = _rodar_yt_dlp(args, TIMEOUT_LINK_DOWNLOAD_SEGUNDOS, id_progresso=id_progresso)''')
           troca(MOTOR, '                baixado, nome = baixar_video_do_link(payload.get("url"), pasta_tmp)', '''                baixado, nome = baixar_video_do_link(
@@ -244,8 +262,6 @@ jobs:
               return self._responder(200, {"ok": True, "progresso": progresso})
           if rota == "/diagnostico":
               return self._responder(200, diagnostico())''')
-
-          # ---------- versao 0.2.2 alinhada ----------
           troca("corta-motor/versao.txt", "(0, 2, 1, 0)", "(0, 2, 2, 0)")
           troca("corta-motor/versao.txt", "0.2.1", "0.2.2")
           troca("corta-motor/instalador.iss", "0.2.1", "0.2.2")
@@ -253,13 +269,13 @@ jobs:
           troca("AGENTS.md", "- So na branch preview", '''- Passo 64: barrinha com porcentagem real no download de link (motor le o
             progresso do yt-dlp com --newline/--progress, guarda por progresso_id e
             expoe GET /baixar-link/progresso?id=...; o site consulta a cada 700ms e
-            mostra barra + % + etapa + velocidade/ETA/tamanho quando o yt-dlp informa)
-            e porcentagem honesta nas etapas analise/transcricao/cortes do
-            ProgressPanel (etapas concluidas + blocos transcritos, sem estimar tempo).
+            mostra barra + % + etapa + velocidade/ETA/tamanho quando o yt-dlp informa),
+            porcentagem honesta nas etapas analise/transcricao/cortes do ProgressPanel
+            e rodizio de modelos Gemini gratuitos na mesma chave do usuario
+            (src/lib/gemini-models.ts: escada do mais leve ao mais pesado, troca em
+            429/timeout/indisponivel com espera curta, tela mostra o modelo e a troca).
           - So na branch preview''')
-
-          # ---------- testes do motor ----------
-          troca("corta-motor/test_motor.py", "        def falso_yt_dlp(args, timeout):", "        def falso_yt_dlp(args, timeout, id_progresso=None):")
+          troca("corta-motor/test_motor.py", "def falso_yt_dlp(args, timeout):", "def falso_yt_dlp(args, timeout, id_progresso=None):")
           acrescenta("corta-motor/test_motor.py", '''class TestProgressoDownloadLink(unittest.TestCase):
               def test_interpreta_linha_de_progresso_do_yt_dlp(self):
                   progresso = motor._interpretar_linha_yt_dlp(
@@ -287,82 +303,28 @@ jobs:
 
               def test_rodar_yt_dlp_publica_progresso_enquanto_roda(self):
                   import sys
-
                   script = "print('[download]  42.5% of   80.00MiB at    3.20MiB/s ETA 00:37', flush=True)"
-                  with mock.patch.object(motor, "caminho_binario", return_value=sys.executable):
-                      resultado = motor._rodar_yt_dlp(
-                          ["-c", script], 10, id_progresso="teste-stream-64"
-                      )
+                  with mock.patch.object(motor, "_comando_yt_dlp", return_value=[sys.executable]):
+                      resultado = motor._rodar_yt_dlp(["-c", script], 10, id_progresso="teste-stream-64")
                   self.assertEqual(resultado.returncode, 0)
                   atual = motor.progresso_download("teste-stream-64")
                   self.assertEqual(atual["porcentagem"], 42.5)
                   self.assertEqual(atual["eta"], "00:37")
 
               def test_baixar_registra_concluido_e_erro(self):
-                  with mock.patch.object(
-                      motor, "_baixar_video_do_link", return_value=(Path("x.mp4"), "x.mp4")
-                  ):
-                      motor.baixar_video_do_link(
-                          "https://example.com/v", Path("."), "teste-concluido-64"
-                      )
+                  with mock.patch.object(motor, "_baixar_video_do_link", return_value=(Path("x.mp4"), "x.mp4")):
+                      motor.baixar_video_do_link("https://example.com/v", Path("."), "teste-concluido-64")
                   atual = motor.progresso_download("teste-concluido-64")
                   self.assertTrue(atual["concluido"])
                   self.assertEqual(atual["porcentagem"], 100.0)
-                  with mock.patch.object(
-                      motor, "_baixar_video_do_link", side_effect=motor.ErroBaixarLink("falhou")
-                  ):
+                  with mock.patch.object(motor, "_baixar_video_do_link", side_effect=motor.ErroBaixarLink("falhou")):
                       with self.assertRaises(motor.ErroBaixarLink):
-                          motor.baixar_video_do_link(
-                              "https://example.com/v", Path("."), "teste-erro-64"
-                          )
-                  self.assertEqual(
-                      motor.progresso_download("teste-erro-64")["etapa"], "não deu para baixar"
-                  )
+                          motor.baixar_video_do_link("https://example.com/v", Path("."), "teste-erro-64")
+                  self.assertEqual(motor.progresso_download("teste-erro-64")["etapa"], "não deu para baixar")
           ''', "TestProgressoDownloadLink")
 
-          # ---------- site: cliente do motor consulta o progresso ----------
           ML = "src/lib/motor-local.ts"
-          troca(ML, '''export async function baixarVideoDoLink(
-            link: string,
-            opcoes: { token?: string; fetchFn?: typeof fetch } = {},
-          ): Promise<File> {
-            const url = validarLinkPublico(link);
-            if (!url) {
-              throw new Error("Cole um link público válido (YouTube, TikTok, Instagram ou X).");
-            }
-            const token = opcoes.token ?? lerTokenMotorLocal();
-            if (!token) {
-              throw new Error("Abra o motor local para baixar o vídeo pelo link.");
-            }
-            const fetchFn = opcoes.fetchFn ?? fetch;
-            let resp: Response;
-            try {
-              resp = await fetchFn(`${MOTOR_LOCAL_URL}/baixar-link`, {
-                method: "POST",
-                headers: { ...cabecalhosMotorLocal(token), "Content-Type": "application/json" },
-                body: JSON.stringify({ url }),
-                signal: AbortSignal.timeout(16 * 60_000),
-              });
-            } catch {
-              throw new Error(
-                "Não consegui falar com o motor para baixar o vídeo. Confira se ele está aberto e tente de novo.",
-              );
-            }
-            if (!resp.ok) {
-              let mensagem = `O motor respondeu ${resp.status} ao baixar o link.`;
-              try {
-                const dados = (await resp.json()) as { erro?: string };
-                if (dados.erro) mensagem = dados.erro;
-              } catch {
-                // mantém a mensagem padrão
-              }
-              throw new Error(mensagem);
-            }
-            const blob = await resp.blob();
-            const nome =
-              nomeDoContentDisposition(resp.headers.get("Content-Disposition")) ?? "video-baixado.mp4";
-            return new File([blob], nome, { type: blob.type || "video/mp4" });
-          }''', '''export type ProgressoDownloadLink = {
+          troca_regex(ML, r"export async function baixarVideoDoLink\(.*?\n\}", '''export type ProgressoDownloadLink = {
             etapa: string;
             porcentagem: number | null;
             velocidade: string | null;
@@ -376,8 +338,7 @@ jobs:
             const bruto = (dados as { progresso?: unknown }).progresso;
             if (!bruto || typeof bruto !== "object") return null;
             const registro = bruto as Record<string, unknown>;
-            const texto = (valor: unknown) =>
-              typeof valor === "string" && valor.trim() ? valor : null;
+            const texto = (valor: unknown) => (typeof valor === "string" && valor.trim() ? valor : null);
             const numero =
               typeof registro.porcentagem === "number" && Number.isFinite(registro.porcentagem)
                 ? Math.min(100, Math.max(0, registro.porcentagem))
@@ -402,24 +363,17 @@ jobs:
             } = {},
           ): Promise<File> {
             const url = validarLinkPublico(link);
-            if (!url) {
-              throw new Error("Cole um link público válido (YouTube, TikTok, Instagram ou X).");
-            }
+            if (!url) throw new Error("Cole um link público válido (YouTube, TikTok, Instagram ou X).");
             const token = opcoes.token ?? lerTokenMotorLocal();
-            if (!token) {
-              throw new Error("Abra o motor local para baixar o vídeo pelo link.");
-            }
+            if (!token) throw new Error("Abra o motor local para baixar o vídeo pelo link.");
             const fetchFn = opcoes.fetchFn ?? fetch;
             const progressoId = opcoes.onProgresso
-              ? (globalThis.crypto?.randomUUID?.() ??
-                `dl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`)
+              ? (globalThis.crypto?.randomUUID?.() ?? `dl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`)
               : null;
             let consultar = progressoId !== null;
             const acompanhar = (async () => {
               while (consultar && progressoId) {
-                await new Promise((resolve) =>
-                  setTimeout(resolve, opcoes.intervaloProgressoMs ?? 700),
-                );
+                await new Promise((resolve) => setTimeout(resolve, opcoes.intervaloProgressoMs ?? 700));
                 if (!consultar) break;
                 try {
                   const respProgresso = await fetchFn(
@@ -444,9 +398,7 @@ jobs:
                 signal: AbortSignal.timeout(16 * 60_000),
               });
             } catch {
-              throw new Error(
-                "Não consegui falar com o motor para baixar o vídeo. Confira se ele está aberto e tente de novo.",
-              );
+              throw new Error("Não consegui falar com o motor para baixar o vídeo. Confira se ele está aberto e tente de novo.");
             } finally {
               consultar = false;
               void acompanhar;
@@ -462,202 +414,310 @@ jobs:
               throw new Error(mensagem);
             }
             const blob = await resp.blob();
-            const nome =
-              nomeDoContentDisposition(resp.headers.get("Content-Disposition")) ?? "video-baixado.mp4";
+            const nome = nomeDoContentDisposition(resp.headers.get("Content-Disposition")) ?? "video-baixado.mp4";
             if (progressoId) {
-              opcoes.onProgresso?.({
-                etapa: "download concluído",
-                porcentagem: 100,
-                velocidade: null,
-                eta: null,
-                tamanho: null,
-                concluido: true,
-              });
+              opcoes.onProgresso?.({ etapa: "download concluído", porcentagem: 100, velocidade: null, eta: null, tamanho: null, concluido: true });
             }
             return new File([blob], nome, { type: blob.type || "video/mp4" });
           }''')
-
           acrescenta("src/lib/motor-local.test.ts", '''describe("progresso do download pelo link (Passo 64)", () => {
             it("consulta /baixar-link/progresso e avisa porcentagem, velocidade e ETA", async () => {
-              const vistos: Array<{
-                porcentagem: number | null;
-                velocidade: string | null;
-                eta: string | null;
-              }> = [];
+              const vistos: Array<{ porcentagem: number | null; velocidade: string | null; eta: string | null }> = [];
               let corpoPost = "";
               const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-                const endereco = String(input);
-                if (endereco.includes("/baixar-link/progresso")) {
-                  return new Response(
-                    JSON.stringify({
-                      ok: true,
-                      progresso: {
-                        etapa: "baixando o vídeo",
-                        porcentagem: 42.5,
-                        velocidade: "3.20MiB/s",
-                        eta: "00:37",
-                        tamanho: "80.00MiB",
-                        concluido: false,
-                      },
-                    }),
-                    { status: 200, headers: { "Content-Type": "application/json" } },
-                  );
+                if (String(input).includes("/baixar-link/progresso")) {
+                  return new Response(JSON.stringify({ ok: true, progresso: { etapa: "baixando o vídeo", porcentagem: 42.5, velocidade: "3.20MiB/s", eta: "00:37", tamanho: "80.00MiB", concluido: false } }), { status: 200, headers: { "Content-Type": "application/json" } });
                 }
                 corpoPost = String(init?.body ?? "");
                 await new Promise((resolve) => setTimeout(resolve, 40));
-                return new Response(new Blob(["video"], { type: "video/mp4" }), {
-                  status: 200,
-                  headers: { "Content-Disposition": 'attachment; filename="video.mp4"' },
-                });
+                return new Response(new Blob(["video"], { type: "video/mp4" }), { status: 200, headers: { "Content-Disposition": 'attachment; filename="video.mp4"' } });
               });
-              const arquivo = await baixarVideoDoLink("https://www.youtube.com/watch?v=abc123", {
-                token: "token-teste",
-                fetchFn: fetchFn as unknown as typeof fetch,
-                intervaloProgressoMs: 5,
-                onProgresso: (progresso) => vistos.push(progresso),
-              });
+              const arquivo = await baixarVideoDoLink("https://www.youtube.com/watch?v=abc123", { token: "token-teste", fetchFn: fetchFn as unknown as typeof fetch, intervaloProgressoMs: 5, onProgresso: (progresso) => vistos.push(progresso) });
               expect(arquivo.name).toBe("video.mp4");
               expect(JSON.parse(corpoPost).progresso_id).toBeTruthy();
-              expect(
-                vistos.some(
-                  (p) => p.porcentagem === 42.5 && p.velocidade === "3.20MiB/s" && p.eta === "00:37",
-                ),
-              ).toBe(true);
+              expect(vistos.some((p) => p.porcentagem === 42.5 && p.velocidade === "3.20MiB/s" && p.eta === "00:37")).toBe(true);
               expect(vistos.at(-1)?.porcentagem).toBe(100);
             });
           });
           ''', "progresso do download pelo link (Passo 64)")
 
-          # ---------- site: barrinha no download (index) ----------
           IDX = "src/routes/index.tsx"
+          prepend_import(IDX, 'import { describeGeminiModelEvent, type GeminiModelEvent } from "@/lib/gemini-models";')
           troca(IDX, "  baixarVideoDoLink,\n", "  baixarVideoDoLink,\n  type ProgressoDownloadLink,\n")
           troca(IDX, "  const [linkBaixando, setLinkBaixando] = useState(false);", '''  const [linkBaixando, setLinkBaixando] = useState(false);
             const [linkProgresso, setLinkProgresso] = useState<ProgressoDownloadLink | null>(null);''')
+          troca_regex(IDX, r"const \[analysisDetail, setAnalysisDetail\] = useState[^;]*;", '''const [analysisDetail, setAnalysisDetail] = useState<string | undefined>(undefined);
+
+            useEffect(() => {
+              const aoUsarModeloGemini = (evento: Event) => {
+                const detalhe = (evento as CustomEvent<GeminiModelEvent>).detail;
+                if (!detalhe) return;
+                setAnalysisDetail(describeGeminiModelEvent(detalhe));
+                if (detalhe.reason !== "inicio") toast.info(describeGeminiModelEvent(detalhe));
+              };
+              window.addEventListener("corta:gemini-modelo", aoUsarModeloGemini);
+              return () => window.removeEventListener("corta:gemini-modelo", aoUsarModeloGemini);
+            }, []);''')
           troca(IDX, '''    setLinkBaixando(true);
               try {
                 const arquivo = await baixarVideoDoLink(youtubeUrl);''', '''    setLinkBaixando(true);
               setLinkProgresso(null);
               try {
-                const arquivo = await baixarVideoDoLink(youtubeUrl, {
-                  onProgresso: setLinkProgresso,
-                });''')
+                const arquivo = await baixarVideoDoLink(youtubeUrl, { onProgresso: setLinkProgresso });''')
           troca(IDX, "      setLinkBaixando(false);", '''      setLinkBaixando(false);
               setLinkProgresso(null);''')
-          troca(IDX, '{linkBaixando ? "Baixando o vídeo…" : "Baixar e analisar"}', '''{linkBaixando
-                      ? linkProgresso?.porcentagem != null
-                        ? `Baixando o vídeo… ${Math.floor(linkProgresso.porcentagem)}%`
-                        : "Baixando o vídeo…"
-                      : "Baixar e analisar"}''')
+          troca(IDX, '{linkBaixando ? "Baixando o vídeo…" : "Baixar e analisar"}', '''{linkBaixando ? (linkProgresso?.porcentagem != null ? `Baixando o vídeo… ${Math.floor(linkProgresso.porcentagem)}%` : "Baixando o vídeo…") : "Baixar e analisar"}''')
           troca(IDX, "                  {youtubeUrl.trim() && !validarLinkPublico(youtubeUrl) ? (", '''                  {linkBaixando && (
                       <div className="mt-3 space-y-2" role="status" aria-live="polite">
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span>
-                            {linkProgresso?.etapa ?? "consultando o link"}
-                            {linkProgresso?.concluido ? "" : "…"}
-                          </span>
-                          <span className="text-sm font-semibold text-foreground">
-                            {linkProgresso?.porcentagem != null
-                              ? `${Math.floor(linkProgresso.porcentagem)}%`
-                              : "…"}
-                          </span>
+                          <span>{linkProgresso?.etapa ?? "consultando o link"}{linkProgresso?.concluido ? "" : "…"}</span>
+                          <span className="text-sm font-semibold text-foreground">{linkProgresso?.porcentagem != null ? `${Math.floor(linkProgresso.porcentagem)}%` : "…"}</span>
                         </div>
-                        <div
-                          className={`h-2.5 overflow-hidden rounded-full bg-muted ${
-                            linkProgresso?.porcentagem == null ? "animate-pulse" : ""
-                          }`}
-                          role="progressbar"
-                          aria-label="Progresso do download do vídeo"
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          aria-valuenow={Math.floor(linkProgresso?.porcentagem ?? 0)}
-                        >
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-500"
-                            style={{ width: `${linkProgresso?.porcentagem ?? 0}%` }}
-                          />
+                        <div className={`h-2.5 overflow-hidden rounded-full bg-muted ${linkProgresso?.porcentagem == null ? "animate-pulse" : ""}`} role="progressbar" aria-label="Progresso do download do vídeo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(linkProgresso?.porcentagem ?? 0)}>
+                          <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-500" style={{ width: `${linkProgresso?.porcentagem ?? 0}%` }} />
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {linkProgresso?.porcentagem != null
-                            ? [
-                                linkProgresso.tamanho ? `de ${linkProgresso.tamanho}` : null,
-                                linkProgresso.velocidade,
-                                linkProgresso.eta ? `faltam ${linkProgresso.eta}` : null,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ") || "baixando pelo motor local"
+                            ? [linkProgresso.tamanho ? `de ${linkProgresso.tamanho}` : null, linkProgresso.velocidade, linkProgresso.eta ? `faltam ${linkProgresso.eta}` : null].filter(Boolean).join(" · ") || "baixando pelo motor local"
                             : "O motor está consultando o vídeo; a porcentagem aparece quando o download começa."}
                         </p>
                       </div>
                     )}
                     {youtubeUrl.trim() && !validarLinkPublico(youtubeUrl) ? (''')
 
-          # ---------- site: porcentagem honesta nas etapas (ProgressPanel) ----------
           PP = "src/components/corta/ProgressPanel.tsx"
-          troca(PP, "export function ProgressPanel", '''/**
-           * Porcentagem honesta da analise: etapas concluidas (1/3 cada) mais os
-           * blocos ja transcritos dentro da transcricao. Nao estima tempo: na
-           * decodificacao fica em 0% e procurando cortes fica em 67% (2 de 3).
-           */
-          export function porcentagemAnalise(
-            stage: ProgressStage,
-            done: number,
-            total: number,
-          ): number {
+          troca(PP, "export function ProgressPanel", '''export function porcentagemAnalise(stage: Stage, done: number, total: number): number {
             const current = STEPS.findIndex((s) => s.key === stage);
-            const fracaoTranscricao =
-              stage === "transcribing" && total > 0 ? Math.min(1, Math.max(0, done / total)) : 0;
-            return Math.round(((current + fracaoTranscricao) / STEPS.length) * 100);
+            const fracaoTranscricao = stage === "transcribing" && total > 0 ? Math.min(1, Math.max(0, done / total)) : 0;
+            return Math.round(((Math.max(0, current) + fracaoTranscricao) / STEPS.length) * 100);
           }
 
           export function ProgressPanel''')
-          troca(PP, '''  const completedFraction = current / STEPS.length;
-            const transcribeFraction =
-              stage === "transcribing" && total > 0 ? done / total / STEPS.length : 0;
-            const barWidth = (completedFraction + transcribeFraction) * 100;''', "  const barWidth = porcentagemAnalise(stage, done, total);")
-          troca(PP, '''      <p className="text-sm font-semibold text-foreground">
-            {label}
-            <span className="ml-2 font-normal text-muted-foreground">({formatClock(elapsedSec)})</span>
-          </p>''', '''      <div className="flex items-baseline justify-between gap-3">
-            <p className="text-sm font-semibold text-foreground">
-              {label}
-              <span className="ml-2 font-normal text-muted-foreground">
-                ({formatClock(elapsedSec)})
-              </span>
-            </p>
-            <span className="text-lg font-bold tabular-nums text-foreground">{barWidth}%</span>
-          </div>''')
-          troca(PP, '<div className="h-1.5 overflow-hidden rounded-full bg-muted">', '''<div
-            className="h-2.5 overflow-hidden rounded-full bg-muted"
-            role="progressbar"
-            aria-label="Progresso da análise"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={barWidth}
-          >''')
-          troca(PP, "{done}/{total} blocos", "{pct}% · {done}/{total} blocos")
-          troca(PP, "Mantenha esta aba aberta. A análise roda no seu computador.", "Mantenha esta aba aberta. A análise roda no seu computador. A porcentagem avança pelas etapas concluídas e pelos blocos transcritos — ela não é uma estimativa de tempo.")
-
+          troca(PP, '''  const completedFraction = current < 0 ? 0 : current / STEPS.length;
+            const transcriptionFraction =
+              stage === "transcribing" && total ? Math.min(1, done / total) / STEPS.length : 0;
+            const barWidth = Math.min(100, (completedFraction + transcriptionFraction) * 100);''', "  const barWidth = porcentagemAnalise(stage, done, total);")
+          troca(PP, '''          <p className="text-sm font-semibold">
+              {currentStep ? currentStep.label : "Processando vídeo"}
+            </p>''', '''          <div className="flex items-baseline justify-between gap-3">
+              <p className="text-sm font-semibold">{currentStep ? currentStep.label : "Processando vídeo"}</p>
+              <span className="text-lg font-bold tabular-nums">{barWidth}%</span>
+            </div>''')
+          troca(PP, '<div className="relative mt-6 h-1.5 overflow-hidden rounded-full bg-muted">', '<div className="relative mt-6 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Progresso da análise" aria-valuemin={0} aria-valuemax={100} aria-valuenow={barWidth}>')
+          troca(PP, "{done}/{total}", "{pct}% · {done}/{total} blocos")
+          troca(PP, "Mantenha esta aba aberta. Vídeos longos levam alguns minutos.", "Mantenha esta aba aberta. Vídeos longos levam alguns minutos. A porcentagem avança pelas etapas concluídas e pelos blocos transcritos — ela não é uma estimativa de tempo.")
           if not Path("src/components/corta/ProgressPanel.test.ts").exists():
               gravar("src/components/corta/ProgressPanel.test.ts", '''import { describe, expect, it } from "vitest";
           import { porcentagemAnalise } from "./ProgressPanel";
-
           describe("porcentagemAnalise (Passo 64)", () => {
-            it("nao finge porcentagem na decodificacao", () => {
-              expect(porcentagemAnalise("decoding", 0, 0)).toBe(0);
-            });
-
+            it("nao finge porcentagem na decodificacao", () => { expect(porcentagemAnalise("decoding", 0, 0)).toBe(0); });
             it("avanca pelos blocos transcritos", () => {
               expect(porcentagemAnalise("transcribing", 0, 10)).toBe(33);
               expect(porcentagemAnalise("transcribing", 5, 10)).toBe(50);
               expect(porcentagemAnalise("transcribing", 10, 10)).toBe(67);
             });
-
-            it("procurando cortes fica em 67% (2 de 3 etapas concluidas)", () => {
-              expect(porcentagemAnalise("finding", 0, 0)).toBe(67);
-            });
+            it("procurando cortes fica em 67% (2 de 3 etapas)", () => { expect(porcentagemAnalise("finding", 0, 0)).toBe(67); });
           });
           ''')
 
+          if not Path("src/lib/gemini-models.ts").exists():
+              gravar("src/lib/gemini-models.ts", '''// Passo 64 (complemento): rodizio de modelos Gemini gratuitos na MESMA chave
+          // do usuario. Nomes/tier gratuito conferidos na documentacao oficial
+          // (ai.google.dev/gemini-api/docs/models e /pricing) em 2026-12-16.
+          // Carbon/Neon/Pro nao tem tier gratuito e ficam fora. Ordem: mais leve primeiro.
+          export const GEMINI_FREE_MODELS = [
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-2.5-flash-lite",
+            "gemini-3-flash-preview",
+            "gemini-3.6-flash",
+            "gemini-3.8-flash",
+            "gemini-4-hydrogen",
+          ] as const;
+          export type GeminiModelSwitchReason = "inicio" | "limite" | "timeout" | "indisponivel" | "modelo-indisponivel" | "rede";
+          export interface GeminiModelEvent { model: string; previousModel: string | null; reason: GeminiModelSwitchReason; attempt: number; totalModels: number; }
+          export interface GeminiModelAttempt { model: string; status?: number; reason: string; }
+          export class GeminiFreeModelsExhaustedError extends Error {
+            readonly status: number | null;
+            readonly attempts: GeminiModelAttempt[];
+            constructor(attempts: GeminiModelAttempt[]) {
+              super(`Todos os modelos Gemini gratuitos falharam agora (${attempts.map((a) => a.model).join(", ")}). Espere um pouco e tente de novo; sua chave não foi trocada.`);
+              this.name = "GeminiFreeModelsExhaustedError";
+              this.attempts = attempts;
+              this.status = [...attempts].reverse().find((a) => a.status)?.status ?? null;
+            }
+          }
+          export function describeGeminiModelEvent(event: GeminiModelEvent): string {
+            if (event.reason === "inicio" || !event.previousModel) return `usando o modelo gratuito ${event.model}`;
+            const motivo = event.reason === "limite" ? "bateu no limite gratuito" : event.reason === "timeout" ? "demorou demais" : event.reason === "modelo-indisponivel" ? "não está disponível nesta chave" : event.reason === "rede" ? "falhou na conexão" : "ficou indisponível";
+            return `${event.previousModel} ${motivo}; troquei para ${event.model} (modelo gratuito ${event.attempt} de ${event.totalModels})`;
+          }
+          function emitGeminiModelEvent(event: GeminiModelEvent, onModel?: (event: GeminiModelEvent) => void) {
+            try { onModel?.(event); } catch { /* tela nao derruba a chamada */ }
+            if (typeof window !== "undefined" && typeof CustomEvent !== "undefined") {
+              window.dispatchEvent(new CustomEvent("corta:gemini-modelo", { detail: event }));
+            }
+          }
+          export function adjustGeminiBodyForModel(body: unknown, model: string): unknown {
+            if (!body || typeof body !== "object") return body;
+            const clone = JSON.parse(JSON.stringify(body)) as Record<string, unknown>;
+            const generationConfig = clone.generationConfig as Record<string, unknown> | undefined;
+            const thinkingConfig = generationConfig?.thinkingConfig as Record<string, unknown> | undefined;
+            if (model.startsWith("gemini-2.5") && thinkingConfig?.thinkingLevel !== undefined) {
+              delete thinkingConfig.thinkingLevel;
+              thinkingConfig.thinkingBudget = 0;
+            }
+            return clone;
+          }
+          const RETRYABLE_STATUS = new Set([404, 408, 429, 500, 502, 503, 504]);
+          function reasonForStatus(status: number): GeminiModelSwitchReason {
+            if (status === 429) return "limite";
+            if (status === 404) return "modelo-indisponivel";
+            if (status === 408) return "timeout";
+            return "indisponivel";
+          }
+          export interface FetchGeminiGenerateContentOptions {
+            apiKey: string;
+            body: unknown | ((model: string) => unknown);
+            fetcher?: typeof fetch;
+            signal?: AbortSignal;
+            timeoutMs?: number;
+            onModel?: (event: GeminiModelEvent) => void;
+            models?: readonly string[];
+            waitMs?: number;
+            sleep?: (ms: number) => Promise<void>;
+          }
+          export async function fetchGeminiGenerateContent(options: FetchGeminiGenerateContentOptions): Promise<{ response: Response; model: string; attempts: GeminiModelAttempt[] }> {
+            const models = options.models?.length ? options.models : GEMINI_FREE_MODELS;
+            const fetcher = options.fetcher ?? fetch;
+            const timeoutMs = options.timeoutMs ?? 45_000;
+            const sleep = options.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+            const attempts: GeminiModelAttempt[] = [];
+            let previousModel: string | null = null;
+            let previousReason: GeminiModelSwitchReason = "inicio";
+            for (let index = 0; index < models.length; index += 1) {
+              const model = models[index]!;
+              emitGeminiModelEvent({ model, previousModel, reason: previousReason, attempt: index + 1, totalModels: models.length }, options.onModel);
+              const controller = new AbortController();
+              let timedOut = false;
+              const onExternalAbort = () => controller.abort(options.signal?.reason);
+              if (options.signal?.aborted) throw options.signal.reason;
+              options.signal?.addEventListener("abort", onExternalAbort, { once: true });
+              const timer = setTimeout(() => { timedOut = true; controller.abort(new DOMException("Gemini model timeout", "TimeoutError")); }, timeoutMs);
+              let response: Response;
+              try {
+                const rawBody = typeof options.body === "function" ? (options.body as (model: string) => unknown)(model) : options.body;
+                response = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+                  method: "POST",
+                  headers: { "content-type": "application/json", "x-goog-api-key": options.apiKey },
+                  body: JSON.stringify(adjustGeminiBodyForModel(rawBody, model)),
+                  signal: controller.signal,
+                });
+              } catch (error) {
+                clearTimeout(timer);
+                options.signal?.removeEventListener("abort", onExternalAbort);
+                if (options.signal?.aborted) throw error;
+                attempts.push({ model, reason: error instanceof Error ? error.message : String(error) });
+                previousModel = model;
+                previousReason = timedOut ? "timeout" : "rede";
+                if (index < models.length - 1) { await sleep(Math.min(2_500, (options.waitMs ?? 700) * (index + 1))); continue; }
+                throw new GeminiFreeModelsExhaustedError(attempts);
+              }
+              clearTimeout(timer);
+              options.signal?.removeEventListener("abort", onExternalAbort);
+              if (response.ok || !RETRYABLE_STATUS.has(response.status)) return { response, model, attempts };
+              attempts.push({ model, status: response.status, reason: `HTTP ${response.status}` });
+              previousModel = model;
+              previousReason = reasonForStatus(response.status);
+              if (index < models.length - 1) {
+                const retryAfter = Number(response.headers.get("retry-after"));
+                await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(5_000, retryAfter * 1_000) : Math.min(2_500, (options.waitMs ?? 700) * (index + 1)));
+              }
+            }
+            throw new GeminiFreeModelsExhaustedError(attempts);
+          }
+          export function comRodizioGemini(fetcher: typeof fetch, options: { timeoutMs?: number; onModel?: (event: GeminiModelEvent) => void; models?: readonly string[]; waitMs?: number; sleep?: (ms: number) => Promise<void> } = {}): typeof fetch {
+            return (async (input: RequestInfo | URL, init?: RequestInit) => {
+              const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+              if (!url.includes(":generateContent")) return fetcher(input, init);
+              const headers = new Headers(init?.headers);
+              let body: unknown = {};
+              try { body = init?.body ? JSON.parse(String(init.body)) : {}; } catch { return fetcher(input, init); }
+              const { response } = await fetchGeminiGenerateContent({ apiKey: headers.get("x-goog-api-key") ?? "", body, fetcher, signal: init?.signal ?? undefined, timeoutMs: options.timeoutMs, onModel: options.onModel, models: options.models, waitMs: options.waitMs, sleep: options.sleep });
+              return response;
+            }) as typeof fetch;
+          }
+          ''')
+          if not Path("src/lib/gemini-models.test.ts").exists():
+              gravar("src/lib/gemini-models.test.ts", '''import { describe, expect, it, vi } from "vitest";
+          import { adjustGeminiBodyForModel, fetchGeminiGenerateContent, GEMINI_FREE_MODELS, GeminiFreeModelsExhaustedError, type GeminiModelEvent } from "./gemini-models";
+          const ok = () => new Response(JSON.stringify({ candidates: [] }), { status: 200, headers: { "content-type": "application/json" } });
+          const status = (code: number) => new Response("erro", { status: code });
+          describe("rodizio de modelos Gemini gratuitos (Passo 64)", () => {
+            it("escada so tem modelos gratuitos, do mais leve ao mais pesado", () => {
+              expect(GEMINI_FREE_MODELS[0]).toBe("gemini-3.5-flash-lite");
+              expect(GEMINI_FREE_MODELS).toContain("gemini-2.5-flash-lite");
+              expect(GEMINI_FREE_MODELS).toContain("gemini-4-hydrogen");
+              expect(GEMINI_FREE_MODELS.some((m) => m.includes("pro"))).toBe(false);
+              expect(GEMINI_FREE_MODELS.some((m) => m.includes("carbon"))).toBe(false);
+              expect(GEMINI_FREE_MODELS.some((m) => m.includes("neon"))).toBe(false);
+            });
+            it("troca de modelo em 429 na mesma chave e avisa a tela", async () => {
+              const events: GeminiModelEvent[] = [];
+              const fetcher = vi.fn().mockResolvedValueOnce(status(429)).mockResolvedValueOnce(ok());
+              const result = await fetchGeminiGenerateContent({ apiKey: "chave-do-usuario", body: { contents: [] }, fetcher: fetcher as unknown as typeof fetch, waitMs: 1, sleep: async () => {}, onModel: (event) => events.push(event) });
+              expect(result.model).toBe("gemini-3.1-flash-lite");
+              expect(fetcher).toHaveBeenCalledTimes(2);
+              expect(String(fetcher.mock.calls[0][0])).toContain("gemini-3.5-flash-lite");
+              expect(String(fetcher.mock.calls[1][0])).toContain("gemini-3.1-flash-lite");
+              expect(fetcher.mock.calls[1][1].headers["x-goog-api-key"]).toBe("chave-do-usuario");
+              expect(events.map((e) => e.reason)).toEqual(["inicio", "limite"]);
+            });
+            it("troca de modelo quando demora (timeout por modelo)", async () => {
+              const fetcher = vi.fn((_url: string, init?: RequestInit) => String(_url).includes("gemini-3.5") ? new Promise<Response>((_resolve, reject) => { init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)); }) : Promise.resolve(ok()));
+              const result = await fetchGeminiGenerateContent({ apiKey: "k", body: {}, fetcher: fetcher as unknown as typeof fetch, timeoutMs: 10, sleep: async () => {} });
+              expect(result.model).toBe("gemini-3.1-flash-lite");
+            });
+            it("nao troca de modelo em erro de chave/pedido (400)", async () => {
+              const fetcher = vi.fn().mockResolvedValue(status(400));
+              const result = await fetchGeminiGenerateContent({ apiKey: "k", body: {}, fetcher: fetcher as unknown as typeof fetch, sleep: async () => {} });
+              expect(result.response.status).toBe(400);
+              expect(fetcher).toHaveBeenCalledTimes(1);
+            });
+            it("esgota a escada com erro amigavel", async () => {
+              const fetcher = vi.fn().mockResolvedValue(status(429));
+              await expect(fetchGeminiGenerateContent({ apiKey: "k", body: {}, fetcher: fetcher as unknown as typeof fetch, models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], sleep: async () => {} })).rejects.toBeInstanceOf(GeminiFreeModelsExhaustedError);
+              expect(fetcher).toHaveBeenCalledTimes(2);
+            });
+            it("ajusta thinkingLevel para thinkingBudget no Gemini 2.5", () => {
+              const body = adjustGeminiBodyForModel({ generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } } }, "gemini-2.5-flash-lite") as { generationConfig: { thinkingConfig: Record<string, unknown> } };
+              expect(body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+            });
+          });
+          ''')
+          CS = "src/lib/gemini-clip-selection.ts"
+          prepend_import(CS, 'import { comRodizioGemini, GeminiFreeModelsExhaustedError, type GeminiModelEvent } from "./gemini-models";')
+          troca_regex(CS, r"export interface GeminiClipSelectionOptions \{", "export interface GeminiClipSelectionOptions {\n  onModel?: (event: GeminiModelEvent) => void;")
+          troca(CS, "const response = await fetcher(", "const response = await comRodizioGemini(fetcher, { timeoutMs: 30_000, onModel: options.onModel })(")
+          troca(CS, "if (isGeminiTimeoutError(error)) {", '''if (error instanceof GeminiFreeModelsExhaustedError) {
+                attempts.push(`modelos gratuitos esgotados: ${error.attempts.map((a) => a.model).join(", ")}`);
+                throw error;
+              }
+              if (isGeminiTimeoutError(error)) {''')
+          for arquivo in ["src/lib/gemini-hook-phrase.ts", "src/lib/gemini-hook-segment.ts", "src/lib/broll-suggestions.ts", "src/lib/posting-package.ts"]:
+              prepend_import(arquivo, 'import { comRodizioGemini } from "./gemini-models";')
+              texto = ler(arquivo)
+              if texto.count("await fetcher(") < 1:
+                  sys.exit(f"sem chamada fetcher em {arquivo}")
+              gravar(arquivo, texto.replace("await fetcher(", "await comRodizioGemini(fetcher, { timeoutMs: 30_000 })("))
+          GJ = "src/lib/gemini-json.ts"
+          prepend_import(GJ, 'import { GeminiFreeModelsExhaustedError } from "./gemini-models";')
+          texto_gj = ler(GJ)
+          if "GeminiFreeModelsExhaustedError) throw" not in texto_gj:
+              marcador = "} catch (error) {"
+              if texto_gj.count(marcador) < 1:
+                  sys.exit("sem catch em gemini-json.ts")
+              gravar(GJ, texto_gj.replace(marcador, marcador + "\n        if (error instanceof GeminiFreeModelsExhaustedError) throw error;", 1))
           print("Passo 64 aplicado.")
           PY
       - name: Testes do motor
@@ -666,7 +726,7 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Formatar, lint, typecheck, testes e build do site
         run: |
-          bunx prettier --write src/lib/motor-local.ts src/lib/motor-local.test.ts src/routes/index.tsx src/components/corta/ProgressPanel.tsx src/components/corta/ProgressPanel.test.ts
+          bunx prettier --write src/lib/motor-local.ts src/lib/motor-local.test.ts src/routes/index.tsx src/components/corta/ProgressPanel.tsx src/components/corta/ProgressPanel.test.ts src/lib/gemini-models.ts src/lib/gemini-models.test.ts src/lib/gemini-clip-selection.ts src/lib/gemini-hook-phrase.ts src/lib/gemini-hook-segment.ts src/lib/broll-suggestions.ts src/lib/posting-package.ts src/lib/gemini-json.ts
           bun run lint
           bun run typecheck
           bun run test
@@ -676,9 +736,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then
-            echo "sem mudancas para commitar"
-            exit 0
-          fi
-          git commit -m "Passo 64: barrinha com porcentagem no download e nos cortes"
+          if git diff --cached --quiet; then echo "sem mudancas"; exit 0; fi
+          git commit -m "Passo 64: barrinha com porcentagem e rodizio de modelos Gemini gratuitos"
           git push origin HEAD:preview/novo-visual-roxo
