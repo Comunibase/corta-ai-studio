@@ -541,7 +541,7 @@ jobs:
             readonly status: number | null;
             readonly attempts: GeminiModelAttempt[];
             constructor(attempts: GeminiModelAttempt[]) {
-              super(`Todos os modelos Gemini gratuitos bateram no limite de uso ou falharam agora (${attempts.map((a) => a.model).join(", ")}). Espere um pouco e tente de novo; sua chave não foi trocada.`);
+              super(`Todos os modelos Gemini gratuitos bateram no limite de uso ou falharam agora (${attempts.map((a) => `${a.model}: ${a.reason}`).join("; ")}). Espere um pouco e tente de novo; sua chave não foi trocada.`);
               this.name = "GeminiFreeModelsExhaustedError";
               this.attempts = attempts;
               this.status = [...attempts].reverse().find((a) => a.status)?.status ?? null;
@@ -620,7 +620,7 @@ jobs:
                 attempts.push({ model, reason: error instanceof Error ? error.message : String(error) });
                 previousModel = model;
                 previousReason = timedOut ? "timeout" : "rede";
-                if (index < models.length - 1) { await sleep(Math.min(2_500, (options.waitMs ?? 700) * (index + 1))); continue; }
+                if (index < models.length - 1) { await sleep(Math.min(600, (options.waitMs ?? 200) * (index + 1))); continue; }
                 throw new GeminiFreeModelsExhaustedError(attempts);
               }
               clearTimeout(timer);
@@ -631,7 +631,7 @@ jobs:
               previousReason = reasonForStatus(response.status);
               if (index < models.length - 1) {
                 const retryAfter = Number(response.headers.get("retry-after"));
-                await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(5_000, retryAfter * 1_000) : Math.min(2_500, (options.waitMs ?? 700) * (index + 1)));
+                await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(1_500, retryAfter * 1_000) : Math.min(600, (options.waitMs ?? 200) * (index + 1)));
               }
             }
             throw new GeminiFreeModelsExhaustedError(attempts);
