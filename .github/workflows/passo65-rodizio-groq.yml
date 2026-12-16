@@ -270,7 +270,7 @@ jobs:
               )
               texto, n = re.subn(
                   r"(export function buildGroqTranscriptionForm\(blob: Blob, name: string)\)",
-                  r"\1model: GroqWhisperModel = GROQ_TRANSCRIPTION_MODEL,\n)",
+                  r"\1, model: GroqWhisperModel = GROQ_TRANSCRIPTION_MODEL,\n)",
                   texto,
                   count=1,
               )
@@ -295,7 +295,7 @@ jobs:
                   "buildGroqTranscriptionForm(\n"
                   "          args.blob,\n"
                   "          args.name,\n"
-                  "        model: args.model ?? GROQ_TRANSCRIPTION_MODEL,\n"
+                  "        args.model ?? GROQ_TRANSCRIPTION_MODEL,\n"
                   "        )",
                   "chamada build form",
               )
@@ -443,18 +443,18 @@ jobs:
                   ? { model }
                   : {
     
-                      previousModel: ordem[indice - 1],
+                      model, previousModel: ordem[indice - 1],
                       reason: motivoAnterior,
                     },
               );
               try {
-                return await comTimeoutModeloGroq(
+                return await comTimeoutModeloGroq(model,
 
                   timeoutPorModeloMs,
                   args.signal,
                   (signal) =>
                     transcribeBlobWithGroq({
-                      ...blobArgs,
+                      ...blobArgs, model,
                       
                       signal,
     
