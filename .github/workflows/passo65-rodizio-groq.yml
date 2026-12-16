@@ -561,8 +561,8 @@ jobs:
           if "groq-modelo" not in texto:
               texto = trocar(
                   texto,
-                  'import { describeGeminiModelEvent } from "@/lib/gemini-models";',
-                  'import { describeGeminiModelEvent } from "@/lib/gemini-models";\n'
+                  'import { describeGeminiModelEvent, type GeminiModelEvent } from "@/lib/gemini-models";',
+                  'import { describeGeminiModelEvent, type GeminiModelEvent } from "@/lib/gemini-models";\n'
                   'import { describeGroqModelEvent } from "@/lib/groq-models";',
                   "import groq-models na tela",
               )
@@ -591,9 +591,9 @@ jobs:
               )
               texto = trocar(
                   texto,
-                  'window.removeEventListener("corta:gemini-modelo", aoUsarModeloGemini);',
-                  'window.removeEventListener("corta:gemini-modelo", aoUsarModeloGemini);\n'
-                  '      window.removeEventListener("corta:groq-modelo", aoUsarModeloGroq);',
+                  'return () => window.removeEventListener("corta:gemini-modelo", aoUsarModeloGemini);',
+                  'return () => { window.removeEventListener("corta:gemini-modelo", aoUsarModeloGemini);\n'
+                  ' window.removeEventListener("corta:groq-modelo", aoUsarModeloGroq); };',
                   "remove listener groq",
               )
               gravar(caminho, texto)
