@@ -4,7 +4,8 @@
 ; Instala na pasta do usuário, SEM pedir administrador.; Passo 63: icone novo (C colorida, fundo roxo, igual ao celular) no instalador, atalhos e janela. Passo 64: motor 0.2.2 reporta progresso do download (porcentagem, velocidade e ETA).
 
 #define NomeApp "Motor Corta AI Studio"
-#define VersaoApp "0.2.2"
+; Passo 67b: instalador 0.2.3 igual aos anteriores (icone colorido, atalhos, janela sem CMD).
+#define VersaoApp "0.2.3"
 #define ExeApp "CortaMotor.exe"
 
 [Setup]
