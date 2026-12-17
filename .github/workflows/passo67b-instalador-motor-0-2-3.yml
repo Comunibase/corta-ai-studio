@@ -5,6 +5,7 @@ name: Passo 67b - Instalador motor 0.2.3
 # colorido, atalhos na area de trabalho e no menu Iniciar, e a janela do
 # motor sem console (spec com console=False). Branch preview ONLY;
 # main e PR #1 intocados, nada publicado (so artefato do Actions).
+# Caminhos de FFmpeg/modelo/selftest iguais aos de build-motor-windows.yml.
 
 on:
   push:
@@ -81,17 +82,24 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependencias do motor
         run: pip install -r instalador/requirements-build.txt
-      - name: Baixar FFmpeg estatico
-        run: powershell -ExecutionPolicy Bypass -File instalador/baixar-ffmpeg.ps1
-      - name: Baixar modelo Whisper (base, PT-BR)
+      - name: Baixar FFmpeg estatico (bin/ffmpeg.exe + ffprobe.exe)
+        shell: pwsh
+        run: ./instalador/baixar-ffmpeg.ps1
+      - name: Baixar modelo Whisper base (PT-BR)
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force instalador/modelos | Out-Null
-          Invoke-WebRequest -Uri "https://huggingface.co/Systran/faster-whisper-base/resolve/main/config.json" -OutFile instalador/modelos/config.json
-          Invoke-WebRequest -Uri "https://huggingface.co/Systran/faster-whisper-base/resolve/main/model.bin" -OutFile instalador/modelos/model.bin
-          Invoke-WebRequest -Uri "https://huggingface.co/Systran/faster-whisper-base/resolve/main/tokenizer.json" -OutFile instalador/modelos/tokenizer.json
-          Invoke-WebRequest -Uri "https://huggingface.co/Systran/faster-whisper-base/resolve/main/vocabulary.txt" -OutFile instalador/modelos/vocabulary.txt
-          Get-ChildItem instalador/modelos | Format-Table Name, Length
+          $destino = "modelos/faster-whisper-base"
+          New-Item -ItemType Directory -Force $destino | Out-Null
+          foreach ($f in @("config.json","tokenizer.json","vocabulary.txt","model.bin")) {
+            Invoke-WebRequest "https://huggingface.co/Systran/faster-whisper-base/resolve/main/$f" -OutFile "$destino/$f"
+          }
+          Get-ChildItem $destino | Format-Table Name, Length
+          foreach ($f in @("config.json","tokenizer.json","vocabulary.txt","model.bin")) {
+            if ((Get-Item "$destino/$f").Length -eq 0) { throw "Modelo base vazio: $f" }
+          }
+          if ((Get-Item "$destino/model.bin").Length -lt 50MB) {
+            throw "model.bin menor que 50MB: download do modelo incompleto"
+          }
       - name: Conferir versao 0.2.3 e janela sem console antes do build
         shell: bash
         run: |
@@ -109,14 +117,19 @@ jobs:
           assert Path('instalador/corta-motor.ico').exists(), 'icone colorido ausente'
           print('OK pre-build: 0.2.3 em motor/.iss/versao.txt, console=False, icone presente')
           PY
-      - name: Empacotar com PyInstaller (janela, sem CMD)
-        run: pyinstaller instalador/corta-motor.spec --distpath dist --workpath build --noconfirm
-      - name: Conferir conteudo do pacote
+      - name: Empacotar com PyInstaller (one-folder, janela sem CMD)
+        run: pyinstaller instalador/corta-motor.spec --noconfirm --distpath dist --workpath build
+      - name: Conferir conteudo do pacote (transcricao)
         shell: pwsh
         run: |
-          $itens = @("dist/CortaMotor/CortaMotor.exe","dist/CortaMotor/_internal/ffmpeg.exe","dist/CortaMotor/_internal/ffprobe.exe","dist/CortaMotor/_internal/modelos/model.bin","dist/CortaMotor/_internal/corta-motor.ico")
-          foreach ($i in $itens) { if (-not (Test-Path $i)) { throw "Faltando no pacote: $i" } }
-          Write-Host "Pacote completo: exe + ffmpeg + modelo + icone."
+          foreach ($rel in @("_internal/modelos/faster-whisper-base/model.bin", "_internal/modelos/faster-whisper-base/tokenizer.json", "_internal/bin/ffmpeg.exe", "_internal/bin/ffprobe.exe")) {
+            if (-not (Test-Path "dist/CortaMotor/$rel")) { throw "Faltando no pacote: $rel" }
+          }
+          foreach ($padrao in @("ctranslate2*.dll", "avcodec*.dll", "onnxruntime*.pyd", "tokenizers*.pyd", "silero*.onnx")) {
+            $achado = Get-ChildItem "dist/CortaMotor" -Recurse -Filter $padrao -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $achado) { throw "Binario/dado nativo faltando no pacote: $padrao" }
+            Write-Host "OK $padrao -> $($achado.FullName)"
+          }
       - name: Conferir que o exe final NAO abre console (PE subsystem GUI)
         shell: pwsh
         run: |
@@ -133,21 +146,29 @@ jobs:
           Write-Host "CortaMotor.exe subsystem=$sub (2=WINDOWS_GUI sem console, 3=console/CMD) FileVersion=$ver"
           if ($sub -ne 2) { throw "Exe final abriria console/CMD: subsystem=$sub" }
           if ($ver -notlike "0.2.3*") { throw "FileVersion do exe nao e 0.2.3: $ver" }
-      - name: Testar o motor empacotado (selftest)
+      - name: Testar o executavel gerado (selftest com transcricao)
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "dist/CortaMotor/CortaMotor.exe" -ArgumentList "--selftest","selftest.txt" -Wait -PassThru -NoNewWindow
-          Get-Content selftest.txt
-          if ($p.ExitCode -ne 0) { throw "Selftest falhou com codigo $($p.ExitCode)" }
+          $env:CORTA_MOTOR_SELFTEST_LOG = Join-Path $PWD "selftest.log"
+          Remove-Item $env:CORTA_MOTOR_SELFTEST_LOG -ErrorAction SilentlyContinue
+          $p = Start-Process "dist/CortaMotor/CortaMotor.exe" -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow
+          if (Test-Path $env:CORTA_MOTOR_SELFTEST_LOG) { Get-Content $env:CORTA_MOTOR_SELFTEST_LOG } else { throw "Selftest nao gerou log" }
+          if ($p.ExitCode -ne 0) { throw "Selftest do motor falhou: $($p.ExitCode)" }
+          $log = Get-Content $env:CORTA_MOTOR_SELFTEST_LOG -Raw
+          foreach ($marcador in @("FFmpeg: OK", "Whisper: OK", "Modelo base: OK", "SELFTEST OK")) {
+            if ($log -notmatch [regex]::Escape($marcador)) { throw "Selftest sem marcador obrigatorio: $marcador" }
+          }
       - name: Instalar Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Montar instalador 0.2.3 e conferir nome exato
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" instalador/instalador.iss
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc instalador/instalador.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
+          Get-ChildItem dist-instalador | Format-Table Name, Length
           $inst = "dist-instalador/CortaMotor-Instalador-0.2.3.exe"
-          if (-not (Test-Path $inst)) { Get-ChildItem dist-instalador; throw "Instalador esperado nao gerado: $inst" }
+          if (-not (Test-Path $inst)) { throw "Instalador esperado nao gerado: $inst" }
           function Get-Subsystem($path) {
             $b = [IO.File]::ReadAllBytes((Resolve-Path $path))
             $pe = [BitConverter]::ToInt32($b, 0x3C)
