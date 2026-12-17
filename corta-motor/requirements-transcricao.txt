@@ -1,0 +1,5 @@
+# Dependências do motor para transcrição local.
+# av precisa ficar < 14: o av 19 removeu metadata_errors, que o
+# faster-whisper 1.2.1 ainda usa ao abrir o áudio (TypeError provado).
+faster-whisper==1.2.1
+av==13.1.0

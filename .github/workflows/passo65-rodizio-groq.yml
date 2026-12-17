@@ -1,0 +1,818 @@
+name: Passo 65 - rodizio de modelos gratuitos Groq
+
+on:
+  push:
+    branches: [preview/novo-visual-roxo]
+
+permissions:
+  contents: write
+
+jobs:
+  passo65:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/novo-visual-roxo
+      - uses: oven-sh/setup-bun@v2
+      - name: Aplicar Passo 65
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+
+          def ler(p):
+              return pathlib.Path(p).read_text(encoding="utf-8")
+
+          def gravar(p, t):
+              pathlib.Path(p).write_text(t, encoding="utf-8")
+
+          def trocar(texto, antigo, novo, nome):
+              assert antigo in texto, "ancora nao encontrada: " + nome
+              return texto.replace(antigo, novo, 1)
+
+          modelos = r'''// Passo 65 - rodizio de modelos gratuitos da Groq na transcricao.
+          //
+          // Escada conferida na documentacao oficial da Groq em 2026-12-16
+          // (console.groq.com/docs/models, /docs/speech-to-text e
+          // /docs/rate-limits): os unicos modelos Whisper de producao sao
+          // whisper-large-v3-turbo e whisper-large-v3, e os dois aparecem na
+          // tabela do plano gratuito (10 RPM, 100 RPD, 1.8K ASH, 7.2K ASD
+          // para cada um). Nao ha outro modelo Whisper gratuito/preview na
+          // doc oficial, entao a escada tem so esses dois, sem inventar nome.
+          // A chave e sempre a mesma, a do usuario: so o modelo muda.
+          export const GROQ_WHISPER_MODELS = [
+            "whisper-large-v3-turbo",
+            "whisper-large-v3",
+          ] as const;
+
+          export type GroqWhisperModel = (typeof GROQ_WHISPER_MODELS)[number];
+
+          export type GroqModelRotationReason =
+            | "limite"
+            | "timeout"
+            | "indisponivel"
+            | "temporario";
+
+          export interface GroqModelEvent {
+            model: GroqWhisperModel;
+            previousModel?: GroqWhisperModel | undefined;
+            reason?: GroqModelRotationReason | undefined;
+          }
+
+          export interface GroqModelErrorLike {
+            status: number | null;
+            providerCode?: string | null;
+            providerMessage?: string | null;
+            message?: string;
+          }
+
+          // Ordem de tentativa a partir do modelo atual (o que funcionou por
+          // ultimo vem primeiro nos trechos seguintes, sem gastar cota do
+          // modelo que ja falhou a cada trecho).
+          export function groqModelOrder(
+            start: GroqWhisperModel,
+          ): GroqWhisperModel[] {
+            const indice = GROQ_WHISPER_MODELS.indexOf(start);
+            if (indice <= 0) return [...GROQ_WHISPER_MODELS];
+            return [
+              ...GROQ_WHISPER_MODELS.slice(indice),
+              ...GROQ_WHISPER_MODELS.slice(0, indice),
+            ];
+          }
+
+          function isGroqModelUnavailable(error: GroqModelErrorLike): boolean {
+            if (error.status === 404) return true;
+            const code = (error.providerCode ?? "").toLowerCase();
+            if (
+              code.includes("model") &&
+              (code.includes("not_found") ||
+                code.includes("decommission") ||
+                code.includes("unavailable") ||
+                code.includes("does_not_exist"))
+            ) {
+              return true;
+            }
+            const texto = `${error.providerMessage ?? ""} ${error.message ?? ""}`;
+            return /\bmodel\b[^.]*\b(not found|decommission|unavailable|does not exist|no longer available)\b/i.test(
+              texto,
+            );
+          }
+
+          // So troca de modelo quando outro modelo pode resolver: limite
+          // gratuito (429), timeout, modelo indisponivel e falha temporaria
+          // (5xx/rede). Erro de chave (401/403) ou de audio (400 comum) nao
+          // troca: com a mesma chave e o mesmo audio, o outro modelo daria o
+          // mesmo erro.
+          export function groqRotationReason(
+            error: GroqModelErrorLike,
+          ): GroqModelRotationReason | null {
+            if (error.status === 429) return "limite";
+            if (
+              error.status === 408 ||
+              error.status === 504 ||
+              error.providerCode === "timeout"
+            ) {
+              return "timeout";
+            }
+            if (isGroqModelUnavailable(error)) return "indisponivel";
+            if (
+              error.status === null ||
+              (error.status >= 500 && error.status <= 599)
+            ) {
+              return "temporario";
+            }
+            return null;
+          }
+
+          export function announceGroqModel(event: GroqModelEvent): void {
+            if (typeof window === "undefined") return;
+            window.dispatchEvent(
+              new CustomEvent<GroqModelEvent>("corta:groq-modelo", {
+                detail: event,
+              }),
+            );
+          }
+
+          const MOTIVO_TROCA: Record<GroqModelRotationReason, string> = {
+            limite: "atingiu o limite gratuito",
+            timeout: "demorou demais para responder",
+            indisponivel: "esta indisponivel",
+            temporario: "falhou agora",
+          };
+
+          export function describeGroqModelEvent(event: GroqModelEvent): string {
+            if (event.previousModel && event.reason) {
+              return (
+                `O modelo gratuito ${event.previousModel} da Groq ` +
+                `${MOTIVO_TROCA[event.reason]}; trocando para ` +
+                `${event.model} com a mesma chave...`
+              );
+            }
+            return `Transcrevendo pela Groq com o modelo gratuito ${event.model}...`;
+          }
+          '''
+          gravar("src/lib/groq-models.ts", modelos)
+
+          teste_modelos = r'''import { describe, expect, it } from "vitest";
+          import {
+            GROQ_WHISPER_MODELS,
+            announceGroqModel,
+            describeGroqModelEvent,
+            groqModelOrder,
+            groqRotationReason,
+          } from "./groq-models";
+
+          describe("Passo 65 - escada de modelos gratuitos Groq", () => {
+            it("tem so os Whisper de producao da doc oficial, turbo primeiro", () => {
+              expect(GROQ_WHISPER_MODELS).toEqual([
+                "whisper-large-v3-turbo",
+                "whisper-large-v3",
+              ]);
+            });
+
+            it("comeca pelo modelo que funcionou por ultimo", () => {
+              expect(groqModelOrder("whisper-large-v3-turbo")).toEqual([
+                "whisper-large-v3-turbo",
+                "whisper-large-v3",
+              ]);
+              expect(groqModelOrder("whisper-large-v3")).toEqual([
+                "whisper-large-v3",
+                "whisper-large-v3-turbo",
+              ]);
+            });
+
+            it("troca em 429, timeout, 5xx, rede e modelo indisponivel", () => {
+              expect(groqRotationReason({ status: 429 })).toBe("limite");
+              expect(groqRotationReason({ status: 504 })).toBe("timeout");
+              expect(
+                groqRotationReason({ status: null, providerCode: "timeout" }),
+              ).toBe("timeout");
+              expect(groqRotationReason({ status: 503 })).toBe("temporario");
+              expect(groqRotationReason({ status: null })).toBe("temporario");
+              expect(groqRotationReason({ status: 404 })).toBe("indisponivel");
+              expect(
+                groqRotationReason({
+                  status: 400,
+                  providerCode: "model_not_found",
+                  providerMessage: "The model does not exist",
+                }),
+              ).toBe("indisponivel");
+            });
+
+            it("nao troca em erro de chave nem de audio", () => {
+              expect(groqRotationReason({ status: 401 })).toBeNull();
+              expect(groqRotationReason({ status: 403 })).toBeNull();
+              expect(
+                groqRotationReason({
+                  status: 400,
+                  providerMessage: "Invalid audio file",
+                }),
+              ).toBeNull();
+            });
+
+            it("mostra modelo em uso e a troca, com a mesma chave", () => {
+              expect(
+                describeGroqModelEvent({ model: "whisper-large-v3-turbo" }),
+              ).toContain("whisper-large-v3-turbo");
+              const troca = describeGroqModelEvent({
+                model: "whisper-large-v3",
+                previousModel: "whisper-large-v3-turbo",
+                reason: "limite",
+              });
+              expect(troca).toContain("whisper-large-v3-turbo");
+              expect(troca).toContain("whisper-large-v3");
+              expect(troca).toContain("mesma chave");
+              expect(() =>
+                announceGroqModel({ model: "whisper-large-v3" }),
+              ).not.toThrow();
+            });
+          });
+          '''
+          gravar("src/lib/groq-models.test.ts", teste_modelos)
+
+          # --- groq-transcription.ts: modelo parametrizavel + codigo do erro ---
+          caminho = "src/lib/groq-transcription.ts"
+          texto = ler(caminho)
+          if "groq-models" not in texto:
+              texto = trocar(
+                  texto,
+                  'export const GROQ_TRANSCRIPTION_MODEL = "whisper-large-v3-turbo";',
+                  'import { GROQ_WHISPER_MODELS } from "./groq-models";\n'
+                  'import type { GroqWhisperModel } from "./groq-models";\n\n'
+                  'export type { GroqWhisperModel } from "./groq-models";\n\n'
+                  "export const GROQ_TRANSCRIPTION_MODEL: GroqWhisperModel =\n"
+                  "  GROQ_WHISPER_MODELS[0];",
+                  "modelo padrao",
+              )
+              texto = trocar(
+                  texto,
+                  "  readonly providerMessage: string | null;",
+                  "  readonly providerMessage: string | null;\n"
+                  "  readonly model: GroqWhisperModel | null;\n"
+                  "  readonly providerCode: string | null;",
+                  "campos do erro",
+              )
+              texto = trocar(
+                  texto,
+                  "details: { stage?: string; providerMessage?: string | null; retryAfterMs?: number | null } = {},",
+                  "details: { stage?: string; providerMessage?: string | null; retryAfterMs?: number | null; model?: GroqWhisperModel | null; providerCode?: string | null } = {},",
+                  ""
+                  ""
+                  "construtor do erro",
+              )
+              texto = trocar(
+                  texto,
+                  "    this.retryAfterMs = details.retryAfterMs ?? null;",
+                  "    this.retryAfterMs = details.retryAfterMs ?? null;\n"
+                  "    this.model = details.model ?? null;\n"
+                  "    this.providerCode = details.providerCode ?? null;",
+                  "atribuicao do erro",
+              )
+              texto, n = re.subn(
+                  r"(export function buildGroqTranscriptionForm\(blob: Blob, name: string)\)",
+                  r"\1, model: GroqWhisperModel = GROQ_TRANSCRIPTION_MODEL,\n)",
+                  texto,
+                  count=1,
+              )
+              assert n == 1, "assinatura buildGroqTranscriptionForm"
+              texto = trocar(
+                  texto,
+                  'form.append("model", GROQ_TRANSCRIPTION_MODEL);',
+                  'form.append("model", model);',
+                  "form model",
+              )
+              texto, n = re.subn(
+                  r"(export async function transcribeBlobWithGroq\(args: \{[^}]*?)(\n\})",
+                  r"\1\n  model?: GroqWhisperModel;\2",
+                  texto,
+                  count=1,
+                  flags=re.S,
+              )
+              assert n == 1, "options transcribeBlobWithGroq"
+              texto = trocar(
+                  texto,
+                  "buildGroqTranscriptionForm(args.blob, args.name)",
+                  "buildGroqTranscriptionForm(\n"
+                  "          args.blob,\n"
+                  "          args.name,\n"
+                  "        args.model ?? GROQ_TRANSCRIPTION_MODEL,\n"
+                  "        )",
+                  "chamada build form",
+              )
+              texto = trocar(
+                  texto,
+                  "const providerMessage = extractGroqProviderMessage(payload);",
+                  "const providerMessage = extractGroqProviderMessage(payload);\n"
+                  "const providerCode = extractGroqProviderCode(payload);",
+                  "providerCode",
+              )
+              texto = trocar(
+                  texto,
+                  "providerMessage: providerMessage ? sanitizeGroqProviderMessage(providerMessage, args.apiKey) : null,",
+                  "providerMessage: providerMessage ? sanitizeGroqProviderMessage(providerMessage, args.apiKey) : null,\n"
+                  "        model: args.model ?? GROQ_TRANSCRIPTION_MODEL,\n"
+                  "        providerCode,",
+                  "erro http com modelo",
+              )
+              extrator = r'''
+          export function extractGroqProviderCode(body: unknown): string | null {
+            if (!body || typeof body !== "object") return null;
+            const record = body as Record<string, unknown>;
+            const error =
+              record["error"] && typeof record["error"] === "object"
+                ? (record["error"] as Record<string, unknown>)
+                : null;
+            const code = error?.["code"] ?? record["code"];
+            if (typeof code !== "string") return null;
+            const limpo = code.trim();
+            return /^[\w.-]{1,80}$/.test(limpo) ? limpo : null;
+          }
+          '''
+              texto = trocar(
+                  texto,
+                  "export function extractGroqProviderMessage",
+                  extrator.strip() + "\n\nexport function extractGroqProviderMessage",
+                  "extrator de codigo",
+              )
+              gravar(caminho, texto)
+
+          # --- transcribe-client.ts: rodizio por trecho ---
+          caminho = "src/lib/transcribe-client.ts"
+          texto = ler(caminho)
+          if "groq-models" not in texto:
+              texto = trocar(
+                  texto,
+                  '} from "./groq-transcription";',
+                  '} from "./groq-transcription";\n'
+                  "import {\n"
+                  "  GROQ_WHISPER_MODELS,\n"
+                  "  announceGroqModel,\n"
+                  "  describeGroqModelEvent,\n"
+                  "  groqModelOrder,\n"
+                  "  groqRotationReason,\n"
+                  '} from "./groq-models";\n'
+                  "import type {\n"
+                  "  GroqModelEvent,\n"
+                  "  GroqModelRotationReason,\n"
+                  "  GroqWhisperModel,\n"
+                  '} from "./groq-models";',
+                  "imports groq-models",
+              )
+              texto = trocar(
+                  texto,
+                  "const groqPacer = createRequestPacer(GROQ_MIN_REQUEST_INTERVAL_MS);",
+                  "const groqPacer = createRequestPacer(GROQ_MIN_REQUEST_INTERVAL_MS);\n"
+                  "  const groqRotation: GroqRotationState = {\n"
+                  "    model: GROQ_WHISPER_MODELS[0],\n"
+                  "  };",
+                  "estado do rodizio",
+              )
+              texto, n = re.subn(
+                  r"const avisar = \(caminho: string\) =>",
+                  "const avisar = (caminho: string | (() => string)) =>",
+                  texto,
+                  count=1,
+              )
+              assert n == 1, "assinatura avisar"
+              texto, n = re.subn(
+                  r"(\s*)caminho \+",
+                  r"\1(typeof caminho === 'function' ? caminho() : caminho) +",
+                  texto,
+                  count=1,
+              )
+              assert n == 1, "uso caminho avisar"
+              texto = trocar(
+                  texto,
+                  'avisar("pela Groq")',
+                  'avisar(() => "pela Groq (" + groqRotation.model + ")")',
+                  "heartbeat com modelo",
+              )
+              campos = (
+                  "                    groqRotation,\n"
+                  "                    Math.max(\n"
+                  "                      1,\n"
+                  "                      Math.floor(\n"
+                  "                        (options.timeoutsMs?.groq ??\n"
+                  "                          TEMPO_MAXIMO_TRECHO_MS.groq) /\n"
+                  "                          GROQ_WHISPER_MODELS.length,\n"
+                  "                      ),\n"
+                  "                    ),\n"
+                  "                    (event) => {\n"
+                  "                      announceGroqModel(event);\n"
+                  "                      avisarTroca(describeGroqModelEvent(event));\n"
+                  "                    },\n"
+              )
+              texto, n = re.subn(
+                  r"(reportWait,\n(?:.*\n)*?)(\s*\),)",
+                  lambda m: m.group(1) + campos + m.group(2),
+                  texto,
+                  count=1,
+              )
+              assert n == 1, "chamada transcribeChunkWithGroq"
+              nova_funcao = r'''interface GroqRotationState {
+            model: GroqWhisperModel;
+          }
+
+          // Passo 65: tenta os modelos Whisper gratuitos da Groq um a um, com a
+          // mesma chave do usuario. Falhou um (429/timeout/5xx/indisponivel),
+          // passa ao outro respeitando a espera e o espacamento que ja existiam
+          // (pacer entre pedidos, espera do limite e backoff temporario). Os
+          // trechos ja prontos ficam no checkpoint; so o trecho atual e refeito
+          // no outro modelo, e o modelo que funcionou vira o primeiro dos
+          // trechos seguintes.
+          async function transcribeChunkWithGroq(blob: Blob, name: string, apiKey: string, chunk: { start: number; end: number },
+
+
+            signal: AbortSignal,
+            pacer: RequestPacer,
+            reportWait: (waitMs: number, message: string) => void,
+            rotation: GroqRotationState,
+            timeoutPorModeloMs: number,
+            onModel: (event: GroqModelEvent) => void, _opcoes?: { vazio?: never
+          }) {
+            const blobArgs = { blob, name, apiKey, chunkStart: chunk.start, chunkEnd: chunk.end }; const reportWaitMensagem = (message: string) => reportWait(0, message); const ordem = groqModelOrder(rotation.model);
+            let motivoAnterior: GroqModelRotationReason | undefined;
+            let ultimoErro: unknown = null;
+            for (let rodada = 0; ; rodada++) { try { for (let indice = 0; indice < ordem.length; indice++) {
+              const model = ordem[indice] as GroqWhisperModel;
+              const proximo = ordem[indice + 1];
+              await pacer.waitTurn(signal);
+              rotation.model = model;
+              onModel(
+                indice === 0
+                  ? { model }
+                  : {
+    
+                      model, previousModel: ordem[indice - 1],
+                      reason: motivoAnterior,
+                    },
+              );
+              try {
+                return await comTimeoutModeloGroq(model,
+
+                  timeoutPorModeloMs,
+                  signal,
+                  (signal) =>
+                    transcribeBlobWithGroq({
+                      ...blobArgs, model,
+                      
+                      signal,
+    
+                    }),
+                );
+              } catch (error) {
+                throwIfAborted(signal);
+                ultimoErro = error;
+                const reason =
+                  error instanceof GroqTranscriptionError
+                    ? groqRotationReason(error)
+                    : null;
+                if (!reason || !proximo) throw error;
+                motivoAnterior = reason;
+                onModel({ model: proximo, previousModel: model, reason });
+                if (reason === "limite" && indice < GROQ_MAX_RATE_LIMIT_RETRIES && isGroqRateLimitError(error)) {
+                  const retryAfterMs =
+                    error.retryAfterMs ??
+                    parseGroqRetryAfterMs({ retryAfter: null, providerMessage: error.providerMessage });
+                  if (
+                    retryAfterMs === null ||
+                    retryAfterMs <= GROQ_MAX_RATE_LIMIT_WAIT_MS
+                  ) {
+                    const esperaMs = groqRateLimitDelayMs(indice, retryAfterMs);
+                    reportWaitMensagem(
+                      "Aguardando o limite da Groq (" +
+                        model +
+                        ") por " +
+                        Math.ceil(esperaMs / 1000) +
+                        "s antes de trocar para o modelo gratuito " +
+                        proximo +
+                        "...",
+                    );
+                    await waitForRetry(esperaMs, signal);
+                  } else {
+                    reportWaitMensagem(
+                      "O modelo gratuito " +
+                        model +
+                        " da Groq atingiu o limite; trocando para " +
+                        proximo +
+                        " com a mesma chave...",
+                    );
+                  }
+                } else if (reason === "temporario" || reason === "timeout") {
+                  await waitForRetry(getRetryDelayMs(indice, null), signal);
+                }
+                // Modelo indisponivel: sem espera extra alem do espacamento
+                // do pacer antes do pedido ao proximo modelo.
+              }
+            }
+            } catch (erroRodada) { const motivoRodada = erroRodada instanceof GroqTranscriptionError ? groqRotationReason(erroRodada) : null; const limite = isGroqRateLimitError(erroRodada); if (!motivoRodada || motivoRodada === "indisponivel" || rodada >= (limite ? GROQ_MAX_RATE_LIMIT_RETRIES : MAX_TRANSIENT_RETRIES) || (limite && erroRodada.retryAfterMs !== null && erroRodada.retryAfterMs > GROQ_MAX_RATE_LIMIT_WAIT_MS)) throw erroRodada; const espera = limite ? groqRateLimitDelayMs(rodada, erroRodada.retryAfterMs) : getRetryDelayMs(rodada, null); reportWaitMensagem("Aguardando o limite da Groq para continuar (cerca de " + Math.ceil(espera / 1000) + "s). Os trechos já transcritos estão salvos."); await waitForRetry(espera, signal); } } throw ultimoErro;
+          }
+
+          async function comTimeoutModeloGroq<T>(
+            model: GroqWhisperModel,
+            timeoutMs: number,
+            signal: AbortSignal,
+            executar: (signal: AbortSignal) => Promise<T>,
+          ): Promise<T> {
+            const controller = new AbortController();
+            let estourou = false;
+            const aoAbortar = () => controller.abort();
+            if (signal.aborted) controller.abort();
+            else signal.addEventListener("abort", aoAbortar, { once: true });
+            const timer = setTimeout(() => {
+              estourou = true;
+              controller.abort();
+            }, timeoutMs);
+            try {
+              return await executar(controller.signal);
+            } catch (error) {
+              if (estourou && !signal.aborted) {
+                throw new GroqTranscriptionError(
+                  "O modelo gratuito " +
+                    model +
+                    " da Groq demorou demais para responder.",
+                  504,
+
+
+
+                  { stage: "http", model, providerCode: "timeout" },
+                );
+              }
+              throw error;
+            } finally {
+              clearTimeout(timer);
+              signal.removeEventListener("abort", aoAbortar);
+            }
+          }
+          '''
+              texto, n = re.subn(
+                  r"async function transcribeChunkWithGroq\(.*?\n\}\n",
+                  nova_funcao,
+                  texto,
+                  count=1,
+                  flags=re.S,
+              )
+              assert n == 1, "funcao transcribeChunkWithGroq"
+              gravar(caminho, texto)
+
+          # --- routes/index.tsx: mostrar modelo Groq na tela ---
+          caminho = "src/routes/index.tsx"
+          texto = ler(caminho)
+          if "groq-modelo" not in texto:
+              texto = trocar(
+                  texto,
+                  'import { describeGeminiModelEvent, type GeminiModelEvent } from "@/lib/gemini-models";',
+                  'import { describeGeminiModelEvent, type GeminiModelEvent } from "@/lib/gemini-models";\n'
+                  'import { describeGroqModelEvent } from "@/lib/groq-models";',
+                  "import groq-models na tela",
+              )
+              manipulador = (
+                  "    const aoUsarModeloGroq = (evento: Event) => {\n"
+                  "      const detalhe = (evento as CustomEvent).detail;\n"
+                  "      if (detalhe?.model) {\n"
+                  "        setAnalysisDetail(describeGroqModelEvent(detalhe));\n"
+                  "      }\n"
+                  "    };\n"
+              )
+              texto, n = re.subn(
+                  r"(const aoUsarModeloGemini = \(evento: Event\) => \{.*?\n    \};\n)",
+                  lambda m: m.group(1) + manipulador,
+                  texto,
+                  count=1,
+                  flags=re.S,
+              )
+              assert n == 1, "manipulador gemini na tela"
+              texto = trocar(
+                  texto,
+                  'window.addEventListener("corta:gemini-modelo", aoUsarModeloGemini);',
+                  'window.addEventListener("corta:gemini-modelo", aoUsarModeloGemini);\n'
+                  '    window.addEventListener("corta:groq-modelo", aoUsarModeloGroq);',
+                  "listener groq",
+              )
+              texto = trocar(
+                  texto,
+                  'return () => window.removeEventListener("corta:gemini-modelo", aoUsarModeloGemini);',
+                  'return () => { window.removeEventListener("corta:gemini-modelo", aoUsarModeloGemini);\n'
+                  ' window.removeEventListener("corta:groq-modelo", aoUsarModeloGroq); };',
+                  "remove listener groq",
+              )
+              gravar(caminho, texto)
+
+          # --- testes de integracao do rodizio ---
+          caminho = "src/lib/transcribe-client.test.ts"
+          texto = ler(caminho)
+          if "Passo 65 - rodizio Groq" not in texto:
+              integracao = r'''
+
+          describe("Passo 65 - rodizio Groq", () => {
+            const arquivo = () =>
+              new File(["video"], "video-" + Math.random() + ".mp4", { type: "video/mp4" });
+
+            function respostaOk() {
+              return Response.json({
+                text: "fala",
+                words: [{ word: "fala", start: 0, end: 1 }],
+              });
+            }
+
+            function erroGroq(status: number, code: string, message: string) {
+              return new Response(
+                JSON.stringify({ error: { code, message } }),
+                {
+                  status,
+                  headers: {
+                    "content-type": "application/json",
+                    "retry-after": "2",
+                  },
+                },
+              );
+            }
+
+            function modelosEChaves(fetchMock: ReturnType<typeof vi.fn>) {
+              const chamadas = fetchMock.mock.calls.filter(([url]) =>
+                String(url).includes("groq"),
+              );
+              return {
+                modelos: chamadas.map(([, init]) =>
+                  (init?.body as FormData).get("model"),
+                ),
+                chaves: chamadas.map(
+                  ([, init]) =>
+                    (init?.headers as Record<string, string>)["Authorization"],
+                ),
+              };
+            }
+
+            beforeEach(() => { vi.mocked(detectarMotorLocal).mockResolvedValue({ status: "nao-encontrado", mensagem: "sem motor" }); }); afterEach(() => {
+              vi.unstubAllGlobals();
+              vi.useRealTimers();
+            });
+
+            it("429 no turbo: espera, troca para o v3 e mantem nos trechos seguintes", async () => {
+              vi.useFakeTimers();
+              let chamadasGroq = 0;
+              const fetchMock = vi.fn(async (url: unknown) => {
+                if (String(url).includes("groq")) {
+                  chamadasGroq++;
+                  if (chamadasGroq === 1) {
+                    return erroGroq(
+                      429,
+                      "rate_limit_exceeded",
+                      "Rate limit reached. Please try again in 2s.",
+                    );
+                  }
+                  return respostaOk();
+                }
+                return new Response("erro", { status: 500 });
+              });
+              vi.stubGlobal("fetch", fetchMock);
+              const mensagens: string[] = [];
+              const promessa = transcribeVideo(
+                arquivo(),
+                (p) => { if (p.message) mensagens.push(p.message); }, new AbortController().signal,
+                { groqApiKey: "gsk_teste" },
+              );
+              await vi.advanceTimersByTimeAsync(180_000);
+              const resultado = await promessa;
+              const { modelos, chaves } = modelosEChaves(fetchMock); 
+              expect(modelos).toEqual([
+                "whisper-large-v3-turbo",
+                "whisper-large-v3",
+                "whisper-large-v3",
+                "whisper-large-v3",
+                "whisper-large-v3",
+              ]);
+              expect(new Set(chaves)).toEqual(new Set(["Bearer gsk_teste"]));
+              expect(resultado).toHaveLength(4);
+              expect(mensagens.join("\n")).toContain("Aguardando o limite da Groq");
+              expect(mensagens.join("\n")).toContain("whisper-large-v3");
+            });
+
+            it("503 e modelo indisponivel tambem trocam de modelo", async () => {
+              for (const falha of [
+                erroGroq(503, "service_unavailable", "Service unavailable"),
+                erroGroq(404, "model_not_found", "The model does not exist"),
+              ]) {
+                vi.useFakeTimers();
+                let chamadasGroq = 0;
+                const fetchMock = vi.fn(async (url: unknown) => {
+                  if (String(url).includes("groq")) {
+                    chamadasGroq++;
+                    return chamadasGroq === 1 ? falha : respostaOk();
+                  }
+                  return new Response("erro", { status: 500 });
+                });
+                vi.stubGlobal("fetch", fetchMock);
+                const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
+                  groqApiKey: "gsk_teste",
+                });
+                await vi.advanceTimersByTimeAsync(120_000);
+                const resultado = await promessa;
+                expect(modelosEChaves(fetchMock).modelos[1]).toBe(
+                  "whisper-large-v3",
+                );
+                expect(resultado).toHaveLength(4);
+                vi.unstubAllGlobals();
+                vi.useRealTimers();
+              }
+            });
+
+            it("timeout de um modelo passa ao outro", async () => {
+              vi.useFakeTimers();
+              let chamadasGroq = 0;
+              const fetchMock = vi.fn(
+                async (url: unknown, init?: RequestInit) => {
+                  if (String(url).includes("groq")) {
+                    chamadasGroq++;
+                    if (chamadasGroq === 1) {
+                      return new Promise<Response>((_resolve, reject) => {
+                        init?.signal?.addEventListener("abort", () =>
+                          reject(new DOMException("aborted", "AbortError")),
+                        );
+                      });
+                    }
+                    return respostaOk();
+                  }
+                  return new Response("erro", { status: 500 });
+                },
+              );
+              vi.stubGlobal("fetch", fetchMock);
+              const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
+                groqApiKey: "gsk_teste",
+                timeoutsMs: { groq: 20_000 },
+              });
+              await vi.advanceTimersByTimeAsync(90_000);
+              const resultado = await promessa;
+              expect(modelosEChaves(fetchMock).modelos).toEqual([
+                "whisper-large-v3-turbo",
+                "whisper-large-v3",
+                "whisper-large-v3",
+                "whisper-large-v3",
+                "whisper-large-v3",
+              ]);
+              expect(resultado).toHaveLength(4);
+            });
+
+            it("401 nao troca de modelo: a chave e a mesma", async () => {
+              vi.useFakeTimers();
+              const fetchMock = vi.fn(async (url: unknown) => {
+                if (String(url).includes("groq")) {
+                  return erroGroq(401, "invalid_api_key", "Invalid API Key");
+                }
+                return new Response("erro", { status: 500 });
+              });
+              vi.stubGlobal("fetch", fetchMock);
+              const promessa = transcribeVideo(arquivo(), () => {}, new AbortController().signal, {
+                groqApiKey: "gsk_teste",
+              });
+              const expectativa = expect(promessa).rejects.toThrow();
+              await vi.advanceTimersByTimeAsync(180_000);
+              await expectativa;
+              expect(modelosEChaves(fetchMock).modelos).toEqual([
+                "whisper-large-v3-turbo",
+              ]);
+            });
+          });
+          '''
+              gravar(caminho, texto.rstrip() + integracao + "\n")
+
+          # --- AGENTS.md ---
+          caminho = "AGENTS.md"
+          texto = ler(caminho)
+          if "Passo 65" not in texto:
+              texto = (
+                  texto.rstrip()
+                  + "\n\n## Passo 65 - rodizio de modelos gratuitos Groq (2026-12-16)\n\n"
+                  + "- Transcricao Groq com a chave do usuario usa a escada de modelos "
+                  + "Whisper gratuitos conferida na doc oficial (models/speech-to-text/"
+                  + "rate-limits): `whisper-large-v3-turbo` e depois `whisper-large-v3`, "
+                  + "os unicos Whisper de producao no plano gratuito. Falhou um "
+                  + "(429/timeout/5xx/modelo indisponivel), passa ao outro com a mesma "
+                  + "chave, respeitando pacer, espera do limite e backoff existentes; "
+                  + "401/403 e 400 de audio nao trocam. O modelo que funcionou vira o "
+                  + "primeiro dos trechos seguintes, trechos prontos ficam no checkpoint "
+                  + "e a tela mostra modelo em uso e troca (`corta:groq-modelo`).\n"
+              )
+              gravar(caminho, texto)
+          print("Passo 65 aplicado")
+          PY
+      - name: Instalar dependencias
+        run: bun install --frozen-lockfile
+      - name: Formatar, lint, tipos, testes e build
+        run: |
+          bunx prettier --write src/lib/groq-models.ts src/lib/groq-models.test.ts src/lib/groq-transcription.ts src/lib/transcribe-client.ts src/lib/transcribe-client.test.ts src/routes/index.tsx
+          bun run lint
+          bun run typecheck
+          bun run test
+          bun run build
+      - name: Commitar na preview
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Sem mudancas para commitar."
+            exit 0
+          fi
+          git commit -m "Passo 65: rodizio de modelos gratuitos Groq na transcricao"
+          git push origin HEAD:preview/novo-visual-roxo

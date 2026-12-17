@@ -1,0 +1,368 @@
+name: Passo 64b - transcricao em pedacos com timeout
+
+on:
+  push:
+    branches:
+      - preview/novo-visual-roxo
+    paths:
+      - .github/workflows/passo64b-transcricao-pedacos.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: passo64b-transcricao
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: preview/novo-visual-roxo
+      - uses: oven-sh/setup-bun@v2
+      - name: Aplicar Passo 64b
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          def ler(p):
+              return chr(10).join(l.rstrip() for l in Path(p).read_text(encoding="utf-8").splitlines()) + chr(10)
+
+          def gravar(p, texto):
+              Path(p).write_text(texto, encoding="utf-8")
+
+          def troca(p, antigo, novo, vezes=1):
+              texto = ler(p)
+              if texto.count(antigo) != vezes:
+                  padrao = r"\s+".join(re.escape(t) for t in antigo.split())
+                  achados = list(re.finditer(padrao, texto))
+                  if len(achados) != vezes:
+                      print(f"ANCORA NAO ENCONTRADA em {p}: {antigo[:120]!r} exatas={texto.count(antigo)} tolerantes={len(achados)}")
+                      sys.exit(1)
+                  for m in reversed(achados):
+                      texto = texto[:m.start()] + antigo.lstrip() + texto[m.end():]
+              if antigo in texto:
+                  texto = texto.replace(antigo, novo, vezes)
+              else:
+                  texto = texto.replace(antigo.lstrip(), novo.lstrip(), vezes)
+              gravar(p, texto)
+              print(f"ok {p}: {antigo[:60]!r}")
+
+          TC = "src/lib/transcribe-client.ts"
+          if "comTempoMaximo" in ler(TC):
+              print("Passo 64b ja aplicado.")
+              sys.exit(0)
+
+          troca(TC, """  onChunkComplete?: (chunk: TranscribedChunk) => Promise<void> | void;
+          };""", """  onChunkComplete?: (chunk: TranscribedChunk) => Promise<void> | void;
+            /** Passo 64b: teto por trecho em cada caminho (testes usam valores curtos). */
+            timeoutsMs?: { motor?: number; groq?: number; servidor?: number };
+          };""")
+
+          texto = ler(TC)
+          padrao_motor = re.compile(r"/\*\* Com motor conectado.*?\n\}\n\nexport async function transcribeVideo", re.S)
+          if len(padrao_motor.findall(texto)) != 1:
+              print("ANCORA DO MOTOR INTEIRO NAO ENCONTRADA")
+              sys.exit(1)
+          ajudantes = '''// Passo 64b: teto por trecho em cada caminho. Antes, o motor recebia o
+          // arquivo inteiro numa chamada so, sem timeout e com progresso 0/1: um
+          // video de 21 minutos ficou 20 minutos sem sinal. Agora cada trecho de
+          // 15s tem teto proprio, batimento na tela e troca de caminho.
+          const TEMPO_MAXIMO_TRECHO_MS = { motor: 90_000, groq: 180_000, servidor: 180_000 } as const;
+
+          async function comTempoMaximo<T>(
+            rotulo: string,
+            tempoMaximoMs: number,
+            sinalExterno: AbortSignal,
+            executar: (signal: AbortSignal) => Promise<T>,
+            avisar: (segundos: number) => void,
+          ): Promise<T> {
+            const controle = new AbortController();
+            const repassarCancelamento = () => controle.abort();
+            if (sinalExterno.aborted) controle.abort();
+            else sinalExterno.addEventListener("abort", repassarCancelamento, { once: true });
+            let estourouTempo = false;
+            const inicio = Date.now();
+            const temporizador = setTimeout(() => {
+              estourouTempo = true;
+              controle.abort();
+            }, tempoMaximoMs);
+            const batimento = setInterval(() => avisar(Math.round((Date.now() - inicio) / 1000)), 5_000);
+            try {
+              return await executar(controle.signal);
+            } catch (erro) {
+              if (estourouTempo && !sinalExterno.aborted) {
+                throw new TranscribeError(
+                  rotulo + " demorou mais de " + Math.round(tempoMaximoMs / 1000) + "s neste trecho e foi interrompido.",
+                  504,
+                );
+              }
+              throw erro;
+            } finally {
+              controle.abort(); clearTimeout(temporizador);
+              clearInterval(batimento);
+              sinalExterno.removeEventListener("abort", repassarCancelamento);
+            }
+          }
+
+          async function motorLocalDisponivel(): Promise<boolean> {
+            if (!lerTokenMotorLocal()) return false;
+            try {
+              const estado = await detectarMotorLocal();
+              return estado.status === "conectado" && estado.whisper.disponivel;
+            } catch {
+              return false;
+            }
+          }
+
+          function segmentoDoMotor(segments: Segment[], chunk: { start: number; end: number }): Segment | null {
+            const texto = segments.map((s) => s.text.trim()).filter(Boolean).join(" ");
+            if (!texto) return null;
+            const primeiro = segments[0];
+            const ultimo = segments[segments.length - 1];
+            return {
+              start: Math.min(chunk.end, chunk.start + Math.max(0, primeiro?.start ?? 0)),
+              end: Math.max(chunk.start, Math.min(chunk.end, chunk.start + (ultimo?.end ?? chunk.end - chunk.start))),
+              text: texto,
+            };
+          }
+
+          export async function transcribeVideo'''
+          texto = padrao_motor.sub(lambda _m: ajudantes, texto, count=1)
+          gravar(TC, texto)
+          print("ok ajudantes do Passo 64b")
+
+          troca(TC, "  const peloMotor = await tentarTranscricaoPeloMotor(file, onProgress, signal); if (peloMotor) return peloMotor; onProgress({ phase: \"decoding\", done: 0, total: 1 });", """  let usarMotor = await motorLocalDisponivel();
+            let motorJaAvisou = false;
+            onProgress({ phase: "decoding", done: 0, total: 1 });""")
+
+          antigo_bloco = '''        let segment: Segment | null = null;
+          if (!chunk.silent) {
+            const blob = encodeWav(chunk.samples);
+            const name = `chunk-${chunk.index}.wav`;
+            if (options.groqApiKey) {
+              segment = await transcribeChunkWithGroq(
+                blob, name, options.groqApiKey, chunk, requestAbort.signal, groqPacer, reportWait,
+              );
+            } else {
+              const text = await transcribeBlob(blob, name, requestAbort.signal, reportWait);
+              segment = text ? { start: chunk.start, end: chunk.end, text } : null;
+            }
+          }'''
+          novo_bloco = '''        let segment: Segment | null = null;
+          if (!chunk.silent) {
+            const blob = encodeWav(chunk.samples);
+            const name = `chunk-${chunk.index}.wav`;
+            const rotuloTrecho = "trecho " + (chunk.index + 1);
+            const avisar = (caminho: string) => (segundos: number) =>
+              onProgress({
+                phase: "transcribing",
+                done: completed,
+                total: Math.max(discovered, completed),
+                message: "Transcrevendo o " + rotuloTrecho + " " + caminho + "... (" + segundos + "s neste trecho)",
+              });
+            const avisarTroca = (message: string) =>
+              onProgress({ phase: "transcribing", done: completed, total: Math.max(discovered, completed), message });
+            let transcrito = false;
+            if (usarMotor) {
+              try {
+                avisarTroca("Transcrevendo o " + rotuloTrecho + " no motor local...");
+                const resultado = await comTempoMaximo(
+                  "O motor local",
+                  options.timeoutsMs?.motor ?? TEMPO_MAXIMO_TRECHO_MS.motor,
+                  requestAbort.signal,
+                  (sinal) => transcreverPeloMotor({ arquivo: blob, nomeArquivo: name, signal: sinal }),
+                  avisar("no motor local"),
+                );
+                segment = segmentoDoMotor(resultado.segments, chunk);
+                transcrito = true;
+                if (!motorJaAvisou) {
+                  motorJaAvisou = true;
+                  toast.success("Transcricao em pedacos pelo motor local, com progresso trecho a trecho.");
+                }
+              } catch (erro) {
+                if (requestAbort.signal.aborted) throw erro;
+                usarMotor = false;
+                toast.warning("O motor local demorou ou falhou neste trecho. Vou continuar pela Groq ou pelo servidor.");
+                avisarTroca("O motor local nao respondeu no " + rotuloTrecho + "; trocando de caminho...");
+              }
+            }
+            if (!transcrito && options.groqApiKey) {
+              try {
+                segment = await comTempoMaximo(
+                  "A Groq",
+                  options.timeoutsMs?.groq ?? TEMPO_MAXIMO_TRECHO_MS.groq,
+                  requestAbort.signal,
+                  (sinal) => transcribeChunkWithGroq(blob, name, options.groqApiKey!, chunk, sinal, groqPacer, reportWait),
+                  avisar("pela Groq"),
+                );
+                transcrito = true;
+              } catch (erro) {
+                if (requestAbort.signal.aborted) throw erro;
+                avisarTroca("A Groq nao respondeu no " + rotuloTrecho + "; tentando pelo servidor...");
+              }
+            }
+            if (!transcrito) {
+              try {
+                const text = await comTempoMaximo(
+                  "O servidor de transcricao",
+                  options.timeoutsMs?.servidor ?? TEMPO_MAXIMO_TRECHO_MS.servidor,
+                  requestAbort.signal,
+                  (sinal) => transcribeBlob(blob, name, sinal, reportWait),
+                  avisar("pelo servidor"),
+                );
+                segment = text ? { start: chunk.start, end: chunk.end, text } : null;
+              } catch (erro) {
+                if (requestAbort.signal.aborted) throw erro;
+                const detalhe = erro instanceof Error ? erro.message : "erro desconhecido";
+                throw new TranscribeError(
+                  "Nao consegui transcrever o " + rotuloTrecho + " (" + completed + " trecho(s) ja concluido(s) e salvo(s)). " + detalhe + " Tente de novo para continuar de onde parou.",
+                  erro instanceof TranscribeError ? erro.status : 500,
+                  erro instanceof TranscribeError ? erro.code : null,
+                );
+              }
+            }
+          }'''
+          troca(TC, antigo_bloco, novo_bloco)
+
+          troca(TC, "const workers = options.groqApiKey ? [worker()] : [worker(), worker(), worker()];", "const workers = usarMotor || options.groqApiKey ? [worker()] : [worker(), worker(), worker()];")
+
+          TESTE = "src/lib/transcribe-client.test.ts"; troca(TESTE, 'import { afterEach, describe, expect, it, vi } from "vitest";', 'import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";')
+          troca(TESTE, 'import { decodeToMonoChunks } from "./audio-stream";', '''vi.mock("./motor-local", () => ({
+            detectarMotorLocal: vi.fn(async () => ({ status: "desconectado", whisper: { disponivel: false } })),
+            lerTokenMotorLocal: vi.fn(() => "token"),
+            transcreverPeloMotor: vi.fn(),
+          }));
+
+          import { decodeToMonoChunks } from "./audio-stream";
+          import { detectarMotorLocal, transcreverPeloMotor } from "./motor-local";''')
+
+          novos_testes = '''
+
+          describe("Passo 64b: transcricao em pedacos com timeout e troca de caminho", () => {
+            const arquivo = () => new File(["video"], "video.mp4", { type: "video/mp4" });
+            beforeEach(() => { vi.mocked(transcreverPeloMotor).mockClear(); vi.mocked(decodeToMonoChunks).mockImplementation((async function* (_file: File, _signal?: AbortSignal, resume?: { startIndex: number; startTimestamp: number }) { const firstIndex = resume?.startIndex ?? 0; for (let index = firstIndex; index < 4; index++) { yield { index, start: index * 15, end: (index + 1) * 15, samples: new Float32Array(16_000), silent: false }; } }) as never); }); const motorConectado = () =>
+              vi.mocked(detectarMotorLocal).mockResolvedValue({
+                status: "conectado",
+                whisper: { disponivel: true },
+              } as never);
+
+            it("motor recebe pedacos, nao o arquivo inteiro, com progresso 0/N", async () => {
+              motorConectado();
+              vi.mocked(transcreverPeloMotor).mockImplementation(async ({ nomeArquivo }) => ({
+                segments: [{ start: 0, end: 10, text: "fala " + nomeArquivo }],
+              }) as never);
+              const fetchMock = vi.fn(async () => Response.json({ text: "nao era para usar" }));
+              vi.stubGlobal("fetch", fetchMock);
+              const progressos: { done: number; total: number }[] = [];
+              const segments = await transcribeVideo(
+                arquivo(),
+                (p) => progressos.push({ done: p.done, total: p.total }),
+                new AbortController().signal,
+              );
+              expect(transcreverPeloMotor).toHaveBeenCalledTimes(4);
+              expect(vi.mocked(transcreverPeloMotor).mock.calls[0]?.[0].nomeArquivo).toBe("chunk-0.wav");
+              expect(fetchMock).not.toHaveBeenCalled();
+              expect(segments.map((s) => s.start)).toEqual([0, 15, 30, 45]);
+              expect(progressos.some((p) => p.done === 4 && p.total === 4)).toBe(true);
+            });
+
+            it("motor travado estoura o teto do trecho e troca para o servidor", async () => {
+              motorConectado();
+              vi.mocked(transcreverPeloMotor).mockImplementation(
+                ({ signal }) =>
+                  new Promise((_resolve, reject) => {
+                    signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+                  }) as never,
+              );
+              vi.stubGlobal("fetch", vi.fn(async () => Response.json({ text: "pelo servidor" })));
+              const mensagens: string[] = [];
+              const segments = await transcribeVideo(
+                arquivo(),
+                (p) => { if (p.message) mensagens.push(p.message); },
+                new AbortController().signal,
+                { timeoutsMs: { motor: 20 } },
+              );
+              expect(transcreverPeloMotor).toHaveBeenCalledTimes(1);
+              expect(segments).toHaveLength(4);
+              expect(segments[0]?.text).toBe("pelo servidor");
+              expect(mensagens.some((m) => m.includes("trocando de caminho"))).toBe(true);
+            });
+
+            it("Groq falhando troca para o servidor no mesmo trecho", async () => {
+              vi.mocked(detectarMotorLocal).mockResolvedValue({ status: "desconectado", whisper: { disponivel: false } } as never);
+              vi.stubGlobal(
+                "fetch",
+                vi.fn(async (url: unknown) =>
+                  String(url).includes("groq")
+                    ? Response.json({ error: { message: "chave invalida" } }, { status: 401 })
+                    : Response.json({ text: "servidor salvou" }),
+                ),
+              );
+              const segments = await transcribeVideo(arquivo(), vi.fn(), new AbortController().signal, {
+                groqApiKey: "gsk_teste", completedChunks: [1, 2, 3].map((index) => ({ index, start: index * 15, end: (index + 1) * 15, segment: { start: index * 15, end: (index + 1) * 15, text: "salvo" } })),
+              });
+              expect(segments).toHaveLength(4);
+              expect(segments[0]?.text).toBe("servidor salvou");
+            });
+
+            it("todos os caminhos falhando dao erro claro com o trecho", async () => {
+              motorConectado();
+              vi.mocked(transcreverPeloMotor).mockRejectedValue(new Error("motor caiu") as never);
+              vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "trecho ruim" }, { status: 400 })));
+              await expect(
+                transcribeVideo(arquivo(), vi.fn(), new AbortController().signal, { timeoutsMs: { motor: 20 } }),
+              ).rejects.toThrow("Nao consegui transcrever o trecho 1");
+            });
+
+            it("retomada reaproveita trecho salvo e nao chama o motor para ele", async () => {
+              motorConectado();
+              vi.mocked(transcreverPeloMotor).mockImplementation(async ({ nomeArquivo }) => ({
+                segments: [{ start: 0, end: 10, text: "fala " + nomeArquivo }],
+              }) as never);
+              vi.stubGlobal("fetch", vi.fn(async () => Response.json({ text: "nao era para usar" })));
+              const segments = await transcribeVideo(arquivo(), vi.fn(), new AbortController().signal, {
+                completedChunks: [
+                  { index: 0, start: 0, end: 15, segment: { start: 0, end: 15, text: "ja estava salvo" } },
+                ],
+              });
+              const nomes = vi.mocked(transcreverPeloMotor).mock.calls.map((c) => c[0].nomeArquivo);
+              expect(nomes).toEqual(["chunk-1.wav", "chunk-2.wav", "chunk-3.wav"]);
+              expect(segments[0]?.text).toBe("ja estava salvo");
+              expect(segments).toHaveLength(4);
+            });
+          });
+          '''
+          texto_teste = ler(TESTE)
+          if "Passo 64b" not in texto_teste:
+              gravar(TESTE, texto_teste.rstrip() + chr(10) + novos_testes)
+          print("ok testes do Passo 64b")
+
+          agents = ler("AGENTS.md")
+          nota = "- Passo 64b: transcricao em pedacos de 15s em todos os caminhos (motor -> Groq -> servidor), teto por trecho (motor 90s, Groq/servidor 180s), batimento na tela e erro claro com retomada pelo checkpoint. Nunca enviar o arquivo inteiro ao motor."
+          if nota not in agents:
+              gravar("AGENTS.md", agents.rstrip() + chr(10) + nota + chr(10))
+          print("Passo 64b aplicado.")
+          PY
+      - name: Instalar dependencias
+        run: bun install --frozen-lockfile
+      - name: Formatar, lint, tipos, testes e build
+        run: |
+          bunx prettier --write src/lib/transcribe-client.ts src/lib/transcribe-client.test.ts
+          bun run lint
+          bun run typecheck
+          bun run test
+          bun run build
+      - name: Commitar na preview
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Sem mudancas."; exit 0; fi
+          git commit -m "Passo 64b: transcricao em pedacos com timeout e troca de caminho"
+          git push origin HEAD:preview/novo-visual-roxo

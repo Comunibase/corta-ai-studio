@@ -1,0 +1,173 @@
+name: Passo 63 - icone do motor no PC
+
+# Refaz corta-motor.ico/.png a partir da logo C limpa colorida sobre o
+# fundo roxo da marca (mesma arte dos icones PWA novos), multi-tamanho
+# 16-256, e alinha a versao do motor/instalador em 0.2.1.
+# So roda na branch preview; nao publica nada.
+on:
+  workflow_dispatch:
+  push:
+    branches: [preview/novo-visual-roxo]
+    paths: [".github/workflows/passo63-icone-motor.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  icone-motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: preview/novo-visual-roxo
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: Aplicar Passo 63 (gerador, atalhos, versao, AGENTS)
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          def edit(path, fn):
+              p = Path(path); s = p.read_text(encoding="utf-8")
+              p.write_text(fn(s), encoding="utf-8"); print("editado", path)
+
+          # 1) scripts/generate-icons.py: gerar tambem o icone do motor
+          def gen(s):
+              if "motor_icon" in s:
+                  return s
+              assert "from PIL import Image\n" in s
+              s = s.replace("from PIL import Image\n",
+                            "from PIL import Image, ImageDraw\n")
+              anchor = 'ICONS = PUBLIC / "icons"\n'
+              assert anchor in s
+              s = s.replace(anchor, anchor + 'MOTOR = ROOT / "corta-motor" / "instalador"\n')
+              funcs = '''
+          def rounded(img):
+              """Cantos arredondados transparentes (visual do celular no PC)."""
+              mask = Image.new("L", img.size, 0)
+              ImageDraw.Draw(mask).rounded_rectangle(
+                  [0, 0, img.width - 1, img.height - 1],
+                  radius=int(img.width * 0.22), fill=255)
+              img.putalpha(mask)
+              return img
+
+
+          def motor_icon(mark):
+              """Icone do motor no Windows: mesma logo C limpa colorida sobre o
+              fundo roxo da marca dos icones PWA, em corta-motor.ico
+              multi-tamanho (16-256, instalador/atalhos/executavel) e
+              corta-motor.png 512 (janela do motor)."""
+              sizes = [16, 24, 32, 48, 64, 128, 256]
+              frames = []
+              for size in sizes:
+                  # C maior nos tamanhos pequenos para continuar legivel.
+                  fraction = 0.82 if size <= 32 else 0.72
+                  big = rounded(compose(mark, 1024, fraction))
+                  frames.append(big.resize((size, size), Image.LANCZOS))
+              frames[-1].save(MOTOR / "corta-motor.ico", format="ICO",
+                              sizes=[(s, s) for s in sizes],
+                              append_images=frames[:-1])
+              rounded(compose(mark, 1024, 0.72)).resize(
+                  (512, 512), Image.LANCZOS).save(MOTOR / "corta-motor.png")
+              print("corta-motor.ico (16-256) + corta-motor.png (512)")
+
+          '''
+              assert "\ndef main() -> None:" in s
+              s = s.replace("\ndef main() -> None:", funcs + "\ndef main() -> None:", 1)
+              old = 'print(f"logo-mark.png: {mark_out.width}x{mark_out.height}")'
+              assert old in s
+              return s.replace(old, "motor_icon(mark)\n    " + old)
+          edit("scripts/generate-icons.py", gen)
+
+          # 2) icons.yml ja commita o icone do motor (editado a mao: o bot
+          #    nao pode dar push em arquivo de workflow)
+          assert "corta-motor.ico" in Path(".github/workflows/icons.yml").read_text()
+
+          # 3) instalador.iss: versao 0.2.1 + IconFilename explicito nos atalhos
+          def iss(s):
+              s = s.replace('#define VersaoApp "0.1.0"', '#define VersaoApp "0.2.1"')
+              lines, n = [], 0
+              for line in s.splitlines():
+                  if (line.startswith("Name:") and "{#ExeApp}" in line
+                          and "IconFilename" not in line):
+                      line += '; IconFilename: "{app}\\{#ExeApp}"'; n += 1
+                  lines.append(line)
+              assert 'VersaoApp "0.2.1"' in s and "SetupIconFile=corta-motor.ico" in s
+              print("atalhos com IconFilename novos:", n)
+              return "\n".join(lines) + "\n"
+          edit("corta-motor/instalador/instalador.iss", iss)
+
+          # 4) versao alinhada em 0.2.1: janela do motor (a instalada era
+          #    0.1.0) e recurso de versao do exe (versao.txt = VSVersionInfo)
+          def versao(s):
+              s = s.replace("(0, 1, 0, 0)", "(0, 2, 1, 0)").replace("'0.1.0'", "'0.2.1'")
+              assert "VSVersionInfo" in s and "(0, 2, 1, 0)" in s and "0.1.0" not in s
+              return s
+          edit("corta-motor/instalador/versao.txt", versao)
+          def motor(s):
+              s = s.replace('VERSAO = "0.2.0"', 'VERSAO = "0.2.1"')
+              assert 'VERSAO = "0.2.1"' in s
+              return s
+          edit("corta-motor/motor.py", motor)
+
+          # 5) fiacao existente que o icone novo aproveita (falha se sumir)
+          spec = Path("corta-motor/instalador/corta-motor.spec").read_text()
+          assert 'icon=str(RAIZ / "instalador" / "corta-motor.ico")' in spec
+          assert '(str(RAIZ / "instalador" / "corta-motor.ico"), ".")' in spec
+          app = Path("corta-motor/instalador/app_motor.py").read_text()
+          assert "iconbitmap" in app and "corta-motor.ico" in app
+          print("spec (exe+janela) e app_motor (janela) ja usam corta-motor.ico")
+
+          # 6) AGENTS.md
+          def agents(s):
+              if "Passo 63" in s:
+                  return s
+              return s.rstrip() + '''
+
+          ## Passo 63 - Icone do motor no PC igual ao do celular (preview)
+          - `corta-motor.ico` refeito multi-tamanho (16, 24, 32, 48, 64, 128, 256) e `corta-motor.png` 512: logo C limpa colorida sobre o fundo roxo em gradiente da marca, mesma arte dos icones PWA novos, cantos arredondados transparentes. Sem o halo branco/texto do icone antigo.
+          - Gerados por `scripts/generate-icons.py` (`motor_icon`); o workflow `icons.yml` tambem commita os dois arquivos ao regenerar os icones.
+          - Uso: executavel (`icon=` no spec), janela do motor (`iconbitmap` + datas do spec), instalador (`SetupIconFile`/`UninstallDisplayIcon`) e atalhos da area de trabalho/menu Iniciar/inicializacao (`IconFilename` explicito para o exe).
+          - Versao alinhada em 0.2.1 (`motor.py`, `versao.txt`, `instalador.iss`) para o Jefferson confirmar que baixou o motor novo; o instalado dele mostrava 0.1.0.
+          - So na branch preview; main/PR #1 intocados, nada publicado. Motor novo sai pelo artifact do workflow `build-motor-windows`.
+          '''
+          edit("AGENTS.md", agents)
+          PY
+      - name: Gerar icones (PWA + motor)
+        run: python scripts/generate-icons.py
+      - name: Validar o .ico multi-tamanho e as cores
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          ico = Image.open("corta-motor/instalador/corta-motor.ico")
+          sizes = sorted(s for s, _ in ico.ico.sizes())
+          print("ico:", ico.format, ico.size, "tamanhos:", sizes)
+          assert sizes == [16, 24, 32, 48, 64, 128, 256], sizes
+          ico.size = (256, 256)
+          img = ico.convert("RGBA")
+          corner = img.getpixel((2, 2)); top = img.getpixel((128, 18))
+          print("canto (transparente):", corner, "| fundo roxo no topo:", top)
+          assert corner[3] < 128 and top[2] > top[0] and top[3] > 200
+          coloridos = sum(1 for r, g, b, a in img.getdata()
+                          if a > 200 and max(r, g, b) - min(r, g, b) > 80)
+          print("pixels coloridos do C em 256px:", coloridos)
+          assert coloridos > 1000
+          png = Image.open("corta-motor/instalador/corta-motor.png").convert("RGBA")
+          print("png:", png.size, "canto:", png.getpixel((2, 2)))
+          assert png.size == (512, 512) and png.getpixel((2, 2))[3] < 128
+          PY
+          python -m py_compile scripts/generate-icons.py corta-motor/motor.py corta-motor/instalador/app_motor.py
+          grep -rn "0\.2\.0" --exclude-dir=.git . || echo "sem 0.2.0 restante"
+          grep -n "IconFilename\|SetupIconFile\|VersaoApp" corta-motor/instalador/instalador.iss
+          git status --short
+      - name: Commitar na branch preview
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/generate-icons.py AGENTS.md corta-motor/motor.py corta-motor/instalador/instalador.iss corta-motor/instalador/versao.txt corta-motor/instalador/corta-motor.ico corta-motor/instalador/corta-motor.png
+          git diff --cached --stat
+          git commit -m "Passo 63: icone do motor no PC igual ao do celular (ico 16-256, versao 0.2.1)"
+          git push origin HEAD:preview/novo-visual-roxo

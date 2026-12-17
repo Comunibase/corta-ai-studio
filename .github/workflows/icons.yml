@@ -1,0 +1,38 @@
+name: Icons
+
+on:
+  push:
+    branches: [preview/novo-visual-roxo]
+    paths:
+      - scripts/generate-icons.py
+      - public/logo-full.png
+      - .github/workflows/icons.yml
+
+permissions:
+  contents: write
+
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/novo-visual-roxo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gerar ícones redondos
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/generate-icons.py
+      - name: Commitar ícones gerados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/icons public/logo-mark.png public/favicon.png public/favicon.ico corta-motor/instalador/corta-motor.ico corta-motor/instalador/corta-motor.png
+          if git diff --cached --quiet; then
+            echo "Ícones já atualizados."
+          else
+            git commit -m "Passo 60: ícones PWA redondos sem aresta quadrada"
+            git push origin HEAD:preview/novo-visual-roxo
+          fi

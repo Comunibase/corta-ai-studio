@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { shouldRegisterServiceWorker } from "@/lib/pwa";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -79,25 +80,37 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "CortaAI" },
+      { title: "Corta AI Studio" },
       { name: "description", content: "Cortes virais de vídeos longos com IA." },
-      { property: "og:title", content: "CortaAI" },
+      { property: "og:title", content: "Corta AI Studio" },
       { property: "og:description", content: "Cortes virais de vídeos longos com IA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      // Passo 51 — instalável no celular (PWA): nome/cor na tela inicial.
+      { name: "theme-color", content: "#141033" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Corta AI" },
+      {
+        name: "apple-mobile-web-app-status-bar-style",
+        content: "black-translucent",
+      },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;600&family=Lilita+One&family=Montserrat:wght@400..800&family=Oswald:wght@500;700&family=Permanent+Marker&family=Playfair+Display:wght@700;800&family=Poppins:wght@700;800&display=swap",
       },
       {
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "icon", href: "/favicon.png?v=60", type: "image/png" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "manifest", href: "/manifest.webmanifest?v=60" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png?v=60" },
     ],
   }),
   shellComponent: RootShell,
@@ -108,11 +121,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <HeadContent />
-      </head>
-      <body>
+      <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('corta-theme');var p=(t==='dark'||t==='light'||t==='system')?t:'dark';var d=p==='light'?false:p==='dark'?true:window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}" }} />
+      </head><body>
         {children}
         <Scripts />
       </body>
@@ -121,6 +134,30 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  // Passo 51: registra o service worker do PWA apenas em build de
+  // produção/preview servido por HTTPS (ou localhost). Em dev ele fica
+  // desligado para não servir código velho nem quebrar o hot-reload.
+  useEffect(() => {
+    if (
+      !shouldRegisterServiceWorker({
+        isProductionBuild: import.meta.env.PROD,
+        protocol: window.location.protocol,
+        hostname: window.location.hostname,
+        hasServiceWorkerSupport: "serviceWorker" in navigator,
+      })
+    ) {
+      return;
+    }
+    const register = () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Sem service worker o site continua funcionando normalmente;
+        // só perde o fallback offline. Nunca quebrar a abertura por isso.
+      });
+    };
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register, { once: true });
+  }, []);
+
   const { queryClient } = Route.useRouteContext();
 
   return (
