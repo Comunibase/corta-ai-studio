@@ -31,7 +31,7 @@ describe("imagem e velocidade", () => {
     expect(clampSpeed(undefined)).toBe(1);
   });
   it("gera filtro CSS e ajuste efetivo da cena", () => {
-    expect(imageFilterCss({ brightness: 150, contrast: 100, saturation: 0 })).toContain("saturate(0%)");
+    expect(imageFilterCss({ brightness: 150, contrast: 100, saturation: 0 })).toContain("saturate(0%)"); expect(imageFilterCss({ brightness: 100, contrast: 100, saturation: 100 })).toBe("");
     expect(imageFilterCss({ brightness: 110, contrast: 90, saturation: 120 })).toBe("brightness(110%) contrast(90%) saturate(120%)");
     const scene = buildScenes(0, 10, [], { zoom: 2, offsetX: 0.4, offsetY: 0 })[0];
     expect(effectiveVideoAdjust(DEFAULT_VIDEO_ADJUST, scene)).toMatchObject({ zoom: 2, offsetX: 0.4 });
