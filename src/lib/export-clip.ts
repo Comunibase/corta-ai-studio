@@ -824,7 +824,7 @@ export async function exportClip(opts: ExportOptions): Promise<{ blob: Blob; ext
     }
 
     const draw = () => { const videoAdjust = effectiveVideoAdjust(baseVideoAdjust, opts.scenes ? sceneAtTime(opts.scenes, video.currentTime) : undefined);
-      const cropX = getCropXAtTime(cropKeyframes, video.currentTime, opts.cropX ?? 50, opts.start);
+      if (videoAdjust.effect === "zoom-impacto") videoAdjust.zoom *= 1 + 0.1 * Math.min(1, Math.max(0, video.currentTime - opts.start) / 0.6); const cropX = getCropXAtTime(cropKeyframes, video.currentTime, opts.cropX ?? 50, opts.start);
       const activeId = getActiveCameraAngleId(cameraSwitches, video.currentTime);
       const transition = getCameraTransitionState(cameraSwitches, video.currentTime);
       const resolveCamera = (id: string | null) => {
