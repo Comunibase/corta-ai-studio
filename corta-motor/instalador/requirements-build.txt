@@ -1,0 +1,18 @@
+# Dependências de build do instalador Windows (não vão no pacote final
+# além do que o PyInstaller embute). Versões fixadas para build repetível.
+# PyInstaller atual da série 6: o 6.11.1 não empacotava as extensões C
+# do numpy novo e a transcrição quebrava no congelado (execução #10).
+pyinstaller>=6.11.1,<7
+# Transcrição local (mesmas versões provadas; av<14 é obrigatório):
+faster-whisper==1.2.1
+av==13.1.0
+# Passo 53: dependências nativas do faster-whisper explícitas — o spec
+# coleta cada uma com collect_all (DLLs/dados), então elas precisam
+# estar instaladas mesmo se a árvore transitiva mudar.
+ctranslate2>=4.0,<5
+tokenizers>=0.13,<1
+huggingface-hub>=0.13,<1
+onnxruntime>=1.14,<2
+numpy>=1.26,<3
+# Passo 55: baixar o vídeo do link pelo motor local.
+yt-dlp>=2025.1.1,<2027

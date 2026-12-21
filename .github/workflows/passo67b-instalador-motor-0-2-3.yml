@@ -1,0 +1,187 @@
+name: Passo 67b - Instalador motor 0.2.3
+
+# Passo 67b: o artefato do Passo 67 era um exe solto de console (abriu CMD).
+# Aqui o instalador de verdade, igual aos anteriores: Inno Setup, icone
+# colorido, atalhos na area de trabalho e no menu Iniciar, e a janela do
+# motor sem console (spec com console=False). Branch preview ONLY;
+# main e PR #1 intocados, nada publicado (so artefato do Actions).
+# Caminhos de FFmpeg/modelo/selftest iguais aos de build-motor-windows.yml.
+
+on:
+  push:
+    branches: ["preview/novo-visual-roxo"]
+    paths: [".github/workflows/passo67b-instalador-motor-0-2-3.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  versao:
+    name: Subir versao do instalador para 0.2.3
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/novo-visual-roxo
+      - name: Ajustar instalador.iss e versao.txt para 0.2.3 e conferir sem console
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          iss_p = Path('corta-motor/instalador/instalador.iss')
+          ver_p = Path('corta-motor/instalador/versao.txt')
+          spec = Path('corta-motor/instalador/corta-motor.spec').read_text(encoding='utf-8')
+          motor = Path('corta-motor/motor.py').read_text(encoding='utf-8')
+          assert re.search(r'VERSAO\s*=\s*"0\.2\.3"', motor), 'motor.py nao esta em 0.2.3'
+          assert 'console=False' in spec, 'spec sem console=False: abriria CMD'
+          assert 'console=True' not in spec, 'spec com console=True'
+          assert 'corta-motor.ico' in spec, 'spec sem icone colorido'
+          assert 'name="CortaMotor"' in spec, 'spec sem nome CortaMotor'
+          iss = iss_p.read_text(encoding='utf-8')
+          for trecho in ['SetupIconFile=corta-motor.ico', 'desktopicon', '{autodesktop}', '{group}', 'OutputBaseFilename=CortaMotor-Instalador-{#VersaoApp}']:
+              assert trecho in iss, f'instalador.iss sem {trecho}'
+          iss = iss.replace('#define VersaoApp "0.2.2"', '#define VersaoApp "0.2.3"')
+          if 'Passo 67b' not in iss:
+              iss = iss.replace('#define VersaoApp "0.2.3"', '; Passo 67b: instalador 0.2.3 igual aos anteriores (icone colorido, atalhos, janela sem CMD).\n#define VersaoApp "0.2.3"', 1)
+          assert '#define VersaoApp "0.2.3"' in iss, 'VersaoApp nao virou 0.2.3'
+          iss_p.write_text(iss, encoding='utf-8')
+          ver = ver_p.read_text(encoding='utf-8')
+          ver = ver.replace('(0, 2, 2, 0)', '(0, 2, 3, 0)').replace('0.2.2', '0.2.3')
+          assert '(0, 2, 3, 0)' in ver and '0.2.3' in ver and '0.2.2' not in ver, 'versao.txt nao virou 0.2.3'
+          ver_p.write_text(ver, encoding='utf-8')
+          print('OK: instalador 0.2.3, spec console=False com icone, atalhos no .iss')
+          PY
+      - name: Commitar so a versao na branch preview
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add corta-motor/instalador/instalador.iss corta-motor/instalador/versao.txt
+          if git diff --cached --quiet; then
+            echo "Versao ja estava em 0.2.3, nada a commitar."
+          else
+            git commit -m "Passo 67b: instalador motor 0.2.3 (Inno Setup, sem console) [skip ci]"
+            git push origin HEAD:preview/novo-visual-roxo
+          fi
+
+  build:
+    name: Build instalador Windows 0.2.3
+    needs: versao
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: corta-motor
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/novo-visual-roxo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias do motor
+        run: pip install -r instalador/requirements-build.txt
+      - name: Baixar FFmpeg estatico (bin/ffmpeg.exe + ffprobe.exe)
+        shell: pwsh
+        run: ./instalador/baixar-ffmpeg.ps1
+      - name: Baixar modelo Whisper base (PT-BR)
+        shell: pwsh
+        run: |
+          $destino = "modelos/faster-whisper-base"
+          New-Item -ItemType Directory -Force $destino | Out-Null
+          foreach ($f in @("config.json","tokenizer.json","vocabulary.txt","model.bin")) {
+            Invoke-WebRequest "https://huggingface.co/Systran/faster-whisper-base/resolve/main/$f" -OutFile "$destino/$f"
+          }
+          Get-ChildItem $destino | Format-Table Name, Length
+          foreach ($f in @("config.json","tokenizer.json","vocabulary.txt","model.bin")) {
+            if ((Get-Item "$destino/$f").Length -eq 0) { throw "Modelo base vazio: $f" }
+          }
+          if ((Get-Item "$destino/model.bin").Length -lt 50MB) {
+            throw "model.bin menor que 50MB: download do modelo incompleto"
+          }
+      - name: Conferir versao 0.2.3 e janela sem console antes do build
+        shell: bash
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          iss = Path('instalador/instalador.iss').read_text(encoding='utf-8')
+          ver = Path('instalador/versao.txt').read_text(encoding='utf-8')
+          spec = Path('instalador/corta-motor.spec').read_text(encoding='utf-8')
+          motor = Path('motor.py').read_text(encoding='utf-8')
+          assert re.search(r'VERSAO\s*=\s*"0\.2\.3"', motor), 'motor.py nao esta em 0.2.3'
+          assert '#define VersaoApp "0.2.3"' in iss, 'instalador.iss nao esta em 0.2.3'
+          assert '0.2.3' in ver and '0.2.2' not in ver, 'versao.txt nao esta em 0.2.3'
+          assert 'console=False' in spec and 'console=True' not in spec, 'spec abriria console/CMD'
+          assert Path('instalador/corta-motor.ico').exists(), 'icone colorido ausente'
+          print('OK pre-build: 0.2.3 em motor/.iss/versao.txt, console=False, icone presente')
+          PY
+      - name: Empacotar com PyInstaller (one-folder, janela sem CMD)
+        run: pyinstaller instalador/corta-motor.spec --noconfirm --distpath dist --workpath build
+      - name: Conferir conteudo do pacote (transcricao)
+        shell: pwsh
+        run: |
+          foreach ($rel in @("_internal/modelos/faster-whisper-base/model.bin", "_internal/modelos/faster-whisper-base/tokenizer.json", "_internal/bin/ffmpeg.exe", "_internal/bin/ffprobe.exe")) {
+            if (-not (Test-Path "dist/CortaMotor/$rel")) { throw "Faltando no pacote: $rel" }
+          }
+          foreach ($padrao in @("ctranslate2*.dll", "avcodec*.dll", "onnxruntime*.pyd", "tokenizers*.pyd", "silero*.onnx")) {
+            $achado = Get-ChildItem "dist/CortaMotor" -Recurse -Filter $padrao -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $achado) { throw "Binario/dado nativo faltando no pacote: $padrao" }
+            Write-Host "OK $padrao -> $($achado.FullName)"
+          }
+      - name: Conferir que o exe final NAO abre console (PE subsystem GUI)
+        shell: pwsh
+        run: |
+          function Get-Subsystem($path) {
+            $b = [IO.File]::ReadAllBytes((Resolve-Path $path))
+            $pe = [BitConverter]::ToInt32($b, 0x3C)
+            $sig = [Text.Encoding]::ASCII.GetString($b, $pe, 4)
+            if ($sig -ne "PE`0`0") { throw "Assinatura PE invalida em $path" }
+            return [BitConverter]::ToUInt16($b, $pe + 24 + 68)
+          }
+          $exe = "dist/CortaMotor/CortaMotor.exe"
+          $sub = Get-Subsystem $exe
+          $ver = (Get-Item $exe).VersionInfo.FileVersion
+          Write-Host "CortaMotor.exe subsystem=$sub (2=WINDOWS_GUI sem console, 3=console/CMD) FileVersion=$ver"
+          if ($sub -ne 2) { throw "Exe final abriria console/CMD: subsystem=$sub" }
+          if ($ver -notlike "0.2.3*") { throw "FileVersion do exe nao e 0.2.3: $ver" }
+      - name: Testar o executavel gerado (selftest com transcricao)
+        shell: pwsh
+        run: |
+          $env:CORTA_MOTOR_SELFTEST_LOG = Join-Path $PWD "selftest.log"
+          Remove-Item $env:CORTA_MOTOR_SELFTEST_LOG -ErrorAction SilentlyContinue
+          $p = Start-Process "dist/CortaMotor/CortaMotor.exe" -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow
+          if (Test-Path $env:CORTA_MOTOR_SELFTEST_LOG) { Get-Content $env:CORTA_MOTOR_SELFTEST_LOG } else { throw "Selftest nao gerou log" }
+          if ($p.ExitCode -ne 0) { throw "Selftest do motor falhou: $($p.ExitCode)" }
+          $log = Get-Content $env:CORTA_MOTOR_SELFTEST_LOG -Raw
+          foreach ($marcador in @("FFmpeg: OK", "Whisper: OK", "Modelo base: OK", "SELFTEST OK")) {
+            if ($log -notmatch [regex]::Escape($marcador)) { throw "Selftest sem marcador obrigatorio: $marcador" }
+          }
+      - name: Instalar Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Montar instalador 0.2.3 e conferir nome exato
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc instalador/instalador.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
+          Get-ChildItem dist-instalador | Format-Table Name, Length
+          $inst = "dist-instalador/CortaMotor-Instalador-0.2.3.exe"
+          if (-not (Test-Path $inst)) { throw "Instalador esperado nao gerado: $inst" }
+          function Get-Subsystem($path) {
+            $b = [IO.File]::ReadAllBytes((Resolve-Path $path))
+            $pe = [BitConverter]::ToInt32($b, 0x3C)
+            return [BitConverter]::ToUInt16($b, $pe + 24 + 68)
+          }
+          $sub = Get-Subsystem $inst
+          $item = Get-Item $inst
+          $hash = (Get-FileHash $inst -Algorithm SHA256).Hash
+          Write-Host "INSTALADOR=$($item.Name) tamanho=$($item.Length) subsystem=$sub SHA256=$hash"
+          if ($sub -ne 2) { throw "Instalador abriria console: subsystem=$sub" }
+      - name: Publicar artefato SO com o instalador (sem exe solto)
+        uses: actions/upload-artifact@v4
+        with:
+          name: corta-motor-instalador-0.2.3-passo67b
+          path: corta-motor/dist-instalador/CortaMotor-Instalador-0.2.3.exe
+          if-no-files-found: error

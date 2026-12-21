@@ -29,7 +29,7 @@ export function UploadDrop({ onFile }: { onFile: (file: File) => void }) {
       }}
       className={cn(
         "relative overflow-hidden rounded-3xl border border-dashed bg-surface p-8 text-center transition-all sm:p-12",
-        over ? "border-primary shadow-glow" : "border-border",
+        over ? "border-primary shadow-glow" : "border-primary/40 hover:border-primary/70",
       )}
     >
       <div className="film-perforation absolute inset-x-0 top-0 h-2 opacity-60" aria-hidden />
