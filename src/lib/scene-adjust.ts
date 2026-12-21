@@ -66,7 +66,7 @@ export function imageFilterCss(adjust: Pick<VideoAdjust, "brightness" | "contras
   const b = clamp(finite(adjust.brightness, 100), 50, 150);
   const c = clamp(finite(adjust.contrast, 100), 50, 150);
   const s = clamp(finite(adjust.saturation, 100), 0, 200);
-  return ((`brightness(${b}%) contrast(${c}%) saturate(${s}%)`) + " " + effectFilterCss(adjust.effect)).trim();
+  return [b !== 100 ? "brightness(" + b + "%)" : "", c !== 100 ? "contrast(" + c + "%)" : "", s !== 100 ? "saturate(" + s + "%)" : "", effectFilterCss(adjust.effect)].filter(Boolean).join(" ");
 }
 export const clampSpeed = (speed: number | undefined) => clamp(finite(speed, 1), 0.5, 2);
 export function frameDifference(previous: Uint8ClampedArray, current: Uint8ClampedArray): number {
